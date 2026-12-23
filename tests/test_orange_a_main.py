@@ -409,13 +409,31 @@ def test_providerfehler_wird_nicht_als_antwort_gespeichert(monkeypatch):
     """Der Chat-Stream darf bei Provider-Fehler keine Antwort buchen."""
     import inspect
 
-    source = inspect.getsource(app_main.api_chat_stream)
-    assert "provider_failed" in source, (
+    from archon.routers import chat
+
+    assert "_chat_event_stream(turn)" in inspect.getsource(app_main.api_chat_stream)
+    assert "turn.provider_failed = True" in inspect.getsource(chat._stream_provider_answer), (
         "der Provider-Fehler wird nicht als Fehler markiert (F-05)"
     )
-    assert "if not provider_failed:" in source, (
-        "bei Provider-Fehler wird die Antwort trotzdem gespeichert/gebucht"
-    )
+
+    async def _fehler(turn):
+        turn.provider_failed = True
+        turn.full_text = "kaputt"
+        yield turn.frame({"type": "error", "error": "kaputt"})
+
+    gebucht: list[str] = []
+    monkeypatch.setattr(chat, "_stream_provider_answer", _fehler)
+    monkeypatch.setattr(chat, "_m67_stream_host_state", lambda _sid: None)
+    for name in ("_save_message_to_db", "_record_session_model_usage", "_execute_delegation"):
+        monkeypatch.setattr(chat, name, lambda *_a, _name=name, **_k: gebucht.append(_name))
+    turn = chat._ChatTurn("s", "a", "Frage", {}, "openrouter", "m", "low", {}, [])
+
+    async def _frames():
+        return [frame async for frame in chat._chat_event_stream(turn)]
+
+    frames = asyncio.run(_frames())
+    assert len(frames) == 1 and '"error"' in frames[0]
+    assert gebucht == [], "bei Provider-Fehler wird die Antwort trotzdem gespeichert/gebucht"
 
 
 # ------------------------------------------------------------------- F-06

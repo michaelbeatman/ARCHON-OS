@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,8 +16,8 @@ def _text(rel: str) -> str:
 def test_chat_sse_writes_off_the_event_loop():
     text = _text("archon/routers/chat.py")
     ast.parse(text)
-    assert "await asyncio.to_thread(\n                _save_message_to_db" in text
-    assert "await asyncio.to_thread(\n                _record_session_model_usage" in text
+    for name in ("_save_message_to_db", "_record_session_model_usage"):
+        assert re.search(rf"await asyncio\.to_thread\(\s*{name}", text), name
 
 
 def test_bounded_read_queries():

@@ -18,7 +18,7 @@ def test_d13_router_hop_no_traj_prefix_gate():
     assert 'if str(task_id or "").startswith("traj-"):' not in src
     assert "normalize_trajectory_id(" in src
     assert "allow_repeat=True" in src
-    assert "task_id=mission_task_id or session_id" in (ROOT / "archon" / "routers" / "chat.py").read_text(encoding="utf-8")
+    assert "task_id=turn.mission_task_id or turn.session_id" in (ROOT / "archon" / "routers" / "chat.py").read_text(encoding="utf-8")
 
 
 def test_d13_reserve_hop_allow_repeat(tmp_path):

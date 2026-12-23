@@ -306,7 +306,7 @@ def test_v2_portal_engine_denial_is_propagated(monkeypatch):
 
 def test_chat_mission_decision_sets_created_by():
     tree = _tree("archon/routers/chat.py")
-    fn = _function(tree, "api_chat_stream")
+    fn = _function(tree, "_request_mission_approval")
     # Der Aufruf laeuft ueber asyncio.to_thread(_create_dec, ...).
     calls = [
         n

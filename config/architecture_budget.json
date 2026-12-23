@@ -26,7 +26,6 @@
       "archon/routers/brain.py:api_brain_galaxy_data": 48,
       "archon/routers/brain.py:api_save_quartz_config": 35,
       "archon/routers/chat.py:_prepare_chat_stream_context": 44,
-      "archon/routers/chat.py:api_chat_stream": 142,
       "archon/routers/container_ops.py:send_prompt_to_agent": 64,
       "archon/routers/decisions.py:_decision_followup": 32,
       "archon/routers/decisions.py:api_decide_decision": 92,

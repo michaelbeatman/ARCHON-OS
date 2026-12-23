@@ -16,6 +16,7 @@ import sqlite3
 import sys
 import time
 import uuid
+from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
@@ -1195,32 +1196,35 @@ def _sse_event_payload(frame: Dict[str, Any], correlation_id: str = "") -> Dict[
     return out
 
 
-@router.post("/api/chat/stream")
-async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # type: ignore[assignment]
-    """
-    Natives Chat-Streaming via Server-Sent Events (SSE).
-    Unterstützt Direkt-Dialog und Missions-Modus mit Paperclip-Kopplung.
-    """
-    agent_id = req.agent_id or "default"
-    user_msg = req.message.strip()
-    session_id = req.session_id or f"mc_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}_{agent_id}"
-    mode = (req.mode or "direct").lower()
+async def _sse_frames(*frames: Dict[str, Any], ensure_ascii: bool = True):
+    """Feste Folge von SSE-Frames, zum Beispiel für blockierte Eingaben."""
+    for frame in frames:
+        yield "data: " + json.dumps(_sse_event_payload(frame), ensure_ascii=ensure_ascii) + "\n\n"
 
-    # Quarantäne ist ein echter Sperrmechanismus, keine rein visuelle Pill.
+
+def _sse_response(*frames: Dict[str, Any], ensure_ascii: bool = True) -> StreamingResponse:
+    return StreamingResponse(_sse_frames(*frames, ensure_ascii=ensure_ascii), media_type="text/event-stream")
+
+
+def _quarantine_response(agent_id: str) -> Optional[StreamingResponse]:
+    """Quarantäne ist ein echter Sperrmechanismus, keine rein visuelle Pill."""
     try:
         if _load_chat_quarantine().get(agent_id):
             quarantined_msg = f"🛑 Agent '{agent_id}' ist in Quarantäne und nimmt keine Chats an."
-            async def _quarantined_sse():
-                yield "data: " + json.dumps(_sse_event_payload({"type": "blocked", "reason": "agent_quarantined"})) + "\n\n"
-                yield "data: " + json.dumps(_sse_event_payload({"type": "chunk", "content": quarantined_msg})) + "\n\n"
-                yield "data: " + json.dumps(_sse_event_payload({"type": "done"})) + "\n\n"
-            return StreamingResponse(_quarantined_sse(), media_type="text/event-stream")
+            return _sse_response(
+                {"type": "blocked", "reason": "agent_quarantined"},
+                {"type": "chunk", "content": quarantined_msg},
+                {"type": "done"},
+            )
     except Exception as q_err:
         logger.warning("[Chat] Quarantäne-Prüfung fehlgeschlagen: %s", q_err)
+    return None
 
-    if not user_msg:
-        raise HTTPException(status_code=400, detail={"code": "chat_message_empty", "params": {}})
 
+async def _guard_chat_input(
+    user_msg: str, session_id: str, agent_id: str, request: Optional[Request]
+) -> Optional[StreamingResponse]:
+    """Prüft die Eingabe; liefert eine Sperrantwort oder ``None`` bei Freigabe."""
     try:
         from backend.dual_llm_sanitizer import sanitize_external_input
         # I3/H2: Actor und IP NUR aus dem verifizierten Ingress-Request,
@@ -1235,10 +1239,8 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         )
         if not san.get("is_safe", True):
             blocked_msg = f"🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert ({', '.join(san.get('detected_patterns') or ['suspicious_pattern'])})."
-            async def _blocked_sse():
-                yield "data: " + json.dumps(_sse_event_payload({'type': 'chunk', 'content': blocked_msg})) + "\n\n"
-                yield "data: " + json.dumps(_sse_event_payload({'type': 'done'})) + "\n\n"
-            return StreamingResponse(_blocked_sse(), media_type="text/event-stream")
+            return _sse_response({'type': 'chunk', 'content': blocked_msg}, {'type': 'done'})
+        return None
     except Exception as san_exc:
         # F-038 (S-6.6 / S-4.7): Ein fehlgeschlagener Sanitizer darf NEVER
         # fail-open. Analog zu backend/event_mesh.py:299-321 wird die Eingabe
@@ -1246,240 +1248,334 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         # Log, Audit-Eintrag und ERROR-Log. Vorher lief die ungepruefte Nachricht
         # hier still weiter (logger.debug + Fallthrough).
         logger.error("[Chat] Dual-LLM-Sanitizer fehlgeschlagen — Eingabe blockiert: %s", san_exc)
-        blocked_reason = "input_sanitizer_unavailable"
-        _hint = ""
-        try:
-            from backend.privacy_router import get_privacy_config
-            _pc = get_privacy_config()
-            if _pc.get("zero_egress_strict") and "omniroute" in str(_pc.get("local_llm_url") or "").lower():
-                blocked_reason = "zero_egress_local_llm_misconfigured"
-                _hint = (
-                    " Zero-Egress Strict ist aktiv, aber local_llm_url zeigt auf OmniRoute (INTERNAL_GATEWAY). "
-                    "Bitte in Einstellungen -> Datenschutz entweder Zero-Egress Strict deaktivieren oder einen lokalen Ollama/LM-Studio-Host eintragen."
-                )
-        except Exception:
-            pass
-        try:
-            from backend.audit_log import chained_audit_log
-            await asyncio.to_thread(
-                chained_audit_log.record_event,
-                "chat_input",
-                "input_blocked",
-                agent_id,
-                {
-                    "session_id": session_id,
-                    "status": "blocked",
-                    "reason": blocked_reason,
-                    "error": str(san_exc)[:200],
-                },
-            )
-        except Exception as audit_exc:
-            # Audit-Fehler darf die fail-closed-Entscheidung nicht aufheben.
-            logger.error("[Chat] Audit-Eintrag fuer blockierte Eingabe fehlgeschlagen: %s", audit_exc)
+        return await _sanitizer_unavailable_response(san_exc, session_id, agent_id)
 
-        blocked_msg = (
-            f"🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert ({blocked_reason}).{_hint}"
-            if _hint
-            else (
-                "🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert — "
-                "Eingabeprüfung nicht verfügbar (input_sanitizer_unavailable). "
-                "Bitte später erneut versuchen."
-            )
-        )
 
-        async def _sanitizer_unavailable_sse():
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'blocked', 'reason': blocked_reason, 'status': 'blocked'})) + "\n\n"
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'chunk', 'content': blocked_msg})) + "\n\n"
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'done'})) + "\n\n"
-
-        return StreamingResponse(_sanitizer_unavailable_sse(), media_type="text/event-stream")
-
-    if user_msg.lower().startswith("/termin ") or user_msg.lower().startswith("/kalender "):
-        from backend.operations_calendar import operations_calendar
-        query_txt = user_msg.split(" ", 1)[1].strip() if " " in user_msg else ""
-        msg = operations_calendar.handle_calendar_nl_query(query_txt)
-        async def _cal_sse():
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'chunk', 'content': msg})) + "\n\n"
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'done'})) + "\n\n"
-        return StreamingResponse(_cal_sse(), media_type="text/event-stream")
-
-    ctx = await asyncio.to_thread(
-        _prepare_chat_stream_context,
-        agent_id,
-        user_msg,
-        req.provider,
-        req.model,
-        req.reasoning_level,
-        getattr(req, "task_type", None),
-    )
-    prof = ctx["prof"]
-    agent_name = ctx["agent_name"]
-    system_prompt = ctx["system_prompt"]
-    all_keys = ctx["all_keys"]
-    provider = ctx["provider"]
-    reasoning_level = ctx["reasoning_level"]
-    model = ctx["model"]
-
-    # 1. MISSIONS-MODUS: Task erzeugen & HITL Approval-Gate aktivieren
-    if mode == "mission":
-        task_id = f"task-{int(time.time())}-{uuid.uuid4().hex[:6]}"
-        title = user_msg[:80] + ("..." if len(user_msg) > 80 else "")
-
-        # Task in Archon OS erfassen mit status: approval
-        est_tokens = 95000 if len(user_msg) > 200 else 45000
-        est_cost = 0.18 if len(user_msg) > 200 else 0.05
-        # D13/HIGH: hartes, validiertes Ticket-Budget (Pydantic ge/le).
-        token_budget = int(req.token_budget or est_tokens)
-        cost_limit_eur = float(req.cost_limit_eur or est_cost)
-        try:
-            from backend.trajectory_budget import (
-                DEFAULT_MAX_REPLANS,
-                ensure_trajectory,
-                normalize_trajectory_id,
-                record_trajectory_actor,
-            )
-            _mission_tid = normalize_trajectory_id(None, root_ticket_id=task_id)
-            ensure_trajectory(
-                _mission_tid, root_ticket_id=task_id, max_tokens=token_budget,
-                max_replans=DEFAULT_MAX_REPLANS,
-            )
-            record_trajectory_actor(
-                _mission_tid,
-                str(req.session_id or "") if hasattr(req, "session_id") else "",
-            )
-        except Exception as _traj_exc:
-            # Fail-closed: ohne Trajectory kein hartes Ticket-Cap -> kein Dispatch.
-            logger.error("[Chat] Mission-Trajectory nicht anlegbar: %s", _traj_exc)
-            raise HTTPException(status_code=503, detail="trajectory_budget_unavailable")
-
-        # Operative Zielaktion erkennen (z.B. ACTION: POST_LINKEDIN)
-        detected_action = core_dispatcher.detect_target_action(user_msg)
-
-        # Phase bestimmen: Falls Robert (executive_decision_architect), startet Kaskade mit strategy
-        initial_phase = "strategy" if agent_id in ("executive_decision_architect", "robert") else "execution"
-
-        new_task = {
-            "id": task_id,
-            "title": title,
-            "capture_input": user_msg,
-            "plan": [
-                f"Missions-Start: '{title}' über Hermes Core Task Engine",
-                f"Ressourcen- und Werkzeugallokation für {agent_name} ({agent_id})",
-                "Ausführung & atomarer Obsidian-Sync"
-            ],
-            "agent_id": agent_id,
-            "agent_name": agent_name,
-            "model": model,
-            "estimated_tokens": est_tokens,
-            "estimated_cost_eur": est_cost,
-            "token_budget": token_budget,
-            "cost_limit_eur": cost_limit_eur,
-            # D13/MED: echter Produzent für den Task-Meta-Budget-Alias.
-            "trajectory_id": _mission_tid,
-            "root_ticket_id": task_id,
-            "max_tokens": token_budget,
-            "tokens_used": 0,
-            "max_replans": DEFAULT_MAX_REPLANS,
-            "replans_used": 0,
-            "replan_count": 0,
-            "subagents_count": 0,  # F-007: ehrlich — noch keine Subtasks erzeugt
-            "subagents_count_source": "none_yet",  # D01: nach Fan-Out durch echte Zahl ersetzt
-            "subagents_count_estimated": False,
-            "status": "approval",  # HITL Gate sperrt Ausführung zwingend
-            "created_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "result_summary": "",
-            "artifact_path": "",
-            "paperclip_issue": None,
-            "parent_project_id": None,
-            "subtask_ids": [],
-            "target_action": detected_action,
-            "phase": initial_phase
-        }
-
-        # Audit Log + atomare Persistenz direkt in kanban.db
-        now_t = datetime.datetime.now().strftime("%H:%M:%S")
-        audit_entry = {
-            "time": now_t,
-            "source": "Approval Gate",
-            "msg": f"Missions-Modus: Task #{task_id} erfordert Freigabe vor Ausführung!"
-        }
-        await asyncio.to_thread(
-            _capture_mission_task_with_budget,
-            new_task, audit_entry, token_budget, cost_limit_eur,
-        )
-        try:
-            from backend.trajectory_budget import sync_task_budget_meta
-            await asyncio.to_thread(sync_task_budget_meta, _mission_tid, task_id)
-        except Exception as _sync_exc:
-            logger.debug("[Chat] Mission-Budget-Meta nicht gespiegelt: %s", _sync_exc)
-        
-        # --- 2c: Mission liegt im HITL-Approval-Gate -> ueber den zentralen
-        # Entscheidungs-Service (echter Kanban-Task, EIN Schreibpfad) ---
-        try:
-            _create_dec = _get_create_decision()
-            if _create_dec:
-                # D04/D14 (Vier-Augen): der Ersteller MUSS gesetzt sein, sonst
-                # verweigert /api/decisions/decide die Freigabe fail-closed.
-                # Identitaet ausschliesslich aus der verifizierten Session —
-                # nie aus req/Body. Ohne Request bleibt ein dokumentierter
-                # Service-Principal, damit Hintergrund-Trigger freigebbar sind.
-                from archon.routers._rbac import get_session_actor
-                _mission_creator = (
-                    get_session_actor(request, fallback="chat-service")
-                    if request is not None else "chat-service"
-                )
-                _mdec = await asyncio.to_thread(
-                    _create_dec, "mission_freigabe",
-                    f"Mission-Freigabe: {str(title)[:80]}",
-                    f"Agent: {agent_name} ({agent_id})\nGeschätzte Kosten: ~{est_cost:.2f} €",
-                    task_id, None, "", None, None, _mission_creator)
-                if not _mdec:
-                    logger.warning(f"[Mission] Entscheidungs-Task für {task_id} nicht angelegt.")
-        except Exception as tg_err:
-            logger.warning(f"[Telegram] Missions-Freigabe-Ping für {task_id} fehlgeschlagen: {tg_err}")
-
-        # In DB persistieren
-        await asyncio.to_thread(_db_init_session_and_message, session_id, agent_id, model, title, user_msg)
-        
-        approval_confirmation = (
-            f"🛡️ **Mission erfasst & HITL-Freigabe erforderlich!**\n\n"
-            f"- **Task-ID:** `{task_id}`\n"
-            f"- **Operations Identifier:** `TASK-{task_id}`\n"
-            f"- **Zugewiesener Agent:** {agent_name} (`{agent_id}`)\n"
-            f"- **Geschätzte Kosten:** ~{est_cost:.2f} € ({est_tokens:,} Tokens)\n"
-            f"- **Status:** `🛑 STOP / Freigabe erforderlich` (Im Mission Control Approval Gate gesperrt)"
-        )
-        await asyncio.to_thread(_save_message_to_db, session_id, "assistant", approval_confirmation)
-
-        async def mission_event_stream():
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'mission_created', 'task_id': task_id, 'task': new_task, 'content': approval_confirmation}), ensure_ascii=False) + "\n\n"
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'done', 'session_id': session_id}), ensure_ascii=False) + "\n\n"
-
-        return StreamingResponse(mission_event_stream(), media_type="text/event-stream")
-
-    # 2. DIREKT-DIALOG: Streaming via ausgewählten Provider (Google, OpenRouter, Groq, OmniRoute etc.)
+async def _sanitizer_unavailable_response(
+    san_exc: Exception, session_id: str, agent_id: str
+) -> StreamingResponse:
+    """Fail-closed-Antwort samt Audit-Eintrag, wenn der Sanitizer ausfällt."""
+    blocked_reason = "input_sanitizer_unavailable"
+    _hint = ""
     try:
-        await asyncio.to_thread(_db_init_session_and_message, session_id, agent_id, model, user_msg[:50], user_msg)
-    except Exception as db_err:
-        logger.warning(f"[Chat Stream] Session/Message DB init warning: {db_err}")
+        from backend.privacy_router import get_privacy_config
+        _pc = get_privacy_config()
+        if _pc.get("zero_egress_strict") and "omniroute" in str(_pc.get("local_llm_url") or "").lower():
+            blocked_reason = "zero_egress_local_llm_misconfigured"
+            _hint = (
+                " Zero-Egress Strict ist aktiv, aber local_llm_url zeigt auf OmniRoute (INTERNAL_GATEWAY). "
+                "Bitte in Einstellungen -> Datenschutz entweder Zero-Egress Strict deaktivieren oder einen lokalen Ollama/LM-Studio-Host eintragen."
+            )
+    except Exception:
+        pass
+    try:
+        from backend.audit_log import chained_audit_log
+        await asyncio.to_thread(
+            chained_audit_log.record_event,
+            "chat_input",
+            "input_blocked",
+            agent_id,
+            {
+                "session_id": session_id,
+                "status": "blocked",
+                "reason": blocked_reason,
+                "error": str(san_exc)[:200],
+            },
+        )
+    except Exception as audit_exc:
+        # Audit-Fehler darf die fail-closed-Entscheidung nicht aufheben.
+        logger.error("[Chat] Audit-Eintrag fuer blockierte Eingabe fehlgeschlagen: %s", audit_exc)
 
-    # M73 Teil 3 + M99: Auto-Kompaktierung gegen das modell-dynamische Kontextfenster
-    _auto_compaction_result: Optional[Dict[str, Any]] = None
+    blocked_msg = (
+        f"🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert ({blocked_reason}).{_hint}"
+        if _hint
+        else (
+            "🛑 [PROMPT-INJECTION-GUARD]: Eingabe blockiert — "
+            "Eingabeprüfung nicht verfügbar (input_sanitizer_unavailable). "
+            "Bitte später erneut versuchen."
+        )
+    )
+    return _sse_response(
+        {'type': 'blocked', 'reason': blocked_reason, 'status': 'blocked'},
+        {'type': 'chunk', 'content': blocked_msg},
+        {'type': 'done'},
+    )
+
+
+def _open_mission_trajectory(req: ChatStreamRequest, task_id: str, token_budget: int) -> tuple[str, int]:
+    """Legt die Trajectory mit hartem Ticket-Cap an; ohne sie kein Dispatch."""
+    try:
+        from backend.trajectory_budget import (
+            DEFAULT_MAX_REPLANS,
+            ensure_trajectory,
+            normalize_trajectory_id,
+            record_trajectory_actor,
+        )
+        _mission_tid = normalize_trajectory_id(None, root_ticket_id=task_id)
+        ensure_trajectory(
+            _mission_tid, root_ticket_id=task_id, max_tokens=token_budget,
+            max_replans=DEFAULT_MAX_REPLANS,
+        )
+        record_trajectory_actor(
+            _mission_tid,
+            str(req.session_id or "") if hasattr(req, "session_id") else "",
+        )
+        return _mission_tid, DEFAULT_MAX_REPLANS
+    except Exception as _traj_exc:
+        # Fail-closed: ohne Trajectory kein hartes Ticket-Cap -> kein Dispatch.
+        logger.error("[Chat] Mission-Trajectory nicht anlegbar: %s", _traj_exc)
+        raise HTTPException(status_code=503, detail="trajectory_budget_unavailable")
+
+
+async def _request_mission_approval(
+    request: Optional[Request], task_id: str, title: str,
+    agent_name: str, agent_id: str, est_cost: float,
+) -> None:
+    """2c: Mission liegt im HITL-Approval-Gate und läuft über den zentralen
+    Entscheidungs-Service (echter Kanban-Task, EIN Schreibpfad)."""
+    try:
+        _create_dec = _get_create_decision()
+        if _create_dec:
+            # D04/D14 (Vier-Augen): der Ersteller MUSS gesetzt sein, sonst
+            # verweigert /api/decisions/decide die Freigabe fail-closed.
+            # Identitaet ausschliesslich aus der verifizierten Session —
+            # nie aus req/Body. Ohne Request bleibt ein dokumentierter
+            # Service-Principal, damit Hintergrund-Trigger freigebbar sind.
+            from archon.routers._rbac import get_session_actor
+            _mission_creator = (
+                get_session_actor(request, fallback="chat-service")
+                if request is not None else "chat-service"
+            )
+            _mdec = await asyncio.to_thread(
+                _create_dec, "mission_freigabe",
+                f"Mission-Freigabe: {str(title)[:80]}",
+                f"Agent: {agent_name} ({agent_id})\nGeschätzte Kosten: ~{est_cost:.2f} €",
+                task_id, None, "", None, None, _mission_creator)
+            if not _mdec:
+                logger.warning(f"[Mission] Entscheidungs-Task für {task_id} nicht angelegt.")
+    except Exception as tg_err:
+        logger.warning(f"[Telegram] Missions-Freigabe-Ping für {task_id} fehlgeschlagen: {tg_err}")
+
+
+async def _start_mission(
+    req: ChatStreamRequest, request: Optional[Request], ctx: Dict[str, Any],
+    agent_id: str, user_msg: str, session_id: str,
+) -> StreamingResponse:
+    """MISSIONS-MODUS: Task erzeugen und HITL-Approval-Gate aktivieren."""
+    agent_name = ctx["agent_name"]
+    model = ctx["model"]
+    task_id = f"task-{int(time.time())}-{uuid.uuid4().hex[:6]}"
+    title = user_msg[:80] + ("..." if len(user_msg) > 80 else "")
+
+    # Task in Archon OS erfassen mit status: approval
+    est_tokens = 95000 if len(user_msg) > 200 else 45000
+    est_cost = 0.18 if len(user_msg) > 200 else 0.05
+    # D13/HIGH: hartes, validiertes Ticket-Budget (Pydantic ge/le).
+    token_budget = int(req.token_budget or est_tokens)
+    cost_limit_eur = float(req.cost_limit_eur or est_cost)
+    _mission_tid, max_replans = _open_mission_trajectory(req, task_id, token_budget)
+
+    # Operative Zielaktion erkennen (z.B. ACTION: POST_LINKEDIN)
+    detected_action = core_dispatcher.detect_target_action(user_msg)
+
+    # Phase bestimmen: Falls Robert (executive_decision_architect), startet Kaskade mit strategy
+    initial_phase = "strategy" if agent_id in ("executive_decision_architect", "robert") else "execution"
+
+    new_task = {
+        "id": task_id,
+        "title": title,
+        "capture_input": user_msg,
+        "plan": [
+            f"Missions-Start: '{title}' über Hermes Core Task Engine",
+            f"Ressourcen- und Werkzeugallokation für {agent_name} ({agent_id})",
+            "Ausführung & atomarer Obsidian-Sync"
+        ],
+        "agent_id": agent_id,
+        "agent_name": agent_name,
+        "model": model,
+        "estimated_tokens": est_tokens,
+        "estimated_cost_eur": est_cost,
+        "token_budget": token_budget,
+        "cost_limit_eur": cost_limit_eur,
+        # D13/MED: echter Produzent für den Task-Meta-Budget-Alias.
+        "trajectory_id": _mission_tid,
+        "root_ticket_id": task_id,
+        "max_tokens": token_budget,
+        "tokens_used": 0,
+        "max_replans": max_replans,
+        "replans_used": 0,
+        "replan_count": 0,
+        "subagents_count": 0,  # F-007: ehrlich — noch keine Subtasks erzeugt
+        "subagents_count_source": "none_yet",  # D01: nach Fan-Out durch echte Zahl ersetzt
+        "subagents_count_estimated": False,
+        "status": "approval",  # HITL Gate sperrt Ausführung zwingend
+        "created_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "result_summary": "",
+        "artifact_path": "",
+        "paperclip_issue": None,
+        "parent_project_id": None,
+        "subtask_ids": [],
+        "target_action": detected_action,
+        "phase": initial_phase
+    }
+
+    # Audit Log + atomare Persistenz direkt in kanban.db
+    now_t = datetime.datetime.now().strftime("%H:%M:%S")
+    audit_entry = {
+        "time": now_t,
+        "source": "Approval Gate",
+        "msg": f"Missions-Modus: Task #{task_id} erfordert Freigabe vor Ausführung!"
+    }
+    await asyncio.to_thread(
+        _capture_mission_task_with_budget,
+        new_task, audit_entry, token_budget, cost_limit_eur,
+    )
+    try:
+        from backend.trajectory_budget import sync_task_budget_meta
+        await asyncio.to_thread(sync_task_budget_meta, _mission_tid, task_id)
+    except Exception as _sync_exc:
+        logger.debug("[Chat] Mission-Budget-Meta nicht gespiegelt: %s", _sync_exc)
+
+    await _request_mission_approval(request, task_id, title, agent_name, agent_id, est_cost)
+
+    # In DB persistieren
+    await asyncio.to_thread(_db_init_session_and_message, session_id, agent_id, model, title, user_msg)
+
+    approval_confirmation = (
+        f"🛡️ **Mission erfasst & HITL-Freigabe erforderlich!**\n\n"
+        f"- **Task-ID:** `{task_id}`\n"
+        f"- **Operations Identifier:** `TASK-{task_id}`\n"
+        f"- **Zugewiesener Agent:** {agent_name} (`{agent_id}`)\n"
+        f"- **Geschätzte Kosten:** ~{est_cost:.2f} € ({est_tokens:,} Tokens)\n"
+        f"- **Status:** `🛑 STOP / Freigabe erforderlich` (Im Mission Control Approval Gate gesperrt)"
+    )
+    await asyncio.to_thread(_save_message_to_db, session_id, "assistant", approval_confirmation)
+
+    return _sse_response(
+        {'type': 'mission_created', 'task_id': task_id, 'task': new_task, 'content': approval_confirmation},
+        {'type': 'done', 'session_id': session_id},
+        ensure_ascii=False,
+    )
+
+
+async def _auto_compact_history(session_id: str, model: str) -> Optional[Dict[str, Any]]:
+    """M73 Teil 3 + M99: Auto-Kompaktierung gegen das modell-dynamische Kontextfenster."""
     try:
         from archon.routers.context_meter import maybe_auto_compact_session
         _auto = await asyncio.to_thread(maybe_auto_compact_session, session_id, model)
         if _auto.get("compacted"):
-            _auto_compaction_result = _auto
             logger.info(
                 f"[Chat Stream] Auto-Kompaktierung: Session {session_id} "
                 f"{_auto.get('original_tokens')} -> {_auto.get('compacted_tokens')} Tokens "
                 f"({_auto.get('saved_pct')}% gespart)"
             )
+            return _auto
     except Exception as auto_err:
         logger.warning(f"[Chat Stream] Auto-Kompaktierung uebersprungen: {auto_err}")
+    return None
 
-    # Lade letzten Kontext aus DB (bis zu 50 Nachrichten fuer stabilen Sitzungsverlauf)
-    recent_messages = []
+
+async def _image_attachment(f_path: str, image_blocks: List[Dict[str, Any]], text_attachments: List[str]) -> None:
+    """Bettet ein Bild als Vision-Inhalt ein; gekappte Bilder werden im Text markiert."""
+    lower_p = f_path.lower()
+    try:
+        raw_img, img_truncated = await asyncio.to_thread(
+            _read_attachment_capped, f_path, MAX_ATTACHMENT_BYTES
+        )
+        img_b64_bytes = await asyncio.to_thread(base64.b64encode, raw_img)
+        img_b64 = img_b64_bytes.decode("utf-8")
+        if img_truncated:
+            logger.warning(
+                "[Chat Stream] Bild %s auf %s Bytes gekappt",
+                os.path.basename(f_path), MAX_ATTACHMENT_BYTES,
+            )
+            text_attachments.append(
+                f"\n--- DATEI-INHALT ({os.path.basename(f_path)}) ---"
+                f"{TRUNCATION_MARKER}\n--- ENDE DATEI-INHALT ---"
+            )
+        mime = "image/png"
+        if lower_p.endswith(('.jpg', '.jpeg')):
+            mime = "image/jpeg"
+        elif lower_p.endswith('.webp'):
+            mime = "image/webp"
+        elif lower_p.endswith('.gif'):
+            mime = "image/gif"
+        image_blocks.append({
+            "type": "image_url",
+            "image_url": {"url": f"data:{mime};base64,{img_b64}"}
+        })
+    except Exception as img_err:
+        logger.warning(f"[Chat Stream] Konnte Bild nicht einbetten: {img_err}")
+
+
+async def _text_attachment(f_path: str, text_attachments: List[str]) -> None:
+    try:
+        snippet, text_truncated = await asyncio.to_thread(
+            _read_text_attachment_capped, f_path, MAX_ATTACHMENT_TEXT_CHARS
+        )
+        b_name = os.path.basename(f_path)
+        suffix = TRUNCATION_MARKER if text_truncated else ""
+        text_attachments.append(
+            f"\n--- DATEI-INHALT ({b_name}) ---\n{snippet}{suffix}\n--- ENDE DATEI-INHALT ---"
+        )
+        if text_truncated:
+            logger.warning(
+                "[Chat Stream] Textdatei %s auf %s Zeichen gekappt",
+                b_name, MAX_ATTACHMENT_TEXT_CHARS,
+            )
+    except Exception as tf_err:
+        logger.warning(f"[Chat Stream] Konnte Textdatei nicht lesen: {tf_err}")
+
+
+async def _message_with_attachments(content_val: str) -> Any:
+    """Dateianhänge (bis zu 5 Dateien): Bilder als Vision-Inhalte, Text/Code als Prompt-Inhalt."""
+    matches = list(re.finditer(r'\[Datei angehängt:\s*([^\]]+)\]', content_val))
+    if not matches:
+        return content_val
+    clean_text = content_val
+    for m in matches:
+        clean_text = clean_text.replace(m.group(0), "")
+    clean_text = clean_text.strip()
+
+    image_blocks: List[Dict[str, Any]] = []
+    text_attachments: List[str] = []
+    from utils.path_jail import PathJailError, safe_path_within
+    allowed_attach_roots = [
+        r for r in (
+            WORKSPACE_DIR,
+            "/projects" if os.path.exists("/projects") else None,
+            os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "static", "uploads"),
+            os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads"),
+            OBSIDIAN_VAULT_DIR,
+        ) if r
+    ]
+    for m in matches[:5]:
+        raw_path = m.group(1).strip()
+        f_path = None
+        try:
+            f_path = safe_path_within(raw_path, allowed_attach_roots, must_exist=True, allow_dirs=False)
+        except PathJailError:
+            f_path = None
+        if f_path and os.path.isfile(f_path):
+            lower_p = f_path.lower()
+            if lower_p.endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif')):
+                await _image_attachment(f_path, image_blocks, text_attachments)
+            elif lower_p.endswith(('.txt', '.md', '.json', '.csv', '.py', '.js', '.ts', '.html', '.css', '.yaml', '.yml', '.log')):
+                await _text_attachment(f_path, text_attachments)
+
+    if image_blocks:
+        full_prompt = clean_text
+        if text_attachments:
+            full_prompt += "\n" + "\n".join(text_attachments)
+        return [{"type": "text", "text": full_prompt or "Siehe angehängte Dateien."}] + image_blocks
+    if text_attachments:
+        return (clean_text + "\n" + "\n".join(text_attachments)).strip()
+    return content_val
+
+
+async def _load_prompt_history(session_id: str, user_msg: str) -> List[Dict[str, Any]]:
+    """Lädt den letzten Kontext aus der DB (bis zu 50 Nachrichten für stabilen Sitzungsverlauf)."""
+    recent_messages: List[Dict[str, Any]] = []
     sanitized_count = 0
     try:
         # D11/S-11.6: markierte History statt stiller 50er-Kappung.
@@ -1497,94 +1593,8 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
                 if content_val != before_sanitize:
                     sanitized_count += 1
 
-            # Dateianhänge (bis zu 5 Dateien: Bilder als multimodale Vision-Inhalte, Text/Code als Prompt-Inhalt)
             if role_val == "user" and "[Datei angehängt:" in content_val:
-                matches = list(re.finditer(r'\[Datei angehängt:\s*([^\]]+)\]', content_val))
-                if matches:
-                    clean_text = content_val
-                    for m in matches:
-                        clean_text = clean_text.replace(m.group(0), "")
-                    clean_text = clean_text.strip()
-                    
-                    image_blocks = []
-                    text_attachments = []
-                    from utils.path_jail import PathJailError, safe_path_within
-                    allowed_attach_roots = [
-                        r for r in (
-                            WORKSPACE_DIR,
-                            "/projects" if os.path.exists("/projects") else None,
-                            os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "static", "uploads"),
-                            os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads"),
-                            OBSIDIAN_VAULT_DIR,
-                        ) if r
-                    ]
-                    for m in matches[:5]:
-                        raw_path = m.group(1).strip()
-                        f_path = None
-                        try:
-                            f_path = safe_path_within(raw_path, allowed_attach_roots, must_exist=True, allow_dirs=False)
-                        except PathJailError:
-                            f_path = None
-                        if f_path and os.path.isfile(f_path):
-                            lower_p = f_path.lower()
-                            if lower_p.endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif')):
-                                try:
-                                    raw_img, img_truncated = await asyncio.to_thread(
-                                        _read_attachment_capped, f_path, MAX_ATTACHMENT_BYTES
-                                    )
-                                    img_b64_bytes = await asyncio.to_thread(base64.b64encode, raw_img)
-                                    img_b64 = img_b64_bytes.decode("utf-8")
-                                    if img_truncated:
-                                        logger.warning(
-                                            "[Chat Stream] Bild %s auf %s Bytes gekappt",
-                                            os.path.basename(f_path), MAX_ATTACHMENT_BYTES,
-                                        )
-                                        text_attachments.append(
-                                            f"\n--- DATEI-INHALT ({os.path.basename(f_path)}) ---"
-                                            f"{TRUNCATION_MARKER}\n--- ENDE DATEI-INHALT ---"
-                                        )
-                                    mime = "image/png"
-                                    if lower_p.endswith(('.jpg', '.jpeg')):
-                                        mime = "image/jpeg"
-                                    elif lower_p.endswith('.webp'):
-                                        mime = "image/webp"
-                                    elif lower_p.endswith('.gif'):
-                                        mime = "image/gif"
-                                    image_blocks.append({
-                                        "type": "image_url",
-                                        "image_url": {"url": f"data:{mime};base64,{img_b64}"}
-                                    })
-                                except Exception as img_err:
-                                    logger.warning(f"[Chat Stream] Konnte Bild nicht einbetten: {img_err}")
-                            elif lower_p.endswith(('.txt', '.md', '.json', '.csv', '.py', '.js', '.ts', '.html', '.css', '.yaml', '.yml', '.log')):
-                                try:
-                                    snippet, text_truncated = await asyncio.to_thread(
-                                        _read_text_attachment_capped, f_path, MAX_ATTACHMENT_TEXT_CHARS
-                                    )
-                                    b_name = os.path.basename(f_path)
-                                    suffix = TRUNCATION_MARKER if text_truncated else ""
-                                    text_attachments.append(
-                                        f"\n--- DATEI-INHALT ({b_name}) ---\n{snippet}{suffix}\n--- ENDE DATEI-INHALT ---"
-                                    )
-                                    if text_truncated:
-                                        logger.warning(
-                                            "[Chat Stream] Textdatei %s auf %s Zeichen gekappt",
-                                            b_name, MAX_ATTACHMENT_TEXT_CHARS,
-                                        )
-                                except Exception as tf_err:
-                                    logger.warning(f"[Chat Stream] Konnte Textdatei nicht lesen: {tf_err}")
-
-                    msg_content: Any = content_val
-                    if image_blocks:
-                        full_prompt = clean_text
-                        if text_attachments:
-                            full_prompt += "\n" + "\n".join(text_attachments)
-                        msg_content = [{"type": "text", "text": full_prompt or "Siehe angehängte Dateien."}] + image_blocks
-                    elif text_attachments:
-                        msg_content = (clean_text + "\n" + "\n".join(text_attachments)).strip()
-                    recent_messages.append({"role": role_val, "content": msg_content})
-                    continue
-
+                content_val = await _message_with_attachments(content_val)
             recent_messages.append({"role": role_val, "content": content_val})
     except Exception as e:
         logger.warning(f"[Chat Stream] Konnte Kontext nicht laden: {e}")
@@ -1600,15 +1610,17 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         )
         recent_messages.insert(0, {"role": "system", "content": sanitize_marker})
         logger.info("[Chat Stream] History-Sanitierung: %s", sanitize_marker)
+    return recent_messages
 
-    # Enterprise Skill Resolver (Dynamische Kontext-Injektion für Session)
-    skills_prompt_block = None
-    freshly_loaded_skills: List[str] = []
-    direct_skill_notice = None
+
+def _resolve_chat_skills(
+    session_id: str, user_msg: str, prof: Dict[str, Any]
+) -> tuple[Optional[str], List[str], Optional[str]]:
+    """Enterprise Skill Resolver (Dynamische Kontext-Injektion für Session)."""
     try:
         from scripts.skill_resolver import resolve_and_prepare_skill_context
         skills_idx = build_skills_file_index()
-        skills_prompt_block, freshly_loaded_skills, direct_skill_notice = resolve_and_prepare_skill_context(
+        return resolve_and_prepare_skill_context(
             session_id=session_id,
             user_msg=user_msg,
             find_skill_file_fn=find_skill_file,
@@ -1618,6 +1630,497 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
     except Exception as sk_err:
         logger.error(f"[Chat Stream] Error resolving enterprise skills: {sk_err}")
 
+    return None, [], None
+
+
+def _sync_subagents_count_from_store(mission_task_id: Optional[str]) -> Optional[int]:
+    """D01/MED: `subagents_count` aus der echten Anzahl erzeugter Subtasks ableiten.
+
+    Der Fan-Out selbst liegt in `archon/core/delegation.py` (anderer Owner).
+    Dieser Chokepoint liest danach den persistierten Task und ersetzt die
+    Prognose durch die tatsaechliche Anzahl — ohne Subtasks bleibt der Wert
+    verifiziert 0 statt einer erfundenen Zahl.
+    """
+    if not mission_task_id:
+        return None
+    try:
+        from archon.core.mission_control import mc_get_task_sqlite, mc_update_task_sqlite
+
+        task = mc_get_task_sqlite(mission_task_id)
+        if not task:
+            return None
+        child_ids = task.get("subtask_ids") or []
+        actual = len(child_ids) if isinstance(child_ids, (list, tuple)) else 0
+        mc_update_task_sqlite(
+            mission_task_id,
+            {
+                "subagents_count": actual,
+                "subagents_count_source": "actual",
+                "subagents_count_estimated": False,
+            },
+        )
+        return actual
+    except Exception as exc:
+        logger.warning(f"[Chat] subagents_count konnte nicht verifiziert werden: {exc}")
+        return None
+
+
+@dataclass
+class _ChatTurn:
+    """Zustand eines Direkt-Dialog-Turns vom Kontextaufbau bis zum ``done``-Event."""
+
+    session_id: str
+    agent_id: str
+    user_msg: str
+    prof: Dict[str, Any]
+    provider: str
+    model: str
+    reasoning_level: str
+    all_keys: Dict[str, str]
+    payload_messages: List[Dict[str, Any]]
+    auto_compaction: Optional[Dict[str, Any]] = None
+    loaded_skills: List[str] = field(default_factory=list)
+    skill_notice: Optional[str] = None
+    mission_task_id: Optional[str] = None
+    full_text: str = ""
+    # Nur echte Provider-Chunks zaehlen als Antwort. System-Hinweise
+    # (Skill-Pills) duerfen eine leere LLM-Antwort nicht ueberdecken.
+    answer_text: str = ""
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    provider_failed: bool = False
+    trace_id: str = ""
+    trace_status: str = "OK"
+    started: float = 0.0
+
+    def frame(self, payload: Dict[str, Any]) -> str:
+        """SSE-Frame, der die Trace-ID des Turns trägt, sobald es eine gibt."""
+        return "data: " + json.dumps(_sse_event_payload(payload, self.trace_id), ensure_ascii=False) + "\n\n"
+
+
+def _compaction_frame(result: Dict[str, Any]) -> Dict[str, Any]:
+    """M99: sichtbarer Marker bei automatischer Verdichtung im Live-Stream."""
+    return {
+        'type': 'compaction_marker',
+        'marker': result.get('compaction_marker', ''),
+        'original_tokens': result.get('original_tokens', 0),
+        'compacted_tokens': result.get('compacted_tokens', 0),
+        'saved_tokens': result.get('saved_tokens', 0),
+        'saved_pct': result.get('saved_pct', 0.0),
+        'compacted_messages': result.get('compacted_messages', 0),
+        'kept_recent': result.get('kept_recent', 0),
+        'model': result.get('model'),
+        'max_context_tokens': result.get('max_context_tokens'),
+    }
+
+
+async def _begin_llm_trace(turn: _ChatTurn) -> None:
+    """B8: übernimmt den Trace-Kontext des Ingress und registriert die Trace-Zeile.
+
+    Es wird keine synthetische ID erzeugt, solange der Middleware-Ingress eine
+    geliefert hat. ``_finish_llm_trace`` schreibt genau EINEN llm-Span.
+    """
+    from backend import trace_context as _stream_tctx
+    from backend.otel_tracer import tracer as _stream_tracer
+
+    turn.trace_id = str(_stream_tctx.current_trace_id() or "")
+    if not turn.trace_id:
+        try:
+            turn.trace_id, _ = _stream_tctx.ensure_trace()
+        except Exception as _trace_exc:
+            logger.debug("[Chat Stream] Kein Trace-Kontext fuer LLM-Span: %s", _trace_exc)
+            turn.trace_id = ""
+    turn.started = time.perf_counter()
+    if turn.trace_id:
+        # Idempotente Trace-Zeile (INSERT OR IGNORE): der Ingress hat sie
+        # meist schon angelegt; ohne sie waere end_trace() wirkungslos.
+        try:
+            await asyncio.to_thread(
+                _stream_tracer.start_trace,
+                name=f"llm.stream.{turn.agent_id}",
+                task_id=turn.mission_task_id or turn.session_id,
+                agent_id=turn.agent_id,
+                trace_id=turn.trace_id,
+            )
+        except Exception as _trace_start_exc:
+            logger.debug("[Chat Stream] Trace nicht registriert: %s", _trace_start_exc)
+
+
+async def _finish_llm_trace(turn: _ChatTurn) -> None:
+    """Schreibt den llm-Span und schließt den Trace genau einmal."""
+    from backend.otel_tracer import tracer as _stream_tracer
+    from core_dispatcher import _prompt_span_attributes
+
+    if turn.provider_failed:
+        turn.trace_status = "ERROR"
+    if not turn.trace_id:
+        return
+    _stream_attrs: Dict[str, Any] = {
+        "provider": str(turn.provider or ""),
+        "stream": True,
+        "session_id": str(turn.session_id or ""),
+        **_prompt_span_attributes(
+            _effective_prompt_span_info(turn.agent_id, turn.mission_task_id or turn.session_id)
+        ),
+    }
+    if turn.mission_task_id:
+        _stream_attrs["task_id"] = str(turn.mission_task_id)
+    try:
+        await asyncio.to_thread(
+            _stream_tracer.record_span,
+            turn.trace_id,
+            name=f"llm.stream.{turn.agent_id}",
+            span_type="llm",
+            agent_id=turn.agent_id,
+            model=turn.model,
+            input_tokens=turn.prompt_tokens,
+            output_tokens=turn.completion_tokens,
+            duration_ms=round((time.perf_counter() - turn.started) * 1000.0, 2),
+            status=turn.trace_status,
+            attributes=_stream_attrs,
+        )
+        await asyncio.to_thread(_stream_tracer.end_trace, turn.trace_id, turn.trace_status)
+    except Exception as _span_exc:
+        logger.error("[Chat Stream] LLM-Span nicht geschrieben: %s", _span_exc)
+
+
+async def _stream_provider_answer(turn: _ChatTurn):
+    """Reicht die Modellantwort als SSE weiter und markiert Provider-Fehler am Turn.
+
+    F-05: Eine Fehlermeldung ist keine Antwort. ``turn.provider_failed`` sorgt
+    dafür, dass sie weder gespeichert noch gebucht noch mit ``done`` quittiert wird.
+    """
+    from backend import trace_context as _stream_tctx
+    from backend.agent_router import router_instance
+
+    await _begin_llm_trace(turn)
+    _stream_span_cm = (
+        _stream_tctx.child_span(_record_hop=False)
+        if turn.trace_id
+        else contextlib.nullcontext()
+    )
+    provider = turn.provider
+    mission_task_id = turn.mission_task_id
+    try:
+        with _stream_span_cm:
+            async for chunk in router_instance.stream_chat_completion(
+                messages=turn.payload_messages,
+                provider=provider,
+                model=turn.model,
+                api_keys=turn.all_keys,
+                reasoning_level=turn.reasoning_level,
+                agent_id=turn.agent_id,
+                role=str((turn.prof or {}).get("name") or ""),
+                # D13/HIGH: im Missionsmodus die echte Ticket-ID durchreichen,
+                # damit reserve_tokens() gegen dieselbe Trajectory (und damit
+                # dasselbe `max_tokens`) bucht wie das Task-Anlegen.
+                # Direct-Chat: KEINE session_id als task_id — dafuer gibt es
+                # nie eine task_budget_allocations-Zeile (fail-closed ->
+                # TASK_BUDGET_NOT_REGISTERED). Ohne Task-ID greift nur das
+                # dokumentierte Rollen-Tagesbudget (kein hartes Ticket-Cap).
+                task_id=mission_task_id or "",
+                # Direct-Chat: stabile Budget-ID oben, aber eine frische
+                # Trajectory pro Turn — sonst teilen sich alle Direct-Chats
+                # dieselbe 3-Hop-Trajectory und sperren sich gegenseitig.
+                trajectory_key=mission_task_id or f"chat-{uuid.uuid4().hex}",
+            ):
+                if chunk.startswith("ERROR: "):
+                    turn.provider_failed = True
+                    yield turn.frame({"type": "error", "error": chunk[7:]})
+                    turn.full_text += chunk[7:]
+                else:
+                    turn.full_text += chunk
+                    turn.answer_text += chunk
+                    turn.completion_tokens += 1
+                    yield turn.frame({"type": "delta", "delta": chunk})
+
+        if not turn.provider_failed and not turn.answer_text.strip():
+            # BLOCKER (D12/S-12.1): HTTP 200 ohne SSE-Nutzlast ist ein
+            # Provider-Fehler. Kein erfundener Text, kein `done`, keine
+            # DB-Speicherung, kein Transparenztag, keine Usage-Buchung.
+            turn.provider_failed = True
+            err_msg = f"Leere Antwort von {provider.capitalize()} (HTTP 200 ohne SSE-Nutzlast)."
+            logger.error(f"[Chat Stream] {err_msg}")
+            yield "data: " + json.dumps(_sse_event_payload({'type': 'error', 'error': err_msg}), ensure_ascii=False) + "\n\n"
+
+    except Exception as exc:
+        turn.provider_failed = True
+        turn.trace_status = "ERROR"
+        err_msg = f"Verbindungsfehler zu {provider.capitalize()}: {str(exc)}"
+        logger.error(f"[Chat Stream] {err_msg}")
+        # Die Fehlermeldung gehoert in den Fehlerkanal, nicht in die
+        # Antwort (sonst wird sie als Antwort gespeichert/gebucht).
+        yield "data: " + json.dumps(_sse_event_payload({'type': 'error', 'error': err_msg}), ensure_ascii=False) + "\n\n"
+    finally:
+        await _finish_llm_trace(turn)
+
+
+def _append_legacy_hermes_calls(text: str, payloads: List[Dict[str, Any]]) -> None:
+    """Übernimmt ``hermes -p … chat … -q "…"``-Aufrufe, die kein Delegations-Block sind."""
+    seen_hashes = {
+        f"{str(p.get('ziel_agent') or '')}:{str(p.get('auftrag') or '')[:40]}"
+        for p in payloads
+    }
+    for m in re.finditer(r'hermes\s+-p\s+([a-zA-Z0-9_-]+)\s+chat\s+.*?-q\s+["\'](.*?)["\']', text, re.DOTALL):
+        mm = re.search(r'-m\s+([a-zA-Z0-9_/.:-]+)', m.group(0))
+        legacy = {
+            "ziel_agent": m.group(1),
+            "auftrag": m.group(2),
+            "modell": mm.group(1) if mm else "",
+            "prioritaet": "normal"
+        }
+        h = f"{legacy['ziel_agent']}:{legacy['auftrag'][:40]}"
+        if h in seen_hashes:
+            continue
+        seen_hashes.add(h)
+        payloads.append(legacy)
+
+
+async def _block_fanout_overflow(
+    turn: _ChatTurn, omitted: List[Dict[str, Any]], cap: int,
+    invalid_blocks: Any, delegation_receipts: List[str],
+) -> None:
+    """D13: Aufträge über dem Cap werden quittiert, auditiert und NICHT ausgeführt."""
+    from archon.core.delegation import DelegationReceipt
+    from backend.trajectory_budget import _audit, normalize_trajectory_id
+
+    session_id, mission_task_id = turn.session_id, turn.mission_task_id
+    _fanout_tid = normalize_trajectory_id(None, root_ticket_id=session_id)
+    for _op in omitted:
+        _ziel = str(_op.get("ziel_agent") or "?")
+        receipt = DelegationReceipt(
+            f"❌ DELEGATION BLOCKIERT — Grund: FANOUT_CAP (max {cap} pro Antwort) | "
+            f"Ziel: {_ziel} | Der Auftrag wurde NICHT ausgeführt. HITL/escalate required.",
+            status="blocked", reason="FANOUT_CAP", block_kind="fanout_cap",
+            failure_reason="FANOUT_CAP", trajectory_id=_fanout_tid,
+        )
+        delegation_receipts.append(receipt)
+        invalid_blocks.append({
+            "raw": "", "error": "FANOUT_CAP", "blocked": True,
+            "cap": cap, "ziel_agent": _ziel,
+            "reason": f"MAX_DELEGATIONS_PER_RESPONSE={cap} überschritten",
+        })
+        try:
+            _audit(_fanout_tid, f"FANOUT_CAP: {_ziel} blockiert (cap={cap})", mission_task_id or session_id)
+        except Exception as _audit_exc:
+            logger.error(
+                "[Chat] FANOUT_CAP-Audit nicht geschrieben (Ziel=%s): %s",
+                _ziel, _audit_exc,
+            )
+            receipt.failure_reason = "FANOUT_CAP (audit_failed)"
+            if os.environ.get("ARCHON_AUDIT_STRICT", "").strip().lower() in ("1", "true", "yes"):
+                raise RuntimeError("FANOUT_CAP audit_write_failed") from _audit_exc
+    if mission_task_id:
+        try:
+            from archon.core.mission_control import mc_update_task_sqlite
+            await asyncio.to_thread(
+                mc_update_task_sqlite, mission_task_id,
+                {"status": "blocked", "block_kind": "fanout_cap",
+                 "failure_reason": "FANOUT_CAP"},
+            )
+        except Exception as _mc_exc:
+            logger.debug("[Chat] FANOUT_CAP-Task-Meta nicht persistiert: %s", _mc_exc)
+    try:
+        invalid_blocks.fanout_cap = cap
+        invalid_blocks.fanout_blocked = True
+        invalid_blocks.omitted_count = len(omitted)
+    except Exception:
+        pass
+
+
+async def _run_delegations(turn: _ChatTurn, delegation_receipts: List[str]) -> None:
+    """Führt die Delegationen der Antwort aus und sammelt ihre Quittungen.
+
+    Die Liste wird übergeben, damit bereits erteilte Quittungen auch dann
+    erhalten bleiben, wenn ein späterer Schritt scheitert.
+    """
+    try:
+        from backend.trajectory_budget import DEFAULT_MAX_DELEGATIONS_PER_RESPONSE
+
+        cap = DEFAULT_MAX_DELEGATIONS_PER_RESPONSE
+        payloads, invalid_blocks = _parse_delegation_blocks(
+            turn.full_text, fanout_cap=max(cap, len(turn.full_text) // 8 + 1), session_id=str(turn.session_id or "")
+        )
+        _append_legacy_hermes_calls(turn.full_text, payloads)
+        if len(payloads) > cap:
+            omitted = payloads[cap:]
+            payloads = payloads[:cap]
+            await _block_fanout_overflow(turn, omitted, cap, invalid_blocks, delegation_receipts)
+        for payload in payloads:
+            try:
+                delegation_receipts.append(_execute_delegation(turn.agent_id, payload, turn.provider, turn.all_keys, origin_session_id=turn.session_id))
+            except Exception as de:
+                delegation_receipts.append(f"⚠️ DELEGATION-FEHLER — Intern: {de}")
+        for bad in invalid_blocks:
+            if str(bad.get("error") or "") == "FANOUT_CAP":
+                continue
+            delegation_receipts.append(
+                f"⚠️ DELEGATION-FEHLER — Ungültiger Delegations-Block ({bad['error']}). "
+                f"Der Auftrag wurde NICHT ausgeführt. Block: {bad['raw'][:120]}"
+            )
+    except Exception as e:
+        logger.error(f"Delegation Engine Fehler: {e}")
+        delegation_receipts.append(f"⚠️ DELEGATION-FEHLER — Engine: {e}")
+
+
+async def _price_turn(turn: _ChatTurn) -> tuple[str, float]:
+    """Liefert den Transparenz-Zusatz der Antwort und die buchbaren Kosten."""
+    try:
+        p_res = await asyncio.to_thread(get_llm_prices)
+    except Exception as price_err:
+        p_res = {"status": "error", "message": str(price_err)}
+        _warn_price_lookup_once(price_err)
+    cost_str, cost_ok = _cost_display_for_tokens(
+        p_res, str(turn.model or ""), turn.prompt_tokens, turn.completion_tokens
+    )
+    tier = "High" if turn.provider == "openrouter" else "Low"
+    cost_display = f"{cost_str}$" if cost_ok else "unverifiziert"
+    transparency_tag = f"\n\n*- 🧠 Antwort generiert von `@{turn.agent_id}` via `{turn.model}` | Tier: `{tier}` | Est. Cost: `{cost_display}`*"
+    try:
+        return transparency_tag, float(cost_str)
+    except (ValueError, TypeError):
+        return transparency_tag, 0.0
+
+
+async def _book_turn(turn: _ChatTurn, total_cost_val: float) -> None:
+    """Bucht die Nutzung und schreibt den Personalakten-Meilenstein."""
+    await asyncio.to_thread(
+        _record_session_model_usage, turn.session_id, turn.model, turn.prompt_tokens, turn.completion_tokens, total_cost_val
+    )
+    try:
+        from archon.routers.hr import maybe_record_personalakte_milestone
+        await asyncio.to_thread(
+            maybe_record_personalakte_milestone,
+            turn.agent_id,
+            turn.user_msg,
+            turn.full_text,
+            str(turn.session_id),
+        )
+    except Exception as pa_err:
+        logger.debug("[Personalakte] Chat-Log uebersprungen: %s", pa_err)
+
+
+async def _chat_event_stream(turn: _ChatTurn):
+    """Direkt-Dialog als SSE: Hinweise, Modellantwort, Delegationen, Abschluss."""
+    session_id = turn.session_id
+    if turn.auto_compaction:
+        yield turn.frame(_compaction_frame(turn.auto_compaction))
+
+    # M67 (additiv): kompakter Host-State im selben Stream. Der M99-Marker
+    # oben bleibt unverändert und wird weiterhin zuerst gesendet.
+    try:
+        _m67_event = await asyncio.to_thread(_m67_stream_host_state, session_id)
+        if _m67_event:
+            yield turn.frame(_m67_event)
+    except Exception as m67_exc:
+        logger.debug("[M67] Host-State-Schatten im Stream uebersprungen: %s", m67_exc)
+
+    # Direkte System-Antwort bei Management-Befehlen (/skill list, /skill clear)
+    if turn.skill_notice:
+        yield turn.frame({'type': 'delta', 'delta': turn.skill_notice})
+        turn.full_text = turn.skill_notice
+        _save_message_to_db(session_id, "assistant", turn.full_text)
+        yield turn.frame({'type': 'done', 'session_id': session_id})
+        return
+
+    # Falls in diesem Turn ein neuer Skill geladen wurde, visuelle Bestätigung im Stream ausgeben
+    if turn.loaded_skills:
+        skill_pills = ", ".join([f"`{s}`" for s in turn.loaded_skills])
+        pill_text = f"⚙️ *[System: Skill(s) erfolgreich in den Arbeitsspeicher geladen: {skill_pills}]*\n\n"
+        turn.full_text += pill_text
+        yield turn.frame({'type': 'delta', 'delta': pill_text})
+
+    # aclosing: Bricht der Client ab, schließt der Span noch in diesem Kontext.
+    async with contextlib.aclosing(_stream_provider_answer(turn)) as answer:
+        async for frame in answer:
+            yield frame
+
+    if turn.provider_failed:
+        # Harte Eskalation: der Stream endet mit `error`. Es gibt keine
+        # Antwort zu delegieren, zu speichern, zu bezahlen oder zu
+        # quittieren — insbesondere kein `done`-Event.
+        return
+    transparency_tag, total_cost_val = await _price_turn(turn)
+    delegation_receipts: List[str] = []
+    await _run_delegations(turn, delegation_receipts)
+    synced_subagents: Optional[int] = None
+    if turn.mission_task_id:
+        synced_subagents = await asyncio.to_thread(_sync_subagents_count_from_store, turn.mission_task_id)
+    if turn.full_text:
+        from plugins.arcx.ceo_cadre_governance_bridge import append_cadre_receipt as _acr
+        await asyncio.to_thread(_acr, delegation_receipts, turn.full_text, turn.agent_id)
+    if delegation_receipts:
+        receipt_text = "\n\n" + "\n".join(delegation_receipts)
+        yield turn.frame({"type": "delta", "delta": receipt_text})
+        turn.full_text += receipt_text
+    yield turn.frame({"type": "delta", "delta": transparency_tag})
+    turn.full_text += transparency_tag
+    await asyncio.to_thread(
+        _save_message_to_db, session_id, "assistant", turn.full_text, turn.completion_tokens
+    )
+    await _book_turn(turn, total_cost_val)
+    done_payload: Dict[str, Any] = {"type": "done", "session_id": session_id, "tokens": turn.completion_tokens}
+    if synced_subagents is not None:
+        done_payload["subagents_count"] = synced_subagents
+
+    yield turn.frame(done_payload)
+
+
+@router.post("/api/chat/stream")
+async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # type: ignore[assignment]
+    """
+    Natives Chat-Streaming via Server-Sent Events (SSE).
+    Unterstützt Direkt-Dialog und Missions-Modus mit Paperclip-Kopplung.
+    """
+    agent_id = req.agent_id or "default"
+    user_msg = req.message.strip()
+    session_id = req.session_id or f"mc_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}_{agent_id}"
+    mode = (req.mode or "direct").lower()
+
+    quarantined = _quarantine_response(agent_id)
+    if quarantined is not None:
+        return quarantined
+
+    if not user_msg:
+        raise HTTPException(status_code=400, detail={"code": "chat_message_empty", "params": {}})
+
+    blocked = await _guard_chat_input(user_msg, session_id, agent_id, request)
+    if blocked is not None:
+        return blocked
+
+    if user_msg.lower().startswith("/termin ") or user_msg.lower().startswith("/kalender "):
+        from backend.operations_calendar import operations_calendar
+        query_txt = user_msg.split(" ", 1)[1].strip() if " " in user_msg else ""
+        msg = operations_calendar.handle_calendar_nl_query(query_txt)
+        return _sse_response({'type': 'chunk', 'content': msg}, {'type': 'done'})
+
+    ctx = await asyncio.to_thread(
+        _prepare_chat_stream_context,
+        agent_id,
+        user_msg,
+        req.provider,
+        req.model,
+        req.reasoning_level,
+        getattr(req, "task_type", None),
+    )
+    prof = ctx["prof"]
+    system_prompt = ctx["system_prompt"]
+    model = ctx["model"]
+
+    # 1. MISSIONS-MODUS: Task erzeugen & HITL Approval-Gate aktivieren
+    if mode == "mission":
+        return await _start_mission(req, request, ctx, agent_id, user_msg, session_id)
+
+    # 2. DIREKT-DIALOG: Streaming via ausgewählten Provider (Google, OpenRouter, Groq, OmniRoute etc.)
+    try:
+        await asyncio.to_thread(_db_init_session_and_message, session_id, agent_id, model, user_msg[:50], user_msg)
+    except Exception as db_err:
+        logger.warning(f"[Chat Stream] Session/Message DB init warning: {db_err}")
+
+    auto_compaction = await _auto_compact_history(session_id, model)
+    recent_messages = await _load_prompt_history(session_id, user_msg)
+    skills_prompt_block, loaded_skills, skill_notice = _resolve_chat_skills(session_id, user_msg, prof)
+
     if skills_prompt_block:
         payload_messages = [{"role": "system", "content": system_prompt}, {"role": "system", "content": skills_prompt_block}] + recent_messages
     else:
@@ -1626,355 +2129,22 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
     # D11/S-11.2 (HIGH): der Canary aus der Prompt-Registry bestimmt den
     # tatsaechlich an den Router gelieferten System-Prompt. Ohne diesen
     # Chokepoint waren Version/Hash nur Audit-Theater.
-    payload_messages = resolve_effective_prompt_messages(
-        payload_messages, agent_id, locals().get("task_id") or session_id
+    payload_messages = resolve_effective_prompt_messages(payload_messages, agent_id, session_id)
+
+    turn = _ChatTurn(
+        session_id=session_id,
+        agent_id=agent_id,
+        user_msg=user_msg,
+        prof=prof,
+        provider=ctx["provider"],
+        model=model,
+        reasoning_level=ctx["reasoning_level"],
+        all_keys=ctx["all_keys"],
+        payload_messages=payload_messages,
+        auto_compaction=auto_compaction,
+        loaded_skills=loaded_skills,
+        skill_notice=skill_notice,
+        prompt_tokens=len(user_msg.split()) * 2,
     )
-
-    def _sync_subagents_count_from_store(mission_task_id: Optional[str]) -> Optional[int]:
-        """D01/MED: `subagents_count` aus der echten Anzahl erzeugter Subtasks ableiten.
-
-        Der Fan-Out selbst liegt in `archon/core/delegation.py` (anderer Owner).
-        Dieser Chokepoint liest danach den persistierten Task und ersetzt die
-        Prognose durch die tatsaechliche Anzahl — ohne Subtasks bleibt der Wert
-        verifiziert 0 statt einer erfundenen Zahl.
-        """
-        if not mission_task_id:
-            return None
-        try:
-            from archon.core.mission_control import mc_get_task_sqlite, mc_update_task_sqlite
-
-            task = mc_get_task_sqlite(mission_task_id)
-            if not task:
-                return None
-            child_ids = task.get("subtask_ids") or []
-            actual = len(child_ids) if isinstance(child_ids, (list, tuple)) else 0
-            mc_update_task_sqlite(
-                mission_task_id,
-                {
-                    "subagents_count": actual,
-                    "subagents_count_source": "actual",
-                    "subagents_count_estimated": False,
-                },
-            )
-            return actual
-        except Exception as exc:
-            logger.warning(f"[Chat] subagents_count konnte nicht verifiziert werden: {exc}")
-            return None
-
-    async def chat_event_stream():
-        full_assistant_text = ""
-        # Nur echte Provider-Chunks zaehlen als Antwort. System-Hinweise
-        # (Skill-Pills) duerfen eine leere LLM-Antwort nicht ueberdecken.
-        provider_answer_text = ""
-        synced_subagents: Optional[int] = None
-        mission_task_id = task_id if mode == "mission" else None
-        prompt_tokens = len(user_msg.split()) * 2
-        completion_tokens = 0
-
-        # M99: Sichtbarer Compaction-Marker bei automatischer Verdichtung im Live-Stream
-        if _auto_compaction_result:
-            _compaction_frame = {'type': 'compaction_marker', 'marker': _auto_compaction_result.get('compaction_marker', ''), 'original_tokens': _auto_compaction_result.get('original_tokens', 0), 'compacted_tokens': _auto_compaction_result.get('compacted_tokens', 0), 'saved_tokens': _auto_compaction_result.get('saved_tokens', 0), 'saved_pct': _auto_compaction_result.get('saved_pct', 0.0), 'compacted_messages': _auto_compaction_result.get('compacted_messages', 0), 'kept_recent': _auto_compaction_result.get('kept_recent', 0), 'model': _auto_compaction_result.get('model'), 'max_context_tokens': _auto_compaction_result.get('max_context_tokens')}
-            yield "data: " + json.dumps(_sse_event_payload(_compaction_frame), ensure_ascii=False) + "\n\n"
-
-        # M67 (additiv): kompakter Host-State im selben Stream. Der M99-Marker
-        # oben bleibt unverändert und wird weiterhin zuerst gesendet.
-        try:
-            _m67_event = await asyncio.to_thread(_m67_stream_host_state, session_id)
-            if _m67_event:
-                yield "data: " + json.dumps(_sse_event_payload(_m67_event), ensure_ascii=False) + "\n\n"
-        except Exception as m67_exc:
-            logger.debug("[M67] Host-State-Schatten im Stream uebersprungen: %s", m67_exc)
-
-        # Direkte System-Antwort bei Management-Befehlen (/skill list, /skill clear)
-        if direct_skill_notice:
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'delta', 'delta': direct_skill_notice}), ensure_ascii=False) + "\n\n"
-            full_assistant_text = direct_skill_notice
-            _save_message_to_db(session_id, "assistant", full_assistant_text)
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'done', 'session_id': session_id}), ensure_ascii=False) + "\n\n"
-            return
-
-        # Falls in diesem Turn ein neuer Skill geladen wurde, visuelle Bestätigung im Stream ausgeben
-        if freshly_loaded_skills:
-            skill_pills = ", ".join([f"`{s}`" for s in freshly_loaded_skills])
-            pill_text = f"⚙️ *[System: Skill(s) erfolgreich in den Arbeitsspeicher geladen: {skill_pills}]*\n\n"
-            full_assistant_text += pill_text
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'delta', 'delta': pill_text}), ensure_ascii=False) + "\n\n"
-
-        from backend import trace_context as _stream_tctx
-        from backend.agent_router import router_instance
-        from backend.otel_tracer import tracer as _stream_tracer
-
-        # Delegate LLM execution to the Hardware Abstraction Layer (AgentRouter)
-        # F-05: Ein Provider-Fehler wurde als erfolgreicher Turn verbucht — die
-        # Fehlermeldung landete in ``full_assistant_text``, wurde als
-        # Assistenten-Antwort persistiert, "done" gesendet und die Nutzung
-        # gebucht. Jetzt wird der Fehler als solcher markiert: die
-        # Fehlermeldung wird NICHT als Antwort gespeichert und es wird keine
-        # Nutzung gebucht.
-        # B8: der Produktiv-Stream rief den Provider bisher ohne Trace-Span auf.
-        # `dispatch_llm(stream=True)` hatte 0 Call-Sites. Hier wird der echte,
-        # vom Middleware-Ingress stammende Trace-Kontext wiederverwendet — keine
-        # synthetische ID — und genau EIN llm-Span pro Provider-Iteration
-        # geschrieben (finally: record_span + end_trace genau einmal).
-        from core_dispatcher import _prompt_span_attributes
-
-        _stream_trace_id = str(_stream_tctx.current_trace_id() or "")
-        if not _stream_trace_id:
-            try:
-                _stream_trace_id, _ = _stream_tctx.ensure_trace()
-            except Exception as _trace_exc:
-                logger.debug("[Chat Stream] Kein Trace-Kontext fuer LLM-Span: %s", _trace_exc)
-                _stream_trace_id = ""
-        _stream_started = time.perf_counter()
-        _stream_status = "OK"
-        if _stream_trace_id:
-            # Idempotente Trace-Zeile (INSERT OR IGNORE): der Ingress hat sie
-            # meist schon angelegt; ohne sie waere end_trace() wirkungslos.
-            try:
-                await asyncio.to_thread(
-                    _stream_tracer.start_trace,
-                    name=f"llm.stream.{agent_id}",
-                    task_id=mission_task_id or session_id,
-                    agent_id=agent_id,
-                    trace_id=_stream_trace_id,
-                )
-            except Exception as _trace_start_exc:
-                logger.debug("[Chat Stream] Trace nicht registriert: %s", _trace_start_exc)
-        _stream_span_cm = (
-            _stream_tctx.child_span(_record_hop=False)
-            if _stream_trace_id
-            else contextlib.nullcontext()
-        )
-        provider_failed = False
-        try:
-            with _stream_span_cm:
-                async for chunk in router_instance.stream_chat_completion(
-                    messages=payload_messages,
-                    provider=provider,
-                    model=model,
-                    api_keys=all_keys,
-                    reasoning_level=reasoning_level,
-                    agent_id=agent_id,
-                    role=str((prof or {}).get("name") or ""),
-                    # D13/HIGH: im Missionsmodus die echte Ticket-ID durchreichen,
-                    # damit reserve_tokens() gegen dieselbe Trajectory (und damit
-                    # dasselbe `max_tokens`) bucht wie das Task-Anlegen.
-                    # Direct-Chat: KEINE session_id als task_id — dafuer gibt es
-                    # nie eine task_budget_allocations-Zeile (fail-closed ->
-                    # TASK_BUDGET_NOT_REGISTERED). Ohne Task-ID greift nur das
-                    # dokumentierte Rollen-Tagesbudget (kein hartes Ticket-Cap).
-                    task_id=mission_task_id or "",
-                    # Direct-Chat: stabile Budget-ID oben, aber eine frische
-                    # Trajectory pro Turn — sonst teilen sich alle Direct-Chats
-                    # dieselbe 3-Hop-Trajectory und sperren sich gegenseitig.
-                    trajectory_key=mission_task_id or f"chat-{uuid.uuid4().hex}",
-                ):
-                    if chunk.startswith("ERROR: "):
-                        provider_failed = True
-                        yield "data: " + json.dumps(_sse_event_payload(
-                            {"type": "error", "error": chunk[7:]}, _stream_trace_id
-                        ), ensure_ascii=False) + "\n\n"
-                        full_assistant_text += chunk[7:]
-                    else:
-                        full_assistant_text += chunk
-                        provider_answer_text += chunk
-                        completion_tokens += 1
-                        yield "data: " + json.dumps(_sse_event_payload(
-                            {"type": "delta", "delta": chunk}, _stream_trace_id
-                        ), ensure_ascii=False) + "\n\n"
-
-            if not provider_failed and not provider_answer_text.strip():
-                # BLOCKER (D12/S-12.1): HTTP 200 ohne SSE-Nutzlast ist ein
-                # Provider-Fehler. Kein erfundener Text, kein `done`, keine
-                # DB-Speicherung, kein Transparenztag, keine Usage-Buchung.
-                provider_failed = True
-                err_msg = f"Leere Antwort von {provider.capitalize()} (HTTP 200 ohne SSE-Nutzlast)."
-                logger.error(f"[Chat Stream] {err_msg}")
-                yield "data: " + json.dumps(_sse_event_payload({'type': 'error', 'error': err_msg}), ensure_ascii=False) + "\n\n"
-
-        except Exception as exc:
-            provider_failed = True
-            _stream_status = "ERROR"
-            err_msg = f"Verbindungsfehler zu {provider.capitalize()}: {str(exc)}"
-            logger.error(f"[Chat Stream] {err_msg}")
-            # Die Fehlermeldung gehoert in den Fehlerkanal, nicht in die
-            # Antwort (sonst wird sie als Antwort gespeichert/gebucht).
-            yield "data: " + json.dumps(_sse_event_payload({'type': 'error', 'error': err_msg}), ensure_ascii=False) + "\n\n"
-        finally:
-            if provider_failed:
-                _stream_status = "ERROR"
-            if _stream_trace_id:
-                _stream_attrs: Dict[str, Any] = {
-                    "provider": str(provider or ""),
-                    "stream": True,
-                    "session_id": str(session_id or ""),
-                    **_prompt_span_attributes(_effective_prompt_span_info(agent_id, mission_task_id or session_id)),
-                }
-                if mission_task_id:
-                    _stream_attrs["task_id"] = str(mission_task_id)
-                try:
-                    await asyncio.to_thread(
-                        _stream_tracer.record_span,
-                        _stream_trace_id,
-                        name=f"llm.stream.{agent_id}",
-                        span_type="llm",
-                        agent_id=agent_id,
-                        model=model,
-                        input_tokens=prompt_tokens,
-                        output_tokens=completion_tokens,
-                        duration_ms=round((time.perf_counter() - _stream_started) * 1000.0, 2),
-                        status=_stream_status,
-                        attributes=_stream_attrs,
-                    )
-                    await asyncio.to_thread(
-                        _stream_tracer.end_trace, _stream_trace_id, _stream_status
-                    )
-                except Exception as _span_exc:
-                    logger.error("[Chat Stream] LLM-Span nicht geschrieben: %s", _span_exc)
-
-        if provider_failed:
-            # Harte Eskalation: der Stream endet mit `error`. Es gibt keine
-            # Antwort zu delegieren, zu speichern, zu bezahlen oder zu
-            # quittieren — insbesondere kein `done`-Event.
-            return
-        try:
-            p_res = await asyncio.to_thread(get_llm_prices)
-        except Exception as price_err:
-            p_res = {"status": "error", "message": str(price_err)}
-            _warn_price_lookup_once(price_err)
-        cost_str, cost_ok = _cost_display_for_tokens(
-            p_res, str(model or ""), prompt_tokens, completion_tokens
-        )
-        cost_unverified = not cost_ok
-        tier = "High" if provider == "openrouter" else "Low"
-        cost_display = "unverifiziert" if cost_unverified else f"{cost_str}$"
-        transparency_tag = f"\n\n*- 🧠 Antwort generiert von `@{agent_id}` via `{model}` | Tier: `{tier}` | Est. Cost: `{cost_display}`*"
-        delegation_receipts: list[str] = []
-        try:
-            from backend.trajectory_budget import (
-                DEFAULT_MAX_DELEGATIONS_PER_RESPONSE,
-                normalize_trajectory_id,
-            )
-            cap = DEFAULT_MAX_DELEGATIONS_PER_RESPONSE
-            payloads, invalid_blocks = _parse_delegation_blocks(
-                full_assistant_text, fanout_cap=max(cap, len(full_assistant_text) // 8 + 1), session_id=str(session_id or "")
-            )
-            seen_hashes = {
-                f"{str(p.get('ziel_agent') or '')}:{str(p.get('auftrag') or '')[:40]}"
-                for p in payloads
-            }
-            for m in re.finditer(r'hermes\s+-p\s+([a-zA-Z0-9_-]+)\s+chat\s+.*?-q\s+["\'](.*?)["\']', full_assistant_text, re.DOTALL):
-                mm = re.search(r'-m\s+([a-zA-Z0-9_/.:-]+)', m.group(0))
-                legacy = {
-                    "ziel_agent": m.group(1),
-                    "auftrag": m.group(2),
-                    "modell": mm.group(1) if mm else "",
-                    "prioritaet": "normal"
-                }
-                h = f"{legacy['ziel_agent']}:{legacy['auftrag'][:40]}"
-                if h in seen_hashes:
-                    continue
-                seen_hashes.add(h)
-                payloads.append(legacy)
-            if len(payloads) > cap:
-                from archon.core.delegation import DelegationReceipt
-                from backend.trajectory_budget import _audit
-                omitted = payloads[cap:]
-                payloads = payloads[:cap]
-                _fanout_tid = normalize_trajectory_id(None, root_ticket_id=session_id)
-                for _op in omitted:
-                    _ziel = str(_op.get("ziel_agent") or "?")
-                    receipt = DelegationReceipt(
-                        f"❌ DELEGATION BLOCKIERT — Grund: FANOUT_CAP (max {cap} pro Antwort) | "
-                        f"Ziel: {_ziel} | Der Auftrag wurde NICHT ausgeführt. HITL/escalate required.",
-                        status="blocked", reason="FANOUT_CAP", block_kind="fanout_cap",
-                        failure_reason="FANOUT_CAP", trajectory_id=_fanout_tid,
-                    )
-                    delegation_receipts.append(receipt)
-                    invalid_blocks.append({
-                        "raw": "", "error": "FANOUT_CAP", "blocked": True,
-                        "cap": cap, "ziel_agent": _ziel,
-                        "reason": f"MAX_DELEGATIONS_PER_RESPONSE={cap} überschritten",
-                    })
-                    try:
-                        _audit(_fanout_tid, f"FANOUT_CAP: {_ziel} blockiert (cap={cap})", mission_task_id or session_id)
-                    except Exception as _audit_exc:
-                        logger.error(
-                            "[Chat] FANOUT_CAP-Audit nicht geschrieben (Ziel=%s): %s",
-                            _ziel, _audit_exc,
-                        )
-                        receipt.failure_reason = "FANOUT_CAP (audit_failed)"
-                        if os.environ.get("ARCHON_AUDIT_STRICT", "").strip().lower() in ("1", "true", "yes"):
-                            raise RuntimeError("FANOUT_CAP audit_write_failed") from _audit_exc
-                if mission_task_id:
-                    try:
-                        from archon.core.mission_control import mc_update_task_sqlite
-                        await asyncio.to_thread(
-                            mc_update_task_sqlite, mission_task_id,
-                            {"status": "blocked", "block_kind": "fanout_cap",
-                             "failure_reason": "FANOUT_CAP"},
-                        )
-                    except Exception as _mc_exc:
-                        logger.debug("[Chat] FANOUT_CAP-Task-Meta nicht persistiert: %s", _mc_exc)
-                try:
-                    invalid_blocks.fanout_cap = cap
-                    invalid_blocks.fanout_blocked = True
-                    invalid_blocks.omitted_count = len(omitted)
-                except Exception:
-                    pass
-            for payload in payloads:
-                try:
-                    delegation_receipts.append(_execute_delegation(agent_id, payload, provider, all_keys, origin_session_id=session_id))
-                except Exception as de:
-                    delegation_receipts.append(f"⚠️ DELEGATION-FEHLER — Intern: {de}")
-            for bad in invalid_blocks:
-                if str(bad.get("error") or "") == "FANOUT_CAP":
-                    continue
-                delegation_receipts.append(
-                    f"⚠️ DELEGATION-FEHLER — Ungültiger Delegations-Block ({bad['error']}). "
-                    f"Der Auftrag wurde NICHT ausgeführt. Block: {bad['raw'][:120]}"
-                )
-        except Exception as e:
-            logger.error(f"Delegation Engine Fehler: {e}")
-            delegation_receipts.append(f"⚠️ DELEGATION-FEHLER — Engine: {e}")
-        if mission_task_id:
-            synced_subagents = await asyncio.to_thread(_sync_subagents_count_from_store, mission_task_id)
-        if not provider_failed and full_assistant_text:
-            from plugins.arcx.ceo_cadre_governance_bridge import append_cadre_receipt as _acr
-            await asyncio.to_thread(_acr, delegation_receipts, full_assistant_text, agent_id)
-        if delegation_receipts:
-            receipt_text = "\n\n" + "\n".join(delegation_receipts)
-            yield "data: " + json.dumps(_sse_event_payload({"type": "delta", "delta": receipt_text}, _stream_trace_id), ensure_ascii=False) + "\n\n"
-            full_assistant_text += receipt_text
-        if not provider_failed:
-            yield "data: " + json.dumps(_sse_event_payload({"type": "delta", "delta": transparency_tag}, _stream_trace_id), ensure_ascii=False) + "\n\n"
-            full_assistant_text += transparency_tag
-            await asyncio.to_thread(
-                _save_message_to_db, session_id, "assistant", full_assistant_text, completion_tokens
-            )
-        try:
-            total_cost_val = float(cost_str)
-        except (ValueError, TypeError):
-            total_cost_val = 0.0
-        if not provider_failed:
-            await asyncio.to_thread(
-                _record_session_model_usage, session_id, model, prompt_tokens, completion_tokens, total_cost_val
-            )
-            try:
-                from archon.routers.hr import maybe_record_personalakte_milestone
-                await asyncio.to_thread(
-                    maybe_record_personalakte_milestone,
-                    agent_id,
-                    user_msg,
-                    full_assistant_text,
-                    str(session_id),
-                )
-            except Exception as pa_err:
-                logger.debug("[Personalakte] Chat-Log uebersprungen: %s", pa_err)
-        done_payload: Dict[str, Any] = {"type": "done", "session_id": session_id, "tokens": completion_tokens}
-        if synced_subagents is not None:
-            done_payload["subagents_count"] = synced_subagents
-
-        yield "data: " + json.dumps(_sse_event_payload(done_payload, _stream_trace_id), ensure_ascii=False) + "\n\n"
-    return StreamingResponse(chat_event_stream(), media_type="text/event-stream")
+    return StreamingResponse(_chat_event_stream(turn), media_type="text/event-stream")
 router.post("/api/v1/tools/image_generate")(api_tool_image_generate)

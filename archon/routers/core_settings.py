@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
 from pydantic import model_validator
 
-from archon.core.paths import ROLES_FILE, SETTINGS_FILE
+from archon.core.paths import SETTINGS_FILE
 from archon.core.profiles import materialize_role_avatars
 from archon.core.runtime import (
     WORKSPACE_DIR,
@@ -16,16 +16,16 @@ from archon.core.runtime import (
     _save_json,
     ticker_entries,
 )
+from archon.routers._profile_lock import locked_ids
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
-from backend.platform_paths import OBSIDIAN_VAULT
-
-logger = logging.getLogger("archon.routers.core_settings")
-
 from archon.routers._validated_body import (
     PassthroughBody,
     StrictSettingsBody,
     as_payload,
 )
+from backend.platform_paths import OBSIDIAN_VAULT
+
+logger = logging.getLogger("archon.routers.core_settings")
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["core_settings"])
 
@@ -183,7 +183,13 @@ def api_save_agents(request: Request, agents: List[Dict]):
 def api_get_roles():
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
-    return materialize_role_avatars(app_main.load_roles())
+    locked = locked_ids()
+    roles = [
+        {k: v for k, v in r.items() if not k.startswith(("prompt", "system_prompt"))}
+        if str(r.get("id")) in locked else r
+        for r in app_main.load_roles()
+    ]
+    return materialize_role_avatars(roles)
 
 
 @router.post("/api/roles")
@@ -191,7 +197,11 @@ def api_save_roles(request: Request, roles: List[Dict]):
     _require_admin(request)
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
-    app_main.save_roles(roles)
+    # Das Frontend schickt die ganze Liste zurueck. Gesperrte Rollen kamen ohne
+    # Prompt an: hier gilt der gespeicherte Stand, sonst ginge der Prompt verloren.
+    locked = locked_ids()
+    stored = {str(r.get("id")): r for r in app_main.load_roles() if str(r.get("id")) in locked}
+    app_main.save_roles([stored.get(str(r.get("id")), r) for r in roles])
     return {"status": "success"}
 
 

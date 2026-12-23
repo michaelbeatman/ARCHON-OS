@@ -25,6 +25,7 @@ from archon.core.runtime import (
     WORKSPACE_DIR,
     logger,
 )
+from archon.routers._profile_lock import head_only
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 from backend.platform_paths import OBSIDIAN_VAULT, OBSIDIAN_VAULT_ALT
@@ -199,7 +200,7 @@ def api_brain_galaxy_data(vault_limit: int = Query(600, description="Max. Vault-
         # DEFAULT_ROLES bleibt als Import-Kompatibilitaet erhalten.
         agent_profiles = load_default_roles()
 
-    for a in agent_profiles:
+    for a in map(head_only, agent_profiles):
         aid = f"agent_{a.get('id', a.get('name'))}"
         if aid not in node_ids:
             nodes.append({

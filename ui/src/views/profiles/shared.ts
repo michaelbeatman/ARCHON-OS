@@ -63,6 +63,11 @@ export const AVATAR_TIMEOUT_MS = 120_000;
 
 export const PROTECTED_PROFILE_IDS = ["default", "hermes_default", "founder"] as const;
 
+/** Inaktive Profile sind bis zum Aktivieren gesperrt; `default` nie (wie der Server). */
+export function isLockedProfile(profile: { id: string; status?: unknown } | null | undefined): boolean {
+  return Boolean(profile) && profile!.id !== "default" && normalizeStatus(profile!.status) === "inactive";
+}
+
 export function isProtectedProfile(profileId: string): boolean {
   return (PROTECTED_PROFILE_IDS as ReadonlyArray<string>).includes(profileId);
 }

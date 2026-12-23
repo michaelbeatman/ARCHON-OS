@@ -22,6 +22,7 @@ import { useAgentProfiles, type SaveProfilePayload } from "@/views/profiles/useA
 import { useSoul } from "@/views/profiles/useSoul";
 import {
   EMPTY_FILTER,
+  isLockedProfile,
   isProtectedProfile,
   type ProfileFilterState,
 } from "@/views/profiles/shared";
@@ -46,7 +47,7 @@ export function AgentProfilesView() {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [avatarDraft, setAvatarDraft] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [tab, setTab] = useState<ShellTab>("overview");
+  const [chosenTab, setTab] = useState<ShellTab>("overview");
   const [visited, setVisited] = useState<Set<ShellTab>>(new Set(["overview"]));
   const [liveActiveIds, setLiveActiveIds] = useState<Set<string>>(() => new Set(["default"]));
 
@@ -55,7 +56,13 @@ export function AgentProfilesView() {
     setAvatarError(null);
   }, [controller.selectedId]);
 
-  const soul = useSoul(controller.selectedId);
+  // Inaktives Profil: nur die Übersicht mit „Aktivieren“. dataId = null hält
+  // Soul, Akte, Chat und Aktivitäten geschlossen (der Server lehnt mit 423 ab).
+  const profileLocked = isLockedProfile(controller.selected);
+  const dataId = profileLocked ? null : controller.selectedId;
+  const tab: ShellTab = profileLocked ? "overview" : chosenTab;
+
+  const soul = useSoul(dataId);
 
   // Live laufende Gateway-Profile laden (wie Legacy isProfileDeployedActive -> "Aktiv (1)")
   useEffect(() => {
@@ -205,7 +212,7 @@ export function AgentProfilesView() {
           tabs={
             <Tabs
               variant="tiles"
-              items={tabs}
+              items={profileLocked ? tabs.slice(0, 1) : tabs}
               value={tab}
               onChange={onTabChange}
               aria-label={t("view.agent_profiles.panel_tabs", "Detail-Panel")}
@@ -319,7 +326,7 @@ export function AgentProfilesView() {
               size="sm"
               variant="secondary"
               onClick={() => editorHandleRef.current?.save()}
-              disabled={!controller.selectedId || controller.busy}
+              disabled={!controller.selectedId || controller.busy || profileLocked}
             >
               <Save className="h-3.5 w-3.5" />
               {t("ui.agent_profiles.save", "Speichern")}
@@ -357,20 +364,20 @@ export function AgentProfilesView() {
                 />
               </div>
               <div className="flex h-56 min-h-0 min-w-0 flex-col overflow-hidden lg:h-full">
-                <ProfileActivityPanel profileId={controller.selectedId} t={t} />
+                <ProfileActivityPanel profileId={dataId} t={t} />
               </div>
             </div>
           </section>
 
           {visited.has("personalakte") && (
             <section className={paneClass("personalakte")} aria-label={t("view.agent_profiles.tab_personalakte", "Personalakte")}>
-              <ProfilePersonalakteTab profileId={controller.selectedId} t={t} />
+              <ProfilePersonalakteTab profileId={dataId} t={t} />
             </section>
           )}
 
           {visited.has("soul") && (
             <section className={paneClass("soul")} aria-label={t("view.agent_profiles.tab_soul", "SOUL")}>
-              <ProfileSoulTab profileId={controller.selectedId} soul={soul} t={t} />
+              <ProfileSoulTab profileId={dataId} soul={soul} t={t} />
             </section>
           )}
 
@@ -388,13 +395,13 @@ export function AgentProfilesView() {
 
           {visited.has("chat") && (
             <section className={paneClass("chat")} aria-label={t("view.agent_profiles.tab_chat", "Chat")}>
-              <ProfileChatTab profile={controller.selected} t={t} />
+              <ProfileChatTab profile={profileLocked ? null : controller.selected} t={t} />
             </section>
           )}
 
           {visited.has("botscreen") && (
             <section className={paneClass("botscreen")} aria-label={t("view.agent_profiles.tab_botscreen", "BotScreen")}>
-              <ProfileBotScreenTab profileId={controller.selectedId} t={t} />
+              <ProfileBotScreenTab profileId={dataId} t={t} />
             </section>
           )}
 
@@ -413,7 +420,7 @@ export function AgentProfilesView() {
 
           {visited.has("operations") && (
             <section className={paneClass("operations")} aria-label={t("view.agent_profiles.tab_operations", "Operations")}>
-              <ProfileOperationsTab profile={controller.selected} t={t} />
+              <ProfileOperationsTab profile={profileLocked ? null : controller.selected} t={t} />
             </section>
           )}
         </div>

@@ -117,6 +117,8 @@ def _patch_marketplace_env(
         "negative_scope": "Keine Vertragsberatung",
     }]
     monkeypatch.setattr(mp, "require_admin_or_503", lambda *a, **k: None)
+    # Es geht um die Skill-Pruefung, die Sperre inaktiver Profile prueft test_profile_lock.py.
+    monkeypatch.setattr("archon.routers._profile_lock.locked_ids", set)
     monkeypatch.setattr(mp, "api_get_hermes_profiles", lambda: deepcopy(profiles))
     monkeypatch.setattr(mp, "invalidate_hermes_profiles_cache", lambda: None)
     monkeypatch.setattr(mp, "resolve_wired_skills", lambda names: wired, raising=False)

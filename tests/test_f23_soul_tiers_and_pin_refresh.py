@@ -11,6 +11,12 @@ from archon.routers import hr as hr_router
 from backend.compliance_engine import ComplianceEngine
 
 
+@pytest.fixture(autouse=True)
+def _founder_ist_aktiv(monkeypatch):
+    """Hier geht es um Soul-Stufen; die Sperre inaktiver Profile prueft test_profile_lock.py."""
+    monkeypatch.setattr("archon.routers._profile_lock.locked_ids", set)
+
+
 def test_f23_resolve_effective_soul_mode_uses_all_three_tiers():
     """HIGH_RISK -> full, Tier-2-Lead -> pro, Spezialist -> compact."""
     assert resolve_effective_soul_mode("founder", "compact") == "full"

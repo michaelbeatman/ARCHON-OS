@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from archon.core.config import config
+from archon.routers._profile_lock import ensure_unlocked
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 
@@ -66,6 +67,7 @@ def _prepare_telegram_relay_payload(
             status_code=400,
             detail={"code": "telegram_target_agent_not_found", "params": {"ziel": ziel}},
         )
+    ensure_unlocked(prof)
     agent_name = prof.get("person_name") or prof.get("name") or ziel
     msg = (text or "").strip()
     if not msg:

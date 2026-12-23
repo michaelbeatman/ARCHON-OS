@@ -1,13 +1,16 @@
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """Sub-Router fuer Prompt-Registry, Canary-Testing, Rollback und Versionierung.
 
 Ausgelagert aus backend/operations_api.py.
 """
 
 from typing import Optional
+
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import Depends as _ArchonDepends
 from pydantic import BaseModel, ConfigDict, Field
+
+from archon.routers._profile_lock import require_unlocked_path
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 
 
@@ -42,7 +45,7 @@ class PromptPromoteRequest(BaseModel):
     version: Optional[int] = Field(default=None, ge=1)
 
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(require_unlocked_path)])
 
 
 # =========================================================================

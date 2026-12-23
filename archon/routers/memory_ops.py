@@ -14,12 +14,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.core.paths import OBSIDIAN_VAULT, PERSONALAKTEN_DIR
+from archon.routers._profile_lock import require_unlocked_path
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 
 logger = logging.getLogger("archon.routers.memory_ops")
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["memory_ops"])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(require_unlocked_path)], tags=["memory_ops"])
 
 
 class MemoryConsolidateRequest(BaseModel):

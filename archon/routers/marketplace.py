@@ -1,5 +1,3 @@
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """
 Talent- & Skill-Marktplatz Router fuer Archon OS.
 Verwaltet /api/marketplace/ Endpunkte (Sources, Templates, Skills, Recruiting).
@@ -7,10 +5,11 @@ Extrahiert aus main.py zur Modularisierung.
 """
 
 import os
-from typing import Dict, Any, List, Optional, cast
-from fastapi import APIRouter, HTTPException, Query, Body, Request
-from archon.routers._rbac import require_admin_or_503
-from archon.core.runtime import add_ticker, logger
+from typing import Any, Dict, Optional, cast
+
+from fastapi import APIRouter, Body, HTTPException, Query, Request
+from fastapi import Depends as _ArchonDepends
+
 from archon.core.paths import HERMES_PROFILES_BASE, HERMES_PROFILES_DIR
 from archon.core.profiles import (
     DEFAULT_HERMES_TOOLS,
@@ -18,6 +17,11 @@ from archon.core.profiles import (
     invalidate_hermes_profiles_cache,
     resolve_wired_skills,
 )
+from archon.core.runtime import add_ticker, logger
+from archon.routers._profile_lock import ensure_id_unlocked
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from archon.routers._rbac import require_admin_or_503
+from archon.routers._validated_body import PassthroughBody, as_payload
 
 _DEPS: Dict[str, Any] = {}
 
@@ -25,13 +29,17 @@ def configure(**deps: Any) -> None:
     """Registriert Dependencies (z.B. save_all_agent_profiles)."""
     _DEPS.update(deps)
 
-from archon.routers._validated_body import PassthroughBody, as_payload
+
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["marketplace"])
 
 _MARKETPLACE_IMPORT_ERRORS: Dict[str, str] = {}
 
 try:
-    from utils.repo_sync import get_marketplace_sources, list_templates_for_source, get_template_detail
+    from utils.repo_sync import (
+        get_marketplace_sources,
+        get_template_detail,
+        list_templates_for_source,
+    )
 except Exception as _exc:
     # D01/MED: Importfehler nicht verschlucken und durch Fake-Quellen
     # ersetzen. Endpunkte melden explizit `not_configured` (HTTP 503).
@@ -41,7 +49,11 @@ except Exception as _exc:
     get_template_detail = cast(Any, None)
 
 try:
-    from utils.skill_marketplace import get_skill_marketplace_sources, list_skills_for_source, get_skill_detail
+    from utils.skill_marketplace import (
+        get_skill_detail,
+        get_skill_marketplace_sources,
+        list_skills_for_source,
+    )
 except Exception as _exc:
     _MARKETPLACE_IMPORT_ERRORS["skill_marketplace"] = str(_exc)
     get_skill_marketplace_sources = cast(Any, None)
@@ -177,6 +189,7 @@ def api_assign_skill_to_profile(request: Request, data: PassthroughBody = Body(.
     # N15-F05: fail-closed gegen den Skill-Index, NOCH VOR invalidate/save_fn.
     # Ein unbekannter Name darf weder in die SSOT noch als Platzhalterdatei
     # in einen Profilordner gelangen.
+    ensure_id_unlocked(profile_id)
     wired, unresolved = resolve_wired_skills([skill_name])
     canonical_path = _marketplace_wired_skill_path(skill_name) if wired else ""
     if unresolved or not wired or not canonical_path:

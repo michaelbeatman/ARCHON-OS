@@ -285,7 +285,7 @@ async function initMasterChat() {
         const res = await fetch("/api/agents/profiles");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        masterChatProfiles = Array.isArray(data) ? data : [];
+        masterChatProfiles = Array.isArray(data) ? data.filter(p => p.id === "default" || p.status !== "inactive") : [];
       } catch (err) {
         console.warn("[MasterChat] Fehler beim Laden der Profile:", err);
         masterChatProfiles = [];

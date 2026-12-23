@@ -1,14 +1,16 @@
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """Sub-Router fuer Dual-LLM Guard, Break-Glass Notfallzugang und Agent-Scorecards.
 
 Ausgelagert aus backend/operations_api.py.
 """
 
 import os
+
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import Depends as _ArchonDepends
 from pydantic import BaseModel, ConfigDict, Field
 
+from archon.routers._profile_lock import require_unlocked_path
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 
 
@@ -32,7 +34,7 @@ class ToggleTrustedSourceRequest(BaseModel):
     source_id: str = Field(default="", max_length=256)
 
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(require_unlocked_path)])
 
 
 # =========================================================================

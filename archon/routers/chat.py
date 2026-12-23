@@ -67,6 +67,7 @@ from archon.routers._chat_turn import _cost_display_for_tokens as _cost_display_
 from archon.routers._chat_turn import _run_delegations as _run_delegations
 from archon.routers._chat_turn import _stream_provider_answer as _stream_provider_answer
 from archon.routers._chat_turn import _warn_price_lookup_once as _warn_price_lookup_once
+from archon.routers._profile_lock import ensure_unlocked
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 
@@ -415,6 +416,7 @@ def _prepare_chat_stream_context(
         # M-5: ein Tippfehler in agent_id liess bisher den ERSTEN Profilagenten
         # antworten — still und schwer erkennbar. Now: harter Fehler.
         raise ValueError(f"Unbekannte agent_id: {agent_id!r}")
+    ensure_unlocked(prof)
 
     from archon.core.profiles import append_negative_scope
 

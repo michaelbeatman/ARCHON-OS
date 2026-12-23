@@ -12,11 +12,12 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
 from pydantic import BaseModel
 
+from archon.routers._profile_lock import ensure_id_unlocked, require_unlocked_path
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 logger = logging.getLogger("archon.routers.hr")
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["hr"])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(require_unlocked_path)], tags=["hr"])
 
 
 def _require_admin(request: Request):
@@ -264,6 +265,7 @@ def api_set_soul_mode(request: Request, req: SetSoulModeReq):
     fachlichem Guardrail-Review — sonst fail-closed HTTP 403.
     """
     _require_admin(request)
+    ensure_id_unlocked(req.agent_id)
     from archon.core.profiles import invalidate_hermes_profiles_cache
     from backend.eu_ai_act_inventory import HIGH_RISK_AGENT_IDS
     from scripts.sync_soul_modes import apply_soul_mode

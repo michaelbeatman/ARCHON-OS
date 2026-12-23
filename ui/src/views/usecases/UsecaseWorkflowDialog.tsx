@@ -80,6 +80,7 @@ export function UsecaseWorkflowDialog({ entry, lang, onClose }: UsecaseWorkflowD
           mode: "direct",
         }),
       });
+      if (res.status === 423) throw new Error("Das zuständige Profil ist inaktiv. Bitte zuerst im Agentenkader aktivieren.");
       if (!res.ok) throw new Error(`Chat HTTP ${res.status}`);
       if (!res.body) throw new Error("Keine Streaming-Antwort erhalten.");
 

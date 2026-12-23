@@ -1,6 +1,7 @@
 """Router fuer Quickchat-Sessions (Archon OS)."""
 from __future__ import annotations
 
+import asyncio
 import datetime
 import logging
 import os
@@ -12,11 +13,12 @@ from fastapi import APIRouter, HTTPException
 from fastapi import Depends as _ArchonDepends
 from pydantic import BaseModel
 
+from archon.routers._profile_lock import ensure_id_unlocked, require_unlocked_path
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 logger = logging.getLogger("archon.routers.quickchat")
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["quickchat"])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(require_unlocked_path)], tags=["quickchat"])
 
 
 def _quickchat_session_path(profile_id: str) -> str:
@@ -98,6 +100,7 @@ class QuickchatSendRequest(BaseModel):
 
 @router.post("/api/v1/quickchat/send")
 async def api_quickchat_send(req: QuickchatSendRequest):
+    await asyncio.to_thread(ensure_id_unlocked, req.profile_id)
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 import core_dispatcher
 from archon.core.runtime import MEMORY_DIR, WORKSPACE_DIR, add_ticker
+from archon.routers._profile_lock import ensure_unlocked
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from backend.handoff_desk import mark_truncated
 
@@ -240,6 +241,7 @@ async def api_direct_agent_chat(req: DirectAgentChatRequest):
             "code": "UNKNOWN_AGENT_PROFILE",
             "agent_id": req.agent_id,
         })
+    ensure_unlocked(prof)
 
     from archon.core.profiles import append_negative_scope
 

@@ -11,6 +11,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from archon.routers._profile_lock import require_unlocked_path
 from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
 from backend.shadow_mode import estimate_chain_cost, shadow_mode_manager
 
@@ -52,7 +53,7 @@ class ShadowEvaluateRequest(BaseModel):
 
 router = APIRouter(
     tags=["Pre-Flight & Shadow-Mode (M52)"],
-    dependencies=[Depends(forbid_viewer_writes)],
+    dependencies=[Depends(forbid_viewer_writes), Depends(require_unlocked_path)],
 )
 
 

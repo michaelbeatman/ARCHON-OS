@@ -8,6 +8,7 @@ import type { SaveProfilePayload } from "@/views/profiles/useAgentProfiles";
 import {
   DOMAINS,
   STATUS_OPTIONS,
+  isLockedProfile,
   isProtectedProfile,
   normalizeReasoning,
   normalizeStatus,
@@ -81,11 +82,14 @@ export function ProfileEditorPanel({
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
 
   const profileId = profile?.id ?? null;
+  const profileLocked = isLockedProfile(profile);
+  // Der Server liefert den Prompt erst nach dem Aktivieren: dann neu einlesen.
+  const hasPrompt = Boolean(profile?.prompt || profile?.system_prompt);
 
   useEffect(() => {
     setDraft(profile ? draftFrom(profile) : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileId]);
+  }, [profileId, profileLocked, hasPrompt]);
 
   useEffect(() => {
     if (avatarDraft) {
@@ -203,7 +207,7 @@ export function ProfileEditorPanel({
         )}
 
         <div className="flex-1 min-h-0 overflow-y-auto">
-          {!locked && draft.status === "inactive" ? (
+          {profileLocked ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
               <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 font-mono text-sm font-black text-[var(--text-muted)]">
                 Zzz
@@ -245,7 +249,7 @@ export function ProfileEditorPanel({
               size="sm"
               variant="primary"
               onClick={submit}
-              disabled={busy || invalid || !dirty}
+              disabled={busy || invalid || !dirty || profileLocked}
               title={
                 invalid
                   ? t("view.agent_profiles.fill_required", "Name, Person und Modell sind Pflichtfelder.")
@@ -277,15 +281,15 @@ export function ProfileEditorPanel({
                   variant="secondary"
                   disabled={busy}
                   onClick={() =>
-                    onToggleInactive(profile.id, draft.status === "inactive" ? "active" : "inactive")
+                    onToggleInactive(profile.id, profileLocked ? "active" : "inactive")
                   }
                   title={
-                    draft.status === "inactive"
+                    profileLocked
                       ? "Profil wieder aktivieren"
                       : "Profil inaktivieren (Schlafmodus, wird beim Cold-Cache-Scan übersprungen)"
                   }
                 >
-                  {draft.status === "inactive" ? "Aktivieren" : "Inaktivieren (Zzz)"}
+                  {profileLocked ? "Aktivieren" : "Inaktivieren (Zzz)"}
                 </Button>
               )}
               <Button size="sm" variant="danger" onClick={() => onRequestDelete(profile.id)} disabled={busy}>

@@ -8,12 +8,14 @@ import logging
 import os
 import re
 import sqlite3
+import time
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi import Depends as _ArchonDepends
 
 from archon.core.paths import KANBAN_DB_PATH
+from archon.routers._profile_lock import require_unlocked_path
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 try:
@@ -23,7 +25,7 @@ except Exception:  # pragma: no cover - SSOT nicht importierbar
 
 logger = logging.getLogger("archon.routers.telemetry")
 
-router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["telemetry"])
+router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes), _ArchonDepends(require_unlocked_path)], tags=["telemetry"])
 
 _ACTIVITY_LIMIT = 25
 _ACTIVITY_MAX_LINES = 60
@@ -643,7 +645,7 @@ def api_get_agent_projects(agent_id: str):
 
                         title = proj_id.replace("-", " ").title()
                         first_h1 = [
-                            l for l in text.splitlines() if l.startswith("# ")
+                            line for line in text.splitlines() if line.startswith("# ")
                         ]
                         if first_h1:
                             title = first_h1[0].replace("# ", "").strip()
@@ -883,8 +885,6 @@ async def get_hud_telemetry():
         "logs": logs,
     }
 
-
-import time
 
 _TELEMETRY_CACHE = {"ts": 0.0, "containers": None}
 

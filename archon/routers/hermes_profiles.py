@@ -7,7 +7,6 @@ Die Fachlogik fuer Anlegen und Loeschen liegt in
 
 import base64
 import hashlib
-import json
 import os
 import sqlite3
 import time
@@ -28,6 +27,12 @@ from archon.core.profiles import (
     materialize_data_uri_avatar,
 )
 from archon.core.runtime import add_ticker, logger
+from archon.routers._profile_lock import (
+    ensure_id_unlocked,
+    head_only,
+    is_locked,
+    require_unlocked_path,
+)
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
 from archon.services import profiles_service
@@ -95,19 +100,13 @@ class AvatarUploadRequest(BaseModel):
 
 @router.get("/api/hermes/profiles")
 def api_get_hermes_profiles_route(active_only: bool = False):
-    """Duenne Huelle: liefert Profile (inaktive Zzz ohne Prompt; active_only=true filtert sie aus)."""
+    """Duenne Huelle: liefert Profile (inaktive Zzz nur mit Kopfdaten; active_only=true filtert sie aus)."""
     full = api_get_hermes_profiles()
     out = []
     for p in full:
-        if isinstance(p, dict) and str(p.get("status", "")).lower() == "inactive":
-            if active_only:
-                continue
-            slim = dict(p)
-            slim.pop("prompt", None)
-            slim.pop("system_prompt", None)
-            out.append(slim)
-        else:
-            out.append(p)
+        if active_only and is_locked(p):
+            continue
+        out.append(head_only(p))
     return out
 
 
@@ -137,7 +136,7 @@ def api_get_agents_profiles():
     profiles = list(api_get_hermes_profiles())  # liefert cached list
     enriched = []
     for p in profiles:
-        p = dict(p)
+        p = dict(head_only(p))
         file_status = p.get("status", "active")
         p["runtime_status"] = file_status if file_status in ("active", "standby", "inactive") else "standby"
         # Frontend liest avatar_url — immer mitliefern, sonst springt das Bild zurueck
@@ -160,6 +159,7 @@ def api_save_hermes_profile(request: Request, profile_data: ProfileSaveRequest):
     # dürfen nicht aus dem Client-Payload stammen. Die Felder werden verworfen,
     # bevor die Fachlogik (und damit das serverseitige SSOT-Gate) läuft.
     payload = profile_data.model_dump()
+    ensure_id_unlocked(payload.get("id"))
     for _client_only in ("require_eval_gate", "min_eval_score", "gold_dataset"):
         payload.pop(_client_only, None)
     try:
@@ -175,7 +175,7 @@ def api_save_hermes_profile(request: Request, profile_data: ProfileSaveRequest):
         raise HTTPException(status_code=500, detail=f"Profil konnte nicht gespeichert werden: {os_err}")
 
 
-@router.post("/api/hermes/profiles/{profile_id}/avatar")
+@router.post("/api/hermes/profiles/{profile_id}/avatar", dependencies=[_ArchonDepends(require_unlocked_path)])
 def api_upload_hermes_profile_avatar(request: Request, profile_id: str, data: AvatarUploadRequest):
     require_admin_or_503(request)  # RBAC: Admin-Sache (fail-closed, vor jedem Schreibpfad)
     # Direkte Python-Aufrufer (Tests, interne Automaten) uebergeben weiterhin
@@ -342,7 +342,7 @@ def api_update_hermes_profile_status(request: Request, profile_id: str, body: Op
     return {"status": "success", "profile_id": profile_id, "new_status": new_status}
 
 
-@router.post("/api/hermes/profiles/{profile_id}/soul-mode")
+@router.post("/api/hermes/profiles/{profile_id}/soul-mode", dependencies=[_ArchonDepends(require_unlocked_path)])
 def api_set_hermes_profile_soul_mode(request: Request, profile_id: str, req: SetSoulModeRequest):
     """Setzt nur ``soul_mode`` — ohne save_profile() die restlichen Felder zu clobbern."""
     require_admin_or_503(request)  # RBAC: Admin-Sache
@@ -384,7 +384,7 @@ def api_fire_hermes_profile_paperclip(request: Request, profile_id: str):
     return api_update_hermes_profile_status(request, profile_id, ProfileStatusUpdate(status="inactive"))
 
 
-@router.post("/api/hermes/profiles/{profile_id}/model")
+@router.post("/api/hermes/profiles/{profile_id}/model", dependencies=[_ArchonDepends(require_unlocked_path)])
 def api_set_hermes_profile_model(request: Request, profile_id: str, req: SetProfileModelRequest):
     require_admin_or_503(request)  # RBAC: Admin-Sache
     if ".." in profile_id or "/" in profile_id or "\\" in profile_id:

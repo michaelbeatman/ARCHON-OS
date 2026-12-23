@@ -517,9 +517,11 @@ def _filter_cached_profile_skills(profiles: Any) -> List[Dict[str, Any]]:
     """F2c/D15: Fail-Closed-Skillfilter auch fuer den Fast-Prewarm-Cache."""
     global _FILTERED_PROFILES_CACHE
     _skill_index_snapshot()
-    cache_key = (id(profiles), len(profiles) if isinstance(profiles, list) else -1, _SKILL_INDEX_SNAPSHOT_TIME)
-    if _FILTERED_PROFILES_CACHE is not None and _FILTERED_PROFILES_CACHE[0] == cache_key:
-        return [dict(p) if isinstance(p, dict) else p for p in _FILTERED_PROFILES_CACHE[1]]
+    # Die Quelle selbst merken, nicht ihre id(): nach dem Verwerfen des Caches vergibt
+    # Python dieselbe id neu, dann kaeme der alte Stand (z. B. "inactive") zurueck.
+    cached = _FILTERED_PROFILES_CACHE
+    if cached is not None and cached[0] is profiles and cached[1] == _SKILL_INDEX_SNAPSHOT_TIME:
+        return [dict(p) if isinstance(p, dict) else p for p in cached[2]]
     filtered: List[Dict[str, Any]] = []
     for raw_prof in profiles or []:
         if not isinstance(raw_prof, dict):
@@ -531,7 +533,7 @@ def _filter_cached_profile_skills(profiles: Any) -> List[Dict[str, Any]]:
             prof["skills"] = wired
             prof["skills_unresolved"] = unresolved
         filtered.append(prof)
-    _FILTERED_PROFILES_CACHE = (cache_key, filtered)
+    _FILTERED_PROFILES_CACHE = (profiles, _SKILL_INDEX_SNAPSHOT_TIME, filtered)
     return [dict(p) if isinstance(p, dict) else p for p in filtered]
 
 
@@ -851,7 +853,9 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
             create_rolling_backup(_ssot, max_backups=3)
             with open(_ssot, "w", encoding="utf-8") as f:
                 f.write(new_json_str)
-        _HERMES_PROFILES_CACHE_MTIME = _compute_profiles_mtime()
+            cur_mtime = _compute_profiles_mtime()
+        # Stand von VOR dem Einlesen: aendert jemand die Datei waehrenddessen, wird neu geladen.
+        _HERMES_PROFILES_CACHE_MTIME = cur_mtime
     except Exception as e:
         logger.warning(f"[Profiles] Error initializing agent_profiles.json: {e}")
 

@@ -156,7 +156,8 @@ export function Tabs<T extends string>({
           >
             {item.icon}
             <span>{item.label}</span>
-            {item.badge !== undefined && (
+            {/* Kacheln im Kopf bleiben ohne Zähler, damit alle Icons auf gleicher Höhe sitzen. */}
+            {item.badge !== undefined && variant !== "tiles" && (
               <span
                 className={cn(
                   "font-mono font-sans! px-1.5 py-0.2 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] text-xs",

@@ -63,23 +63,6 @@ function hasInboxPending(): boolean {
   }
 }
 
-/** Symbol des Tabs mit der Zahl offener Aufgaben. */
-function ForYouIcon({ count }: { count: number }) {
-  return (
-    <span className="relative flex h-10 w-10 items-center justify-center">
-      <UserRound className="h-9 w-9" aria-hidden />
-      {count > 0 && (
-        <span
-          aria-label={`${count} offen`}
-          className="absolute -right-1.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--ds-accent)] px-1 text-xs font-bold text-[var(--ds-on-accent)]"
-        >
-          {count}
-        </span>
-      )}
-    </span>
-  );
-}
-
 function PanelFallback() {
   return <div className="p-6 font-mono font-sans! text-xs text-[var(--text-muted)]">Lade Bereich …</div>;
 }
@@ -101,7 +84,6 @@ export function OperationsShellView() {
 function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsShellTab) => void }) {
   const { t } = useI18n();
   const { items: forYouItems, close: closeForYou } = useForYou();
-  const forYouCount = forYouItems?.length ?? 0;
 
   // Wartet beim Öffnen etwas auf den Menschen, startet die Seite direkt dort (einmalig).
   const startDecided = useRef(tabFromUrl() !== null || hasInboxPending());
@@ -161,7 +143,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
 
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(() => {
     const base: Array<TabItem<OpsShellTab>> = [
-      { id: "foryou", label: t("ui.ops.tab_human", "Human Interaction"), icon: <ForYouIcon count={forYouCount} /> },
+      { id: "foryou", label: t("ui.ops.tab_human", "Human Interaction"), icon: <UserRound aria-hidden /> },
       { id: "projects", label: t("ui.ops.tab_operations", "Operations"), icon: <LineIcon src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "chat", label: t("ui.ops.tab_chat", "Master Chat"), icon: <LineIcon src="/static/img/cadre_icons/chat.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "kanban", label: t("ui.ops.tab_kanban", "KANBAN"), icon: <LineIcon src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
@@ -181,7 +163,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
       });
     }
     return base;
-  }, [t, n8nVisible, n8nSurface?.label, customOpsSurfaces, forYouCount]);
+  }, [t, n8nVisible, n8nSurface?.label, customOpsSurfaces]);
 
   const headerMeta = useMemo(() => {
     if (tab.startsWith("ext:")) {

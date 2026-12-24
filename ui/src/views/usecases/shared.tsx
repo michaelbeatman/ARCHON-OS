@@ -153,7 +153,7 @@ export function StatusBanner({
   return (
     <div
       role="status"
-      className={`shrink-0 mx-4 mt-3 px-3 py-2 rounded-[var(--radius-md)] border text-[11px] flex items-start justify-between gap-3 ${toneClass}`}
+      className={`shrink-0 mx-4 mt-3 px-3 py-2 rounded-[var(--radius-md)] border text-xs flex items-start justify-between gap-3 ${toneClass}`}
     >
       <span className="leading-relaxed break-words min-w-0">{message}</span>
       {onDismiss && (

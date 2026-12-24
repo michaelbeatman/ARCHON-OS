@@ -252,7 +252,7 @@ function ModeButton({ active, onClick, icon, label }: ModeButtonProps) {
       aria-pressed={active}
       title={label}
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-medium transition-colors cursor-pointer",
+        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-xs font-medium transition-colors cursor-pointer",
         active
           ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-subtle)] font-semibold"
           : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",

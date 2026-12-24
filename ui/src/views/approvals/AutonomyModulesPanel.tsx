@@ -448,7 +448,7 @@ const AREAS: AreaDef[] = [
 ];
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
 
 /** Anzeige-Wert aus geladenen Settings (Loader-Semantik: bool !== false bzw. !!). */
 function displayValue(group: Rec, field: FieldDef): string | boolean {
@@ -594,7 +594,7 @@ export function AutonomyModulesPanel() {
         <div className="space-y-5">
           {AREAS.map((area) => (
             <section key={area.title} className="space-y-2.5">
-              <h3 className="font-mono text-[11px] font-bold tracking-wider text-[var(--text-muted)] uppercase">{area.title}</h3>
+              <h3 className="font-mono font-sans! text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">{area.title}</h3>
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {area.groups.map((group) => {
                   const current = asRec(form[group.key]);
@@ -753,7 +753,7 @@ export function MemoryConsolidationPanel() {
         <div className="flex flex-wrap items-center gap-3">
           <CheckRow id="cfg-memory-consolidation-enabled" checked={enabled} onChange={setEnabled} label={t("view.approvals.memory_enabled", "Konsolidierung aktiviert")} disabled={saving} />
           {lastRun && (
-            <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-600">
+            <span className="rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)]">
               {t("view.approvals.memory_last_run", "Letzter Lauf: {date} ({count} bereinigt)", { date: lastRun.date, count: lastRun.count })}
             </span>
           )}

@@ -85,8 +85,8 @@ export function AgentCard({
       <div className="flex items-start gap-2 min-w-0">
         <span
           className={cn(
-            "shrink-0 inline-flex items-center justify-center rounded-[var(--radius-md)] border font-mono font-bold",
-            compact ? "w-7 h-7 text-[10px]" : "w-8 h-8 text-[11px]",
+            "shrink-0 inline-flex items-center justify-center rounded-[var(--radius-md)] border font-mono font-sans! font-bold",
+            compact ? "w-7 h-7 text-xs" : "w-8 h-8 text-xs",
             teamColorClass(agent.teamColor),
           )}
           aria-hidden="true"
@@ -104,7 +104,7 @@ export function AgentCard({
             <p
               className={cn(
                 "truncate font-semibold text-[var(--text-primary)]",
-                compact ? "text-[11px]" : "text-xs",
+                compact ? "text-xs" : "text-xs",
               )}
               title={agent.name || agent.id}
             >
@@ -112,7 +112,7 @@ export function AgentCard({
             </p>
           </div>
           <p
-            className="truncate text-[10.5px] text-[var(--text-muted)]"
+            className="truncate text-xs text-[var(--text-muted)]"
             title={agent.role || agent.category || agent.id}
           >
             {agent.role || agent.category || agent.id}
@@ -122,9 +122,9 @@ export function AgentCard({
       </div>
 
       {!compact && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
           {agent.model && (
-            <span className="inline-flex items-center gap-1 font-mono" title={agent.provider}>
+            <span className="inline-flex items-center gap-1 font-mono font-sans!" title={agent.provider}>
               <Layers className="w-3 h-3" />
               {agent.model}
             </span>

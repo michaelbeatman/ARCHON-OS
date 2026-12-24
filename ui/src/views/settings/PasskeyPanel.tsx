@@ -150,7 +150,7 @@ export function PasskeyPanel({
             disabled={!selectedScope || state.isSaving}
             className={selectedScope ? "space-y-1.5" : "space-y-1.5 opacity-55"}
           >
-            <legend className="mb-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <legend className="mb-1 text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
               {t("view.settings.passkey_categories", "Kategorien")}
             </legend>
             {PASSKEY_CATEGORIES.map((category) => (
@@ -190,13 +190,13 @@ export function PasskeyPanel({
           {/* Credentials */}
           <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {t("settings.users.passkey_devices_label", "Registrierte Passkeys")}
               </span>
             </div>
 
             {credentials.length === 0 ? (
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 {t("settings.users.passkey_none", "Noch kein Passkey registriert.")}
               </p>
             ) : (
@@ -208,10 +208,10 @@ export function PasskeyPanel({
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <KeyRound className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
-                      <span className="truncate text-[11.5px] font-semibold text-[var(--text-primary)]">
+                      <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
                         {credential.label || "Passkey"}
                       </span>
-                      <span className="shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+                      <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
                         ({credential.id.slice(0, 12)}…)
                       </span>
                     </span>
@@ -259,7 +259,7 @@ export function PasskeyPanel({
             </div>
 
             {!supported && (
-              <p className="flex items-start gap-1 text-[10.5px] leading-snug text-[var(--status-warning)]">
+              <p className="flex items-start gap-1 text-xs leading-snug text-[var(--status-warning)]">
                 <ShieldAlert className="mt-0.5 h-3 w-3 shrink-0" />
                 <span>
                   {t(

@@ -126,7 +126,7 @@ export function MonitoringPanel() {
             >
               <Input
                 id="settings-heartbeat-url"
-                className="font-mono"
+                className="font-mono font-sans!"
                 autoComplete="off"
                 value={url}
                 disabled={busy !== ""}
@@ -150,7 +150,7 @@ export function MonitoringPanel() {
               "Meldet Störungen, die Archon auf demselben Rechner bemerkt, per Telegram. Er läuft in einem eigenen Container.",
             )}
           >
-            <ul className="space-y-1 text-[11.5px] text-[var(--ds-text-primary)]">
+            <ul className="space-y-1 text-xs text-[var(--ds-text-primary)]">
               <li>
                 {am.reachable
                   ? t("settings.monitoring.am_running", "Container: läuft")
@@ -163,9 +163,9 @@ export function MonitoringPanel() {
               </li>
             </ul>
             {!am.reachable && (
-              <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
+              <p className="text-xs leading-snug text-[var(--ds-text-muted)]">
                 {t("settings.monitoring.am_start", "So startest du ihn im Projektordner:")}{" "}
-                <code className="font-mono select-all">docker compose --profile monitoring up -d prometheus alertmanager</code>
+                <code className="font-mono font-sans! select-all">docker compose --profile monitoring up -d prometheus alertmanager</code>
               </p>
             )}
             <Button size="sm" variant="secondary" onClick={() => void test("alert")} disabled={busy !== "" || !am.reachable || !am.telegram_configured}>

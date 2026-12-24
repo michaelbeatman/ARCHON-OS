@@ -114,7 +114,7 @@ export function DelegationCard({ t, onChanged }: DelegationCardProps) {
           <Plane className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
           <CardTitle>{t("view.approval_policies.vacation_mode", "Urlaubsmodus")}</CardTitle>
         </div>
-        <Badge tone={active ? "warning" : "neutral"} className="text-[9.5px] shrink-0">
+        <Badge tone={active ? "warning" : "neutral"} className="text-xs shrink-0">
           {active
             ? t("view.approval_policies.delegation_state_on", "Aktiv")
             : t("view.approval_policies.delegation_state_off", "Inaktiv")}
@@ -138,7 +138,7 @@ export function DelegationCard({ t, onChanged }: DelegationCardProps) {
           </div>
         )}
 
-        <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
+        <p className="text-xs text-[var(--text-muted)] leading-snug">
           {t(
             "view.approval_policies.delegation_desc",
             "Bei aktiver Abwesenheit übernimmt die Vertretung alle offenen Freigaben samt 4-Augen-Prüfung.",
@@ -176,7 +176,7 @@ export function DelegationCard({ t, onChanged }: DelegationCardProps) {
 
         <div
           className={cn(
-            "rounded-[var(--radius-md)] border px-2.5 py-2 text-[10.5px] leading-snug select-text",
+            "rounded-[var(--radius-md)] border px-2.5 py-2 text-xs leading-snug select-text",
             active
               ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]"
               : "border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--text-muted)]",

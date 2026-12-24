@@ -156,7 +156,7 @@ export function ProjectsOverviewPanel({
         type="button"
         onClick={() => setShowEconomics((v) => !v)}
         aria-expanded={showEconomics}
-        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ds-text-secondary)] transition-colors hover:text-[var(--ds-text-primary)]"
+        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ds-text-secondary)] transition-colors hover:text-[var(--ds-text-primary)]"
       >
         {showEconomics ? <ChevronDown className="h-3.5 w-3.5" aria-hidden /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden />}
         {showEconomics
@@ -190,7 +190,7 @@ export function ProjectsOverviewPanel({
               }
             >
               <span>{t(PROJECT_STATUS_LABEL_KEYS[status], PROJECT_STATUS_FALLBACKS[status])}</span>
-              <span className="px-1.5 rounded-[var(--radius-full)] text-[10px] font-mono bg-[var(--surface-muted)]/70">
+              <span className="px-1.5 rounded-[var(--radius-full)] text-xs font-mono font-sans! bg-[var(--surface-muted)]/70">
                 {counts[status]}
               </span>
             </button>
@@ -286,7 +286,7 @@ export function ProjectsOverviewPanel({
           )}
 
           {projects && (
-            <div className="flex flex-wrap items-center gap-1.5 px-1 text-[10px] text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-[var(--text-muted)]">
               <Badge tone="accent">
                 {t("ui.org.projects_total", "{count} aktiv", { count: projects.total })}
               </Badge>
@@ -313,17 +313,17 @@ export function ProjectsOverviewPanel({
         }
       >
         {report.loading ? (
-          <p className="py-8 text-center font-mono text-[11px] text-[var(--text-muted)]">
+          <p className="py-8 text-center font-mono font-sans! text-xs text-[var(--text-muted)]">
             Lade Bericht aus dem Obsidian-Vault …
           </p>
         ) : report.error ? (
-          <div role="alert" className="rounded-[var(--radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400">
+          <div role="alert" className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
             Bericht konnte nicht geladen werden: {report.error}
           </div>
         ) : report.content.trim() ? (
           <MarkdownView blocks={reportBlocks} />
         ) : (
-          <p className="text-[11px] text-[var(--text-muted)]">Bericht ist leer.</p>
+          <p className="text-xs text-[var(--text-muted)]">Bericht ist leer.</p>
         )}
       </Modal>
     </div>

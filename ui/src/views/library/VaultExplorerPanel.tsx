@@ -85,7 +85,7 @@ export function VaultExplorerPanel({
         <div className="flex shrink-0 items-center justify-between gap-1 border-b border-[var(--border-subtle)] pb-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--status-warning)]" />
-            <h2 className="truncate font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h2 className="truncate font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
               {t("view.library.tree_title", "Dateien & Notizen")}
             </h2>
           </div>
@@ -126,7 +126,7 @@ export function VaultExplorerPanel({
           placeholder={t("view.library.ph_tree_search", "Notiz filtern…")}
           aria-label={t("view.library.ph_tree_search", "Notiz filtern…")}
           leadingIcon={<Search className="h-3.5 w-3.5" />}
-          className="h-7 shrink-0 text-[11px]"
+          className="h-7 shrink-0 text-xs"
         />
 
         <div className="min-h-0 flex-1 overflow-auto pr-0.5">
@@ -139,7 +139,7 @@ export function VaultExplorerPanel({
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <p className="px-1.5 py-3 text-center font-mono text-[10px] leading-relaxed text-[var(--text-muted)]">
+            <p className="px-1.5 py-3 text-center font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
               {searching
                 ? `Keine Notiz für „${truncate(query, 30)}“ gefunden.`
                 : "Der Vault ist leer."}
@@ -159,7 +159,7 @@ export function VaultExplorerPanel({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-1 border-t border-[var(--border-subtle)] pt-1.5 font-mono text-[9.5px] text-[var(--text-muted)]">
+        <div className="flex shrink-0 items-center justify-between gap-1 border-t border-[var(--border-subtle)] pt-1.5 font-mono font-sans! text-xs text-[var(--text-muted)]">
           <span className="truncate">
             {controller.treeCached ? "Cache" : "Live"}
             {controller.treeSource ? ` · ${controller.treeSource}` : ""}
@@ -172,10 +172,10 @@ export function VaultExplorerPanel({
       <div className="flex min-h-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-3">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
           <div className="min-w-0">
-            <p className="truncate font-mono text-xs font-bold text-[var(--text-primary)]">
+            <p className="truncate font-mono font-sans! text-xs font-bold text-[var(--text-primary)]">
               {controller.selectedName || "Keine Datei ausgewählt"}
             </p>
-            <p className="truncate font-mono text-[9.5px] text-[var(--text-muted)]">
+            <p className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
               {controller.selectedPath ??
                 (truncate(controller.vaultPath, 60) || "—")}
               {controller.fileContent?.truncated ? " · gekürzt" : ""}
@@ -191,7 +191,7 @@ export function VaultExplorerPanel({
                     onClick={() => setMode(option)}
                     aria-pressed={mode === option}
                     className={cn(
-                      "cursor-pointer rounded-[var(--radius-xs)] px-2 py-0.5 font-mono text-[10px] transition-colors",
+                      "cursor-pointer rounded-[var(--radius-xs)] px-2 py-0.5 font-mono font-sans! text-xs transition-colors",
                       mode === option
                         ? "bg-[var(--surface-card)] font-bold text-[var(--text-primary)]"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -237,15 +237,15 @@ export function VaultExplorerPanel({
           ) : mode === "rendered" && selectedIsMarkdown ? (
             <MarkdownView blocks={blocks} />
           ) : (
-            <pre className="select-text whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+            <pre className="select-text whitespace-pre-wrap break-words font-mono font-sans! text-xs leading-relaxed text-[var(--text-primary)]">
               {content || "(leer)"}
             </pre>
           )}
         </div>
 
         {controller.fileContent && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-1.5 font-mono text-[9.5px] text-[var(--text-muted)]">
-            <Badge tone="neutral" className="font-mono text-[9px]">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-1.5 font-mono font-sans! text-xs text-[var(--text-muted)]">
+            <Badge tone="neutral" className="font-mono font-sans! text-xs">
               {content.length} Zeichen
             </Badge>
             <span>{formatTimestamp(controller.fileContent.mtime)}</span>
@@ -337,8 +337,8 @@ function TreeRow({
           ) : (
             <Folder className="h-3.5 w-3.5 shrink-0 text-[var(--status-warning)]" />
           )}
-          <span className="truncate font-mono text-[11px] font-semibold">{node.name}</span>
-          <span className="ml-auto shrink-0 pl-1 font-mono text-[9px] text-[var(--text-muted)]">
+          <span className="truncate font-mono font-sans! text-xs font-semibold">{node.name}</span>
+          <span className="ml-auto shrink-0 pl-1 font-mono font-sans! text-xs text-[var(--text-muted)]">
             {children.length}
           </span>
         </button>
@@ -354,7 +354,7 @@ function TreeRow({
               onSelect={onSelect}
             />
           ) : (
-            <p className="ml-4 py-0.5 font-mono text-[9.5px] italic text-[var(--text-muted)]">
+            <p className="ml-4 py-0.5 font-mono font-sans! text-xs italic text-[var(--text-muted)]">
               Leer
             </p>
           ))}
@@ -381,14 +381,14 @@ function TreeRow({
       ) : (
         <FileQuestion className="h-3 w-3 shrink-0" />
       )}
-      <span className="truncate font-mono text-[11px]">{node.name}</span>
+      <span className="truncate font-mono font-sans! text-xs">{node.name}</span>
       <span className="ml-auto flex shrink-0 items-center gap-1 pl-1">
         {node.size !== undefined && (
-          <span className="font-mono text-[9px] text-[var(--text-muted)]">
+          <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
             {formatBytes(node.size)}
           </span>
         )}
-        <Badge tone={extensionTone(node)} className="font-mono text-[8px] leading-none">
+        <Badge tone={extensionTone(node)} className="font-mono font-sans! text-xs leading-none">
           {fileExtensionLabel(node)}
         </Badge>
       </span>

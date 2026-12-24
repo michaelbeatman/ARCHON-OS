@@ -57,10 +57,10 @@ export function ReportsPanel({
         <div className="flex shrink-0 items-center justify-between gap-1">
           <div className="flex items-center gap-1.5">
             <FileText className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h2 className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Berichte
             </h2>
-            <Badge tone="neutral" className="font-mono text-[9px]">
+            <Badge tone="neutral" className="font-mono font-sans! text-xs">
               {filtered.length}
             </Badge>
           </div>
@@ -82,7 +82,7 @@ export function ReportsPanel({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Berichte filtern…"
           aria-label="Berichte filtern"
-          className="h-7 shrink-0 text-[11px]"
+          className="h-7 shrink-0 text-xs"
         />
 
         <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5">
@@ -95,7 +95,7 @@ export function ReportsPanel({
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <p className="px-1.5 py-3 text-center font-mono text-[10px] leading-relaxed text-[var(--text-muted)]">
+            <p className="px-1.5 py-3 text-center font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
               Keine Berichte gefunden (03_Endprodukte &amp; builds/reports sind leer).
             </p>
           ) : (
@@ -115,11 +115,11 @@ export function ReportsPanel({
       <div className="flex min-h-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-3">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
           <div className="min-w-0">
-            <p className="truncate font-mono text-xs font-bold text-[var(--text-primary)]">
+            <p className="truncate font-mono font-sans! text-xs font-bold text-[var(--text-primary)]">
               {activeEntry?.title ?? activeEntry?.filename ?? "Kein Bericht gewählt"}
             </p>
             {activeEntry && (
-              <p className="truncate font-mono text-[9.5px] text-[var(--text-muted)]">
+              <p className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
                 {activeEntry.filename} · {formatBytes(activeEntry.size)} · {activeEntry.date ?? "—"}
               </p>
             )}
@@ -133,7 +133,7 @@ export function ReportsPanel({
                   onClick={() => setView(option)}
                   aria-pressed={view === option}
                   className={cn(
-                    "cursor-pointer rounded-[var(--radius-xs)] px-2 py-0.5 font-mono text-[10px] transition-colors",
+                    "cursor-pointer rounded-[var(--radius-xs)] px-2 py-0.5 font-mono font-sans! text-xs transition-colors",
                     view === option
                       ? "bg-[var(--surface-card)] font-bold text-[var(--text-primary)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -191,7 +191,7 @@ export function ReportsPanel({
               <MarkdownView blocks={blocks} />
             </div>
           ) : (
-            <pre className="select-text whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+            <pre className="select-text whitespace-pre-wrap break-words font-mono font-sans! text-xs leading-relaxed text-[var(--text-primary)]">
               {controller.reportContent || "(leer)"}
             </pre>
           )}
@@ -223,10 +223,10 @@ function ReportRow({
       )}
     >
       <span className="min-w-0">
-        <span className="block truncate font-mono text-[11px]">
+        <span className="block truncate font-mono font-sans! text-xs">
           {truncate(report.title ?? report.filename, 40)}
         </span>
-        <span className="block truncate font-mono text-[9px] text-[var(--text-muted)]">
+        <span className="block truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
           {report.date ?? "—"} · {formatBytes(report.size)}
         </span>
       </span>

@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
 import { Badge, PageHeader, PageShell, SyncHeaderButton, type TabItem, Tabs } from "@/components/ui";
@@ -67,25 +68,25 @@ export function ApprovalPoliciesView() {
         id: "policies",
         label: t("view.approval_policies.tab_policies", "Richtlinien & Freigaben"),
         title: t("view.approval_policies.subtitle", "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen"),
-        icon: <img src="/static/img/cadre_icons/approvals.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/approvals.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "autonomy",
         label: t("view.approval_policies.tab_autonomy", "Autonomie & Module"),
         title: t("view.approval_policies.tab_autonomy_title", "36 Autonomie-Module & Gedächtnis-Konsolidierung"),
-        icon: <img src="/static/img/cadre_icons/approval_autonomy.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/approval_autonomy.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "compliance",
         label: t("view.approval_policies.tab_compliance", "AI Act / GoBD"),
         title: t("ui.eu_ai_act_studio.tile_title", "EU AI Act & GoBD Verfahrensdokumentation (M49)"),
-        icon: <img src="/static/img/cadre_icons/approval_system.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/approval_system.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "audit",
         label: t("view.approval_policies.tab_audit", "Audit-Chain"),
         title: t("view.approval_policies.audit_title", "GoBD SHA-256 Hashverkettung"),
-        icon: <img src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-10 w-10 object-contain" />,
       },
     ],
     [t],
@@ -113,7 +114,7 @@ export function ApprovalPoliciesView() {
                 disabled={checking}
                 title={t("view.approval_policies.pending_hint_title", "Klicken zur Integritätsprüfung")}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-mono font-sans! font-bold transition-colors cursor-pointer disabled:opacity-50",
                   integrityOk === true &&
                     "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]",
                   integrityOk === false &&
@@ -135,7 +136,7 @@ export function ApprovalPoliciesView() {
                     ? t("view.approval_policies.integrity_fail", "Integritätsprüfung fehlgeschlagen")
                     : t("view.approval_policies.integrity_unknown", "Integrität ungeprüft")}
               </button>
-              <Badge tone={integrityTone} className="text-[9.5px]">
+              <Badge tone={integrityTone} className="text-xs">
                 {t("view.approval_policies.vier_augen", "Vier-Augen")}
               </Badge>
             </span>

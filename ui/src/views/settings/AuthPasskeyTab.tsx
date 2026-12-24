@@ -32,7 +32,7 @@ export function AuthPasskeyTab() {
       {auth.error && <ErrorBanner error={auth.error} t={t} />}
 
       {!auth.isAdmin && !auth.isLoading && (
-        <p className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[11px] leading-snug text-[var(--status-warning)]">
+        <p className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs leading-snug text-[var(--status-warning)]">
           <UserRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             {t(

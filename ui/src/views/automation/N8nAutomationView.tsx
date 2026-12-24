@@ -13,7 +13,7 @@ export function N8nAutomationView() {
             <Workflow className="h-4 w-4 text-[var(--accent-primary)]" />
             n8n Automation Mesh
           </h1>
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             Deterministische Workflow-Automatisierung über den eingebetteten n8n-Proxy (/n8n-proxy/)
           </p>
         </div>

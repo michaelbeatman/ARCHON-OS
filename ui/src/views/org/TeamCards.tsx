@@ -53,7 +53,7 @@ export function TeamCards({ t, lang, chart, selectedId, onSelect }: TeamCardsPro
                 {t("ui.org.total_agents", "{count} Agenten", { count: chart.total_agents })}
               </Badge>
             </div>
-            <p className="text-[11px] text-[var(--text-muted)]">{tier1.title}</p>
+            <p className="text-xs text-[var(--text-muted)]">{tier1.title}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <AgentCard
                 agent={toAgentCard(tier1.chairman, { tier: 1, teamColor: "indigo" })}

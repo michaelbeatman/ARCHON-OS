@@ -133,23 +133,23 @@ export function MarketRadarTab() {
   return (
     <div className="flex flex-col gap-3">
       {/* Read-Only Governance-Hinweis */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-emerald-300/70 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-success)]">
         <span className="flex items-center gap-1.5 font-semibold">
-          <ShieldCheck className="h-4 w-4 text-emerald-700" />
+          <ShieldCheck className="h-4 w-4 text-[var(--ds-success)]" />
           M143 Markt-Radar — Strikt Read-Only (0 Broker-/Wallet-Keys, Zitationspflicht pro Datenpunkt)
         </span>
         <Badge tone="success">Paper-Only Kontext</Badge>
       </div>
 
       {error && (
-        <div className="rounded-[var(--radius-sm)] border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <div className="rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)]">
           {error}
         </div>
       )}
       {notice && (
-        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800">
+        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs text-[var(--ds-success)]">
           <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} className="text-[11px] font-semibold underline cursor-pointer">
+          <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold underline cursor-pointer">
             OK
           </button>
         </div>
@@ -206,7 +206,7 @@ export function MarketRadarTab() {
             </p>
           ) : (
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[11px] uppercase text-[var(--text-muted)]">
+              <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-muted)] text-xs uppercase text-[var(--text-muted)]">
                 <tr>
                   <th className="px-3 py-2">Symbol</th>
                   <th className="px-3 py-2">Kurs</th>
@@ -221,28 +221,28 @@ export function MarketRadarTab() {
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {snapshots.map((s) => (
                   <tr key={s.symbol} className="hover:bg-[var(--surface-muted)]/40">
-                    <td className="px-3 py-2 font-mono font-bold text-[var(--text-primary)]">
+                    <td className="px-3 py-2 font-mono font-sans! font-bold text-[var(--text-primary)]">
                       {s.symbol}
-                      <div className="font-sans text-[10px] font-normal text-[var(--text-muted)]">
+                      <div className="font-sans text-xs font-normal text-[var(--text-muted)]">
                         {s.name} · {s.asset_class}
                       </div>
                     </td>
-                    <td className="px-3 py-2 font-mono">
+                    <td className="px-3 py-2 font-mono font-sans!">
                       {s.price !== null ? `${s.price} ${s.currency}` : "—"}
                     </td>
-                    <td className={`px-3 py-2 font-mono font-semibold ${(s.change_pct ?? 0) >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+                    <td className={`px-3 py-2 font-mono font-sans! font-semibold ${(s.change_pct ?? 0) >= 0 ? "text-[var(--ds-success)]" : "text-[var(--ds-danger)]"}`}>
                       {s.change_pct !== null ? `${s.change_pct >= 0 ? "+" : ""}${s.change_pct}%` : "—"}
                     </td>
-                    <td className="px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
+                    <td className="px-3 py-2 font-mono font-sans! text-xs text-[var(--text-secondary)]">
                       {s.sma20 ?? "—"} / {s.sma50 ?? "—"}
                     </td>
-                    <td className="px-3 py-2 font-mono">{s.rsi14 ?? "—"}</td>
+                    <td className="px-3 py-2 font-mono font-sans!">{s.rsi14 ?? "—"}</td>
                     <td className="px-3 py-2">
                       <Badge tone={signalTone(s.signal)}>{s.signal}</Badge>
                     </td>
-                    <td className="px-3 py-2 text-[10px] text-[var(--text-muted)]">
+                    <td className="px-3 py-2 text-xs text-[var(--text-muted)]">
                       <div>{s.source || s.provider}</div>
-                      <div className="font-mono">{s.fetched_at ? s.fetched_at.replace("T", " ").slice(0, 19) : "Noch nicht gescannt"}</div>
+                      <div className="font-mono font-sans!">{s.fetched_at ? s.fetched_at.replace("T", " ").slice(0, 19) : "Noch nicht gescannt"}</div>
                     </td>
                     <td className="px-3 py-2 text-right">
                       <div className="inline-flex items-center gap-1">
@@ -258,7 +258,7 @@ export function MarketRadarTab() {
                         <button
                           type="button"
                           onClick={() => void handleDelete(s.symbol)}
-                          className="rounded p-1 text-[var(--text-muted)] hover:text-red-500 cursor-pointer"
+                          className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--ds-danger)] cursor-pointer"
                           title="Entfernen"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

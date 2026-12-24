@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
@@ -42,11 +43,11 @@ export default function ShowroomView() {
         label: tf(entry.labelKey, entry.labelFallback),
         icon:
           entry.id === "files" ? (
-            <img src="/static/img/cadre_icons/explorer.png" alt="" className="h-10 w-10 object-contain" />
+            <LineIcon src="/static/img/cadre_icons/explorer.png" alt="" className="h-10 w-10 object-contain" />
           ) : entry.id === "reports" ? (
-            <img src="/static/img/cadre_icons/berichte.png" alt="" className="h-10 w-10 object-contain" />
+            <LineIcon src="/static/img/cadre_icons/berichte.png" alt="" className="h-10 w-10 object-contain" />
           ) : (
-            <img src="/static/img/cadre_icons/showroom.png" alt="" className="h-10 w-10 object-contain" />
+            <LineIcon src="/static/img/cadre_icons/showroom.png" alt="" className="h-10 w-10 object-contain" />
           ),
         badge:
           entry.id === "files"
@@ -73,7 +74,7 @@ export default function ShowroomView() {
             "Projekt-Artefakte, Berichte und Micro-Apps an einem Ort.",
           )}
           badge={
-            <Badge tone="accent" className="font-mono text-[10px]">
+            <Badge tone="accent" className="font-mono font-sans! text-xs">
               {controller.projects.length} Projekte
             </Badge>
           }

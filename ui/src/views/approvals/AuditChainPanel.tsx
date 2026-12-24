@@ -130,12 +130,12 @@ export function AuditChainPanel({ t, refreshToken }: AuditChainPanelProps) {
         )}
 
         {valid ? (
-          <p className="text-[10px] text-[var(--text-muted)] font-mono flex items-center gap-1 select-text">
+          <p className="text-xs text-[var(--text-muted)] font-mono font-sans! flex items-center gap-1 select-text">
             <ShieldCheck className="w-3 h-3 text-[var(--status-success)]" />
             {integrity?.message}
           </p>
         ) : integrity && !valid ? (
-          <p className="text-[10px] text-[var(--status-danger)] font-mono flex items-center gap-1 select-text">
+          <p className="text-xs text-[var(--status-danger)] font-mono font-sans! flex items-center gap-1 select-text">
             <ShieldX className="w-3 h-3" />
             {integrity.message || t("view.approval_policies.integrity_fail", "Integritätsprüfung fehlgeschlagen")}
           </p>
@@ -164,7 +164,7 @@ export function AuditChainPanel({ t, refreshToken }: AuditChainPanelProps) {
           <div className="overflow-x-auto archon-scroll">
             <table className="w-full border-collapse text-left select-text">
               <thead>
-                <tr className="text-[10px] uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+                <tr className="text-xs uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
                   <th className="py-1.5 pr-2 font-semibold">{t("view.approval_policies.th_time", "Zeit")}</th>
                   <th className="py-1.5 px-2 font-semibold">{t("view.approval_policies.th_action", "Aktion")}</th>
                   <th className="py-1.5 px-2 font-semibold">{t("view.approval_policies.th_user", "User")}</th>
@@ -174,31 +174,31 @@ export function AuditChainPanel({ t, refreshToken }: AuditChainPanelProps) {
               <tbody>
                 {chain.map((entry) => (
                   <tr key={entry.id} className="border-b border-[var(--border-subtle)] last:border-0">
-                    <td className="py-1.5 pr-2 font-mono text-[10.5px] text-[var(--text-secondary)] whitespace-nowrap">
+                    <td className="py-1.5 pr-2 font-mono font-sans! text-xs text-[var(--text-secondary)] whitespace-nowrap">
                       {formatClock(entry.timestamp)}
                     </td>
                     <td className="py-1.5 px-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11px] text-[var(--text-primary)]">{entry.action || "—"}</span>
+                        <span className="text-xs text-[var(--text-primary)]">{entry.action || "—"}</span>
                         {entry.domain && (
-                          <Badge tone="neutral" className="text-[9px]">
+                          <Badge tone="neutral" className="text-xs">
                             {entry.domain}
                           </Badge>
                         )}
                         {entry.signature_valid ? (
-                          <Badge tone="success" className="text-[9px]">
+                          <Badge tone="success" className="text-xs">
                             HMAC
                           </Badge>
                         ) : null}
                       </div>
                       {entry.policy_key && (
-                        <div className="text-[9.5px] font-mono text-[var(--text-muted)] mt-0.5">{entry.policy_key}</div>
+                        <div className="text-xs font-mono font-sans! text-[var(--text-muted)] mt-0.5">{entry.policy_key}</div>
                       )}
                     </td>
-                    <td className="py-1.5 px-2 font-mono text-[10.5px] text-[var(--text-secondary)] whitespace-nowrap">
+                    <td className="py-1.5 px-2 font-mono font-sans! text-xs text-[var(--text-secondary)] whitespace-nowrap">
                       {entry.user_id || "—"}
                     </td>
-                    <td className="py-1.5 pl-2 font-mono text-[10px] text-[var(--text-muted)]" title={entry.current_hash ?? ""}>
+                    <td className="py-1.5 pl-2 font-mono font-sans! text-xs text-[var(--text-muted)]" title={entry.current_hash ?? ""}>
                       {shortHash(entry.current_hash)}
                     </td>
                   </tr>

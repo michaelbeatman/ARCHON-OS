@@ -31,13 +31,13 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
   return (
     <div className="px-4 py-3 space-y-3">
       {validationError && (
-        <div className="text-[11px] text-[var(--status-danger)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-[var(--radius-sm)] px-2 py-1.5">
+        <div className="text-xs text-[var(--status-danger)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-[var(--radius-sm)] px-2 py-1.5">
           {validationError}
         </div>
       )}
 
       <label className="block space-y-1">
-        <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+        <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
           {t("view.calendar.f_title", "Titel")}
         </span>
         <Input
@@ -51,7 +51,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block space-y-1">
-          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
             {t("view.calendar.f_start", "Start")}
           </span>
           <Input
@@ -62,7 +62,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
             {t("view.calendar.f_end", "Ende")}
           </span>
           <Input
@@ -74,7 +74,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
         </label>
       </div>
 
-      <label className="inline-flex items-center gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none">
+      <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
         <input
           type="checkbox"
           checked={form.allDay}
@@ -87,7 +87,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
 
       <div className="grid grid-cols-3 gap-2">
         <label className="block space-y-1">
-          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
             {t("view.calendar.f_category", "Kategorie")}
           </span>
           <Select value={form.category} onChange={(e) => patch({ category: e.target.value })} disabled={readOnly}>
@@ -99,7 +99,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
           </Select>
         </label>
         <label className="block space-y-1">
-          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
             {t("view.calendar.f_recurrence", "Wiederholung")}
           </span>
           <Select value={form.recurrence} onChange={(e) => patch({ recurrence: e.target.value })} disabled={readOnly}>
@@ -111,7 +111,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
           </Select>
         </label>
         <label className="block space-y-1">
-          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
             {t("view.calendar.f_reminder", "Erinnerung")}
           </span>
           <Select
@@ -131,7 +131,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
       {form.recurrence === "weekly" && (
         <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] p-2 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-mono text-[var(--text-muted)]">
+            <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
               {t("view.calendar.f_rec_days", "Tage:")}
             </span>
             {WEEKDAY_KEYS.map((key, index) => {
@@ -139,7 +139,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
               return (
                 <label
                   key={key}
-                  className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] cursor-pointer"
                 >
                   <input
                     type="checkbox"
@@ -159,8 +159,8 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
               );
             })}
           </div>
-          <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
-            <span className="text-[10px] font-mono text-[var(--text-muted)]">
+          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
               {t("view.calendar.f_rec_until", "Serie bis:")}
             </span>
             <Input
@@ -175,7 +175,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block space-y-1">
-          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
             {t("view.calendar.f_location", "Ort")}
           </span>
           <Input
@@ -186,7 +186,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
             {t("view.calendar.f_meeting_url", "Meeting-Link")}
           </span>
           <Input
@@ -199,7 +199,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
       </div>
 
       <label className="block space-y-1">
-        <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+        <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
           {t("view.calendar.f_attendees", "Teilnehmer")}
         </span>
         <Input
@@ -211,7 +211,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
       </label>
 
       <label className="block space-y-1">
-        <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+        <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
           {t("view.calendar.f_notes", "Notizen")}
         </span>
         <textarea
@@ -224,7 +224,7 @@ export function EventFormFields({ form, patch, readOnly, validationError }: Even
         />
       </label>
 
-      <div className="text-[10px] text-[var(--text-muted)] font-mono">
+      <div className="text-xs text-[var(--text-muted)] font-mono font-sans!">
         {t("view.calendar.val_reminder_range", "Erinnerung: {min}–{max} Minuten vorher", {
           min: REMINDER_MIN_RANGE.min,
           max: REMINDER_MIN_RANGE.max,

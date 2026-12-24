@@ -35,7 +35,7 @@ export function ProfilePbDPanel({ profileId, t }: { profileId: string | null; t:
         ) : (
           <Badge tone="neutral">{t("view.agent_profiles.pbd_idle", "Bereit")}</Badge>
         )}
-        {pbd.session?.sessionId && <span className=" text-xs text-[var(--text-muted)]">{pbd.session.sessionId}</span>}
+        {pbd.session?.sessionId && <span className="font-mono font-sans!  text-xs text-[var(--text-muted)]">{pbd.session.sessionId}</span>}
         {typeof pbd.session?.stepsCount === "number" && (
           <Badge tone="neutral">
             {pbd.session.stepsCount} {t("view.agent_profiles.pbd_steps", "Schritte")}
@@ -135,9 +135,9 @@ export function ProfilePbDPanel({ profileId, t }: { profileId: string | null; t:
             {t("view.agent_profiles.pbd_result_title", "Demo-Skill synthetisiert")}
             <Badge tone="warning">{t("view.agent_profiles.pbd_demo_badge", "Demo — nicht ausführbar")}</Badge>
           </p>
-          {pbd.result.skillPath && <p className="truncate text-xs text-[var(--text-secondary)]">SKILL.md: {pbd.result.skillPath}</p>}
-          {pbd.result.scriptPath && <p className="truncate text-xs text-[var(--text-secondary)]">Script: {pbd.result.scriptPath}</p>}
-          {pbd.result.tracePath && <p className="truncate text-xs text-[var(--text-secondary)]">Trace: {pbd.result.tracePath}</p>}
+          {pbd.result.skillPath && <p className="font-mono font-sans! truncate text-xs text-[var(--text-secondary)]">SKILL.md: {pbd.result.skillPath}</p>}
+          {pbd.result.scriptPath && <p className="font-mono font-sans! truncate text-xs text-[var(--text-secondary)]">Script: {pbd.result.scriptPath}</p>}
+          {pbd.result.tracePath && <p className="font-mono font-sans! truncate text-xs text-[var(--text-secondary)]">Trace: {pbd.result.tracePath}</p>}
           {typeof pbd.result.stepsCount === "number" && (
             <p className="text-xs text-[var(--text-muted)]">
               {pbd.result.stepsCount} {t("view.agent_profiles.pbd_steps", "Schritte")} · executable: {String(pbd.result.executable)}

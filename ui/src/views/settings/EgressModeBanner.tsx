@@ -62,7 +62,7 @@ export function EgressModeBanner({
               t("view.settings.zone_unknown", "Zone unbekannt")}
           </Badge>
         </p>
-        <p className="text-[10.5px] leading-snug opacity-90">
+        <p className="text-xs leading-snug opacity-90">
           {dsgvo?.label ?? t("view.settings.dsgvo_unknown", "DSGVO-Status unbekannt")}
           {local
             ? ` · ${local.available
@@ -71,7 +71,7 @@ export function EgressModeBanner({
             : ""}
         </p>
         {audit && (
-          <p className="text-[10px] leading-snug opacity-80">
+          <p className="text-xs leading-snug opacity-80">
             {audit.fail_closed_verified
               ? t("view.settings.fail_closed_ok", "Fail-closed-Kette verifiziert (HMAC aktiv, keine EU-Fallbacks).")
               : t("view.settings.fail_closed_bad", "Fail-closed NICHT verifiziert — Audit-Kette oder Hard-Block unvollständig.")}

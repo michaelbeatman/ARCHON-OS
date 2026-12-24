@@ -63,10 +63,10 @@ function TurnCard({ turn }: { turn: BoardroomTurn }) {
     >
       <header className="flex flex-wrap items-center gap-1.5">
         <Icon className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" />
-        <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+        <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
           {turn.agentName || turn.verdict || "Boardroom"}
         </span>
-        {turn.role && <span className="text-[10px] text-[var(--text-muted)] truncate">{turn.role}</span>}
+        {turn.role && <span className="text-xs text-[var(--text-muted)] truncate">{turn.role}</span>}
         {typeof turn.round === "number" && turn.round > 0 && (
           <Badge tone="neutral">R{turn.round}</Badge>
         )}
@@ -77,7 +77,7 @@ function TurnCard({ turn }: { turn: BoardroomTurn }) {
       </header>
 
       {isVerdict && typeof turn.totalVotes === "number" && (
-        <div className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--text-secondary)]">
+        <div className="flex items-center gap-1.5 text-xs font-mono font-sans! text-[var(--text-secondary)]">
           <Gavel className="w-3 h-3" />
           <span>
             {turn.yesVotes ?? 0}/{(turn.totalVotes ?? 0)} Stimmen
@@ -128,8 +128,8 @@ export function LiveFeed({
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 px-4 py-8 text-center">
         <CircleDashed className="w-6 h-6 text-[var(--text-muted)]" />
-        <p className="text-[12px] font-semibold text-[var(--text-primary)]">{emptyTitle}</p>
-        <p className="max-w-sm text-[11px] leading-relaxed text-[var(--text-muted)]">{emptyHint}</p>
+        <p className="text-xs font-semibold text-[var(--text-primary)]">{emptyTitle}</p>
+        <p className="max-w-sm text-xs leading-relaxed text-[var(--text-muted)]">{emptyHint}</p>
       </div>
     );
   }
@@ -143,7 +143,7 @@ export function LiveFeed({
         </Fragment>
       ))}
       {isRunning && (
-        <div className="flex items-center gap-1.5 px-1 text-[10.5px] font-mono text-[var(--text-muted)]">
+        <div className="flex items-center gap-1.5 px-1 text-xs font-mono font-sans! text-[var(--text-muted)]">
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--status-info)] animate-pulse" />
           {placeholder}
         </div>

@@ -189,21 +189,21 @@ export function RunDetailPanel({
       {header}
 
       <Card className="space-y-2 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-[var(--text-secondary)]">
           <span>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Workflow </span>
+            <span className="font-mono font-sans! text-xs uppercase tracking-wider text-[var(--text-muted)]">Workflow </span>
             {run.workflow_id || "—"}
           </span>
           <span>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Angelegt </span>
+            <span className="font-mono font-sans! text-xs uppercase tracking-wider text-[var(--text-muted)]">Angelegt </span>
             {formatTimestamp(run.created_at, lang)}
           </span>
           <span>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Aktualisiert </span>
+            <span className="font-mono font-sans! text-xs uppercase tracking-wider text-[var(--text-muted)]">Aktualisiert </span>
             {formatTimestamp(run.updated_at, lang)}
           </span>
           <span>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Kosten </span>
+            <span className="font-mono font-sans! text-xs uppercase tracking-wider text-[var(--text-muted)]">Kosten </span>
             ${(run.total_cost_usd ?? 0).toFixed(4)}
           </span>
         </div>
@@ -238,9 +238,9 @@ export function RunDetailPanel({
             </Button>
           )}
           {!canResume && !canResumeSuspended && (
-            <p className="text-[10.5px] text-[var(--text-muted)]">
-              Kein Resume möglich: nur <code className="font-mono">paused</code>,{" "}
-              <code className="font-mono">running</code> oder <code className="font-mono">suspended</code> lassen sich
+            <p className="text-xs text-[var(--text-muted)]">
+              Kein Resume möglich: nur <code className="font-mono font-sans!">paused</code>,{" "}
+              <code className="font-mono font-sans!">running</code> oder <code className="font-mono font-sans!">suspended</code> lassen sich
               fortsetzen.
             </p>
           )}
@@ -249,14 +249,14 @@ export function RunDetailPanel({
 
       {errored.length > 0 && (
         <Card className="space-y-1.5 border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3">
-          <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--status-danger)]">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--status-danger)]">
             <AlertOctagon className="w-3.5 h-3.5" />
             {errored.length} {errored.length === 1 ? "Knoten meldet" : "Knoten melden"} einen Fehler
           </p>
           <ul className="space-y-1">
             {errored.map((row) => (
-              <li key={row.id} className="select-text text-[10.5px] leading-snug text-[var(--status-danger)]">
-                <span className="font-mono">{row.id}</span> — {row.error}
+              <li key={row.id} className="select-text text-xs leading-snug text-[var(--status-danger)]">
+                <span className="font-mono font-sans!">{row.id}</span> — {row.error}
               </li>
             ))}
           </ul>
@@ -265,7 +265,7 @@ export function RunDetailPanel({
 
       <Panel title="Knoten" description={`${rows.length} Knoten im gespeicherten DAG`}>
         {rows.length === 0 ? (
-          <p className="px-1 py-3 text-[11px] text-[var(--text-muted)]">
+          <p className="px-1 py-3 text-xs text-[var(--text-muted)]">
             Der Run hat keine gespeicherte DAG-Definition — ein Resume würde mit „keine DAG-Definition“ scheitern.
           </p>
         ) : (
@@ -277,20 +277,20 @@ export function RunDetailPanel({
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill status={row.status} />
-                  <span className="text-[11.5px] font-medium text-[var(--text-primary)]">{row.title}</span>
+                  <span className="text-xs font-medium text-[var(--text-primary)]">{row.title}</span>
                   <Badge tone="info">{row.type}</Badge>
                   <IdChip value={row.id} />
-                  <span className="ml-auto text-[10px] font-mono text-[var(--text-muted)]">
+                  <span className="ml-auto text-xs font-mono font-sans! text-[var(--text-muted)]">
                     {formatTimestamp(row.updatedAt, lang)}
                   </span>
                 </div>
                 {row.error && (
-                  <p className="mt-1 select-text break-words text-[10.5px] leading-snug text-[var(--status-danger)]">
+                  <p className="mt-1 select-text break-words text-xs leading-snug text-[var(--status-danger)]">
                     {row.error}
                   </p>
                 )}
                 {!row.error && row.outputPreview && (
-                  <p className="mt-1 select-text break-words font-mono text-[10.5px] leading-snug text-[var(--text-secondary)]">
+                  <p className="mt-1 select-text break-words font-mono font-sans! text-xs leading-snug text-[var(--text-secondary)]">
                     {row.outputPreview}
                   </p>
                 )}
@@ -342,7 +342,7 @@ export function CheckpointPanel({
         </div>
       )}
       {!isLoading && checkpoints.length === 0 && !error && (
-        <p className="px-1 py-3 text-[11px] text-[var(--text-muted)]">
+        <p className="px-1 py-3 text-xs text-[var(--text-muted)]">
           Keine Checkpoints gespeichert. Sie entstehen, wenn ein Agent einen Langzeitprozess unterbricht.
         </p>
       )}
@@ -358,7 +358,7 @@ export function CheckpointPanel({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill status={cp.status} />
-                <span className="text-[11.5px] font-medium text-[var(--text-primary)]">
+                <span className="text-xs font-medium text-[var(--text-primary)]">
                   {cp.workflow_id || "ohne Workflow"}
                 </span>
                 <Badge tone="neutral">
@@ -375,13 +375,13 @@ export function CheckpointPanel({
                   {busy ? "…" : "Reaktivieren"}
                 </Button>
               </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 text-[10px] font-mono text-[var(--text-muted)]">
+              <div className="mt-1 flex flex-wrap gap-x-3 text-xs font-mono font-sans! text-[var(--text-muted)]">
                 <span className="break-all">{cp.checkpoint_id}</span>
                 {cp.agent_id && <span>Agent: {cp.agent_id}</span>}
                 <span>{formatTimestamp(cp.updated_at ?? cp.created_at, lang)}</span>
               </div>
               {cp.pause_reason && (
-                <p className="mt-1 text-[10.5px] leading-snug text-[var(--status-warning)]">
+                <p className="mt-1 text-xs leading-snug text-[var(--status-warning)]">
                   Pausiert: {cp.pause_reason}
                 </p>
               )}

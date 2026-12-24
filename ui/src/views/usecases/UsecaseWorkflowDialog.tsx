@@ -193,7 +193,7 @@ export function UsecaseWorkflowDialog({ entry, lang, onClose }: UsecaseWorkflowD
           <div className="flex items-center gap-2 text-xs">
             <Workflow className="h-4 w-4 text-[var(--ds-accent)]" />
             <span className="font-semibold text-[var(--ds-text-primary)]">Uwe (Usecase Workflow Architect)</span>
-            <Badge tone="neutral" className="font-mono text-[10px]">
+            <Badge tone="neutral" className="font-mono font-sans! text-xs">
               {AGENT_ID}
             </Badge>
           </div>
@@ -206,12 +206,12 @@ export function UsecaseWorkflowDialog({ entry, lang, onClose }: UsecaseWorkflowD
         </div>
 
         {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400">
+          <div className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
             {error}
           </div>
         )}
         {savedMsg && (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="flex items-center gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-success)] dark:text-[var(--ds-success)]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             {savedMsg}
           </div>
@@ -228,11 +228,11 @@ export function UsecaseWorkflowDialog({ entry, lang, onClose }: UsecaseWorkflowD
                 line.role === "user"
                   ? "ml-8 rounded-xl bg-[var(--accent-soft)] p-2.5 text-[var(--ds-text-primary)]"
                   : line.role === "system"
-                    ? "rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 font-mono text-[11px] text-[var(--ds-text-muted)]"
+                    ? "rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 font-mono font-sans! text-xs text-[var(--ds-text-muted)]"
                     : "mr-8 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2.5 text-[var(--ds-text-primary)]"
               }
             >
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+              <div className="mb-1 text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                 {line.role === "user" ? "Du" : line.role === "system" ? "Usecase-Kontext" : "Uwe"}
               </div>
               <div className="whitespace-pre-wrap leading-relaxed">

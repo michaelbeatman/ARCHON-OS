@@ -64,11 +64,11 @@ export function TrashPanel({
             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
           )}
           <Trash2 className="h-3.5 w-3.5 shrink-0 text-[var(--status-danger)]" />
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             Papierkorb
           </span>
         </span>
-        <Badge tone={items.length > 0 ? "danger" : "neutral"} className="font-mono text-[9px]">
+        <Badge tone={items.length > 0 ? "danger" : "neutral"} className="font-mono font-sans! text-xs">
           {items.length}
         </Badge>
       </button>
@@ -94,15 +94,15 @@ export function TrashPanel({
                       <AlertTriangle className="h-3 w-3 shrink-0 text-[var(--status-warning)]" />
                     )}
                     <span
-                      className="truncate font-mono text-[11px] text-[var(--text-primary)]"
+                      className="truncate font-mono font-sans! text-xs text-[var(--text-primary)]"
                       title={entry.path}
                     >
                       {entry.name}
                     </span>
-                    <Badge tone={badge.tone} className="shrink-0 font-mono text-[8.5px]">
+                    <Badge tone={badge.tone} className="shrink-0 font-mono font-sans! text-xs">
                       {badge.label}
                     </Badge>
-                    <span className="shrink-0 font-mono text-[9px] text-[var(--text-muted)]">
+                    <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
                       {formatBytes(entry.size)}
                     </span>
                   </span>

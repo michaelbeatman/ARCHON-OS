@@ -59,7 +59,7 @@ export function TradingDeskMount() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider font-mono text-[var(--foreground)]">
+        <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider font-mono font-sans! text-[var(--foreground)]">
           <LineChart className="w-4 h-4 text-[var(--accent-primary)]" />
           {t("ui.boardroom.tab_desk", "Trading Desk")}
         </h3>

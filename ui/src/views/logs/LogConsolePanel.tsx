@@ -99,7 +99,7 @@ export function LogConsolePanel({ title, stream }: LogConsolePanelProps) {
                 type="button"
                 onClick={() => stream.setLogLevel(lvl)}
                 className={cn(
-                  "px-2 py-1 rounded-[var(--radius-xs)] text-[11px] font-bold transition-colors cursor-pointer",
+                  "px-2 py-1 rounded-[var(--radius-xs)] text-xs font-bold transition-colors cursor-pointer",
                   stream.logLevel === lvl
                     ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -154,7 +154,7 @@ export function LogConsolePanel({ title, stream }: LogConsolePanelProps) {
               stream.terminalRef.current.scrollTop = stream.terminalRef.current.scrollHeight;
             }
           }}
-          className="w-full py-1 px-3 text-[11px] font-mono font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-b border-[var(--status-warning-border)] cursor-pointer text-center shrink-0"
+          className="w-full py-1 px-3 text-xs font-mono font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-b border-[var(--status-warning-border)] cursor-pointer text-center shrink-0"
         >
           Auto-Scroll pausiert — klicken oder nach unten scrollen zum Fortsetzen
         </button>
@@ -163,7 +163,7 @@ export function LogConsolePanel({ title, stream }: LogConsolePanelProps) {
       <div
         ref={stream.terminalRef}
         onScroll={stream.handleTerminalScroll}
-        className="flex-1 min-h-0 overflow-y-auto archon-scroll bg-[var(--surface-canvas)] p-3 font-mono text-[11.5px] leading-relaxed select-text"
+        className="flex-1 min-h-0 overflow-y-auto archon-scroll bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed select-text"
       >
         {stream.logsError && !stream.rawLogs && (
           <EmptyState
@@ -226,7 +226,7 @@ export function LogConsolePanel({ title, stream }: LogConsolePanelProps) {
                       <Copy className="w-3 h-3" />
                     )}
                   </button>
-                  <span className="shrink-0 w-8 text-right text-[10px] text-[var(--text-muted)] select-none pt-0.5">
+                  <span className="shrink-0 w-8 text-right text-xs text-[var(--text-muted)] select-none pt-0.5">
                     {String(idx + 1).padStart(3, "0")}
                   </span>
                   <span className="flex-1 whitespace-pre-wrap break-all">{renderHighlightedLine(line)}</span>

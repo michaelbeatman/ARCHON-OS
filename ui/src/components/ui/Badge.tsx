@@ -27,7 +27,7 @@ export function Badge({ className, tone = "neutral", ...props }: BadgeProps) {
     <span
       data-testid="ui.badge"
       className={cn(
-        "os-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] border text-xs font-semibold leading-none whitespace-nowrap",
+        "font-mono font-sans! os-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] border text-xs font-semibold leading-none whitespace-nowrap",
         TONE_CLASSES[tone],
         className,
       )}

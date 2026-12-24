@@ -149,7 +149,7 @@ export function WorkflowStationConfigModal({
               role="tab"
               aria-selected={tab === "prompt"}
               onClick={() => setTab("prompt")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
                 tab === "prompt"
                   ? "border-[var(--ds-accent)] bg-[var(--accent-soft)] text-[var(--ds-accent)]"
                   : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-secondary)]"
@@ -163,7 +163,7 @@ export function WorkflowStationConfigModal({
               role="tab"
               aria-selected={tab === "params"}
               onClick={() => setTab("params")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
                 tab === "params"
                   ? "border-[var(--ds-accent)] bg-[var(--accent-soft)] text-[var(--ds-accent)]"
                   : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-secondary)]"
@@ -177,7 +177,7 @@ export function WorkflowStationConfigModal({
               role="tab"
               aria-selected={tab === "runtime"}
               onClick={() => setTab("runtime")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
                 tab === "runtime"
                   ? "border-[var(--ds-accent)] bg-[var(--accent-soft)] text-[var(--ds-accent)]"
                   : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-secondary)]"
@@ -187,7 +187,7 @@ export function WorkflowStationConfigModal({
               Ausführung &amp; HITL
             </button>
           </div>
-          <Badge tone="neutral" className="font-mono text-[10px]">
+          <Badge tone="neutral" className="font-mono font-sans! text-xs">
             {node.type} · #{node.id}
           </Badge>
         </div>
@@ -197,13 +197,13 @@ export function WorkflowStationConfigModal({
           <div className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                   Stations-Titel
                 </label>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} data-testid="wf-station-title" />
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                   Zuständiger Agent / Spezialist
                 </label>
                 <select
@@ -222,7 +222,7 @@ export function WorkflowStationConfigModal({
 
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                   Tool-Preset
                 </label>
                 <select
@@ -238,24 +238,24 @@ export function WorkflowStationConfigModal({
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                   Modell-Override (optional)
                 </label>
                 <Input
                   value={modelOverride}
                   onChange={(e) => setModelOverride(e.target.value)}
                   placeholder="leer = Standard-Modell des Agenten"
-                  className="font-mono text-xs"
+                  className="font-mono font-sans! text-xs"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                   Aufgaben-Prompt / Instruktion für diese Station
                 </label>
-                <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                   Variablen: {"{{workflow.input}}"} · {"{{prev.output}}"}
                 </span>
               </div>
@@ -265,19 +265,19 @@ export function WorkflowStationConfigModal({
                 onChange={(e) => setPrompt(e.target.value)}
                 data-testid="wf-station-prompt"
                 placeholder="Beschreibe genau, was diese Station tun soll, welches Format erwartet wird und welche Prüfkriterien gelten …"
-                className="w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2.5 font-mono text-xs text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none"
+                className="w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2.5 font-mono font-sans! text-xs text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                 Verbotene Tools (kommagetrennt, optional)
               </label>
               <Input
                 value={forbiddenTools}
                 onChange={(e) => setForbiddenTools(e.target.value)}
                 placeholder="z. B. shell_exec, email_send"
-                className="font-mono text-xs"
+                className="font-mono font-sans! text-xs"
               />
             </div>
           </div>
@@ -286,8 +286,8 @@ export function WorkflowStationConfigModal({
         {/* Tab 2: Dynamische Baustein- & ARCX-Übergabeparameter */}
         {tab === "params" && (
           <div className="space-y-3">
-            <p className="text-[11px] text-[var(--ds-text-muted)]">
-              Übergabeparameter für diesen Baustein (überschreiben für diese Station die globalen Plugin-Defaults). Du kannst Variablen wie <code className="font-mono">{"{{prev.output}}"}</code> verwenden.
+            <p className="text-xs text-[var(--ds-text-muted)]">
+              Übergabeparameter für diesen Baustein (überschreiben für diese Station die globalen Plugin-Defaults). Du kannst Variablen wie <code className="font-mono font-sans!">{"{{prev.output}}"}</code> verwenden.
             </p>
 
             {schemaFields.length > 0 && (
@@ -301,22 +301,22 @@ export function WorkflowStationConfigModal({
                       className="space-y-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <label className="font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                        <label className="font-mono font-sans! text-xs font-semibold text-[var(--ds-text-primary)]">
                           {field.label || k}
-                          {field.required ? <span className="ml-1 text-rose-500">*</span> : null}
+                          {field.required ? <span className="ml-1 text-[var(--ds-danger)]">*</span> : null}
                         </label>
-                        <Badge tone="neutral" className="font-mono text-[9px]">
+                        <Badge tone="neutral" className="font-mono font-sans! text-xs">
                           {field.port_type || field.type || "text"}
                         </Badge>
                       </div>
                       {field.description && (
-                        <p className="text-[10px] text-[var(--ds-text-muted)]">{field.description}</p>
+                        <p className="text-xs text-[var(--ds-text-muted)]">{field.description}</p>
                       )}
                       <Input
                         value={params[k] ?? ""}
                         onChange={(e) => setParams((prev) => ({ ...prev, [k]: e.target.value }))}
                         placeholder={field.default ? `Standard: ${String(field.default)}` : `Wert für ${k}`}
-                        className="font-mono text-xs"
+                        className="font-mono font-sans! text-xs"
                       />
                     </div>
                   );
@@ -326,18 +326,18 @@ export function WorkflowStationConfigModal({
 
             {extraParamKeys.length > 0 && (
               <div className="space-y-2 border-t border-[var(--ds-border)] pt-2">
-                <h4 className="text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                   Eigene Übergabeparameter
                 </h4>
                 {extraParamKeys.map((k) => (
                   <div key={k} className="flex items-center gap-2">
-                    <span className="w-40 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                    <span className="w-40 truncate font-mono font-sans! text-xs font-semibold text-[var(--ds-text-primary)]">
                       {k}
                     </span>
                     <Input
                       value={params[k] ?? ""}
                       onChange={(e) => setParams((prev) => ({ ...prev, [k]: e.target.value }))}
-                      className="flex-1 font-mono text-xs"
+                      className="flex-1 font-mono font-sans! text-xs"
                     />
                     <Button
                       size="xs"
@@ -350,7 +350,7 @@ export function WorkflowStationConfigModal({
                         })
                       }
                     >
-                      <Trash2 className="h-3 w-3 text-rose-500" aria-hidden />
+                      <Trash2 className="h-3 w-3 text-[var(--ds-danger)]" aria-hidden />
                     </Button>
                   </div>
                 ))}
@@ -362,7 +362,7 @@ export function WorkflowStationConfigModal({
                 value={customParamKey}
                 onChange={(e) => setCustomParamKey(e.target.value)}
                 placeholder="Neuer Parameter-Name (z. B. target_lang)"
-                className="flex-1 font-mono text-xs"
+                className="flex-1 font-mono font-sans! text-xs"
               />
               <Button
                 size="sm"
@@ -385,7 +385,7 @@ export function WorkflowStationConfigModal({
         {/* Tab 3: Ausführung, HITL & Fehlerbehandlung */}
         {tab === "runtime" && (
           <div className="space-y-3">
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-[var(--ds-radius-md)] border border-amber-500/40 bg-amber-500/10 p-3">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
               <input
                 type="checkbox"
                 checked={requireHitl}
@@ -393,11 +393,11 @@ export function WorkflowStationConfigModal({
                 className="mt-0.5"
               />
               <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
                   <ShieldAlert className="h-3.5 w-3.5" aria-hidden />
                   Human-in-the-Loop (HITL) Freigabe erzwingen
                 </div>
-                <p className="text-[11px] text-[var(--ds-text-secondary)]">
+                <p className="text-xs text-[var(--ds-text-secondary)]">
                   Pausiert den Workflow vor der Ausführung dieser Station und schickt dir eine Freigabe-Rückfrage (UI / Telegram).
                 </p>
               </div>
@@ -405,7 +405,7 @@ export function WorkflowStationConfigModal({
 
             <div className="grid gap-3 md:grid-cols-3">
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                   Timeout (Sekunden)
                 </label>
                 <Input
@@ -414,11 +414,11 @@ export function WorkflowStationConfigModal({
                   max={3600}
                   value={timeoutSec}
                   onChange={(e) => setTimeoutSec(Number(e.target.value))}
-                  className="font-mono text-xs"
+                  className="font-mono font-sans! text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                   Max. Wiederholungen
                 </label>
                 <Input
@@ -427,11 +427,11 @@ export function WorkflowStationConfigModal({
                   max={5}
                   value={retries}
                   onChange={(e) => setRetries(Number(e.target.value))}
-                  className="font-mono text-xs"
+                  className="font-mono font-sans! text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                   Bei Fehler
                 </label>
                 <select
@@ -446,13 +446,13 @@ export function WorkflowStationConfigModal({
             </div>
 
             <div className="space-y-1">
-              <label className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-secondary)]">
                 Output-Variablenname (für nachfolgende Stationen)
               </label>
               <Input
                 value={outputVar}
                 onChange={(e) => setOutputVar(e.target.value)}
-                className="font-mono text-xs"
+                className="font-mono font-sans! text-xs"
               />
             </div>
           </div>
@@ -467,7 +467,7 @@ export function WorkflowStationConfigModal({
               onDelete(node.id);
               onClose();
             }}
-            className="text-rose-600 hover:bg-rose-500/10"
+            className="text-[var(--ds-danger)] hover:bg-[var(--ds-bg-subtle)]"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden />
             Station entfernen

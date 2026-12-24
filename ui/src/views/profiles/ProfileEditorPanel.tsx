@@ -180,7 +180,7 @@ export function ProfileEditorPanel({
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pl-14 pr-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pl-14 pr-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {locked && (
             <Badge tone="info" className="text-xs">
@@ -212,7 +212,7 @@ export function ProfileEditorPanel({
         <div className="flex-1 min-h-0 overflow-y-auto">
           {profileLocked ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 text-sm font-black text-[var(--text-muted)]">
+              <span className="font-mono font-sans! rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 text-sm font-black text-[var(--text-muted)]">
                 Zzz
               </span>
               <div className="max-w-sm space-y-1">

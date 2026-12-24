@@ -32,7 +32,7 @@ const asRec = (v: unknown): Rec => (v !== null && typeof v === "object" ? (v as 
 const sStr = (r: Rec, k: string): string => (typeof r[k] === "string" ? (r[k] as string) : r[k] == null ? "" : String(r[k]));
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
 
 export function SettingsCommTab() {
   const { t } = useI18n();
@@ -236,7 +236,7 @@ export function SettingsCommTab() {
             <h4 className="mb-1 text-sm font-bold text-[var(--ds-text-primary)]">
               {t("settings.comm.smtp_title", "E-Mail & SMTP Benachrichtigungen")}
             </h4>
-            <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
+            <p className="text-xs leading-snug text-[var(--ds-text-muted)]">
               {t(
                 "settings.comm.smtp_desc",
                 "Hinterlege hier die SMTP-Zugangsdaten deines Mail-Servers. Fertige Berichte, wichtige Zwischenberichte und HITL-Approval-Anfragen können bei aktiver Option vollautomatisch an deine Adresse versendet werden.",
@@ -248,7 +248,7 @@ export function SettingsCommTab() {
             actions={
               <div className="flex items-center gap-2">
                 <span className={`h-2.5 w-2.5 rounded-full ${smtpEnabled && smtpHost ? "bg-emerald-500" : "bg-zinc-400"}`} />
-                <span className="text-[10px] font-mono text-[var(--ds-text-muted)]">{smtpStatus}</span>
+                <span className="text-xs font-mono font-sans! text-[var(--ds-text-muted)]">{smtpStatus}</span>
               </div>
             }
           >
@@ -307,7 +307,7 @@ export function SettingsCommTab() {
                     <Busy pending={smtpBusy}>{t("settings.comm.smtp_test", "Test-E-Mail senden")}</Busy>
                   </Button>
                 </div>
-                <span id="smtp-feedback" className="font-mono text-xs">{smtpFeedback}</span>
+                <span id="smtp-feedback" className="font-mono font-sans! text-xs">{smtpFeedback}</span>
               </div>
             </div>
           </Panel>
@@ -316,7 +316,7 @@ export function SettingsCommTab() {
             <h4 className="mb-1 text-sm font-bold text-[var(--ds-text-primary)]">
               {t("settings.comm.telegram_title", "Telegram Bot Anbindung & 2-Way Stream")}
             </h4>
-            <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
+            <p className="text-xs leading-snug text-[var(--ds-text-muted)]">
               {t("settings.comm.telegram_desc", "Der Telegram-Bot streamt mobile Eingaben direkt in den Triage-Eingang und ermöglicht das Steuern von Tasks via Messenger.")}
             </p>
           </div>
@@ -376,7 +376,7 @@ export function SettingsCommTab() {
                 disabled={tgBusy}
               />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                <span className="font-mono text-[11px] text-[var(--ds-text-muted)]">
+                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                   {t("settings.comm.telegram_profile_hint", "Verbindung über Hermes Profil 'telegram_bot'.")}
                 </span>
                 <Button size="sm" variant="primary" onClick={() => void saveTelegram()} disabled={tgBusy}>
@@ -390,7 +390,7 @@ export function SettingsCommTab() {
             <h4 className="mb-1 text-sm font-bold text-[var(--ds-text-primary)]">
               {t("settings.comm.n8n_title", "n8n Workflow Automation Mesh")}
             </h4>
-            <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
+            <p className="text-xs leading-snug text-[var(--ds-text-muted)]">
               {t("settings.comm.n8n_desc", "Autonome Workflows, Webhook-Trigger und Daten-Pipelines. Ermöglicht Agenten das Ausführen komplexer Multi-Step-Automationen ohne eigene API-Keys.")}
             </p>
           </div>
@@ -401,7 +401,7 @@ export function SettingsCommTab() {
                 href="http://localhost:5678"
                 target="_blank"
                 rel="noreferrer"
-                className="rounded bg-[var(--secondary)] px-2.5 py-1 font-mono text-[11px] transition hover:bg-[var(--secondary)]/80"
+                className="rounded bg-[var(--secondary)] px-2.5 py-1 font-mono font-sans! text-xs transition hover:bg-[var(--secondary)]/80"
               >
                 {t("settings.comm.n8n_open", "n8n Canvas öffnen")}
               </a>
@@ -417,14 +417,14 @@ export function SettingsCommTab() {
                 </Field>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                <span className="font-mono text-[11px] text-[var(--ds-text-muted)]">
+                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                   {n8nPingResult ?? "MCP Tool: 'mcp__n8n__trigger_workflow'"}
                 </span>
                 <Button size="sm" variant="primary" onClick={() => void pingN8n()} disabled={n8nPingBusy}>
                   <Busy pending={n8nPingBusy}>{t("settings.comm.ping", "Ping senden")}</Busy>
                 </Button>
               </div>
-              <p className="text-[10.5px] text-[var(--ds-text-muted)]">
+              <p className="text-xs text-[var(--ds-text-muted)]">
                 {t("settings.comm.n8n_hint", "Hinweis: URL/Key werden nicht persistiert — die n8n-Anbindung läuft über die Server-Umgebung und das MCP-Mesh.")}
               </p>
             </div>

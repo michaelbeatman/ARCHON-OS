@@ -82,7 +82,7 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
               <span className="block text-xs font-semibold text-[var(--text-primary)]">
                 {t("view.inbox.watcher_enabled", "Automatischer Scan")}
               </span>
-              <span className="block text-[10px] text-[var(--text-muted)]">
+              <span className="block text-xs text-[var(--text-muted)]">
                 Startet den Hintergrund-Loop, der den Watch-Ordner zyklisch prüft.
               </span>
             </span>
@@ -100,10 +100,10 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
                 value={watchFolder}
                 onChange={(event) => setWatchFolder(event.target.value)}
                 placeholder="/pfad/zum/inbox"
-                className="h-8 font-mono text-[11px]"
+                className="h-8 font-mono font-sans! text-xs"
               />
               {controller.watcherFolderExists !== null && (
-                <span className="mt-1 flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <span className="mt-1 flex items-center gap-1 text-xs text-[var(--text-muted)]">
                   <FolderOpen className="h-3 w-3" />
                   {controller.watcherFolderExists
                     ? `Ordner vorhanden — ${controller.watcherFileCount ?? 0} Datei(en)`
@@ -117,7 +117,7 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
                 value={processedFolder}
                 onChange={(event) => setProcessedFolder(event.target.value)}
                 placeholder="leer = <watch>/processed"
-                className="h-8 font-mono text-[11px]"
+                className="h-8 font-mono font-sans! text-xs"
               />
             </Field>
 
@@ -129,7 +129,7 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
                 value={interval}
                 onChange={(event) => setInterval(event.target.value)}
                 inputMode="numeric"
-                className="h-8 font-mono text-[11px]"
+                className="h-8 font-mono font-sans! text-xs"
               />
             </Field>
 
@@ -138,7 +138,7 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
                 value={assignee}
                 onChange={(event) => setAssignee(event.target.value)}
                 placeholder={WATCHER_DEFAULTS.auto_assignee}
-                className="h-8 font-mono text-[11px]"
+                className="h-8 font-mono font-sans! text-xs"
               />
             </Field>
           </div>
@@ -183,7 +183,7 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
               {t("view.inbox.sync", "E-Mails synchronisieren")}
             </Button>
           </div>
-          <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
+          <p className="text-xs leading-relaxed text-[var(--text-muted)]">
             Hinweis: Speichern erfordert Admin-Rechte (503 ohne Admin-Session). Der Scan selbst ist
             für Viewer-Sessions lesbar.
           </p>
@@ -211,16 +211,16 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
             </Banner>
           )}
           {!scan && !controller.scanError && !controller.scanning && (
-            <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
               Noch kein Scan in dieser Sitzung. „Scan jetzt“ verarbeitet neue Dateien im Watch-Ordner
               und verschiebt sie nach <code>processed</code>.
             </p>
           )}
           {scan && (
-            <div className="space-y-1.5 text-[11px]">
+            <div className="space-y-1.5 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge tone={scanFailed ? "danger" : "success"}>{scan.status ?? "—"}</Badge>
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                   dedup: {scan.dedup_strategy ?? "—"}
                 </span>
               </div>
@@ -229,7 +229,7 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
                 <Metric label="Verarbeitet" value={scan.processed_count ?? 0} />
               </dl>
               {scan.watch_folder && (
-                <p className="break-all font-mono text-[10px] text-[var(--text-muted)]">
+                <p className="break-all font-mono font-sans! text-xs text-[var(--text-muted)]">
                   {scan.watch_folder}
                 </p>
               )}
@@ -238,7 +238,7 @@ export function WatcherConfigPanel({ controller, t }: { controller: InboxControl
                   {scan.processed_items.map((entry, index) => (
                     <li
                       key={`${entry.file ?? "file"}-${index}`}
-                      className="truncate rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-1 font-mono text-[10px] text-[var(--text-secondary)]"
+                      className="truncate rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-1 font-mono font-sans! text-xs text-[var(--text-secondary)]"
                     >
                       {entry.file ?? "—"}
                     </li>
@@ -269,11 +269,11 @@ function Field({
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+      <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
         {label}
       </span>
       {children}
-      {hint && <span className="block text-[10px] text-[var(--text-muted)]">{hint}</span>}
+      {hint && <span className="block text-xs text-[var(--text-muted)]">{hint}</span>}
     </label>
   );
 }
@@ -281,8 +281,8 @@ function Field({
 function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
-      <dt className="text-[9px] uppercase tracking-wide text-[var(--text-muted)]">{label}</dt>
-      <dd className="font-mono text-sm font-semibold text-[var(--text-primary)]">{value}</dd>
+      <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{label}</dt>
+      <dd className="font-mono font-sans! text-sm font-semibold text-[var(--text-primary)]">{value}</dd>
     </div>
   );
 }

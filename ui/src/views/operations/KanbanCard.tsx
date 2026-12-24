@@ -147,7 +147,7 @@ export function KanbanCard({
       </div>
 
       {/* Meta-Zeile: ID + Datum + Priorität */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono font-sans!">
         <span className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 text-[var(--ds-text-muted)]">
           {truncate(task.id, 18)}
         </span>
@@ -157,14 +157,14 @@ export function KanbanCard({
             {createdLabel}
           </span>
         )}
-        <Badge tone={priorityTone(priority)} className="text-[9.5px] font-mono">
+        <Badge tone={priorityTone(priority)} className="text-xs font-mono font-sans!">
           {priorityShort(priority)}
         </Badge>
       </div>
 
       {modelLabel && (
         <div>
-          <span className="inline-block max-w-full truncate rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--ds-text-secondary)]">
+          <span className="inline-block max-w-full truncate rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono font-sans! text-xs text-[var(--ds-text-secondary)]">
             {truncate(modelLabel, 26)}
           </span>
         </div>
@@ -172,15 +172,15 @@ export function KanbanCard({
 
       {/* Beschreibungsvorschau */}
       {description && (
-        <p className="text-[11px] leading-snug text-[var(--ds-text-secondary)] line-clamp-3">
+        <p className="text-xs leading-snug text-[var(--ds-text-secondary)] line-clamp-3">
           {description}
         </p>
       )}
 
       {/* Projekt-Ordner-Badge */}
       {projectLabel && (
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ds-bg-subtle)] px-2 py-1 font-mono text-[10px] text-[var(--ds-text-secondary)]">
-          <Folder className="h-3 w-3 shrink-0 text-amber-500" />
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ds-bg-subtle)] px-2 py-1 font-mono font-sans! text-xs text-[var(--ds-text-secondary)]">
+          <Folder className="h-3 w-3 shrink-0 text-[var(--ds-warning)]" />
           <span className="truncate">{projectLabel}</span>
         </div>
       )}
@@ -203,7 +203,7 @@ export function KanbanCard({
             if (onQuickApprove) onQuickApprove();
             else onOpen();
           }}
-          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50"
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50"
         >
           <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
           <span>Freigeben &amp; starten</span>
@@ -219,7 +219,7 @@ export function KanbanCard({
             event.stopPropagation();
             openTask();
           }}
-          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50"
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50"
         >
           <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
           <span>{forYou ? buttonLabel(forYou.actions) : "Prüfen und freigeben"}</span>
@@ -243,7 +243,7 @@ export function KanbanCard({
             }
             onQuickAccept();
           }}
-          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300 disabled:opacity-50"
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--ds-success)] transition hover:bg-[var(--ds-bg-subtle)] dark:text-[var(--ds-success)] disabled:opacity-50"
         >
           {extractedWf ? (
             <>
@@ -263,7 +263,7 @@ export function KanbanCard({
       <div className="mt-0.5 flex items-center justify-between gap-1.5 border-t border-[var(--ds-border)]/60 pt-2">
         <span className="flex min-w-0 items-center gap-1.5">
           <AssigneeAvatar name={name} avatar={task.assignee_avatar} />
-          <span className="truncate text-[10.5px] font-medium text-[var(--ds-text-secondary)]">
+          <span className="truncate text-xs font-medium text-[var(--ds-text-secondary)]">
             {truncate(name, 22)}
           </span>
         </span>
@@ -271,7 +271,7 @@ export function KanbanCard({
           {tags.slice(0, 1).map((tag) => (
             <span
               key={tag}
-              className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--ds-accent)]"
+              className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono font-sans! text-xs text-[var(--ds-accent)]"
             >
               #{truncate(tag, 12)}
             </span>

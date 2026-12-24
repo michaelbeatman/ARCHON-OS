@@ -44,7 +44,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
           <Badge tone="success">{t("view.agent_profiles.pa_loaded", "Akte geladen")}</Badge>
         )}
         {ctrl.filePath && (
-          <span className="min-w-0 truncate text-xs text-[var(--text-muted)]" title={ctrl.filePath}>
+          <span className="font-mono font-sans! min-w-0 truncate text-xs text-[var(--text-muted)]" title={ctrl.filePath}>
             {ctrl.filePath}
           </span>
         )}
@@ -96,7 +96,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
           rows={14}
           spellCheck={false}
           aria-label={t("view.agent_profiles.pa_editor", "Personalakte bearbeiten (Markdown)")}
-          className="min-h-0 w-full flex-1 resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
+          className="font-mono font-sans! min-h-0 w-full flex-1 resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
         />
       )}
 
@@ -136,7 +136,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
               {kpis.map((kpi) => (
                 <div key={kpi.id} title={kpi.hint} className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
                   <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{kpi.label}</p>
-                  <p className=" text-xs font-bold text-[var(--text-primary)]">{kpi.value ?? "–"}</p>
+                  <p className="font-mono font-sans!  text-xs font-bold text-[var(--text-primary)]">{kpi.value ?? "–"}</p>
                 </div>
               ))}
             </div>

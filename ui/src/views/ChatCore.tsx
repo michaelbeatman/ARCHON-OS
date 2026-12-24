@@ -223,7 +223,7 @@ export function ChatCore({
               }
               if (v) onSelectSession?.(v);
             }}
-            className="h-10 w-56 appearance-none rounded-lg border border-[var(--border)] bg-[var(--card)] pl-8 pr-8 text-[13px] font-semibold cursor-pointer focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            className="h-10 w-56 appearance-none rounded-lg border border-[var(--border)] bg-[var(--card)] pl-8 pr-8 text-sm font-semibold cursor-pointer focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
           >
             <option value="__new__">\uff0b Neue Session</option>
             {sessions.length === 0 && <option value="">Keine Session</option>}
@@ -252,12 +252,12 @@ export function ChatCore({
           type="button"
           onClick={onPromptStudio}
           title="Archon Prompt Studio öffnen"
-          className="flex h-8 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 text-[11px] font-semibold hover:bg-[var(--secondary)] transition"
+          className="flex h-8 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 text-xs font-semibold hover:bg-[var(--secondary)] transition"
         >
           <Layers className="h-3.5 w-3.5" /> Prompt Studio
         </button>
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="text-[11px] font-mono text-[var(--muted-foreground)]">SOUL:</span>
+          <span className="text-xs font-mono font-sans! text-[var(--muted-foreground)]">SOUL:</span>
           {SOUL_MODES.map((m) => {
             const active = soulMode === m.id;
             return (
@@ -266,9 +266,9 @@ export function ChatCore({
                 type="button"
                 onClick={() => onSelectSoul?.(m.id)}
                 title={`SOUL-Modus: ${m.label}`}
-                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
+                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold transition ${
                   active
-                    ? "border-emerald-500/40 bg-emerald-100 text-emerald-700"
+                    ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)]"
                     : "border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                 }`}
               >
@@ -282,24 +282,24 @@ export function ChatCore({
       {/* Kopfzeile 2: Kategorie-Pill + Beschreibung + Badges + Toggle (kompakt) */}
       <div className="flex items-center gap-2 px-4 pb-1 pt-0.5">
         {category && (
-          <span className="shrink-0 rounded-full bg-[var(--secondary)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted-foreground)]">
+          <span className="shrink-0 rounded-full bg-[var(--secondary)] px-2 py-0.5 font-mono font-sans! text-xs text-[var(--muted-foreground)]">
             {category}
           </span>
         )}
-        <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--muted-foreground)]">{description}</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-[var(--muted-foreground)]">{description}</span>
         <button
           type="button"
           onClick={() => onQuarantine?.()}
           title="Agent in Quarantäne stellen / zurückholen"
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[10px] transition ${
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono font-sans! text-xs transition ${
             quarantined
-              ? "border-amber-500/50 bg-amber-100 text-amber-700"
+              ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]"
               : "border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
           }`}
         >
           {quarantined ? "\u26a0 In Quarantäne" : "T Quarantäne"}
         </button>
-        <span className="shrink-0 text-[11px] font-bold">Direkt</span>
+        <span className="shrink-0 text-xs font-bold">Direkt</span>
         <button
           type="button"
           onClick={() => onToggleMode?.(mode === "direct" ? "mission" : "direct")}
@@ -310,7 +310,7 @@ export function ChatCore({
         >
           <span className={`h-3 w-3 rounded-full bg-[var(--card)] transition-transform ${mode === "mission" ? "translate-x-4" : "translate-x-0"}`} />
         </button>
-        <span className={`shrink-0 text-[11px] ${mode === "mission" ? "font-bold text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}`}>Mission</span>
+        <span className={`shrink-0 text-xs ${mode === "mission" ? "font-bold text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}`}>Mission</span>
       </div>
 
       {/* Kontext-Zone — sitzt wie im Legacy-Chat OBEN (unter dem Kopf), kompakt
@@ -326,7 +326,7 @@ export function ChatCore({
               }}
             />
           </div>
-          <span className="min-w-0 truncate font-mono text-[11px] text-[var(--muted-foreground)]">
+          <span className="min-w-0 truncate font-mono font-sans! text-xs text-[var(--muted-foreground)]">
             {context.error
               ? context.error
               : ctxPercent === null
@@ -337,7 +337,7 @@ export function ChatCore({
             type="button"
             onClick={onCompactContext}
             disabled={!onCompactContext}
-            className="ml-auto shrink-0 rounded-md border border-[var(--border)] bg-transparent px-2 py-0.5 text-[11px] hover:bg-[var(--secondary)] transition disabled:opacity-50"
+            className="ml-auto shrink-0 rounded-md border border-[var(--border)] bg-transparent px-2 py-0.5 text-xs hover:bg-[var(--secondary)] transition disabled:opacity-50"
           >
             Kontext komprimieren
           </button>
@@ -359,7 +359,7 @@ export function ChatCore({
                 className="mx-auto h-20 w-20 rounded-xl border border-[var(--border)] object-cover bg-[var(--secondary)]"
               />
               <div className="mt-4 text-2xl font-bold">{displayName}</div>
-              <div className="mt-1 font-mono text-sm text-[var(--muted-foreground)]">Spezialist</div>
+              <div className="mt-1 font-mono font-sans! text-sm text-[var(--muted-foreground)]">Spezialist</div>
               {description && (
                 <p className="mt-4 text-sm leading-relaxed text-[var(--muted-foreground)]">{description}</p>
               )}
@@ -425,7 +425,7 @@ export function ChatCore({
           type="button"
           onClick={() => void toggleMic()}
           title={recording ? "Aufnahme stoppen" : "Sprachnachricht aufnehmen"}
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${recording ? "border-rose-500 bg-rose-100 text-rose-600" : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${recording ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)]" : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]"}`}
         >
           <Mic className="h-4 w-4" />
         </button>
@@ -486,7 +486,7 @@ export function ChatCore({
             type="button"
             onClick={onOpenPriceCatalog ?? onRefreshCosts}
             title="Preis-Katalog öffnen"
-            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-100 px-1.5 py-0.5 text-emerald-700 hover:bg-emerald-200 transition cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 text-[var(--ds-success)] hover:bg-[var(--ds-bg-subtle)] transition cursor-pointer"
           >
             <DollarSign className="h-3 w-3" />
           </button>
@@ -494,10 +494,10 @@ export function ChatCore({
             type="button"
             onClick={onRefreshCosts}
             title="Preise für dieses Modell aktualisieren"
-            className="font-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition"
+            className="font-mono font-sans! text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition"
           >
-            ≈ Input: <span className="font-bold text-amber-500">{formatMoney(prices?.input)}</span> | Output:{" "}
-            <span className="font-bold text-amber-500">{formatMoney(prices?.output)}</span> /1M
+            ≈ Input: <span className="font-bold text-[var(--ds-warning)]">{formatMoney(prices?.input)}</span> | Output:{" "}
+            <span className="font-bold text-[var(--ds-warning)]">{formatMoney(prices?.output)}</span> /1M
           </button>
           <button
             type="button"
@@ -507,12 +507,12 @@ export function ChatCore({
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
-          <span className="font-mono text-[var(--muted-foreground)]">REASONING:</span>
+          <span className="font-mono font-sans! text-[var(--muted-foreground)]">REASONING:</span>
           <span className="relative">
             <select
               value={reasoning}
               onChange={(e) => onSelectReasoning?.(e.target.value)}
-              className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono cursor-pointer focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+              className="h-7 appearance-none rounded-md border border-[var(--border)] bg-[var(--card)] pl-2 pr-6 font-mono font-sans! cursor-pointer focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
             >
               <option value="aus">Aus</option>
               <option value="mittel">Mittel</option>

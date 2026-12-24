@@ -163,7 +163,7 @@ function AvatarLibraryContent({ seq }: { seq: number }) {
                   decoding="async"
                   className="w-20 h-20 rounded-full object-cover border border-[var(--border)] group-hover:scale-105 transition"
                 />
-                <span className="text-[10px] font-mono text-[var(--muted-foreground)] truncate max-w-full">
+                <span className="text-xs font-mono font-sans! text-[var(--muted-foreground)] truncate max-w-full">
                   {a.id}
                 </span>
               </button>

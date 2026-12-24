@@ -98,18 +98,18 @@
    mit hellen Flaechenfarben ueberschrieben wird.
    ========================================================================== */
 :root:not([data-theme="dark"]) {
-  --surface-page: #f8fafc;
+  --surface-page: #fafafa;
   --surface-card: #ffffff;
   --surface-muted: #f4f4f5;
   --surface-subtle: #ececee;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
-  --text-label: #64748b;
-  --heading: #0f172a;
-  --border-subtle: #e2e8f0;
-  --border-default: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --text-primary: #18181b;
+  --text-secondary: #3f3f46;
+  --text-muted: #5f5f67;
+  --text-label: #52525b;
+  --heading: #18181b;
+  --border-subtle: #e4e4e7;
+  --border-default: #e4e4e7;
+  --border-strong: #d4d4d8;
   --accent-primary: #ef233c;
   --accent-primary-hover: #d90429;
   --accent-soft: rgba(239, 35, 60, 0.10);

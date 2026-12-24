@@ -243,7 +243,7 @@ export function FrameworkManager({
                   aria-expanded={open}
                   className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left cursor-pointer"
                 >
-                  <span className="truncate text-[11.5px] font-semibold text-[var(--text-primary)]">
+                  <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
                     {category}
                   </span>
                   <Badge tone="neutral">{names.length}</Badge>
@@ -258,7 +258,7 @@ export function FrameworkManager({
                             value={name}
                             disabled={!editable}
                             onChange={(event) => renameFramework(category, name, event.target.value)}
-                            className="flex-1 font-mono"
+                            className="flex-1 font-mono font-sans!"
                             aria-label="Framework-Name"
                           />
                           <Button
@@ -278,7 +278,7 @@ export function FrameworkManager({
                           rows={3}
                           placeholder={t("ui.boardroom.framework_placeholder", "Methodik-Beschreibung & Leitlinien...")}
                           className={cn(
-                            "w-full resize-y rounded-[var(--radius-sm)] border px-2 py-1.5 font-mono text-[10.5px] leading-relaxed",
+                            "w-full resize-y rounded-[var(--radius-sm)] border px-2 py-1.5 font-mono font-sans! text-xs leading-relaxed",
                             "border-[var(--border-default)] bg-[var(--surface-canvas)] text-[var(--text-secondary)]",
                             "focus:border-[var(--accent-primary)] focus:outline-none",
                           )}

@@ -77,7 +77,7 @@ export function MissionControlView() {
             <Activity className="h-4 w-4 text-[var(--accent-primary)]" />
             Mission Control · Leitstand
           </h1>
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             Flotten-KPIs, aktive Tasks & Governance-Gates im Echtzeit-Überblick
           </p>
         </div>
@@ -114,7 +114,7 @@ export function MissionControlView() {
             </div>
             <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
               {list.length === 0 ? (
-                <p className="text-[11px] text-[var(--text-muted)]">Keine Einträge</p>
+                <p className="text-xs text-[var(--text-muted)]">Keine Einträge</p>
               ) : (
                 list.slice(0, 25).map((item) => (
                   <div
@@ -122,7 +122,7 @@ export function MissionControlView() {
                     className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-xs"
                   >
                     <div className="truncate font-semibold text-[var(--text-primary)]">{item.title || item.id}</div>
-                    <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                    <div className="mt-0.5 font-mono font-sans! text-xs text-[var(--text-muted)]">
                       {item.agent_name || item.agent_id || "unassigned"}
                     </div>
                   </div>

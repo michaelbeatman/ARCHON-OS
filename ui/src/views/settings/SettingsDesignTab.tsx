@@ -39,7 +39,7 @@ export function SettingsDesignTab() {
           <LayoutGrid className="h-4 w-4" aria-hidden />
           {t("settings.general.tab_design", "DESIGN")}
         </h4>
-        <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+        <p className="text-xs leading-snug text-[var(--text-muted)]">
           {t(
             "settings.design.native_intro",
             "Erscheinungsbild, Theme-Studio und das zentrale Baustein-Design-System. Änderungen wirken sofort global.",
@@ -54,7 +54,7 @@ export function SettingsDesignTab() {
           "Hell, Dunkel oder System (OS-Einstellung, reagiert live auf Wechsel). Aktuell aktiv:",
         )}
         actions={
-          <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+          <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
             {theme === "system"
               ? `${t("settings.design.system_mode", "System")} → ${resolvedTheme === "dark" ? t("settings.design.dunkel_mode", "Dunkel Mode") : t("settings.design.hell_mode", "Hell Mode")}`
               : resolvedTheme === "dark"
@@ -126,7 +126,7 @@ export function SettingsDesignTab() {
           </Button>
         }
       >
-        <p className="p-3 text-[11px] leading-snug text-[var(--text-muted)]">
+        <p className="p-3 text-xs leading-snug text-[var(--text-muted)]">
           {t(
             "settings.design.css_studio_hint",
             "CSS live schreiben und als Theme speichern: über den Palette-Knopf in der Sidebar oder mit Alt+S (CSS-Live-Studio). Für Telegram- & Report-Templates nutze den eigenen Tab „REPORT-DESIGNER“.",

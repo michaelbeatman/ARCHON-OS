@@ -47,7 +47,7 @@ export function AuthModePanel({ state, t }: { state: UseAuthPasskey; t: TFn }) {
         )}
       />
       {!state.isAdmin && (
-        <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+        <p className="text-xs leading-snug text-[var(--text-muted)]">
           {t(
             "view.settings.auth_admin_only",
             "Nur Administratoren dürfen den Modus umschalten (die Route antwortet sonst mit 403).",
@@ -108,14 +108,14 @@ export function UsersPanel({ state, t }: { state: UseAuthPasskey; t: TFn }) {
       {state.isLoading && state.users.length === 0 ? (
         <LoadingBlock t={t} label={t("settings.users.loading", "Lädt Benutzerliste...")} />
       ) : state.users.length === 0 ? (
-        <p className="text-[11px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {t("ui.auth_manager.users_none", "Keine Benutzer gefunden.")}
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[38rem] border-collapse text-[11.5px]">
+          <table className="w-full min-w-[38rem] border-collapse text-xs">
             <thead>
-              <tr className="text-left text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <tr className="text-left text-xs font-mono font-sans! uppercase tracking-wider text-[var(--text-muted)]">
                 <th className="border-b border-[var(--border-subtle)] px-2 py-1.5 font-bold">
                   {t("settings.users.col_user", "Benutzer")}
                 </th>
@@ -244,7 +244,7 @@ function UserRow({
           <span className="truncate font-semibold text-[var(--text-primary)]">
             {user.display_name || user.username || user.id}
           </span>
-          <span className="truncate font-mono text-[10px] text-[var(--text-muted)]">
+          <span className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
             {user.username ?? user.id}
           </span>
           {isSelf && <Badge tone="accent">{t("ui.auth_manager.label_main_admin", "Haupt-Admin")}</Badge>}
@@ -257,7 +257,7 @@ function UserRow({
             value={user.role ?? "viewer"}
             disabled={isBusy}
             onChange={(e) => onRoleChange(e.target.value as UserRole)}
-            className="h-7 text-[11px]"
+            className="h-7 text-xs"
           >
             {ROLE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>

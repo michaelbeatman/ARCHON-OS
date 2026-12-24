@@ -143,7 +143,7 @@ export function ProfileGrid({
           aria-pressed={filter.status === "inactive"}
           title={t("ui.agent_profiles.status_inactive", "Inaktive Profile (Schlafmodus)")}
           className={cn(
-            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-bold transition-colors cursor-pointer whitespace-nowrap",
+            "font-mono font-sans! flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-bold transition-colors cursor-pointer whitespace-nowrap",
             filter.status === "inactive"
               ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",

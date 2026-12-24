@@ -94,7 +94,7 @@ export function ProfileActionBar({
           <ProfileScorecardStrip profileId={asleep ? null : (profile?.id ?? null)} t={t} />
         </div>
 
-        <div title={protectedHint} className="ml-auto flex shrink-0 items-center gap-1.5 border-l border-[var(--ds-border)] pl-3">
+        <div title={protectedHint} className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
           <BarButton
             icon={asleep ? <Sun className={icon} /> : <Moon className={icon} />}
             label={

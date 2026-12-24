@@ -138,7 +138,7 @@ export function ChatMessageBubble({
         ) : isUser ? (
           <RoleIcon role="user" />
         ) : (
-          <span className="font-mono text-[10px] font-bold">
+          <span className="font-mono text-xs font-bold">
             {initialsOf(counterpartName)}
           </span>
         )}
@@ -152,11 +152,11 @@ export function ChatMessageBubble({
             isUser ? "justify-end" : "justify-start",
           )}
         >
-          <span className="font-mono text-[10.5px] font-bold text-[var(--text-primary)] truncate">
+          <span className="font-mono text-xs font-bold text-[var(--text-primary)] truncate">
             {label}
           </span>
           {clock && (
-            <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">{clock}</span>
+            <span className="font-mono text-xs text-[var(--text-muted)] shrink-0">{clock}</span>
           )}
           <Button
             variant="ghost"
@@ -216,7 +216,7 @@ export function ChatMessageBubble({
           )}
         >
           {message.marker && (
-            <p className="mb-1.5 font-mono text-[10px] text-[var(--text-muted)] break-all">
+            <p className="mb-1.5 font-mono text-xs text-[var(--text-muted)] break-all">
               {message.marker}
             </p>
           )}
@@ -225,7 +225,7 @@ export function ChatMessageBubble({
             <MarkdownView blocks={blocks} />
           ) : (
             message.streaming && (
-              <span className="inline-flex items-center gap-1.5 text-[11.5px] italic text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1.5 text-xs italic text-[var(--text-muted)]">
                 <Sparkles className="w-3 h-3 animate-pulse" />
                 {t("ui.chat_engine.answer_generating", "Antwort wird generiert...")}
               </span>
@@ -242,7 +242,7 @@ export function ChatMessageBubble({
               {message.notices.map((notice, index) => (
                 <li
                   key={`notice-${index}`}
-                  className="text-[10.5px] leading-relaxed text-[var(--text-muted)] select-text"
+                  className="text-xs leading-relaxed text-[var(--text-muted)] select-text"
                 >
                   {notice}
                 </li>
@@ -251,7 +251,7 @@ export function ChatMessageBubble({
           ) : null}
 
           {message.error && (
-            <p className="mt-1.5 flex items-start gap-1.5 text-[11px] font-semibold text-[var(--status-danger)]">
+            <p className="mt-1.5 flex items-start gap-1.5 text-xs font-semibold text-[var(--status-danger)]">
               <TriangleAlert className="w-3.5 h-3.5 shrink-0 mt-px" />
               <span className="select-text">{message.error}</span>
             </p>
@@ -337,7 +337,7 @@ export function ChatErrorBanner({
         <p className="font-semibold">
           {t(`ui.chat.error_${error.kind}_title`, errorTitle(error.kind))}
           {error.status > 0 && (
-            <span className="ml-1.5 font-mono text-[10px] opacity-70">HTTP {error.status}</span>
+            <span className="ml-1.5 font-mono text-xs opacity-70">HTTP {error.status}</span>
           )}
         </p>
         <p className="mt-0.5 leading-relaxed opacity-90 select-text break-words">

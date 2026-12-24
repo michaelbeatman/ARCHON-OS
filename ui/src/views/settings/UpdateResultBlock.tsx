@@ -48,7 +48,7 @@ export function UpdateResultBlock({ state, t }: { state: UseSystemUpdate; t: TFn
             {applied.new_commit && <Badge tone="neutral">{shortCommit(applied.new_commit)}</Badge>}
           </div>
           {applied.message && (
-            <p className="select-text break-words text-[11px] leading-snug text-[var(--text-secondary)]">
+            <p className="select-text break-words text-xs leading-snug text-[var(--text-secondary)]">
               {applied.message}
             </p>
           )}
@@ -60,7 +60,7 @@ export function UpdateResultBlock({ state, t }: { state: UseSystemUpdate; t: TFn
             />
           )}
           {applied.git_output && (
-            <pre className="max-h-32 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 font-mono text-[10px] leading-relaxed text-[var(--text-muted)]">
+            <pre className="max-h-32 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
               {applied.git_output}
             </pre>
           )}
@@ -98,12 +98,12 @@ export function UpdateResultBlock({ state, t }: { state: UseSystemUpdate; t: TFn
             )}
           </div>
           {rolled.message && (
-            <p className="select-text break-words text-[11px] leading-snug text-[var(--text-secondary)]">
+            <p className="select-text break-words text-xs leading-snug text-[var(--text-secondary)]">
               {rolled.message}
             </p>
           )}
           {(rolled.errors?.length ?? 0) > 0 && (
-            <ul className="space-y-0.5 font-mono text-[10px] text-[var(--status-danger)]">
+            <ul className="space-y-0.5 font-mono font-sans! text-xs text-[var(--status-danger)]">
               {(rolled.errors ?? []).map((line) => (
                 <li key={line} className="select-text break-words">
                   {line}

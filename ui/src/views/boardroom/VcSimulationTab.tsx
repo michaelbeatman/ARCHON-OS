@@ -116,11 +116,11 @@ export function VcSimulationTab({ onLaunchDebate }: VcSimulationTabProps) {
             </span>
             <Badge tone={verdict.tone}>{totalScore} / 55</Badge>
           </div>
-          <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+          <p className="text-xs leading-snug text-[var(--text-muted)]">
             Bewertet Produkt- oder Geschäftsmodelle nach der 11-Faktoren-/55-Punkte-Scorecard, prüft die 10-Slide-Sequoia-Struktur und startet bei Bedarf eine kritische Investor-Debatte.
           </p>
 
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
             <span>Vorhaben / Produktname</span>
             <Input
               value={startupName}
@@ -129,7 +129,7 @@ export function VcSimulationTab({ onLaunchDebate }: VcSimulationTabProps) {
               className="h-8 text-xs"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
             <span>One-Liner (Wertversprechen in 1 Satz)</span>
             <Input
               value={oneLiner}
@@ -139,21 +139,21 @@ export function VcSimulationTab({ onLaunchDebate }: VcSimulationTabProps) {
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
               <span>Zielkunde / ICP</span>
               <Input value={icp} onChange={(e) => setIcp(e.target.value)} placeholder="z. B. DACH KMU / Dev-Teams" className="h-8 text-xs" />
             </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
               <span>Geschäftsmodell / Preis</span>
               <Input value={modelPricing} onChange={(e) => setModelPricing(e.target.value)} placeholder="z. B. 49 €/Seat/Monat" className="h-8 text-xs" />
             </label>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
               <span>Traktion / Belege</span>
               <Input value={traction} onChange={(e) => setTraction(e.target.value)} placeholder="Piloten, LOIs, MRR…" className="h-8 text-xs" />
             </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
               <span>Kapitalbedarf / Ziel</span>
               <Input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="z. B. Bootstrapped / 250k €" className="h-8 text-xs" />
             </label>
@@ -194,10 +194,10 @@ export function VcSimulationTab({ onLaunchDebate }: VcSimulationTabProps) {
                   key={slide}
                   type="button"
                   onClick={() => setCheckedSlides((prev) => ({ ...prev, [idx]: !prev[idx] }))}
-                  className="flex items-center gap-2 rounded px-1.5 py-1 text-left text-[11px] hover:bg-[var(--surface-muted)] cursor-pointer"
+                  className="flex items-center gap-2 rounded px-1.5 py-1 text-left text-xs hover:bg-[var(--surface-muted)] cursor-pointer"
                 >
                   {checked ? (
-                    <CheckSquare className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--ds-success)]" />
                   ) : (
                     <Square className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                   )}
@@ -217,13 +217,13 @@ export function VcSimulationTab({ onLaunchDebate }: VcSimulationTabProps) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
             <div>
               <h3 className="text-sm font-bold text-[var(--text-primary)]">11-Faktoren-Ideen-Scorecard (max. 55 Punkte)</h3>
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 1 = unbewiesen / kritisch · 3 = plausibel · 5 = hart belegt & verteidigbar
               </p>
             </div>
             <div className="flex items-center gap-2">
               <Badge tone={verdict.tone}>{verdict.label}</Badge>
-              <span className="font-mono text-base font-bold text-[var(--text-primary)]">{totalScore}/55</span>
+              <span className="font-mono font-sans! text-base font-bold text-[var(--text-primary)]">{totalScore}/55</span>
             </div>
           </div>
 
@@ -242,7 +242,7 @@ export function VcSimulationTab({ onLaunchDebate }: VcSimulationTabProps) {
                         key={n}
                         type="button"
                         onClick={() => setScores((prev) => ({ ...prev, [f.id]: n }))}
-                        className={`h-6 w-7 rounded text-[11px] font-mono font-semibold transition cursor-pointer ${
+                        className={`h-6 w-7 rounded text-xs font-mono font-sans! font-semibold transition cursor-pointer ${
                           val === n
                             ? "bg-[var(--ds-accent)] text-white"
                             : "border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:border-[var(--ds-accent)]"
@@ -258,12 +258,12 @@ export function VcSimulationTab({ onLaunchDebate }: VcSimulationTabProps) {
           </div>
 
           {/* Red Flags Summary */}
-          <div className="rounded-[var(--radius-sm)] border border-amber-300/70 bg-amber-50/70 p-3 text-xs">
-            <div className="mb-1.5 flex items-center gap-1.5 font-bold text-amber-900">
-              <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <div className="rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-xs">
+            <div className="mb-1.5 flex items-center gap-1.5 font-bold text-[var(--ds-warning)]">
+              <AlertTriangle className="h-4 w-4 text-[var(--ds-warning)]" />
               Automatisch erkannte Top-3-Angriffspunkte (Red Flags)
             </div>
-            <ul className="list-disc space-y-0.5 pl-4 text-amber-900/90">
+            <ul className="list-disc space-y-0.5 pl-4 text-[var(--ds-warning)]">
               {redFlags.map((flag) => (
                 <li key={flag}>{flag}</li>
               ))}

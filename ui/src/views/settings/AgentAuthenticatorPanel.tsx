@@ -81,7 +81,7 @@ export function AgentAuthenticatorPanel() {
         </Badge>
       </div>
 
-      <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+      <p className="text-xs leading-snug text-[var(--text-muted)]">
         Bindet kritische Agenten-Aktionen per SHA-256-Action-Hash direkt an deinen YubiKey, Nitrokey (USB/NFC) oder Plattform-Passkey.
       </p>
 
@@ -108,10 +108,10 @@ export function AgentAuthenticatorPanel() {
       />
 
       {policy?.description && (
-        <p className="text-[10.5px] font-mono text-[var(--text-secondary)]">{policy.description}</p>
+        <p className="text-xs font-mono font-sans! text-[var(--text-secondary)]">{policy.description}</p>
       )}
-      {notice && <p className="text-[11px] font-medium text-[var(--status-success)]">{notice}</p>}
-      {error && <p className="text-[11px] font-medium text-[var(--status-danger)]">{error}</p>}
+      {notice && <p className="text-xs font-medium text-[var(--status-success)]">{notice}</p>}
+      {error && <p className="text-xs font-medium text-[var(--status-danger)]">{error}</p>}
 
       <div className="flex items-center justify-end">
         <Button size="sm" variant="primary" onClick={() => void onSave()} disabled={saving}>

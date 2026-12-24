@@ -45,10 +45,10 @@ const DEFAULT_SCOPES: ScopeDef[] = [
 ];
 
 const SCOPE_BADGE: Record<string, string> = {
-  read_only: "bg-sky-500/10 text-sky-600 border-sky-500/20",
-  kanban_rw: "bg-amber-500/10 text-amber-600 border-amber-500/20",
-  agent_execute: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
-  admin_full: "bg-rose-500/10 text-rose-600 border-rose-500/20",
+  read_only: "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] border-[var(--ds-border)]",
+  kanban_rw: "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] border-[var(--ds-border)]",
+  agent_execute: "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] border-[var(--ds-border)]",
+  admin_full: "bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)] border-[var(--ds-border)]",
 };
 
 function fmtDate(v?: string | null): string {
@@ -230,19 +230,19 @@ export function ApiKeysTab() {
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
           {scopes.map((s) => (
             <div key={s.scope} className="space-y-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
-              <span className={`inline-block rounded border px-1.5 py-0.2 font-mono text-[9.5px] font-bold ${SCOPE_BADGE[s.scope] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
+              <span className={`inline-block rounded border px-1.5 py-0.2 font-mono font-sans! text-xs font-bold ${SCOPE_BADGE[s.scope] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                 {s.scope}
               </span>
-              <p className="text-[10.5px] text-[var(--ds-text-muted)]">{s.description}</p>
+              <p className="text-xs text-[var(--ds-text-muted)]">{s.description}</p>
             </div>
           ))}
         </div>
       </Panel>
 
       {newToken && (
-        <div className="space-y-2 rounded-[var(--ds-radius-md)] border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <div className="space-y-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+            <span className="text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
               {t("settings.keys.token_alert_title", "API-Key erfolgreich generiert!")}
             </span>
             <button
@@ -254,14 +254,14 @@ export function ApiKeysTab() {
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="text-[11px] text-[var(--ds-text-primary)]">
+          <p className="text-xs text-[var(--ds-text-primary)]">
             {t("settings.keys.copy_prefix", "Kopiere diesen Key")} <strong>{t("settings.keys.copy_now", "jetzt")}</strong>
             {t("settings.keys.copy_mid", ". Gemäß ISO 27001 & GoBD-Rechtssicherheit wird der Klartext-Token")}
             <strong> {t("settings.keys.copy_once", "nur ein einziges Mal")}</strong>
             {t("settings.keys.copy_tail", " angezeigt und danach ausschließlich als SHA-256-Hash gespeichert:")}
           </p>
           <div className="flex items-center gap-2">
-            <input ref={tokenInputRef} type="text" readOnly value={newToken} className={`${inputCls} flex-1 select-all font-mono font-bold`} />
+            <input ref={tokenInputRef} type="text" readOnly value={newToken} className={`${inputCls} flex-1 select-all font-mono font-sans! font-bold`} />
             <Button size="sm" variant="primary" onClick={() => void copyToken()}>
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copied ? t("settings.keys.copied", "Kopiert!") : t("settings.keys.copy_btn", "Kopieren")}</span>
@@ -285,7 +285,7 @@ export function ApiKeysTab() {
               />
             </Field>
             <div>
-              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide">
+              <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide">
                 {t("settings.keys.field_scopes", "Berechtigungen (Scopes)")}
               </span>
               <div className="grid grid-cols-2 gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--surface-canvas)] p-2.5">
@@ -298,8 +298,8 @@ export function ApiKeysTab() {
                       className="rounded border-[var(--ds-border)] accent-[var(--ds-accent)]"
                     />
                     <span>
-                      <span className="block font-mono text-[11px] font-bold">{s.scope}</span>
-                      <span className="block text-[9.5px] text-[var(--ds-text-muted)]">{s.description}</span>
+                      <span className="block font-mono font-sans! text-xs font-bold">{s.scope}</span>
+                      <span className="block text-xs text-[var(--ds-text-muted)]">{s.description}</span>
                     </span>
                   </label>
                 ))}
@@ -308,11 +308,11 @@ export function ApiKeysTab() {
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("settings.keys.limit_rpm", "Limit / Minute (RPM)")} htmlFor="new-key-rpm">
                 <input id="new-key-rpm" type="number" min={0} value={rpm} onChange={(e) => setRpm(e.target.value)} className={inputCls} />
-                <span className="text-[9.5px] text-[var(--ds-text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
+                <span className="text-xs text-[var(--ds-text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
               </Field>
               <Field label={t("settings.keys.limit_rpd", "Limit / Tag (RPD)")} htmlFor="new-key-rpd">
                 <input id="new-key-rpd" type="number" min={0} value={rpd} onChange={(e) => setRpd(e.target.value)} className={inputCls} />
-                <span className="text-[9.5px] text-[var(--ds-text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
+                <span className="text-xs text-[var(--ds-text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
               </Field>
             </div>
             {formError && <Banner tone="danger" title={formError} />}
@@ -330,7 +330,7 @@ export function ApiKeysTab() {
 
       <Panel
         title={t("settings.keys.table_title", "Aktive & Widerrufene API-Keys")}
-        actions={<span className="rounded-full border border-[var(--ds-border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[10px] font-bold">{keys.length} Keys</span>}
+        actions={<span className="rounded-full border border-[var(--ds-border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono font-sans! text-xs font-bold">{keys.length} Keys</span>}
       >
         {isLoading ? (
           <LoadingBlock t={t} label={t("settings.keys.loading", "Lade API-Keys…")} />
@@ -338,7 +338,7 @@ export function ApiKeysTab() {
           <div className="flex flex-col items-center gap-1.5 py-8 text-center">
             <KeyRound className="mb-1 h-6 w-6 text-[var(--ds-text-muted)]" />
             <span className="text-xs font-bold">{t("settings.keys.no_keys", "Noch keine API-Keys vorhanden")}</span>
-            <span className="text-[11px] text-[var(--ds-text-muted)]">
+            <span className="text-xs text-[var(--ds-text-muted)]">
               {t("settings.keys.api_keys_hint", "Klicke oben rechts auf \"+ Neuen API-Key generieren\", um n8n oder Clients anzubinden.")}
             </span>
           </div>
@@ -346,7 +346,7 @@ export function ApiKeysTab() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--surface-canvas)] font-mono text-[10.5px] uppercase text-[var(--ds-text-muted)]">
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-canvas)] font-mono font-sans! text-xs uppercase text-[var(--ds-text-muted)]">
                   <th className="px-4 py-2.5 font-bold">{t("settings.keys.col_name", "Name / Verwendungszweck")}</th>
                   <th className="px-3 py-2.5 font-bold">{t("settings.keys.col_prefix", "Key-Präfix")}</th>
                   <th className="px-3 py-2.5 font-bold">{t("settings.keys.col_scopes", "Scopes")}</th>
@@ -357,7 +357,7 @@ export function ApiKeysTab() {
                   <th className="px-4 py-2.5 text-right font-bold">{t("common.actions", "Aktionen")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)] font-mono text-[11px]">
+              <tbody className="divide-y divide-[var(--border)] font-mono font-sans! text-xs">
                 {keys.map((k) => {
                   const active = Boolean(k.is_active);
                   return (
@@ -367,31 +367,31 @@ export function ApiKeysTab() {
                       <td className="px-3 py-2.5">
                         <div className="flex flex-wrap gap-1">
                           {(k.scopes ?? []).map((s) => (
-                            <span key={s} className={`rounded border px-1.5 py-0.2 font-mono text-[9.5px] font-bold ${SCOPE_BADGE[s] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
+                            <span key={s} className={`rounded border px-1.5 py-0.2 font-mono font-sans! text-xs font-bold ${SCOPE_BADGE[s] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                               {s}
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-[10px] text-[var(--ds-text-muted)]">
+                      <td className="px-3 py-2.5 text-xs text-[var(--ds-text-muted)]">
                         {k.rate_limit_rpm ? `${k.rate_limit_rpm} / Min` : "∞"} | {k.rate_limit_rpd ? `${k.rate_limit_rpd} / Tag` : "∞"}
                       </td>
-                      <td className="px-3 py-2.5 text-[10px] text-[var(--ds-text-muted)]">{fmtDate(k.created_at)}</td>
-                      <td className="px-3 py-2.5 text-[10px] text-[var(--ds-text-muted)]">{k.last_used_at ? fmtDate(k.last_used_at) : t("settings.keys.never", "Nie")}</td>
+                      <td className="px-3 py-2.5 text-xs text-[var(--ds-text-muted)]">{fmtDate(k.created_at)}</td>
+                      <td className="px-3 py-2.5 text-xs text-[var(--ds-text-muted)]">{k.last_used_at ? fmtDate(k.last_used_at) : t("settings.keys.never", "Nie")}</td>
                       <td className="px-3 py-2.5">
                         {active ? (
-                          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">AKTIV</span>
+                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">AKTIV</span>
                         ) : (
-                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[var(--ds-text-muted)]">WIDERRUFEN</span>
+                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-text-muted)]">WIDERRUFEN</span>
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         {active ? (
-                          <Button size="xs" variant="ghost" disabled={busyId === k.key_id} onClick={() => void revokeKey(k)} className="border border-amber-500/30 bg-amber-500/10 font-mono font-bold text-amber-600 hover:bg-amber-500/20">
+                          <Button size="xs" variant="ghost" disabled={busyId === k.key_id} onClick={() => void revokeKey(k)} className="border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] font-mono font-sans! font-bold text-[var(--ds-warning)] hover:bg-[var(--ds-bg-subtle)]">
                             {t("settings.keys.revoke_btn", "Widerrufen")}
                           </Button>
                         ) : (
-                          <Button size="xs" variant="ghost" disabled={busyId === k.key_id} onClick={() => void deleteKey(k)} className="border border-rose-500/30 bg-rose-500/10 font-mono font-bold text-rose-600 hover:bg-rose-500/20">
+                          <Button size="xs" variant="ghost" disabled={busyId === k.key_id} onClick={() => void deleteKey(k)} className="border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] font-mono font-sans! font-bold text-[var(--ds-danger)] hover:bg-[var(--ds-bg-subtle)]">
                             {t("settings.keys.delete_btn", "Löschen")}
                           </Button>
                         )}

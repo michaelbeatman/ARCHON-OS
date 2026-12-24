@@ -83,7 +83,7 @@ export function DbBackupPanel({
         failed while the rest succeeded — the failed names are the useful part.
       */}
       {(result?.failed_targets?.length ?? 0) > 0 && (
-        <ul className="space-y-0.5 font-mono text-[10px] text-[var(--status-danger)]">
+        <ul className="space-y-0.5 font-mono font-sans! text-xs text-[var(--status-danger)]">
           {(result?.failed_targets ?? []).map((name) => (
             <li key={name} className="select-text break-words">
               {name}
@@ -93,7 +93,7 @@ export function DbBackupPanel({
       )}
 
       {state.backups.length === 0 ? (
-        <p className="text-[11px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {t("settings.backup.db_empty", "Noch keine Backups im Ringpuffer.")}
         </p>
       ) : (
@@ -105,12 +105,12 @@ export function DbBackupPanel({
             >
               <div className="min-w-0">
                 <p
-                  className="truncate font-mono text-[10.5px] text-[var(--text-primary)]"
+                  className="truncate font-mono font-sans! text-xs text-[var(--text-primary)]"
                   title={entry.file_name}
                 >
                   {entry.file_name}
                 </p>
-                <p className="text-[10px] text-[var(--text-muted)]">
+                <p className="text-xs text-[var(--text-muted)]">
                   {formatBytes(entry.size_bytes)} · {entry.created_at}
                 </p>
               </div>
@@ -177,7 +177,7 @@ export function RestoreVerificationPanel({ state, t }: { state: UseBackupRestore
               mono
             />
           </div>
-          <p className="flex items-start gap-1.5 text-[10.5px] leading-snug text-[var(--text-muted)]">
+          <p className="flex items-start gap-1.5 text-xs leading-snug text-[var(--text-muted)]">
             <FlaskConical className="mt-0.5 w-3 h-3 shrink-0" />
             {t(
               "settings.backup.dryrun_note",
@@ -202,7 +202,7 @@ export function RestoreVerificationPanel({ state, t }: { state: UseBackupRestore
         >
           <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2">
             <ShieldAlert className="mt-0.5 w-3.5 h-3.5 shrink-0 text-[var(--status-danger)]" />
-            <p className="min-w-0 flex-1 select-text break-words text-[11px] leading-snug text-[var(--status-danger)]">
+            <p className="min-w-0 flex-1 select-text break-words text-xs leading-snug text-[var(--status-danger)]">
               {blocked.detail ??
                 t("settings.backup.blocked_default", "Restore ohne GoBD-Auditnachweis blockiert")}
             </p>
@@ -268,7 +268,7 @@ export function RestoreTestPanel({ state, t }: { state: UseBackupRestore; t: TFn
       {noData && (
         <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2">
           <ShieldAlert className="mt-0.5 w-3.5 h-3.5 shrink-0 text-[var(--status-warning)]" />
-          <p className="min-w-0 flex-1 text-[11px] leading-snug text-[var(--status-warning)]">
+          <p className="min-w-0 flex-1 text-xs leading-snug text-[var(--status-warning)]">
             {t(
               "settings.backup.test_nodata",
               "Keine Testhistorie vorhanden ({reason}) — das ist eine Datenlücke, kein bestandener Test.",
@@ -314,14 +314,14 @@ export function RestoreTestPanel({ state, t }: { state: UseBackupRestore; t: TFn
                   className="flex flex-wrap items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-2 py-1.5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-[10.5px] text-[var(--text-primary)]">
+                    <p className="truncate font-mono font-sans! text-xs text-[var(--text-primary)]">
                       {detail.database ?? "—"}
                     </p>
-                    <p className="truncate text-[10px] text-[var(--text-muted)]" title={detail.source_path}>
+                    <p className="truncate text-xs text-[var(--text-muted)]" title={detail.source_path}>
                       {detail.integrity_check ?? "—"} · {detail.smoke_test ?? "—"}
                     </p>
                     {detail.error && (
-                      <p className="select-text break-words text-[10px] text-[var(--status-danger)]">
+                      <p className="select-text break-words text-xs text-[var(--status-danger)]">
                         {detail.error}
                       </p>
                     )}
@@ -337,7 +337,7 @@ export function RestoreTestPanel({ state, t }: { state: UseBackupRestore; t: TFn
       )}
 
       {!report && !noData && (
-        <p className="text-[11px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {t("settings.backup.test_none", "Noch kein Testlauf protokolliert.")}
         </p>
       )}

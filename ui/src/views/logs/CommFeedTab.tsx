@@ -206,7 +206,7 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
     <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
       <Card className="w-64 lg:w-72 shrink-0 flex flex-col overflow-hidden">
         <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
-          <span className="text-[11px] font-mono font-bold uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! font-bold uppercase text-[var(--text-muted)]">
             {t("view.operations.comm_channels_title", "Kommunikations-Kanäle")}
           </span>
           <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
@@ -230,21 +230,21 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
                   setCommParticipantFilter(null);
                 }}
                 className={cn(
-                  "w-full px-2.5 py-2 rounded-[var(--radius-md)] text-left text-xs font-mono transition-colors cursor-pointer flex items-center justify-between",
+                  "w-full px-2.5 py-2 rounded-[var(--radius-md)] text-left text-xs font-mono font-sans! transition-colors cursor-pointer flex items-center justify-between",
                   active
                     ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] font-bold"
                     : "hover:bg-[var(--surface-muted)] text-[var(--text-secondary)]",
                 )}
               >
                 <span>{ch.label}</span>
-                <span className="text-[10px] opacity-80">{ch.badge}</span>
+                <span className="text-xs opacity-80">{ch.badge}</span>
               </button>
             );
           })}
         </div>
 
         <div className="px-3 pt-2.5 pb-1">
-          <span className="text-[10px] font-mono font-bold uppercase text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! font-bold uppercase text-[var(--text-muted)]">
             {t("view.operations.comm_filter_title", "Teilnehmer-Filter")}
           </span>
         </div>
@@ -282,7 +282,7 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
         <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse shrink-0" />
-            <span className="text-xs font-mono font-bold truncate text-[var(--text-primary)]">
+            <span className="text-xs font-mono font-sans! font-bold truncate text-[var(--text-primary)]">
               {commParticipantFilter
                 ? `Funkverkehr gefiltert: ${commParticipantFilter}`
                 : `#${commChannel === "all" ? "all-stream" : commChannel} — Funkverkehr`}
@@ -290,7 +290,7 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {commUpdatedAt && (
-              <span className="text-[10px] font-mono text-[var(--text-muted)] hidden sm:inline">
+              <span className="text-xs font-mono font-sans! text-[var(--text-muted)] hidden sm:inline">
                 {commUpdatedAt.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
               </span>
             )}
@@ -371,7 +371,7 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
                         </span>
                       </>
                     )}
-                    <span className="text-[10px] font-mono text-[var(--text-muted)]">{timeStr}</span>
+                    <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">{timeStr}</span>
                   </div>
                   {item.task_id && <Badge tone="accent">Task: {String(item.task_id)}</Badge>}
                 </div>
@@ -388,7 +388,7 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
             aria-label="Absender"
             value={commSender}
             onChange={(e) => setCommSender(e.target.value)}
-            className="font-mono shrink-0"
+            className="font-mono font-sans! shrink-0"
           >
             {commSenderOptions.map((opt) => (
               <option key={opt.id} value={opt.id}>

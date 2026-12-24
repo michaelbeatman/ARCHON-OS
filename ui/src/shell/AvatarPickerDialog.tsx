@@ -44,7 +44,7 @@ export function AvatarPickerDialog() {
       subtitle={t("view.agent_profiles.klicke_auf_ein_portraet_um_es_fuer_das_akt", "Klicke auf ein Porträt, um es für das aktuelle Profil zu übernehmen:")}
       footer={
         <>
-          <span className="mr-auto font-mono text-[11px] text-[var(--text-muted)]">
+          <span className="mr-auto font-mono font-sans! text-xs text-[var(--text-muted)]">
             {t("view.agent_profiles.avatar_library_count", "174 Porträts verfügbar – farblich sortiert")}
           </span>
           <Button variant="secondary" size="sm" onClick={() => void dice()}>
@@ -58,7 +58,7 @@ export function AvatarPickerDialog() {
       }
     >
       <div className="flex h-full min-h-0 flex-col gap-3">
-        <div id="avatar-color-filters" className="flex shrink-0 items-center gap-2 overflow-x-auto pb-1 text-xs font-mono" />
+        <div id="avatar-color-filters" className="flex shrink-0 items-center gap-2 overflow-x-auto pb-1 text-xs font-mono font-sans!" />
         <div
           id="avatar-library-grid"
           className="grid min-h-0 flex-1 grid-cols-2 content-start gap-4 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"

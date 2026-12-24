@@ -93,7 +93,7 @@ export function RunTemplateDialog({
           title="Die Engine läuft im Hintergrund"
           message="Die Antwort bestätigt nur die Einplanung. Den tatsächlichen Verlauf im Tab „Runs & Checkpoints“ prüfen."
         />
-        <div className="space-y-1 text-[11.5px] text-[var(--text-secondary)]">
+        <div className="space-y-1 text-xs text-[var(--text-secondary)]">
           <p>
             Vorlage: <strong className="text-[var(--text-primary)]">{template.title || template.id}</strong>
           </p>
@@ -147,8 +147,8 @@ export function RunTemplateDialog({
       }
     >
       {error && <ErrorBanner error={error} />}
-      <p className="text-[11px] leading-snug text-[var(--text-muted)]">
-        Leere Felder werden als leerer String übergeben. Die Vorlage ersetzt <code className="font-mono">{"{{key}}"}</code>{" "}
+      <p className="text-xs leading-snug text-[var(--text-muted)]">
+        Leere Felder werden als leerer String übergeben. Die Vorlage ersetzt <code className="font-mono font-sans!">{"{{key}}"}</code>{" "}
         in Knoten-Prompts durch den jeweiligen Wert.
       </p>
 

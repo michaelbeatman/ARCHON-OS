@@ -46,9 +46,9 @@ const strOr = (v: unknown, fallback: string): string => {
 };
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
 const selectCls =
-  "w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
+  "w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
 
 /** Lädt einen `/api/settings`-Block und schreibt ihn merge-sicher zurück. */
 function useSettingsBlock(blockKey: string, loadFallback: string) {
@@ -96,7 +96,7 @@ function TabShell({
     <div className="h-full space-y-3 overflow-y-auto pr-1">
       <div>
         <h4 className="mb-1 text-sm font-bold text-[var(--text-primary)]">{title}</h4>
-        <p className="text-[11px] leading-snug text-[var(--text-muted)]">{description}</p>
+        <p className="text-xs leading-snug text-[var(--text-muted)]">{description}</p>
       </div>
       {children}
     </div>
@@ -269,7 +269,7 @@ export function SettingsJevTab() {
                 </div>
               </Field>
               {testResult && (
-                <p className={`font-mono text-xs font-bold ${testResult.ok ? "text-emerald-500" : "text-rose-500"}`}>
+                <p className={`font-mono font-sans! text-xs font-bold ${testResult.ok ? "text-[var(--ds-success)]" : "text-[var(--ds-danger)]"}`}>
                   {testResult.ok ? "✓ " : "✕ "}
                   {testResult.text}
                 </p>
@@ -502,7 +502,7 @@ export function SettingsMemoryTab() {
               <Button size="sm" variant="secondary" onClick={() => void evict()} disabled={actionBusy}>
                 <Busy pending={actionBusy}>{t("settings.memory.evict_now", "Verblasste Einträge jetzt bereinigen")}</Busy>
               </Button>
-              {actionText && <span className="font-mono text-[11px]">{actionText}</span>}
+              {actionText && <span className="font-mono font-sans! text-xs">{actionText}</span>}
             </div>
           </Panel>
           <Panel title={t("settings.memory.obsidian_title", "Obsidian-Konsolidierung (Second Brain)")}>
@@ -524,19 +524,19 @@ export function SettingsMemoryTab() {
           <Panel title={t("settings.memory.stats_title", "Wissensbestand")}>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div>
-                <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.memory.stat_learnings", "Learnings")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">{t("settings.memory.stat_learnings", "Learnings")}</div>
                 <div className="text-lg font-bold">{stats.learnings}</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.memory.stat_convs", "Gespräche")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">{t("settings.memory.stat_convs", "Gespräche")}</div>
                 <div className="text-lg font-bold">{stats.convs}</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.memory.stat_vault", "Vault-Notizen")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">{t("settings.memory.stat_vault", "Vault-Notizen")}</div>
                 <div className="text-lg font-bold">{stats.vault}</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.memory.stat_stale", "Verblasst")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">{t("settings.memory.stat_stale", "Verblasst")}</div>
                 <div className="text-lg font-bold">{stats.stale}</div>
               </div>
             </div>
@@ -694,19 +694,19 @@ export function SettingsEmailGuardTab() {
           <Panel title={t("settings.guard.stats_title", "Scan-Statistik")}>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div>
-                <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.guard.stat_total", "Geprüft")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">{t("settings.guard.stat_total", "Geprüft")}</div>
                 <div className="text-lg font-bold">{statVal("total_scanned")}</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.guard.stat_safe", "Sicher")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">{t("settings.guard.stat_safe", "Sicher")}</div>
                 <div className="text-lg font-bold">{statVal("safe_count")}</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.guard.stat_suspicious", "Verdächtig")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">{t("settings.guard.stat_suspicious", "Verdächtig")}</div>
                 <div className="text-lg font-bold">{statVal("suspicious_count")}</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{t("settings.guard.stat_blocked", "Blockiert")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">{t("settings.guard.stat_blocked", "Blockiert")}</div>
                 <div className="text-lg font-bold">{statVal("blocked_count")}</div>
               </div>
             </div>
@@ -727,7 +727,7 @@ export function SettingsEmailGuardTab() {
                   <Busy pending={testBusy}>{t("settings.guard.run_test", "Injection-Prüfung ausführen")}</Busy>
                 </Button>
                 {testResult && (
-                  <span className={`font-mono text-xs font-bold ${testTone === "ok" ? "text-emerald-500" : testTone === "warn" ? "text-amber-500" : "text-rose-500"}`}>
+                  <span className={`font-mono font-sans! text-xs font-bold ${testTone === "ok" ? "text-[var(--ds-success)]" : testTone === "warn" ? "text-[var(--ds-warning)]" : "text-[var(--ds-danger)]"}`}>
                     {testResult}
                   </span>
                 )}
@@ -900,7 +900,7 @@ export function SettingsValidateTab() {
                   <Busy pending={testBusy}>{t("settings.validate.run_test", "Verlässlichkeit bewerten")}</Busy>
                 </Button>
                 {testResult && (
-                  <span className={`font-mono text-xs font-bold ${testTone === "ok" ? "text-emerald-500" : testTone === "warn" ? "text-amber-500" : "text-rose-500"}`}>
+                  <span className={`font-mono font-sans! text-xs font-bold ${testTone === "ok" ? "text-[var(--ds-success)]" : testTone === "warn" ? "text-[var(--ds-warning)]" : "text-[var(--ds-danger)]"}`}>
                     {testResult}
                   </span>
                 )}

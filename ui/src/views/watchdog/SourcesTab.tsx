@@ -27,10 +27,10 @@ export function SourcesTab({
             <Radar className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-[var(--text-primary)]">
+            <h3 className="text-sm font-bold uppercase tracking-wider font-mono font-sans! text-[var(--text-primary)]">
               {t("view.watchdog.sources_title", "RADAR-QUELLEN & FEEDS")}
             </h3>
-            <p className="text-xs text-[var(--text-muted)] font-mono truncate">
+            <p className="text-xs text-[var(--text-muted)] font-mono font-sans! truncate">
               {t(
                 "view.watchdog.sources_sub",
                 "Konfiguration aller Google News Queries, RSS-Feeds und Webseiten-Diffs",
@@ -93,13 +93,13 @@ export function SourcesTab({
                       </Badge>
                       <Badge tone="info">{tgt.type ?? "search_feed"}</Badge>
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                    <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate mt-0.5">
                       {tgt.query_or_url}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="hidden md:inline text-[10px] font-mono text-[var(--text-muted)]">
+                  <span className="hidden md:inline text-xs font-mono font-sans! text-[var(--text-muted)]">
                     {tgt.last_status || t("ui.watchdog_controller.status_ready", "Bereit")}
                   </span>
                   <Button

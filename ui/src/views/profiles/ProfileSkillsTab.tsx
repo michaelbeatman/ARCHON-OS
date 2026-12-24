@@ -127,7 +127,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
             {catalog.loading ? (
               <Skeleton className="h-24 w-full" />
             ) : catalog.error ? (
-              <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-2 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
+              <p className="font-mono font-sans! rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-2 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
                 {catalog.error.message}
               </p>
             ) : visibleSkills.length === 0 ? (
@@ -162,7 +162,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
                           </Badge>
                         )}
                       </span>
-                      <span className="block truncate text-xs text-[var(--text-muted)]">{skill.id}{skill.category ? ` · ${skill.category}` : ""}</span>
+                      <span className="font-mono font-sans! block truncate text-xs text-[var(--text-muted)]">{skill.id}{skill.category ? ` · ${skill.category}` : ""}</span>
                       {skill.description && <span className="mt-0.5 line-clamp-2 block text-xs text-[var(--text-secondary)]">{skill.description}</span>}
                     </span>
                   </button>
@@ -189,7 +189,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
               </p>
             </div>
           ) : catalog.detailError ? (
-            <p className="text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
+            <p className="font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
               {catalog.detailError.message}
             </p>
           ) : detail ? (
@@ -199,7 +199,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
                 {detail.category && <Badge tone="neutral">{detail.category}</Badge>}
                 {assignedSkills.includes(detail.id) && <Badge tone="success">{t("view.agent_profiles.skills_assigned_badge", "zugewiesen")}</Badge>}
               </div>
-              <p className=" text-xs text-[var(--text-muted)]">{detail.id}{detail.filePath ? ` · ${detail.filePath}` : ""}</p>
+              <p className="font-mono font-sans!  text-xs text-[var(--text-muted)]">{detail.id}{detail.filePath ? ` · ${detail.filePath}` : ""}</p>
               {!!detail.tags?.length && (
                 <div className="flex flex-wrap gap-1">
                   {detail.tags.map((tag) => (
@@ -209,7 +209,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
               )}
               {detail.description && <p className="text-xs leading-snug text-[var(--text-secondary)]">{detail.description}</p>}
               {detail.content && (
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
+                <pre className="font-mono font-sans! max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
                   {detail.content}
                 </pre>
               )}
@@ -268,7 +268,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
                 )}
               >
                 {has ? <Check className="h-3 w-3" aria-hidden /> : null}
-                <span className="">{tool.id}</span>
+                <span className="font-mono font-sans! ">{tool.id}</span>
                 {tool.unavailable && <Badge tone="warning">{t("view.agent_profiles.tool_unavailable", "nicht verfügbar")}</Badge>}
                 <button
                   type="button"

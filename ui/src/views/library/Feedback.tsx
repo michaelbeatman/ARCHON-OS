@@ -53,7 +53,7 @@ export function GateHint({ error }: { error: ActionError }) {
       title={`Zugriff eingeschränkt (HTTP ${error.status})`}
       description={gateReason(error.status)}
     >
-      <p className="break-words font-mono text-[10px]">{error.message}</p>
+      <p className="break-words font-mono font-sans! text-xs">{error.message}</p>
     </DsBanner>
   );
 }
@@ -121,7 +121,7 @@ export function ConfirmDialog({
       <div className="space-y-3">
         <div className="text-xs leading-relaxed text-[var(--ds-text-secondary)]">{description}</div>
         {requireAcknowledge && (
-          <label className="flex cursor-pointer items-start gap-2 rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2 text-[11px] leading-relaxed text-[var(--ds-text-secondary)]">
+          <label className="flex cursor-pointer items-start gap-2 rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2 text-xs leading-relaxed text-[var(--ds-text-secondary)]">
             <input
               type="checkbox"
               checked={acknowledged}

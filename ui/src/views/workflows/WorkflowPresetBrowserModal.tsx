@@ -88,9 +88,9 @@ export function WorkflowPresetBrowserModal({
         {/* Header */}
         <div className="shrink-0 px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
           <div className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
-            <FolderOpen className="w-4 h-4 text-amber-500" />
+            <FolderOpen className="w-4 h-4 text-[var(--ds-warning)]" />
             <span>Workflow öffnen — Preset-Browser</span>
-            <span className="text-[11px] font-mono font-normal text-[var(--text-muted)]">
+            <span className="text-xs font-mono font-sans! font-normal text-[var(--text-muted)]">
               ({filtered.length} / {templates.length})
             </span>
           </div>
@@ -102,7 +102,7 @@ export function WorkflowPresetBrowserModal({
                 onOpenImport();
               }}
               title="n8n Workflow JSON (z. B. Export von n8n.io/workflows) importieren"
-              className="px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] hover:bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>n8n Import</span>
@@ -160,12 +160,12 @@ export function WorkflowPresetBrowserModal({
                       <button
                         type="button"
                         onClick={() => setCollapsed((prev) => ({ ...prev, [cat]: !prev[cat] }))}
-                        className="w-full flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-[var(--surface-muted)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer"
+                        className="w-full flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
                       >
                         {isClosed ? <ChevronRight className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                        <Folder className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        <Folder className="w-3.5 h-3.5 text-[var(--ds-warning)] shrink-0" />
                         <span className="truncate flex-1 text-left">{cat}</span>
-                        <span className="text-[10px] font-mono text-[var(--text-muted)]">{list.length}</span>
+                        <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">{list.length}</span>
                       </button>
                       {!isClosed && (
                         <div className="pl-4 space-y-0.5">
@@ -188,7 +188,7 @@ export function WorkflowPresetBrowserModal({
                               >
                                 <div className="truncate">{tpl.title || tpl.id}</div>
                                 <div
-                                  className={`text-[9.5px] font-mono truncate ${
+                                  className={`text-xs font-mono font-sans! truncate ${
                                     active ? "text-[var(--ds-bg-page)]" : "text-[var(--text-muted)]"
                                   }`}
                                 >
@@ -212,12 +212,12 @@ export function WorkflowPresetBrowserModal({
               <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded-md bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] text-[10.5px] font-mono font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] text-xs font-mono font-sans! font-semibold">
                       {selected.category || "Allgemein"}
                     </span>
-                    <span className="text-[10.5px] font-mono text-[var(--text-muted)]">{selected.id}</span>
+                    <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">{selected.id}</span>
                     {selected.builtin && (
-                      <span className="px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-[10px] font-mono text-[var(--text-muted)]">
+                      <span className="px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-xs font-mono font-sans! text-[var(--text-muted)]">
                         Standard-Vorlage
                       </span>
                     )}
@@ -234,7 +234,7 @@ export function WorkflowPresetBrowserModal({
 
                 {/* Stationen-Vorschau */}
                 <div className="space-y-2">
-                  <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <div className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Stationen ({(selected.nodes || []).length})
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -243,7 +243,7 @@ export function WorkflowPresetBrowserModal({
                         key={n.id || i}
                         className="p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-base)] space-y-1"
                       >
-                        <div className="flex items-center justify-between gap-1 text-[10px] font-mono">
+                        <div className="flex items-center justify-between gap-1 text-xs font-mono font-sans!">
                           <span className="font-bold uppercase text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                             {n.type || "agent"}
                           </span>
@@ -253,7 +253,7 @@ export function WorkflowPresetBrowserModal({
                           {n.title || n.id || `Station ${i + 1}`}
                         </div>
                         {n.prompt && (
-                          <p className="text-[10.5px] text-[var(--text-muted)] line-clamp-2">{n.prompt}</p>
+                          <p className="text-xs text-[var(--text-muted)] line-clamp-2">{n.prompt}</p>
                         )}
                       </div>
                     ))}
@@ -261,7 +261,7 @@ export function WorkflowPresetBrowserModal({
                 </div>
 
                 {selected.schedule_hint && (
-                  <div className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--surface-base)] rounded-lg px-3 py-2 border border-[var(--border-subtle)]">
+                  <div className="text-xs font-mono font-sans! text-[var(--text-muted)] bg-[var(--surface-base)] rounded-lg px-3 py-2 border border-[var(--border-subtle)]">
                     Zeitplan-Hinweis: <strong>{selected.schedule_hint}</strong>
                   </div>
                 )}
@@ -272,7 +272,7 @@ export function WorkflowPresetBrowserModal({
                   <button
                     type="button"
                     onClick={() => onDelete(selected)}
-                    className="px-3 py-1.5 rounded-lg border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-[var(--ds-border)] text-[var(--ds-danger)] hover:bg-[var(--ds-bg-subtle)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Löschen</span>

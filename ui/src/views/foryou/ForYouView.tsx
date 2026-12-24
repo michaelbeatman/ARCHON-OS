@@ -19,7 +19,7 @@ export function PartProgress({ part }: { part: ForYouPart }) {
         <span className="font-semibold text-[var(--ds-text-primary)]">
           {part.label} {part.done} von {part.total}
         </span>
-        <span className={complete ? "inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300" : "text-[var(--ds-text-muted)]"}>
+        <span className={complete ? "inline-flex items-center gap-1 text-[var(--ds-success)] dark:text-[var(--ds-success)]" : "text-[var(--ds-text-muted)]"}>
           {complete ? (
             <>
               <Check className="h-3.5 w-3.5" /> fertig
@@ -98,14 +98,14 @@ export function ForYouView() {
       {notice && (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-200"
+          className="flex items-start gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-sm text-[var(--ds-success)] dark:text-[var(--ds-success)]"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           {notice}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-800 dark:text-rose-200">
+        <p role="alert" className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-sm text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
           Die Aufgaben konnten nicht geladen werden: {error}
         </p>
       )}

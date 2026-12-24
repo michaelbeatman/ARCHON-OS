@@ -165,7 +165,7 @@ export function PoliciesEditorPanel({ t, onChanged }: PoliciesEditorPanelProps) 
           <CardTitle>{t("view.approval_policies.policies_title", "Richtlinien & Schwellenwerte")}</CardTitle>
         </div>
         {activeDef && (
-          <Badge tone="accent" className="text-[9.5px] shrink-0">
+          <Badge tone="accent" className="text-xs shrink-0">
             {t(activeDef.statusKey, activeDef.statusFallback)}
           </Badge>
         )}
@@ -185,10 +185,10 @@ export function PoliciesEditorPanel({ t, onChanged }: PoliciesEditorPanelProps) 
 
         {activeDef && (
           <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3 py-2">
-            <p className="text-[11.5px] font-semibold text-[var(--text-primary)]">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">
               {t(activeDef.cardTitleKey, activeDef.cardTitleFallback)}
             </p>
-            <p className="text-[10.5px] text-[var(--text-muted)] leading-snug mt-0.5">
+            <p className="text-xs text-[var(--text-muted)] leading-snug mt-0.5">
               {t(activeDef.cardDescKey, activeDef.cardDescFallback)}
             </p>
           </div>
@@ -238,30 +238,30 @@ export function PoliciesEditorPanel({ t, onChanged }: PoliciesEditorPanelProps) 
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[11.5px] font-semibold text-[var(--text-primary)]">
+                      <span className="text-xs font-semibold text-[var(--text-primary)]">
                         {policyLabel(key, policy.label, t)}
                       </span>
                       {locked && (
-                        <Badge tone="warning" className="text-[9px]">
+                        <Badge tone="warning" className="text-xs">
                           <Lock className="w-2.5 h-2.5" />
                           {t("view.approval_policies.fixed_hint", "fixiert")}
                         </Badge>
                       )}
                     </div>
-                    <p className="text-[10.5px] text-[var(--text-muted)] leading-snug mt-0.5">
+                    <p className="text-xs text-[var(--text-muted)] leading-snug mt-0.5">
                       {policyDescription(key, policy.description, t)}
                     </p>
-                    <div className="text-[9.5px] font-mono text-[var(--text-muted)] mt-1 select-text">
+                    <div className="text-xs font-mono font-sans! text-[var(--text-muted)] mt-1 select-text">
                       {key}
                       {policy.updated_at ? ` · ${policy.updated_at}` : ""}
                       {policy.updated_by ? ` · ${policy.updated_by}` : ""}
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <div className="text-[9px] uppercase tracking-wide text-[var(--text-muted)]">
+                    <div className="text-xs uppercase tracking-wide text-[var(--text-muted)]">
                       {t("view.approval_policies.current_value", "Aktuell")}
                     </div>
-                    <div className="text-[11px] font-mono font-semibold text-[var(--text-primary)]">
+                    <div className="text-xs font-mono font-sans! font-semibold text-[var(--text-primary)]">
                       {formatPolicyValue(key, policy.policy_value)}
                     </div>
                   </div>
@@ -326,7 +326,7 @@ export function PoliciesEditorPanel({ t, onChanged }: PoliciesEditorPanelProps) 
           })}
         </div>
 
-        <p className="text-[10px] text-[var(--text-muted)] leading-snug flex items-start gap-1.5">
+        <p className="text-xs text-[var(--text-muted)] leading-snug flex items-start gap-1.5">
           <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
           {t(
             "view.approval_policies.four_eyes_footnote",

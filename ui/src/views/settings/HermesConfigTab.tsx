@@ -387,9 +387,9 @@ function configLabel(t: (k: string, f: string) => string, cfg: string): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono font-sans! text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono font-sans! text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 export function HermesConfigTab() {
   const { t, setLang } = useI18n();
@@ -691,11 +691,11 @@ export function HermesConfigTab() {
 
   const badgeCls =
     badge === "ok"
-      ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400"
+      ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] border-[var(--ds-border)] dark:text-[var(--ds-success)]"
       : badge === "error"
-        ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
+        ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)] border-[var(--ds-border)]"
         : badge === "saving"
-          ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
+          ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] border-[var(--ds-border)]"
           : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)]";
   const badgeText =
     badge === "loading"
@@ -779,7 +779,7 @@ export function HermesConfigTab() {
                   disabled={isLoading || isSaving}
                   onChange={(e) => setAllowlist((prev) => ({ ...prev, [o.key]: e.target.checked }))}
                 />
-                <span className="font-mono text-xs">{t(o.labelKey, o.label)}</span>
+                <span className="font-mono font-sans! text-xs">{t(o.labelKey, o.label)}</span>
               </label>
             ))}
           </div>
@@ -804,12 +804,12 @@ export function HermesConfigTab() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold">Archon Context-Compactor (M99)</span>
-                <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                   Dynamisches Fenster (128k / 200k / 1M · Fallback 32k)
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {ccStatus && <span className="font-mono text-[10.5px] text-[var(--ds-text-muted)]">{ccStatus}</span>}
+                {ccStatus && <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{ccStatus}</span>}
                 <Button size="sm" variant="primary" onClick={() => void saveCompactor()} disabled={ccSaving}>
                   <Busy pending={ccSaving}>{t("settings.kernel.cc_save", "Compactor speichern")}</Busy>
                 </Button>
@@ -846,10 +846,10 @@ export function HermesConfigTab() {
         description={t("settings.kernel.steuere_llm_routing_reasoning_tiefe_kontex", "Steuere LLM-Routing, Reasoning-Tiefe, Kontextlimits und Ausführungsregeln.")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] uppercase text-[var(--ds-text-muted)]">{t("settings.kernel.profil", "Profil:")}</span>
+            <span className="font-mono font-sans! text-xs uppercase text-[var(--ds-text-muted)]">{t("settings.kernel.profil", "Profil:")}</span>
             <select
               id="hermes-cfg-select"
-              className="max-w-xs rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 font-mono text-xs font-bold focus:outline-none"
+              className="max-w-xs rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 font-mono font-sans! text-xs font-bold focus:outline-none"
               value={activePath}
               disabled={isLoading}
               onChange={(e) => {
@@ -864,7 +864,7 @@ export function HermesConfigTab() {
                 </option>
               ))}
             </select>
-            <span className={`rounded-md border px-2 py-1 font-mono text-[10px] font-bold ${badgeCls}`}>{badgeText}</span>
+            <span className={`rounded-md border px-2 py-1 font-mono font-sans! text-xs font-bold ${badgeCls}`}>{badgeText}</span>
             <Button size="xs" variant="ghost" onClick={() => void load(activePath || undefined)} disabled={isLoading}>
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{t("settings.kernel.neu_laden", "Neu laden")}</span>
@@ -877,7 +877,7 @@ export function HermesConfigTab() {
           <LoadingBlock t={t} label={t("ui.system_settings.loading_profile", "Lade Profil...")} />
         ) : (
           <>
-            <p className="mb-2 truncate font-mono text-[10px] text-[var(--ds-text-muted)]" title={activePath}>
+            <p className="mb-2 truncate font-mono font-sans! text-xs text-[var(--ds-text-muted)]" title={activePath}>
               {activePath}
             </p>
             <div className="space-y-3">
@@ -887,7 +887,7 @@ export function HermesConfigTab() {
                   title={`${sec.num}. ${t(sec.titleKey, sec.titleFallback)}`}
                   actions={
                     sec.badgeKey ? (
-                      <span className="rounded border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
+                      <span className="rounded border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                         {t(sec.badgeKey, sec.badgeFallback || "")}
                       </span>
                     ) : undefined
@@ -897,14 +897,14 @@ export function HermesConfigTab() {
                     {sectionFields(sec)}
                     {sec.num === 1 && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                        <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                           {t("settings.kernel.schnellauswahl", "Schnellauswahl:")}
                         </span>
                         {QUICK_MODELS.map((q) => (
                           <button
                             key={q.model}
                             type="button"
-                            className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[10px] transition hover:border-[var(--ds-accent)]/40 hover:text-[var(--ds-accent)]"
+                            className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono font-sans! text-xs transition hover:border-[var(--ds-accent)]/40 hover:text-[var(--ds-accent)]"
                             onClick={() => {
                               setField("model_default", q.model);
                               setField("model_provider", q.provider);
@@ -923,7 +923,7 @@ export function HermesConfigTab() {
               <Panel
                 title={`5. ${t("settings.kernel.5_befehls_allowlist_code_execution_limits", "Befehls-Allowlist & Code-Execution Limits (command_allowlist & code_execution)")}`}
                 actions={
-                  <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                  <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                     {t("settings.kernel.zero_trust_ausfuehrungsberechtigungen", "Zero-Trust Ausführungsberechtigungen")}
                   </span>
                 }
@@ -940,7 +940,7 @@ export function HermesConfigTab() {
                           disabled={isLoading || isSaving}
                           onChange={(e) => setAllowlist((prev) => ({ ...prev, [o.key]: e.target.checked }))}
                         />
-                        <span className="font-mono text-xs">{t(o.labelKey, o.label)}</span>
+                        <span className="font-mono font-sans! text-xs">{t(o.labelKey, o.label)}</span>
                       </label>
                     ))}
                   </div>
@@ -992,7 +992,7 @@ export function HermesConfigTab() {
           </div>
         }
       >
-        {soulMsg && <p className="text-[11px] text-[var(--ds-text-muted)]">{soulMsg}</p>}
+        {soulMsg && <p className="text-xs text-[var(--ds-text-muted)]">{soulMsg}</p>}
       </Panel>
 
       {/* Sektion 15: Break-Glass */}
@@ -1004,10 +1004,10 @@ export function HermesConfigTab() {
         )}
         actions={
           <span
-            className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${
+            className={`rounded border px-2 py-0.5 font-mono font-sans! text-xs font-bold ${
               bgExists
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                : "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]"
+                : "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)]"
             }`}
           >
             {bgExists ? t("settings.kernel.bg_initialized", "Vault initialisiert") : t("settings.kernel.bg_not_initialized", "Kein Vault initialisiert")}
@@ -1020,13 +1020,13 @@ export function HermesConfigTab() {
             <div className="space-y-1">
               <div className="font-semibold">
                 {t("settings.kernel.notfall_archiv", "Notfall-Archiv:")}{" "}
-                <span className="font-mono text-[11px] text-[var(--ds-text-muted)]">data/backups/break_glass_vault.enc</span>
+                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">data/backups/break_glass_vault.enc</span>
               </div>
-              <div className="text-[11px] text-[var(--ds-text-muted)]">
+              <div className="text-xs text-[var(--ds-text-muted)]">
                 {t("settings.kernel.enthaelt_verschluesselt", "Enthält verschlüsselt:")}{" "}
                 <code>.env, settings.json, agentic_memory.db, privacy_routing.json</code>
               </div>
-              {bgMeta && <div className="truncate font-mono text-[10px] text-[var(--ds-text-muted)]">{bgMeta}</div>}
+              {bgMeta && <div className="truncate font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{bgMeta}</div>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button
@@ -1042,22 +1042,22 @@ export function HermesConfigTab() {
             </div>
           </div>
           {bgKey && (
-            <div className="space-y-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5">
+            <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold uppercase text-rose-600 dark:text-rose-400">
+                <span className="font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
                   {t("settings.kernel.neuer_notfallschluessel_generiert", "Neuer Notfallschlüssel generiert:")}
                 </span>
-                <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                   {t("settings.kernel.einmalige_anzeige", "Einmalige Anzeige!")}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 font-mono">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 font-mono font-sans!">
                 <span className="select-all text-sm font-bold tracking-wider">{bgKey}</span>
                 <Button size="xs" variant="ghost" onClick={() => void copyBgKey()}>
                   {t("settings.kernel.kopieren", "Kopieren")}
                 </Button>
               </div>
-              <p className="text-[11px] text-[var(--ds-text-muted)]">
+              <p className="text-xs text-[var(--ds-text-muted)]">
                 {t("settings.kernel.drucken_sie_das", "Drucken Sie das")}{" "}
                 <strong>{t("settings.kernel.recovery_kit", "Recovery-Kit")}</strong>{" "}
                 {t("settings.kernel.sofort_aus_oder_hinterlegen_sie_diesen_sch", "sofort aus oder hinterlegen Sie diesen Schlüssel in einem sicheren Tresor.")}
@@ -1106,9 +1106,9 @@ export function HermesConfigTab() {
       </div>
 
       <details className="group rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
-        <summary className="flex cursor-pointer items-center justify-between text-xs font-mono text-[var(--ds-text-muted)] select-none hover:text-[var(--ds-text-primary)]">
+        <summary className="flex cursor-pointer items-center justify-between text-xs font-mono font-sans! text-[var(--ds-text-muted)] select-none hover:text-[var(--ds-text-primary)]">
           <span>{t("settings.kernel.erweiterte_roh_datenansicht_yaml_quelltext", "Erweiterte Roh-Datenansicht (YAML-Quelltext einsehen)")}</span>
-          <span className="text-[10px] group-open:hidden">
+          <span className="text-xs group-open:hidden">
             {t("settings.kernel.klicken_zum_ausklappen", "Klicken zum Ausklappen")}
           </span>
         </summary>
@@ -1119,9 +1119,9 @@ export function HermesConfigTab() {
             readOnly
             spellCheck={false}
             value={rawYaml}
-            className="w-full cursor-text rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 font-mono text-xs leading-relaxed opacity-85 focus:outline-none"
+            className="w-full cursor-text rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 font-mono font-sans! text-xs leading-relaxed opacity-85 focus:outline-none"
           />
-          <span className="text-[11px] italic text-[var(--ds-text-muted)]">
+          <span className="text-xs italic text-[var(--ds-text-muted)]">
             {t("settings.kernel.hinweis_die_bearbeitung_erfolgt_primaer_ue", "Hinweis: Die Bearbeitung erfolgt primär über die obigen Eingabefelder und Schalter.")}
           </span>
         </div>

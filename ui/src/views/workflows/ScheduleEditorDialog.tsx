@@ -320,7 +320,7 @@ export function ScheduleEditorDialog({
           onChange={(e) => set("inputs", e.target.value)}
           spellCheck={false}
           rows={5}
-          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono text-[11px] leading-snug text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono font-sans! text-xs leading-snug text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </Field>
       {!inputs.ok && <Banner tone="danger" title="Eingaben ungültig" message={inputs.error} />}

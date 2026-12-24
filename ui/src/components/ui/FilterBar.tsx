@@ -45,7 +45,7 @@ export function FilterPill({ active, count, className, children, ...props }: Fil
       {count !== undefined && (
         <span
           className={cn(
-            "px-1.5 py-0.2 rounded-[var(--ds-radius-full)] text-xs",
+            "font-mono font-sans! px-1.5 py-0.2 rounded-[var(--ds-radius-full)] text-xs",
             active
               ? "bg-[color-mix(in_srgb,var(--ds-on-accent)_20%,transparent)]"
               : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)]",

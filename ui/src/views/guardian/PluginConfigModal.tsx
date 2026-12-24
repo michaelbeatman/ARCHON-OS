@@ -119,7 +119,7 @@ export function PluginConfigModal({ t, plugin, onClose, onSaved }: PluginConfigM
             <h3 className="text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
               {plugin.name || plugin.id}
             </h3>
-            <p className="text-[10.5px] font-mono text-[var(--text-muted)] mt-0.5 truncate">
+            <p className="text-xs font-mono font-sans! text-[var(--text-muted)] mt-0.5 truncate">
               {plugin.id}
               {plugin.version ? ` · v${plugin.version}` : ""}
             </p>
@@ -136,14 +136,14 @@ export function PluginConfigModal({ t, plugin, onClose, onSaved }: PluginConfigM
 
         <div className="flex-1 min-h-0 archon-scroll overflow-y-auto px-4 py-3 space-y-2.5">
           {plugin.desc && (
-            <p className="text-[11px] text-[var(--text-secondary)] leading-snug">{plugin.desc}</p>
+            <p className="text-xs text-[var(--text-secondary)] leading-snug">{plugin.desc}</p>
           )}
           {plugin.when_to_disable && (
             <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-2">
-              <span className="text-[9.5px] uppercase tracking-wide font-semibold text-[var(--text-muted)]">
+              <span className="text-xs uppercase tracking-wide font-semibold text-[var(--text-muted)]">
                 {t("view.guardian.when_to_disable", "Wann deaktivieren")}
               </span>
-              <p className="text-[10.5px] text-[var(--text-secondary)] leading-snug mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] leading-snug mt-0.5">
                 {plugin.when_to_disable}
               </p>
             </div>
@@ -167,7 +167,7 @@ export function PluginConfigModal({ t, plugin, onClose, onSaved }: PluginConfigM
           )}
 
           {!loading && entries.length === 0 && (
-            <p className="text-[11px] text-[var(--text-muted)] py-4 text-center">
+            <p className="text-xs text-[var(--text-muted)] py-4 text-center">
               {t("view.guardian.plugin_no_config", "Dieses Modul hat keine konfigurierbaren Parameter.")}
             </p>
           )}
@@ -182,11 +182,11 @@ export function PluginConfigModal({ t, plugin, onClose, onSaved }: PluginConfigM
                   className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] p-2.5 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold font-mono text-[var(--text-primary)] truncate">
+                    <span className="text-xs font-semibold font-mono font-sans! text-[var(--text-primary)] truncate">
                       {key}
                     </span>
                     {masked && (
-                      <Badge tone="warning" className="text-[9px] shrink-0">
+                      <Badge tone="warning" className="text-xs shrink-0">
                         {t("view.guardian.secret_masked", "maskiert")}
                       </Badge>
                     )}
@@ -210,12 +210,12 @@ export function PluginConfigModal({ t, plugin, onClose, onSaved }: PluginConfigM
                       disabled={saving}
                       inputMode={kind === "number" ? "decimal" : "text"}
                       onChange={(event) => setDraft((prev) => ({ ...prev, [key]: event.target.value }))}
-                      className="w-full font-mono"
+                      className="w-full font-mono font-sans!"
                       aria-label={key}
                     />
                   )}
                   {kind === "list" && (
-                    <p className="text-[9.5px] font-mono text-[var(--text-muted)] break-words select-text">
+                    <p className="text-xs font-mono font-sans! text-[var(--text-muted)] break-words select-text">
                       {t("view.guardian.list_hint", "Kommagetrennte Liste")}
                     </p>
                   )}
@@ -226,10 +226,10 @@ export function PluginConfigModal({ t, plugin, onClose, onSaved }: PluginConfigM
 
           {!loading && entries.length > 0 && (
             <details className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-2">
-              <summary className="text-[10px] font-semibold text-[var(--text-secondary)] cursor-pointer">
+              <summary className="text-xs font-semibold text-[var(--text-secondary)] cursor-pointer">
                 {t("view.guardian.raw_json", "Rohdaten (select-text)")}
               </summary>
-              <pre className="mt-1.5 text-[9.5px] font-mono text-[var(--text-muted)] whitespace-pre-wrap break-all select-text">
+              <pre className="mt-1.5 text-xs font-mono font-sans! text-[var(--text-muted)] whitespace-pre-wrap break-all select-text">
                 {JSON.stringify(config ?? {}, null, 2)}
               </pre>
             </details>
@@ -237,7 +237,7 @@ export function PluginConfigModal({ t, plugin, onClose, onSaved }: PluginConfigM
         </div>
 
         <div className="shrink-0 px-4 py-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
-          <span className="text-[9.5px] font-mono text-[var(--text-muted)] truncate">
+          <span className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
             {loading ? (
               <Loader2 className="w-3 h-3 animate-spin" />
             ) : (

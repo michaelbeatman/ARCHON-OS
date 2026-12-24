@@ -114,7 +114,7 @@ export function GuardianStatsCards({ t, stats, config, plugins, loading }: Guard
         return (
           <Card key={card.id} className="p-3 flex flex-col gap-1.5 min-w-0">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[9.5px] uppercase tracking-wide font-semibold text-[var(--text-muted)] truncate">
+              <span className="text-xs uppercase tracking-wide font-semibold text-[var(--text-muted)] truncate">
                 {card.label}
               </span>
               <span
@@ -127,13 +127,13 @@ export function GuardianStatsCards({ t, stats, config, plugins, loading }: Guard
               </span>
             </div>
             <div
-              className="text-[15px] font-bold font-mono tabular-nums text-[var(--text-primary)] truncate select-text"
+              className="text-[15px] font-bold font-mono font-sans! tabular-nums text-[var(--text-primary)] truncate select-text"
               title={card.value}
             >
               {card.value}
             </div>
             {card.meta && (
-              <div className="text-[9.5px] font-mono text-[var(--text-muted)] truncate" title={card.meta}>
+              <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate" title={card.meta}>
                 {card.meta}
               </div>
             )}
@@ -147,8 +147,8 @@ export function GuardianStatsCards({ t, stats, config, plugins, loading }: Guard
 /** Small status strip: idle badge + "Stand: HH:MM:SS" + window note. */
 export function GuardianStatusStrip({ t, stats }: { t: TFn; stats: GuardianStats | null }) {
   return (
-    <div className="flex items-center gap-2 flex-wrap text-[10px] font-mono text-[var(--text-muted)]">
-      <Badge tone={stats?.idle_seconds ? "info" : "success"} className="text-[9.5px]">
+    <div className="flex items-center gap-2 flex-wrap text-xs font-mono font-sans! text-[var(--text-muted)]">
+      <Badge tone={stats?.idle_seconds ? "info" : "success"} className="text-xs">
         {stats?.idle_str || "—"}
       </Badge>
       <span className="select-text">

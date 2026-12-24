@@ -99,7 +99,7 @@ export function TemplateListPanel({
             </option>
           ))}
         </Select>
-        <span className="ml-auto text-[10.5px] font-mono text-[var(--text-muted)]">
+        <span className="ml-auto text-xs font-mono font-sans! text-[var(--text-muted)]">
           {filtered.length} / {templates.length}
         </span>
       </div>
@@ -157,23 +157,23 @@ export function TemplateListPanel({
                     {tpl.category && <Badge tone="info">{tpl.category}</Badge>}
                   </div>
                   {tpl.description && (
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--text-secondary)]">
+                    <p className="mt-1 line-clamp-2 text-xs leading-snug text-[var(--text-secondary)]">
                       {tpl.description}
                     </p>
                   )}
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <IdChip value={tpl.id} />
-                    <span className="text-[10.5px] font-mono text-[var(--text-muted)]">
+                    <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                       {nodeSummary(tpl)}
                     </span>
                     {inputs.length > 0 && (
-                      <span className="text-[10.5px] font-mono text-[var(--text-muted)]">
+                      <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                         {inputs.length} {inputs.length === 1 ? "Eingabe" : "Eingaben"}
                       </span>
                     )}
                   </div>
                   {tpl.schedule_hint && (
-                    <p className="mt-1 text-[10.5px] leading-snug text-[var(--text-muted)]">
+                    <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
                       Zeitplan-Hinweis: {tpl.schedule_hint}
                     </p>
                   )}

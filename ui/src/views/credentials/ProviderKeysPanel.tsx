@@ -162,7 +162,7 @@ export function ProviderKeysPanel({
           ) : (
             <ShieldOff className="w-4 h-4 shrink-0" />
           )}
-          <p className="text-[11px] font-mono leading-snug break-words">{feedback.message}</p>
+          <p className="text-xs font-mono font-sans! leading-snug break-words">{feedback.message}</p>
         </div>
       )}
 
@@ -173,7 +173,7 @@ export function ProviderKeysPanel({
             <CardTitle>{t("view.api_credentials.providers_title", "Ausgehende Provider-Keys")}</CardTitle>
             <Badge tone="neutral">{providers.length}</Badge>
           </div>
-          <span className="text-[10.5px] text-[var(--text-muted)]">
+          <span className="text-xs text-[var(--text-muted)]">
             {t("view.api_credentials.providers_hint", "Nur Maske — Setzen, Aktualisieren, Widerrufen")}
           </span>
         </CardHeader>
@@ -202,7 +202,7 @@ export function ProviderKeysPanel({
                   ].map((label) => (
                     <th
                       key={label}
-                      className="py-2 px-3 text-[10px] font-mono font-bold uppercase tracking-wide text-[var(--text-muted)] whitespace-nowrap"
+                      className="py-2 px-3 text-xs font-mono font-sans! font-bold uppercase tracking-wide text-[var(--text-muted)] whitespace-nowrap"
                     >
                       {label}
                     </th>
@@ -218,21 +218,21 @@ export function ProviderKeysPanel({
                     <tr key={entry.provider} className="align-top hover:bg-[var(--surface-muted)]/30">
                       <td className="py-2 px-3">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <Badge tone={providerTone(entry.provider)} className="text-[10px] select-text">
+                          <Badge tone={providerTone(entry.provider)} className="text-xs select-text">
                             {entry.name || entry.provider}
                           </Badge>
                           {entry.is_active && (
-                            <Badge tone="success" className="text-[9px]">
+                            <Badge tone="success" className="text-xs">
                               {t("view.api_credentials.provider_active", "aktiv")}
                             </Badge>
                           )}
                         </div>
-                        <p className="text-[10px] font-mono text-[var(--text-muted)] mt-1 select-text">
+                        <p className="text-xs font-mono font-sans! text-[var(--text-muted)] mt-1 select-text">
                           {entry.provider}
                           {entry.key_env ? ` · ${entry.key_env}` : ""}
                         </p>
                         {entry.updated_at && (
-                          <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                          <p className="text-xs text-[var(--text-muted)] mt-0.5">
                             {t("view.api_credentials.updated_at", "Stand: {time}", {
                               time: formatTimestamp(entry.updated_at, "—"),
                             })}
@@ -241,16 +241,16 @@ export function ProviderKeysPanel({
                       </td>
                       <td className="py-2 px-3">
                         {entry.has_key && entry.key_masked ? (
-                          <span className="text-[11px] font-mono text-[var(--text-secondary)] select-text">
+                          <span className="text-xs font-mono font-sans! text-[var(--text-secondary)] select-text">
                             {entry.key_masked}
                           </span>
                         ) : (
-                          <Badge tone="warning" className="text-[9.5px]">
+                          <Badge tone="warning" className="text-xs">
                             {t("view.api_credentials.key_missing", "fehlt")}
                           </Badge>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-[10.5px] font-mono text-[var(--text-muted)] select-text">
+                      <td className="py-2 px-3 text-xs font-mono font-sans! text-[var(--text-muted)] select-text">
                         {entry.source ?? "none"}
                       </td>
                       <td className="py-2 px-3">
@@ -272,7 +272,7 @@ export function ProviderKeysPanel({
                               onKeyDown={(event) => {
                                 if (event.key === "Enter") void submitKey(entry);
                               }}
-                              className="w-44 pr-7 font-mono"
+                              className="w-44 pr-7 font-mono font-sans!"
                             />
                             {draft.length > 0 && (
                               <button

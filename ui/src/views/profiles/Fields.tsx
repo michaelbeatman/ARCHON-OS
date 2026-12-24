@@ -89,7 +89,7 @@ export function ChipList({
         <span
           key={item}
           className={cn(
-            "rounded-[var(--radius-xs)] border px-1.5 py-0.5 text-xs select-text",
+            "font-mono font-sans! rounded-[var(--radius-xs)] border px-1.5 py-0.5 text-xs select-text",
             tone === "accent"
               ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
               : "border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--text-secondary)]",
@@ -99,7 +99,7 @@ export function ChipList({
         </span>
       ))}
       {rest > 0 && (
-        <span className="rounded-[var(--radius-xs)] border border-dashed border-[var(--border-default)] px-1.5 py-0.5 text-xs text-[var(--text-muted)]">
+        <span className="font-mono font-sans! rounded-[var(--radius-xs)] border border-dashed border-[var(--border-default)] px-1.5 py-0.5 text-xs text-[var(--text-muted)]">
           +{rest}
         </span>
       )}
@@ -110,7 +110,7 @@ export function ChipList({
 /** Abschnittstrenner im Editor. */
 export function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="border-b border-[var(--border-subtle)] pb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+    <p className="pt-1 pb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
       {children}
     </p>
   );

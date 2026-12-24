@@ -48,14 +48,14 @@ export function OneTimeSecretPanel({ t, token, context, onDismiss }: OneTimeSecr
                 "Einmalanzeige — jetzt kopieren",
               )}
             </p>
-            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               {t(
                 "view.api_credentials.one_time_hint",
                 "Der Klartext-Token wird nur hier gezeigt, nicht im Frontend-State gespeichert und nie geloggt. Nach dem Schließen ist er unwiederbringlich weg.",
               )}
             </p>
             {context && (
-              <p className="text-[10.5px] font-mono text-[var(--text-muted)] mt-1 select-text">
+              <p className="text-xs font-mono font-sans! text-[var(--text-muted)] mt-1 select-text">
                 {context}
               </p>
             )}
@@ -86,7 +86,7 @@ export function OneTimeSecretPanel({ t, token, context, onDismiss }: OneTimeSecr
               autoCapitalize="off"
               spellCheck={false}
               aria-label={t("view.api_credentials.one_time_label", "Neuer API-Token")}
-              className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] pl-8 pr-3 text-xs font-mono text-[var(--text-primary)] select-all focus:border-[var(--status-success)] focus:outline-none"
+              className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] pl-8 pr-3 text-xs font-mono font-sans! text-[var(--text-primary)] select-all focus:border-[var(--status-success)] focus:outline-none"
             />
           </div>
           <Button
@@ -103,7 +103,7 @@ export function OneTimeSecretPanel({ t, token, context, onDismiss }: OneTimeSecr
         </div>
 
         {copyFailed && (
-          <p className="text-[11px] text-[var(--status-warning)] select-text">
+          <p className="text-xs text-[var(--status-warning)] select-text">
             {t(
               "view.api_credentials.one_time_copy_manual",
               "Zwischenablage nicht verfügbar — Token bitte manuell markieren und kopieren (Strg+C).",
@@ -111,7 +111,7 @@ export function OneTimeSecretPanel({ t, token, context, onDismiss }: OneTimeSecr
           </p>
         )}
 
-        <p className="text-[10.5px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {t(
             "view.api_credentials.one_time_warning",
             "Bewahre den Token in einem Passwort-Manager auf. Bei Verlust hilft nur Rotieren.",

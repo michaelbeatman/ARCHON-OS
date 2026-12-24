@@ -61,7 +61,7 @@ function DeskHistoryRow({
       className="w-full cursor-pointer rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 text-left transition hover:border-[var(--border-strong)] disabled:cursor-default disabled:opacity-60"
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="min-w-0 truncate text-[11.5px] font-semibold text-[var(--text-primary)]">
+        <span className="min-w-0 truncate text-xs font-semibold text-[var(--text-primary)]">
           {title}
         </span>
         {decision && ticket ? (
@@ -70,7 +70,7 @@ function DeskHistoryRow({
           <Badge tone="neutral">{t("ui.boardroom.desk_history_no_ticket", "ohne Ticket")}</Badge>
         )}
       </div>
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] font-mono text-[var(--text-muted)]">
+      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-mono font-sans! text-[var(--text-muted)]">
         {item.date_display && <span>{item.date_display}</span>}
         {context?.mode && <span>· {context.mode}</span>}
         {typeof item.rounds === "number" && <span>· {item.rounds} R</span>}
@@ -103,10 +103,10 @@ function DeskHistoryDetail({
 
       {isRedacted(item) ? (
         <Card className="space-y-1 p-3">
-          <p className="text-[11.5px] font-semibold text-[var(--text-primary)]">
+          <p className="text-xs font-semibold text-[var(--text-primary)]">
             {t("ui.boardroom.desk_history_redacted", "Redigierter Eintrag (Tombstone)")}
           </p>
-          <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+          <p className="text-xs leading-relaxed text-[var(--text-muted)]">
             {t(
               "ui.boardroom.desk_history_redacted_hint",
               "Ticket, Aufgabe und Transkript wurden entfernt; der Eintrag bleibt im Audit-Trail.",
@@ -154,7 +154,7 @@ export function TradingDeskHistory(props: TradingDeskHistoryProps) {
         }
       />
       {error && (
-        <p className="text-[10.5px] text-[var(--status-danger)]">{error.message}</p>
+        <p className="text-xs text-[var(--status-danger)]">{error.message}</p>
       )}
       {isLoading && items.length === 0 ? (
         <Skeleton className="h-12 w-full" />
@@ -173,7 +173,7 @@ export function TradingDeskHistory(props: TradingDeskHistoryProps) {
           ))}
         </div>
       )}
-      <p className="flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+      <p className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
         <FileText className="w-3 h-3" />
         {t("ui.boardroom.desk_history_open_hint", "Eintrag öffnen, um Ticket und Transkript zu lesen.")}
       </p>

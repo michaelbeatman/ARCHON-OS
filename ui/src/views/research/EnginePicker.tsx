@@ -26,7 +26,7 @@ export function EnginePicker({ t, providers, selected, onToggle }: EnginePickerP
       </CardHeader>
       <CardContent className="space-y-2">
         {providers.length === 0 ? (
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t(
               "ui.research_lab.engines_unavailable",
               "Provider-Status nicht erreichbar — die Standard-Engines bleiben auswählbar.",
@@ -56,26 +56,26 @@ export function EnginePicker({ t, providers, selected, onToggle }: EnginePickerP
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
                       {provider.icon && (
-                        <span aria-hidden="true" className="text-[12px] leading-none">
+                        <span aria-hidden="true" className="text-xs leading-none">
                           {provider.icon}
                         </span>
                       )}
-                      <span className="text-[11.5px] font-semibold text-[var(--text-primary)] truncate">
+                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                         {provider.name}
                       </span>
                       {unavailable && (
-                        <Badge tone="warning" className="text-[9px]">
+                        <Badge tone="warning" className="text-xs">
                           {t("ui.research_lab.engine_key_missing", "API-Key fehlt")}
                         </Badge>
                       )}
                     </span>
                     {provider.description && (
-                      <span className="block text-[10px] text-[var(--text-muted)] leading-snug mt-0.5">
+                      <span className="block text-xs text-[var(--text-muted)] leading-snug mt-0.5">
                         {provider.description}
                       </span>
                     )}
                     {provider.endpoint_url && (
-                      <span className="block text-[10px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                      <span className="block text-xs font-mono font-sans! text-[var(--text-muted)] truncate mt-0.5">
                         {provider.endpoint_url}
                       </span>
                     )}

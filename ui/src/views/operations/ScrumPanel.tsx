@@ -329,14 +329,14 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
   return (
     <div className="flex flex-col gap-3">
       {error && (
-        <div className="rounded-[var(--radius-sm)] border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <div className="rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)]">
           {error}
         </div>
       )}
       {notice && (
-        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800">
+        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs text-[var(--ds-success)]">
           <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} className="text-[11px] font-semibold underline cursor-pointer">
+          <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold underline cursor-pointer">
             OK
           </button>
         </div>
@@ -389,7 +389,7 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
           </Button>
           {activeSprint && (
             <Button variant="ghost" size="xs" onClick={() => void handleDeleteSprint()} disabled={busy} title="Sprint löschen">
-              <Trash2 className="w-3.5 h-3.5 text-red-500" />
+              <Trash2 className="w-3.5 h-3.5 text-[var(--ds-danger)]" />
             </Button>
           )}
         </div>
@@ -465,14 +465,14 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
                 <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                   {activeSprint.goal || "Kein Sprint-Ziel hinterlegt."}
                   {(activeSprint.start_date || activeSprint.end_date) && (
-                    <span className="ml-2 font-mono text-[11px]">
+                    <span className="ml-2 font-mono font-sans! text-xs">
                       ({activeSprint.start_date || "?"} → {activeSprint.end_date || "?"})
                     </span>
                   )}
                 </p>
               </div>
               <div className="text-right text-xs">
-                <div className="font-mono font-semibold text-[var(--text-primary)]">
+                <div className="font-mono font-sans! font-semibold text-[var(--text-primary)]">
                   {activeSprint.total_points} / {activeSprint.capacity_points} SP ({capPct}%)
                 </div>
                 <div className="mt-1 h-1.5 w-32 overflow-hidden rounded-full bg-[var(--surface-muted)]">
@@ -534,7 +534,7 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
                           onClick={() => onOpenTask(ref.task_id)}
                           className="flex flex-1 items-center gap-2 text-left hover:underline cursor-pointer"
                         >
-                          <span className="font-mono text-[10px] text-[var(--text-muted)]">#{idx + 1}</span>
+                          <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">#{idx + 1}</span>
                           <span className="font-medium text-[var(--text-primary)]">
                             {kt ? taskTitle(kt) : ref.task_id}
                           </span>
@@ -544,7 +544,7 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
                         <button
                           type="button"
                           onClick={() => void handleRemoveTask(ref.task_id)}
-                          className="rounded p-1 text-[var(--text-muted)] hover:text-red-500 cursor-pointer"
+                          className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--ds-danger)] cursor-pointer"
                           title="Aus Sprint entfernen"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -577,7 +577,7 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
                       className="flex flex-1 items-center gap-2 text-left cursor-pointer"
                     >
                       {item.done ? (
-                        <CheckSquare className="w-4 h-4 shrink-0 text-emerald-600" />
+                        <CheckSquare className="w-4 h-4 shrink-0 text-[var(--ds-success)]" />
                       ) : (
                         <Square className="w-4 h-4 shrink-0 text-[var(--text-muted)]" />
                       )}
@@ -588,7 +588,7 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
                     <button
                       type="button"
                       onClick={() => void handleDeleteDod(item.id)}
-                      className="text-[var(--text-muted)] hover:text-red-500 cursor-pointer"
+                      className="text-[var(--text-muted)] hover:text-[var(--ds-danger)] cursor-pointer"
                       title="Kriterium entfernen"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -625,7 +625,7 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-semibold text-emerald-700">Lief gut (1 Punkt pro Zeile)</span>
+                <span className="font-semibold text-[var(--ds-success)]">Lief gut (1 Punkt pro Zeile)</span>
                 <textarea
                   value={retroWell}
                   onChange={(e) => setRetroWell(e.target.value)}
@@ -635,7 +635,7 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-semibold text-amber-700">Verbessern (1 Punkt pro Zeile)</span>
+                <span className="font-semibold text-[var(--ds-warning)]">Verbessern (1 Punkt pro Zeile)</span>
                 <textarea
                   value={retroImprove}
                   onChange={(e) => setRetroImprove(e.target.value)}
@@ -645,7 +645,7 @@ export function ScrumPanel({ tasks, onOpenTask }: ScrumPanelProps) {
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-semibold text-sky-700">Action Items (1 Punkt pro Zeile)</span>
+                <span className="font-semibold text-[var(--ds-text-secondary)]">Action Items (1 Punkt pro Zeile)</span>
                 <textarea
                   value={retroActions}
                   onChange={(e) => setRetroActions(e.target.value)}

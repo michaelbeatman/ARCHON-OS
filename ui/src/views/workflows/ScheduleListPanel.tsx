@@ -79,7 +79,7 @@ export function ScheduleListPanel({
     >
       {error && <ErrorBanner error={error} />}
 
-      <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono text-[var(--text-muted)]">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-sans! text-[var(--text-muted)]">
         <Badge tone="success">{activeCount} aktiv</Badge>
         <Badge tone="neutral">{schedules.length} gesamt</Badge>
       </div>
@@ -117,12 +117,12 @@ export function ScheduleListPanel({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill status={enabled ? "enabled" : "disabled"} />
-                <span className="text-[11.5px] font-medium text-[var(--text-primary)]">
+                <span className="text-xs font-medium text-[var(--text-primary)]">
                   {schedule.title || schedule.template_id}
                 </span>
                 <Badge tone="info">{TRIGGER_LABEL[schedule.trigger_type ?? ""] ?? schedule.trigger_type ?? "cron"}</Badge>
                 {schedule.cron_expr && (
-                  <code className="rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
+                  <code className="rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] px-1.5 py-0.5 font-mono font-sans! text-xs text-[var(--text-secondary)]">
                     {schedule.cron_expr}
                   </code>
                 )}
@@ -141,7 +141,7 @@ export function ScheduleListPanel({
                   </Button>
                 </div>
               </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] font-mono text-[var(--text-muted)]">
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-mono font-sans! text-[var(--text-muted)]">
                 <span>Vorlage: {schedule.template_id}</span>
                 <span>nächster Lauf: {nextRunLabel(schedule, lang)}</span>
                 <span>
@@ -151,7 +151,7 @@ export function ScheduleListPanel({
                 {schedule.last_status && <span>zuletzt: {schedule.last_status}</span>}
                 {schedule.watchdog_keyword && <span>Stichwort: {schedule.watchdog_keyword}</span>}
               </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 text-[10px] font-mono text-[var(--text-muted)]">
+              <div className="mt-1 flex flex-wrap gap-x-3 text-xs font-mono font-sans! text-[var(--text-muted)]">
                 <IdChip value={schedule.id} />
                 {schedule.start_at && <span>Start: {formatTimestamp(schedule.start_at, lang)}</span>}
                 {schedule.end_at && <span>Ende: {formatTimestamp(schedule.end_at, lang)}</span>}

@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useMemo, useState } from "react";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge, Card, PageHeader, PageShell, Skeleton, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
@@ -35,7 +36,7 @@ export function GuardianView() {
         id: def.id,
         label: t(def.labelKey, def.labelFallback),
         title: t(def.titleKey, def.titleFallback),
-        icon: <img src={iconMap[def.id]} alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src={iconMap[def.id]} alt="" className="h-10 w-10 object-contain" />,
         badge:
           def.id === "plugins"
             ? guardian.plugins.filter((plugin) => plugin.enabled).length || undefined
@@ -66,7 +67,7 @@ export function GuardianView() {
             <span className="flex flex-wrap items-center gap-1.5">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold",
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-mono font-sans! font-bold",
                   healthy
                     ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
                     : "bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)]",
@@ -81,7 +82,7 @@ export function GuardianView() {
                   ? t("view.guardian.status_active", "Wächter aktiv")
                   : t("view.guardian.status_degraded", "Teilweise nicht erreichbar")}
               </span>
-              <Badge tone="neutral" className="text-[9.5px]">
+              <Badge tone="neutral" className="text-xs">
                 {t("view.guardian.tf_label_total", "Gesamt")}: {guardian.stats?.timeframe ?? guardian.timeframe}
               </Badge>
             </span>
@@ -96,7 +97,7 @@ export function GuardianView() {
                 onClick={() => guardian.setTimeframe(frame.id)}
                 aria-selected={guardian.timeframe === frame.id}
                 className={cn(
-                  "px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-semibold transition-colors cursor-pointer",
+                  "px-2.5 py-1 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors cursor-pointer",
                   guardian.timeframe === frame.id
                     ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-subtle)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",
@@ -189,10 +190,10 @@ export function GuardianView() {
             </div>
             <div className="space-y-3 min-w-0">
               <Card className="p-3 space-y-1.5">
-                <p className="text-[11.5px] font-semibold text-[var(--text-primary)]">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
                   {t("view.guardian.throttle_title", "Globaler Task-Drossler & Hardwareschutz (Asyncio Semaphore)")}
                 </p>
-                <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
+                <p className="text-xs text-[var(--text-muted)] leading-snug">
                   {t(
                     "view.guardian.throttle_desc",
                     "Begrenzt die Anzahl gleichzeitig rechnender autonomer Agenten-Tasks und LLM-Aufrufe. Verhindert plötzliche 99% CPU-Spitzen, Pufferüberläufe und System-Einfrieren. Überschüssige Tasks warten geordnet in der FIFO-Warteschlange.",

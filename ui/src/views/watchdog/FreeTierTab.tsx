@@ -90,7 +90,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
               icon={<Zap className="w-3.5 h-3.5 text-[var(--status-success)]" />}
               title={t("view.watchdog.ft_live_gateways", "Live-Gateways")}
               trailing={
-                <span className="text-[9.5px] font-mono text-[var(--text-muted)] shrink-0">
+                <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
                   {freeTier?.last_scan ? formatClock(freeTier.last_scan, lang) : t("view.watchdog.ft_never", "Noch nie")}
                 </span>
               }
@@ -121,11 +121,11 @@ export function FreeTierTab(props: FreeTierTabProps) {
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className={cn("w-2 h-2 rounded-full shrink-0", dotClass)} />
                       <div className="min-w-0">
-                        <div className="text-[10.5px] font-mono font-bold text-[var(--text-primary)] truncate">
+                        <div className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)] truncate">
                           {src.label}
                         </div>
                         <div
-                          className="text-[9.5px] font-mono text-[var(--text-muted)] truncate"
+                          className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate"
                           title={status?.message ?? ""}
                         >
                           {meta}
@@ -181,14 +181,14 @@ export function FreeTierTab(props: FreeTierTabProps) {
 
           <div className="p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-mono font-bold uppercase text-[var(--text-primary)]">
+              <span className="text-xs font-mono font-sans! font-bold uppercase text-[var(--text-primary)]">
                 {t("view.watchdog.ft_auto_radar", "Auto-Radar")}
               </span>
               <Select
                 aria-label={t("view.watchdog.ft_auto_radar", "Auto-Radar")}
                 value={String(freeTierConfig.interval_minutes ?? 60)}
                 onChange={(e) => void props.onPatchConfig({ interval_minutes: Number(e.target.value) })}
-                className="h-7 text-[10px] font-mono"
+                className="h-7 text-xs font-mono font-sans!"
               >
                 {FREE_TIER_INTERVALS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -221,10 +221,10 @@ export function FreeTierTab(props: FreeTierTabProps) {
                   title={link.note ?? ""}
                   className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] hover:bg-[var(--surface-muted)] transition-colors no-underline group"
                 >
-                  <span className="text-[10px] font-mono font-semibold text-[var(--text-primary)] truncate">
+                  <span className="text-xs font-mono font-sans! font-semibold text-[var(--text-primary)] truncate">
                     {link.name}
                   </span>
-                  <span className="text-[9px] font-mono px-1.5 rounded bg-[var(--surface-muted)] text-[var(--text-muted)] shrink-0 group-hover:text-[var(--status-info)]">
+                  <span className="text-xs font-mono font-sans! px-1.5 rounded bg-[var(--surface-muted)] text-[var(--text-muted)] shrink-0 group-hover:text-[var(--status-info)]">
                     {link.kind ?? "Link"} ↗
                   </span>
                 </a>
@@ -280,7 +280,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
                 onChange={(e) => props.onSearchChange(e.target.value)}
                 placeholder={t("view.watchdog.ft_search_placeholder", "Modell, Provider, Hy4, Seaglass...")}
                 leadingIcon={<Search className="w-3.5 h-3.5" />}
-                className="font-mono"
+                className="font-mono font-sans!"
               />
             </div>
             <Button
@@ -299,7 +299,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
 
         {freeTierError && (
           <Card className="px-3 py-2 shrink-0 flex items-center justify-between gap-3">
-            <span className="text-[11px] font-mono text-[var(--status-danger)] truncate">{freeTierError}</span>
+            <span className="text-xs font-mono font-sans! text-[var(--status-danger)] truncate">{freeTierError}</span>
             <Button size="xs" variant="ghost" onClick={() => void props.onReload()}>
               Erneut laden
             </Button>
@@ -311,11 +311,11 @@ export function FreeTierTab(props: FreeTierTabProps) {
             <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" />
-                <span className="text-xs font-bold font-mono uppercase tracking-wider text-[var(--text-primary)] truncate">
+                <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)] truncate">
                   {t("view.watchdog.ft_models_heading", "Aktive 0-$-Modelle, Codenamen & Aktions-Deals")}
                 </span>
               </div>
-              <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+              <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
                 {filteredModels.length} / {counts.total ?? 0}
               </span>
             </div>
@@ -385,7 +385,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
                             <Badge tone="warning">Codename</Badge>
                           )}
                           {model.expires_at && <Badge tone="danger">bis {model.expires_at}</Badge>}
-                          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                          <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                             {model.provider_label ?? model.provider}
                           </span>
                         </div>
@@ -393,7 +393,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
                           {model.name ?? model.model_id}
                         </div>
                         {!isPromo && (
-                          <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                          <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                             {model.model_id}
                           </div>
                         )}
@@ -401,23 +401,23 @@ export function FreeTierTab(props: FreeTierTabProps) {
                       <div className="flex items-start gap-1.5 shrink-0">
                         <div className="text-right space-y-1">
                           {Number(model.context_length ?? 0) > 0 ? (
-                            <div className="text-[10px] font-mono font-bold text-[var(--text-primary)] px-1.5 py-0.5 rounded bg-[var(--surface-muted)] border border-[var(--border-subtle)]">
+                            <div className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)] px-1.5 py-0.5 rounded bg-[var(--surface-muted)] border border-[var(--border-subtle)]">
                               {formatContextLabel(model.context_length)}
                             </div>
                           ) : isPromo ? (
-                            <div className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
+                            <div className="text-xs font-mono font-sans! font-bold px-1.5 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
                               Aktion
                             </div>
                           ) : null}
                           {ageLabel ? (
                             <div
-                              className="text-[9.5px] font-mono text-[var(--text-muted)]"
+                              className="text-xs font-mono font-sans! text-[var(--text-muted)]"
                               title={`Release / Start: ${model.release_date ?? ""}`}
                             >
                               {ageLabel}
                             </div>
                           ) : model.release_date ? (
-                            <div className="text-[9.5px] font-mono text-[var(--text-muted)]">
+                            <div className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                               {model.release_date}
                             </div>
                           ) : null}
@@ -438,7 +438,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
                     </div>
 
                     {model.description && (
-                      <p className="text-[11px] text-[var(--text-muted)] line-clamp-2">{model.description}</p>
+                      <p className="text-xs text-[var(--text-muted)] line-clamp-2">{model.description}</p>
                     )}
 
                     <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -448,7 +448,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
                         {model.vision_supported && <Badge tone="warning">Vision</Badge>}
                         {model.open_weights && <Badge tone="neutral">Open-Weights</Badge>}
                       </div>
-                      <span className="text-[9.5px] font-mono text-[var(--status-info)] truncate max-w-[180px]">
+                      <span className="text-xs font-mono font-sans! text-[var(--status-info)] truncate max-w-[180px]">
                         {isPromo ? "Details & Link →" : model.opencode_ref ?? ""}
                       </span>
                     </div>
@@ -462,7 +462,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
             <Card className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0">
                 <Copy className="w-3.5 h-3.5 text-[var(--status-info)]" />
-                <span className="text-xs font-bold font-mono uppercase tracking-wider text-[var(--text-primary)] truncate">
+                <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)] truncate">
                   {t("view.watchdog.ft_details_heading", "Modell-Details & OpenCode-Config")}
                 </span>
               </div>
@@ -491,17 +491,17 @@ export function FreeTierTab(props: FreeTierTabProps) {
               <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <History className="w-3.5 h-3.5 text-[var(--status-warning)] shrink-0" />
-                  <span className="text-[10.5px] font-bold font-mono uppercase tracking-wider text-[var(--text-primary)] truncate">
+                  <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)] truncate">
                     {t("view.watchdog.ft_expired_heading", "Ausgelaufene Promos")}
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
                   {(freeTier?.removed_recently ?? []).length}
                 </span>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-2 space-y-1">
                 {(freeTier?.removed_recently ?? []).length === 0 ? (
-                  <p className="py-4 text-center text-[10px] font-mono text-[var(--text-muted)]">
+                  <p className="py-4 text-center text-xs font-mono font-sans! text-[var(--text-muted)]">
                     {t("view.watchdog.ft_expired_empty", "Noch keine ausgelaufenen Promos protokolliert.")}
                   </p>
                 ) : (
@@ -511,14 +511,14 @@ export function FreeTierTab(props: FreeTierTabProps) {
                       className="px-2 py-1 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="text-[10px] font-mono font-bold text-[var(--text-primary)] truncate">
+                        <div className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)] truncate">
                           {item.model_id ?? item.name}
                         </div>
-                        <div className="text-[9px] font-mono text-[var(--text-muted)] truncate">
+                        <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                           {item.provider_label ?? item.provider}
                         </div>
                       </div>
-                      <span className="text-[9px] font-mono text-[var(--status-warning)] shrink-0">Beendet</span>
+                      <span className="text-xs font-mono font-sans! text-[var(--status-warning)] shrink-0">Beendet</span>
                     </div>
                   ))
                 )}

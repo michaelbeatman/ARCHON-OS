@@ -42,7 +42,7 @@ export function CreateUserForm({
   return (
     <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-primary)]">
+        <h3 className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)]">
           {t("settings.users.new_user_title", "Neuen Benutzer anlegen")}
         </h3>
         <Button

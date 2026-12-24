@@ -13,8 +13,8 @@ const STATE: Record<VideoUpload["status"], string> = {
 
 function StateIcon({ status }: { status: VideoUpload["status"] }) {
   if (status === "uploading") return <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[var(--ds-text-muted)]" />;
-  if (status === "done") return <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />;
-  return <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />;
+  if (status === "done") return <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ds-success)]" />;
+  return <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ds-warning)]" />;
 }
 
 /** Zuletzt abgenommene Videos: Stand bei YouTube, Link und zweiter Versuch. */
@@ -48,7 +48,7 @@ export function UploadList({
     <section className="space-y-2" data-testid="upload-list">
       <h2 className="text-sm font-bold text-[var(--ds-text-primary)]">{title}</h2>
       {error && (
-        <p role="alert" className="text-sm text-rose-800 dark:text-rose-200">
+        <p role="alert" className="text-sm text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
           {error}
         </p>
       )}

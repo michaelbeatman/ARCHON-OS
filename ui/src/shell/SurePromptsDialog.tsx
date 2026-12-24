@@ -447,7 +447,7 @@ export function SurePromptsDialog() {
       className={cn(
         "flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs transition",
         category === id
-          ? "border-red-600 bg-red-600 font-bold text-white shadow-xs"
+          ? "border-[var(--ds-border)] bg-red-600 font-bold text-white shadow-xs"
           : "border-transparent bg-transparent font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-card)] hover:border-[var(--border)] hover:shadow-2xs",
       )}
     >
@@ -455,7 +455,7 @@ export function SurePromptsDialog() {
         {extra}
         <span className="truncate">{label}</span>
       </span>
-      <span className="font-mono text-[10px] opacity-80">{count}</span>
+      <span className="font-mono font-sans! text-xs opacity-80">{count}</span>
     </button>
   );
 
@@ -495,34 +495,34 @@ export function SurePromptsDialog() {
               className="pl-8"
             />
           </div>
-          <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+          <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
             {loading ? t("ui.prompt_studio.loading", "Lade Vorlagen…") : `${filtered.length} / ${items.length}`}
           </span>
         </div>
 
         {loadError && (
-          <p className="mx-4 mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400" role="alert">
+          <p className="mx-4 mt-3 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
             {loadError}
           </p>
         )}
 
         <div className="flex min-h-0 flex-1">
           <div className="flex w-[18%] min-w-[165px] max-w-[215px] shrink-0 flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--surface-muted)]/60 p-2">
-            <div className="mb-1.5 px-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="mb-1.5 px-2 font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               {t("ui.prompt_studio.categories", "Kategorien")}
             </div>
             {catButton("all", t("ui.prompt_studio.all_templates", "Alle Vorlagen"), items.length)}
-            {catButton("Favoriten", t("ui.prompt_studio.favorites", "Favoriten"), favorites.size, <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden />)}
+            {catButton("Favoriten", t("ui.prompt_studio.favorites", "Favoriten"), favorites.size, <Star className="h-3.5 w-3.5 fill-amber-400 text-[var(--ds-warning)]" aria-hidden />)}
             {catButton("Fabric (Alle)", t("ui.prompt_studio.fabric_all", "Fabric (Alle)"), items.filter((i) => i.source === "fabric").length)}
             <div className="my-1.5 border-t border-[var(--border)]" />
-            <div className="px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="px-2 py-0.5 font-mono font-sans! text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {t("ui.prompt_studio.departments_az", "Fachbereiche (A–Z)")}
             </div>
             {categories.map(([cat, count]) => catButton(cat, cat, count))}
           </div>
 
           <div className="flex w-[24%] min-w-[210px] max-w-[290px] shrink-0 flex-col border-r border-[var(--border)] p-2.5">
-            <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="mb-1.5 flex items-center justify-between px-1 text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <span>{t("ui.prompt_studio.list_heading", "Vorlagen")}</span>
               <span>{filtered.length}</span>
             </div>
@@ -530,7 +530,7 @@ export function SurePromptsDialog() {
               {loading ? (
                 <p className="py-10 text-center text-xs text-[var(--text-muted)]">{t("ui.prompt_studio.loading", "Lade Vorlagen…")}</p>
               ) : filtered.length === 0 ? (
-                <p className="px-2 py-6 text-center text-[11px] text-[var(--text-muted)]">{t("ui.prompt_studio.no_results", "Keine Treffer für diese Filterung.")}</p>
+                <p className="px-2 py-6 text-center text-xs text-[var(--text-muted)]">{t("ui.prompt_studio.no_results", "Keine Treffer für diese Filterung.")}</p>
               ) : (
                 filtered.map((item) => (
                   <button
@@ -546,13 +546,13 @@ export function SurePromptsDialog() {
                     )}
                   >
                     <span className="flex items-center justify-between gap-1.5">
-                      <span className="truncate text-[11.5px] font-semibold text-[var(--text-primary)]">{item.name || item.id}</span>
-                      {favorites.has(item.key) && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-500" aria-hidden />}
+                      <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{item.name || item.id}</span>
+                      {favorites.has(item.key) && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-[var(--ds-warning)]" aria-hidden />}
                     </span>
-                    <span className="mt-0.5 block truncate text-[10px] text-[var(--text-muted)]">
+                    <span className="mt-0.5 block truncate text-xs text-[var(--text-muted)]">
                       {item.category} · {item.source === "fabric" ? "Fabric" : "Studio"}
                     </span>
-                    {item.description && <span className="mt-1 line-clamp-2 block text-[10.5px] text-[var(--text-secondary)]">{item.description}</span>}
+                    {item.description && <span className="mt-1 line-clamp-2 block text-xs text-[var(--text-secondary)]">{item.description}</span>}
                   </button>
                 ))
               )}
@@ -564,7 +564,7 @@ export function SurePromptsDialog() {
               <div className="flex h-full flex-col items-center justify-center py-16 text-center">
                 <Layers className="mb-3 h-12 w-12 text-[var(--text-muted)]" aria-hidden />
                 <p className="text-xs font-semibold text-[var(--text-muted)]">{t("ui.prompt_studio.empty_title", "Keine Vorlage ausgewählt")}</p>
-                <p className="mt-1 max-w-xs text-[11px] text-[var(--text-muted)]">
+                <p className="mt-1 max-w-xs text-xs text-[var(--text-muted)]">
                   {t("ui.prompt_studio.form_empty_hint", "Wähle links eine Vorlage oder SOP aus, um das Eingabeformular zu öffnen.")}
                 </p>
               </div>
@@ -583,7 +583,7 @@ export function SurePromptsDialog() {
                       aria-label={t("ui.prompt_studio.favorite_title", "Als Favorit speichern / entfernen")}
                       className={cn(
                         "cursor-pointer rounded-md p-1 transition hover:bg-[var(--surface-muted)]",
-                        favorites.has(`${detail.source}:${detail.id}`) ? "text-amber-500" : "text-[var(--text-muted)]",
+                        favorites.has(`${detail.source}:${detail.id}`) ? "text-[var(--ds-warning)]" : "text-[var(--text-muted)]",
                       )}
                     >
                       <Star className={cn("h-4 w-4", favorites.has(`${detail.source}:${detail.id}`) && "fill-amber-400")} />
@@ -596,14 +596,14 @@ export function SurePromptsDialog() {
                   {detail.description && <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-muted)]">{detail.description}</p>}
                 </div>
 
-                <div className="space-y-2.5 rounded-2xl border border-red-100 bg-[var(--surface-muted)]/50 p-3">
-                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide">
+                <div className="space-y-2.5 rounded-2xl border border-[var(--ds-border)] bg-[var(--surface-muted)]/50 p-3">
+                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
                     <span>{t("ui.prompt_studio.form_vars_title", "Formular-Variablen")}</span>
-                    <span className="text-[10px] font-normal normal-case text-[var(--text-muted)]">{t("ui.prompt_studio.optional_fields_hint", "Optionale leere Felder fallen weg")}</span>
+                    <span className="text-xs font-normal normal-case text-[var(--text-muted)]">{t("ui.prompt_studio.optional_fields_hint", "Optionale leere Felder fallen weg")}</span>
                   </div>
                   {detail.fields.map((field) => (
                     <label key={field.id} className="block">
-                      <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-secondary)]">
+                      <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
                         {field.label}
                         {field.required ? " *" : ""}
                       </span>
@@ -613,7 +613,7 @@ export function SurePromptsDialog() {
                           onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))}
                           placeholder={field.placeholder}
                           rows={4}
-                          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-canvas)] p-2.5 text-xs text-[var(--text-primary)] focus:border-red-500 focus:outline-none"
+                          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-canvas)] p-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--ds-border)] focus:outline-none"
                         />
                       ) : field.options ? (
                         <Select value={values[field.id] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))} className="w-full">
@@ -632,12 +632,12 @@ export function SurePromptsDialog() {
                 </div>
 
                 <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide">
+                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
                     <span className="flex items-center gap-1.5">
                       <Paperclip className="h-3.5 w-3.5" aria-hidden />
                       {t("ui.prompt_studio.attachments_title", "Dateianhänge & Dokumenten-Kontext")}
                     </span>
-                    <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                    <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                       {attachChars.toLocaleString("de-DE")} / {MAX_ATTACH_CHARS.toLocaleString("de-DE")}
                     </span>
                   </div>
@@ -655,17 +655,17 @@ export function SurePromptsDialog() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--surface-card)] p-3 text-center transition hover:border-red-500"
+                    className="flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--surface-card)] p-3 text-center transition hover:border-[var(--ds-border)]"
                   >
-                    <span className="text-[11px] font-semibold">
+                    <span className="text-xs font-semibold">
                       {t("ui.prompt_studio.drop_prefix", "Dateien hier ablegen oder")} <span className="underline">{t("ui.prompt_studio.drop_action", "auswählen")}</span>
                     </span>
-                    <span className="text-[9.5px] text-[var(--text-muted)]">{t("ui.prompt_studio.drop_formats", "PDF, DOCX, TXT, CSV, JSON, MD, PY (automatische Text-Extraktion)")}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{t("ui.prompt_studio.drop_formats", "PDF, DOCX, TXT, CSV, JSON, MD, PY (automatische Text-Extraktion)")}</span>
                   </button>
                   {attachments.length > 0 && (
                     <ul className="space-y-1">
                       {attachments.map((a, i) => (
-                        <li key={`${a.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface-card)] px-2 py-1 text-[10.5px]">
+                        <li key={`${a.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface-card)] px-2 py-1 text-xs">
                           <span className="truncate">{a.name} · {a.text.length.toLocaleString("de-DE")} Zeichen</span>
                           <button
                             type="button"
@@ -682,9 +682,9 @@ export function SurePromptsDialog() {
                 </div>
 
                 <div className="space-y-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-3">
-                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide">
+                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
                     <span>{t("ui.prompt_studio.advanced_title", "Erweiterte Optionen & Denk-Modi")}</span>
-                    <button type="button" onClick={resetAdvanced} className="cursor-pointer text-[10px] font-normal text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                    <button type="button" onClick={resetAdvanced} className="cursor-pointer text-xs font-normal text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                       {t("ui.prompt_studio.reset_advanced", "Zurücksetzen")}
                     </button>
                   </div>
@@ -707,7 +707,7 @@ export function SurePromptsDialog() {
                       </button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                  <div className="grid grid-cols-2 gap-1.5 text-xs">
                     {THINKING_OPTIONS.map((opt) => (
                       <label key={opt.key} className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-card)] p-1.5 transition hover:shadow-sm">
                         <input
@@ -720,7 +720,7 @@ export function SurePromptsDialog() {
                       </label>
                     ))}
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <label htmlFor="sp-opt-examples-count" className="text-[var(--text-muted)]">
                       {t("ui.prompt_studio.examples_count", "Anzahl Beispiele:")}
                     </label>
@@ -731,21 +731,21 @@ export function SurePromptsDialog() {
                       max={10}
                       value={examplesCount}
                       onChange={(e) => setExamplesCount(Math.max(0, Math.min(10, Number(e.target.value) || 0)))}
-                      className="w-16 rounded-lg border border-[var(--border)] bg-[var(--surface-card)] px-2 py-1 text-center font-mono text-xs focus:border-red-500 focus:outline-none"
+                      className="w-16 rounded-lg border border-[var(--border)] bg-[var(--surface-card)] px-2 py-1 text-center font-mono font-sans! text-xs focus:border-[var(--ds-border)] focus:outline-none"
                     />
                   </div>
                   <div className="space-y-2 border-t border-[var(--border)] pt-2">
                     <label className="block">
-                      <span className="mb-1 block text-[10.5px] font-medium">{t("ui.prompt_studio.label_context", "Zusätzlicher Kontext / Vorwissen:")}</span>
-                      <textarea value={optContext} onChange={(e) => setOptContext(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_context", "Relevanter Hintergrund, Dokumente oder bisherige Konversation…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-red-500 focus:outline-none" />
+                      <span className="mb-1 block text-xs font-medium">{t("ui.prompt_studio.label_context", "Zusätzlicher Kontext / Vorwissen:")}</span>
+                      <textarea value={optContext} onChange={(e) => setOptContext(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_context", "Relevanter Hintergrund, Dokumente oder bisherige Konversation…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-[var(--ds-border)] focus:outline-none" />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[10.5px] font-medium">{t("ui.prompt_studio.label_examples", "Beispiel-Ausgaben / Ziel-Stil:")}</span>
-                      <textarea value={optExamples} onChange={(e) => setOptExamples(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_examples", "Beispiele für das gewünschte Format oder Stilistik…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-red-500 focus:outline-none" />
+                      <span className="mb-1 block text-xs font-medium">{t("ui.prompt_studio.label_examples", "Beispiel-Ausgaben / Ziel-Stil:")}</span>
+                      <textarea value={optExamples} onChange={(e) => setOptExamples(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_examples", "Beispiele für das gewünschte Format oder Stilistik…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-[var(--ds-border)] focus:outline-none" />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[10.5px] font-medium">{t("ui.prompt_studio.label_success", "Erfolgskriterien & Gütemaßstab:")}</span>
-                      <textarea value={optSuccess} onChange={(e) => setOptSuccess(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_success", "Woran wird ein erfolgreiches Ergebnis gemessen (Definition of Done)…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-red-500 focus:outline-none" />
+                      <span className="mb-1 block text-xs font-medium">{t("ui.prompt_studio.label_success", "Erfolgskriterien & Gütemaßstab:")}</span>
+                      <textarea value={optSuccess} onChange={(e) => setOptSuccess(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_success", "Woran wird ein erfolgreiches Ergebnis gemessen (Definition of Done)…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-[var(--ds-border)] focus:outline-none" />
                     </label>
                   </div>
                 </div>
@@ -756,15 +756,15 @@ export function SurePromptsDialog() {
           <div className="flex min-w-[260px] flex-1 flex-col bg-[var(--surface-muted)]/40 p-3.5">
             <div className="flex shrink-0 items-center justify-between gap-2 pb-2.5">
               <span className="text-xs font-bold uppercase tracking-wide">{t("ui.prompt_studio.preview_live", "Live-Vorschau")}</span>
-              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                 {preview ? `${preview.length.toLocaleString("de-DE")} Zeichen` : t("ui.prompt_studio.preview_stats_ready", "Einsatzbereit")}
                 {previewLocal && preview ? ` · ${t("ui.prompt_studio.preview_local", "lokal komponiert")}` : ""}
               </span>
             </div>
-            <pre className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-3 font-mono text-[11px] leading-relaxed shadow-2xs select-text">
+            <pre className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-3 font-mono font-sans! text-xs leading-relaxed shadow-2xs select-text">
               {preview || t("ui.prompt_studio.preview_empty", "Wähle eine Vorlage, um hier die Live-Vorschau zu sehen.")}
             </pre>
-            <p className="pt-2 text-[9.5px] leading-snug text-[var(--text-muted)]">
+            <p className="pt-2 text-xs leading-snug text-[var(--text-muted)]">
               <RotateCcw className="mr-1 inline h-3 w-3" aria-hidden />
               {t("ui.prompt_studio.preview_hint", "Server-Render (Admin) mit lokalem Fallback — 'In Chat übernehmen' fügt den Text ins aktive Eingabefeld ein.")}
             </p>

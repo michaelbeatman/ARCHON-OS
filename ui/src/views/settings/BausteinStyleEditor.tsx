@@ -200,7 +200,7 @@ function LiveBausteinPreview({ id, demoTab, setDemoTab, demoSwitch, setDemoSwitc
       return (
         <div className="os-page-header rounded-lg border border-[var(--ds-border)] p-3">
           <div className="text-sm font-bold">Beispiel PageHeader</div>
-          <div className="text-[11px] text-[var(--ds-text-muted)]">Untertitel der Ansicht</div>
+          <div className="text-xs text-[var(--ds-text-muted)]">Untertitel der Ansicht</div>
         </div>
       );
     case "split-pane":
@@ -243,21 +243,21 @@ function LiveBausteinPreview({ id, demoTab, setDemoTab, demoSwitch, setDemoSwitc
       return (
         <div className="os-modal rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 shadow-md">
           <div className="text-xs font-bold">Modal-Vorschau (.os-modal)</div>
-          <p className="mt-1 text-[11px] text-[var(--ds-text-muted)]">Wirkt live auf alle Dialog-Fenster.</p>
+          <p className="mt-1 text-xs text-[var(--ds-text-muted)]">Wirkt live auf alle Dialog-Fenster.</p>
         </div>
       );
     case "drawer":
       return (
         <div className="os-drawer rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 shadow-md">
           <div className="text-xs font-bold">Drawer-Vorschau (.os-drawer)</div>
-          <p className="mt-1 text-[11px] text-[var(--ds-text-muted)]">Wirkt live auf alle Seiten-Drawer.</p>
+          <p className="mt-1 text-xs text-[var(--ds-text-muted)]">Wirkt live auf alle Seiten-Drawer.</p>
         </div>
       );
     case "action-menu":
       return (
         <div className="os-action-menu-panel inline-flex flex-col gap-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2 text-xs shadow-sm">
           <span className="px-2 py-0.5">Bearbeiten</span>
-          <span className="px-2 py-0.5 text-rose-600">Löschen</span>
+          <span className="px-2 py-0.5 text-[var(--ds-danger)]">Löschen</span>
         </div>
       );
     case "skeleton":
@@ -337,7 +337,7 @@ export function BausteinStyleEditor() {
       {/* Linke Spalte: Alle 25 echten Bausteine in 5 Gruppen */}
       <div className="space-y-3 lg:col-span-5">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
             Alle 25 Bausteine einzeln wählen
           </span>
           {modifiedCount > 0 && (
@@ -351,7 +351,7 @@ export function BausteinStyleEditor() {
         <div className="max-h-[440px] space-y-2.5 overflow-y-auto pr-1">
           {GROUPS.map((grp) => (
             <div key={grp} className="space-y-1">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">
+              <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">
                 {grp}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -366,7 +366,7 @@ export function BausteinStyleEditor() {
                       onClick={() => setSelectedId(b.id)}
                       data-testid={`baustein-select-${b.id}`}
                       className={cn(
-                        "inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--ds-radius-md)] border px-2 py-1 text-[11px] font-medium transition",
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--ds-radius-md)] border px-2 py-1 text-xs font-medium transition",
                         isSel
                           ? "border-[var(--ds-accent)] bg-[var(--accent-soft)] text-[var(--ds-accent)]"
                           : "border-[var(--ds-border)] bg-[var(--ds-bg-page)] text-[var(--ds-text-secondary)] hover:border-[var(--ds-border-strong)] hover:text-[var(--ds-text-primary)]",
@@ -388,7 +388,7 @@ export function BausteinStyleEditor() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ds-border)] pb-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-[var(--ds-text-primary)]">{active.label}</span>
-            <Badge tone="neutral" className="font-mono text-[10px]">
+            <Badge tone="neutral" className="font-mono font-sans! text-xs">
               {active.selector}
             </Badge>
           </div>
@@ -402,7 +402,7 @@ export function BausteinStyleEditor() {
 
         {/* Live-Beispiel des ausgewählten Bausteins */}
         <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border-strong)] bg-[var(--ds-bg-subtle)]/40 p-3">
-          <div className="mb-2 font-mono text-[9.5px] uppercase tracking-wider text-[var(--ds-text-muted)]">
+          <div className="mb-2 font-mono font-sans! text-xs uppercase tracking-wider text-[var(--ds-text-muted)]">
             Live-Beispiel ({active.selector})
           </div>
           <LiveBausteinPreview
@@ -416,7 +416,7 @@ export function BausteinStyleEditor() {
 
         <div className="grid gap-2.5 sm:grid-cols-3">
           <label className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5">
-            <span className="text-[11px] font-medium text-[var(--ds-text-primary)]">Hintergrund</span>
+            <span className="text-xs font-medium text-[var(--ds-text-primary)]">Hintergrund</span>
             <input
               type="color"
               value={props["background-color"]?.startsWith("#") ? props["background-color"] : "#ffffff"}
@@ -425,7 +425,7 @@ export function BausteinStyleEditor() {
             />
           </label>
           <label className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5">
-            <span className="text-[11px] font-medium text-[var(--ds-text-primary)]">Textfarbe</span>
+            <span className="text-xs font-medium text-[var(--ds-text-primary)]">Textfarbe</span>
             <input
               type="color"
               value={props["color"]?.startsWith("#") ? props["color"] : "#0f172a"}
@@ -434,7 +434,7 @@ export function BausteinStyleEditor() {
             />
           </label>
           <label className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5">
-            <span className="text-[11px] font-medium text-[var(--ds-text-primary)]">Rahmenfarbe</span>
+            <span className="text-xs font-medium text-[var(--ds-text-primary)]">Rahmenfarbe</span>
             <input
               type="color"
               value={props["border-color"]?.startsWith("#") ? props["border-color"] : "#e2e8f0"}
@@ -446,9 +446,9 @@ export function BausteinStyleEditor() {
 
         <div className="grid gap-2.5 sm:grid-cols-2">
           <label className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-2">
-            <div className="flex justify-between text-[11px]">
+            <div className="flex justify-between text-xs">
               <span>Eckenradius</span>
-              <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+              <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                 {props["border-radius"] || "Standard"}
               </span>
             </div>
@@ -463,9 +463,9 @@ export function BausteinStyleEditor() {
           </label>
 
           <label className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-2">
-            <div className="flex justify-between text-[11px]">
+            <div className="flex justify-between text-xs">
               <span>Rahmenstärke</span>
-              <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+              <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                 {props["border-width"] || "Standard"}
               </span>
             </div>
@@ -480,9 +480,9 @@ export function BausteinStyleEditor() {
           </label>
 
           <label className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-2">
-            <div className="flex justify-between text-[11px]">
+            <div className="flex justify-between text-xs">
               <span>Innenabstand (Padding)</span>
-              <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+              <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                 {props["padding"] || "Standard"}
               </span>
             </div>
@@ -497,9 +497,9 @@ export function BausteinStyleEditor() {
           </label>
 
           <label className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-2">
-            <div className="flex justify-between text-[11px]">
+            <div className="flex justify-between text-xs">
               <span>Schriftgröße</span>
-              <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+              <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                 {props["font-size"] || "Standard"}
               </span>
             </div>
@@ -515,7 +515,7 @@ export function BausteinStyleEditor() {
         </div>
 
         <div className="space-y-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">
+          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">
             Schatten (Box-Shadow)
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -525,7 +525,7 @@ export function BausteinStyleEditor() {
                 type="button"
                 onClick={() => setProp("box-shadow", sp.value)}
                 className={cn(
-                  "cursor-pointer rounded-[var(--ds-radius-md)] border px-2.5 py-1 text-[11px] transition",
+                  "cursor-pointer rounded-[var(--ds-radius-md)] border px-2.5 py-1 text-xs transition",
                   (props["box-shadow"] || "") === sp.value
                     ? "border-[var(--ds-accent)] bg-[var(--accent-soft)] text-[var(--ds-accent)] font-semibold"
                     : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-secondary)]",

@@ -128,7 +128,7 @@ export function ProjectFilesPanel({ t, lang, projectId, projectTitle }: ProjectF
         </div>
 
         {folder && (
-          <p className="select-text truncate font-mono text-[10px] text-[var(--text-muted)]">
+          <p className="select-text truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
             {folder}
           </p>
         )}
@@ -153,12 +153,12 @@ export function ProjectFilesPanel({ t, lang, projectId, projectTitle }: ProjectF
           <div className="flex flex-col gap-3 max-h-[22rem] overflow-y-auto">
             {grouped.map((group) => (
               <div key={group.dir}>
-                <p className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
+                <p className="mb-1 flex items-center gap-1.5 text-xs uppercase tracking-wide text-[var(--text-muted)]">
                   <Folder className="w-3 h-3 text-[var(--status-warning)]" />
                   <span className="select-text">
                     {projectDirLabel(group.dir, t("ui.org.files_root", "Hauptordner"))}
                   </span>
-                  <span className="font-mono">({group.files.length})</span>
+                  <span className="font-mono font-sans!">({group.files.length})</span>
                 </p>
                 <div className="flex flex-col gap-1">
                   {group.files.map((file) => (
@@ -167,12 +167,12 @@ export function ProjectFilesPanel({ t, lang, projectId, projectTitle }: ProjectF
                       className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] border border-[var(--border-subtle)]"
                     >
                       <span
-                        className="min-w-0 flex-1 truncate font-mono text-[11px] text-[var(--text-primary)] select-text"
+                        className="min-w-0 flex-1 truncate font-mono font-sans! text-xs text-[var(--text-primary)] select-text"
                         title={file.path}
                       >
                         {file.name}
                       </span>
-                      <span className="shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+                      <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
                         {formatBytes(file.size, lang)}
                       </span>
                     </div>

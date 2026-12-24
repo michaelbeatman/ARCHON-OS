@@ -187,7 +187,7 @@ export function SmtpSettingsTab() {
         ) : (
           <div className="space-y-3">
             {state.isDirty && (
-              <p className="text-[10.5px] leading-snug text-[var(--status-warning)]">
+              <p className="text-xs leading-snug text-[var(--status-warning)]">
                 {t(
                   "view.settings.smtp_dirty",
                   "Ungespeicherte Änderungen — der Testversand speichert das Formular automatisch vorher.",
@@ -253,7 +253,7 @@ export function SmtpSettingsTab() {
         {state.testResult ? (
           <ResultBanner tone={state.testResult.tone} message={state.testResult.message} />
         ) : (
-          <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+          <p className="text-xs leading-snug text-[var(--text-muted)]">
             {t(
               "view.settings.smtp_test_idle",
               "Noch kein Test ausgeführt. Ergebnis erscheint hier inklusive Server-Meldung.",
@@ -285,7 +285,7 @@ export function SmtpSettingsTab() {
         {state.syncResult ? (
           <ResultBanner tone={state.syncResult.tone} message={state.syncResult.message} />
         ) : (
-          <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+          <p className="text-xs leading-snug text-[var(--text-muted)]">
             {t(
               "view.settings.sync_idle",
               "Manueller Sync — zeigt danach Anzahl neuer, fehlgeschlagener und quarantänisierter Mails.",

@@ -112,10 +112,10 @@ export function WarRoomTab() {
             </span>
             <Badge tone="danger">3 Gegner-Rollen</Badge>
           </div>
-          <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+          <p className="text-xs leading-snug text-[var(--text-muted)]">
             Prüft Entwürfe durch Großkunde, Pentester & Compliance-Auditor. Hohes Risiko löst fail-closed ein HITL-Gate aus.
           </p>
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
             <span>Thema / Vorhaben</span>
             <Input
               value={topic}
@@ -123,7 +123,7 @@ export function WarRoomTab() {
               placeholder="z. B. Rollout Zero-Egress-Gateway v1.0"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
             <span>Entwurf / Entscheidungs-Vorschlag</span>
             <textarea
               rows={5}
@@ -133,7 +133,7 @@ export function WarRoomTab() {
               className="w-full resize-none rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
             <span>Optionale Kanban Task-ID</span>
             <Input
               value={taskId}
@@ -141,7 +141,7 @@ export function WarRoomTab() {
               placeholder="Optional, z. B. task-42"
             />
           </label>
-          {error && <p className="text-[11px] font-medium text-[var(--status-danger)]">{error}</p>}
+          {error && <p className="text-xs font-medium text-[var(--status-danger)]">{error}</p>}
           <Button variant="primary" onClick={() => void onRun()} disabled={running}>
             <Flame className="h-3.5 w-3.5" />
             {running ? "Simulation läuft..." : "War-Room Simulation starten"}
@@ -150,7 +150,7 @@ export function WarRoomTab() {
 
         <Card className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
-            <span className="text-[11px] font-bold uppercase text-[var(--text-primary)]">
+            <span className="text-xs font-bold uppercase text-[var(--text-primary)]">
               Vergangene Stresstests
             </span>
             <Button size="xs" variant="ghost" onClick={() => void loadHistory()} disabled={loadingHistory}>
@@ -159,7 +159,7 @@ export function WarRoomTab() {
           </div>
           <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
             {history.length === 0 ? (
-              <p className="text-[11px] text-[var(--text-muted)]">Noch keine War-Room-Läufe gespeichert.</p>
+              <p className="text-xs text-[var(--text-muted)]">Noch keine War-Room-Läufe gespeichert.</p>
             ) : (
               history.map((row) => {
                 const lvl = String(row.overall_risk_level || row.risk_level || "MEDIUM").toUpperCase();
@@ -180,10 +180,10 @@ export function WarRoomTab() {
                     className="flex w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-left transition hover:border-[var(--accent-primary)]"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-[11px] font-semibold text-[var(--text-primary)]">
+                      <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
                         {row.topic || `Simulation #${row.id}`}
                       </div>
-                      <div className="font-mono text-[10px] text-[var(--text-muted)]">{row.created_at || ""}</div>
+                      <div className="font-mono font-sans! text-xs text-[var(--text-muted)]">{row.created_at || ""}</div>
                     </div>
                     <Badge tone={riskTone(lvl)}>{lvl}</Badge>
                   </button>
@@ -218,9 +218,9 @@ export function WarRoomTab() {
             <>
               <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-1">
                 <div className="text-xs font-bold text-[var(--text-primary)]">{result.topic}</div>
-                <p className="font-mono text-[11px] text-[var(--text-secondary)]">{result.recommendation}</p>
+                <p className="font-mono font-sans! text-xs text-[var(--text-secondary)]">{result.recommendation}</p>
                 {result.hitl_enforcement && (
-                  <p className="font-mono text-[10px] text-[var(--text-muted)]">
+                  <p className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                     HITL-Gate: Decision={String(Boolean(result.hitl_enforcement.decision_created))}, Task-Block=
                     {String(Boolean(result.hitl_enforcement.task_blocked))}
                   </p>
@@ -236,12 +236,12 @@ export function WarRoomTab() {
                         className="flex flex-col gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="truncate font-mono text-[11px] font-bold text-[var(--text-primary)]">
+                          <span className="truncate font-mono font-sans! text-xs font-bold text-[var(--text-primary)]">
                             {ev.adversary || ev.role || ev.persona || "Gegner"}
                           </span>
                           <Badge tone={riskTone(evLvl)}>{evLvl}</Badge>
                         </div>
-                        <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                        <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-secondary)]">
                           {ev.critique || ev.findings || ev.analysis || ev.response || ""}
                         </p>
                       </div>
@@ -251,10 +251,10 @@ export function WarRoomTab() {
               )}
               {Array.isArray(result.mitigation_plan) && result.mitigation_plan.length > 0 && (
                 <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-1">
-                  <div className="font-mono text-[11px] font-bold uppercase text-[var(--status-warn)]">
+                  <div className="font-mono font-sans! text-xs font-bold uppercase text-[var(--status-warn)]">
                     Empfohlene Gegenmaßnahmen
                   </div>
-                  <ul className="list-disc space-y-1 pl-4 text-[11px] text-[var(--text-primary)]">
+                  <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--text-primary)]">
                     {result.mitigation_plan.map((item, idx) => (
                       <li key={idx}>{typeof item === "string" ? item : JSON.stringify(item)}</li>
                     ))}

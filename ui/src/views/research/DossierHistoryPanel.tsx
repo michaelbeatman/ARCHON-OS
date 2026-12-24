@@ -64,7 +64,7 @@ export function DossierHistoryPanel({
         </div>
         {skipped.length > 0 && (
           <p
-            className="text-[10px] font-mono text-[var(--status-warning)] leading-snug select-text"
+            className="text-xs font-mono font-sans! text-[var(--status-warning)] leading-snug select-text"
             title={skipped.map((row) => `${row.file}: ${row.reason}`).join("\n")}
           >
             {t("ui.research_lab.history_degraded", "{count} Dossier(s) nicht lesbar — Status degraded.", {
@@ -118,10 +118,10 @@ export function DossierHistoryPanel({
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11.5px] font-semibold text-[var(--text-primary)] truncate">
+                  <span className="block text-xs font-semibold text-[var(--text-primary)] truncate">
                     {entry.title || entry.filename}
                   </span>
-                  <span className="block text-[10px] font-mono text-[var(--text-muted)] truncate">
+                  <span className="block text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                     {entry.modified} · {formatBytes(entry.size_bytes)}
                   </span>
                 </span>

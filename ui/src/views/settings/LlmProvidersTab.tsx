@@ -76,7 +76,7 @@ function ConnectionTestPanel({
             value={url}
             autoComplete="off"
             spellCheck={false}
-            className="font-mono"
+            className="font-mono font-sans!"
             onChange={(e) => setUrl(e.target.value)}
           />
         </Field>
@@ -86,7 +86,7 @@ function ConnectionTestPanel({
 
       {result && result.models.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
             {t("view.settings.llm_test_models", "Gemeldete Modelle")}
           </span>
           {result.models.slice(0, 8).map((model) => (
@@ -114,7 +114,7 @@ export function LlmProvidersTab() {
       <LlmProviderListPanel state={state} t={t} />
       <ConnectionTestPanel state={state} t={t} />
 
-      <p className="px-1 text-[10px] leading-snug text-[var(--text-muted)]">
+      <p className="px-1 text-xs leading-snug text-[var(--text-muted)]">
         {t(
           "view.settings.llm_footer",
           "Hinweis: Preise und Modelllisten können als „degraded“ (HTTP 502 mit Nutzlast) zurückkommen — dann stammen die Daten aus dem statischen Fallback, nicht aus einer Live-Abfrage.",

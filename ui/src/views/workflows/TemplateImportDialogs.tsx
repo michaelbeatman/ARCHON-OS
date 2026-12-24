@@ -81,10 +81,10 @@ export function N8nImportDialog({
       {error && <ErrorBanner error={error} />}
       {readError && <Banner tone="danger" title="Datei nicht lesbar" message={readError} />}
 
-      <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+      <p className="text-xs leading-snug text-[var(--text-muted)]">
         Export aus n8n (n8n.io/workflows → „Download“) als Datei wählen oder das JSON einfügen. Erwartet wird ein
-        Objekt mit einem <code className="font-mono">nodes</code>-Array; der Server antwortet sonst mit{" "}
-        <code className="font-mono">400 invalid_n8n_json</code>.
+        Objekt mit einem <code className="font-mono font-sans!">nodes</code>-Array; der Server antwortet sonst mit{" "}
+        <code className="font-mono font-sans!">400 invalid_n8n_json</code>.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -94,7 +94,7 @@ export function N8nImportDialog({
             type="file"
             accept="application/json,.json"
             onChange={(e) => void onFile(e.target.files?.[0])}
-            className="w-full cursor-pointer rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)] file:mr-2 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border-0 file:bg-[var(--surface-muted)] file:px-2 file:py-1 file:text-[11px] file:text-[var(--text-primary)]"
+            className="w-full cursor-pointer rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] file:mr-2 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border-0 file:bg-[var(--surface-muted)] file:px-2 file:py-1 file:text-xs file:text-[var(--text-primary)]"
           />
         </Field>
         <Field label="Titel überschreiben (optional)" htmlFor="wf-n8n-title">
@@ -115,7 +115,7 @@ export function N8nImportDialog({
           spellCheck={false}
           rows={10}
           placeholder='{ "name": "Mein Workflow", "nodes": [ … ], "connections": { … } }'
-          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono text-[11px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono font-sans! text-xs leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </Field>
 
@@ -166,23 +166,23 @@ export function TemplateDetailDialog({
         {template.category && <Badge tone="info">{template.category}</Badge>}
       </div>
       {template.description && (
-        <p className="select-text text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="select-text text-xs leading-relaxed text-[var(--text-secondary)]">
           {template.description}
         </p>
       )}
 
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] px-3 py-2">
-          <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <p className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
             Eingaben
           </p>
           {inputs.length === 0 ? (
-            <p className="mt-1 text-[11px] text-[var(--text-muted)]">Keine deklariert — Fallback „topic“.</p>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">Keine deklariert — Fallback „topic“.</p>
           ) : (
             <ul className="mt-1 space-y-1">
               {inputs.map((row, idx) => (
-                <li key={row.key ?? idx} className="text-[11px] text-[var(--text-secondary)]">
-                  <span className="font-mono text-[10.5px] text-[var(--text-primary)]">{row.key ?? `#${idx + 1}`}</span>
+                <li key={row.key ?? idx} className="text-xs text-[var(--text-secondary)]">
+                  <span className="font-mono font-sans! text-xs text-[var(--text-primary)]">{row.key ?? `#${idx + 1}`}</span>
                   {" — "}
                   {row.label ?? "ohne Label"}
                   {row.default !== undefined && row.default !== null && row.default !== "" && (
@@ -194,24 +194,24 @@ export function TemplateDetailDialog({
           )}
         </div>
         <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] px-3 py-2">
-          <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <p className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
             Zeitplan / Webhook
           </p>
-          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Cron: {template.schedule_hint?.trim() || "—"}
           </p>
-          <p className="text-[11px] text-[var(--text-secondary)]">
+          <p className="text-xs text-[var(--text-secondary)]">
             n8n: {template.n8n_webhook_hint?.trim() || "—"}
           </p>
         </div>
       </div>
 
       <div>
-        <p className="mb-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <p className="mb-1 text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
           Knoten ({nodes.length}) · Kanten ({edges.length})
         </p>
         {nodes.length === 0 ? (
-          <p className="text-[11px] text-[var(--text-muted)]">Die Vorlage hat keine Knoten.</p>
+          <p className="text-xs text-[var(--text-muted)]">Die Vorlage hat keine Knoten.</p>
         ) : (
           <ol className="space-y-1">
             {nodes.map((node, idx) => (
@@ -220,16 +220,16 @@ export function TemplateDetailDialog({
                 className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2.5 py-1.5"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                  <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
-                  <span className="text-[11.5px] font-medium text-[var(--text-primary)]">
+                  <span className="text-xs font-medium text-[var(--text-primary)]">
                     {node.title ?? node.id ?? "ohne Titel"}
                   </span>
                   <Badge tone="info">{node.type ?? "agent"}</Badge>
                   {node.require_hitl && <Badge tone="warning">HITL</Badge>}
                 </div>
-                <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] font-mono text-[var(--text-muted)]">
+                <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-mono font-sans! text-[var(--text-muted)]">
                   {node.agent_id && <span>Agent: {node.agent_id}</span>}
                   {node.tool_preset && <span>Tools: {node.tool_preset}</span>}
                   {node.depends_on && node.depends_on.length > 0 && (
@@ -244,7 +244,7 @@ export function TemplateDetailDialog({
 
       <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-3 py-2">
         <AlertTriangle className="mt-0.5 w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" />
-        <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+        <p className="text-xs leading-snug text-[var(--text-muted)]">
           Das Bearbeiten der Knoten bleibt dem Studio vorbehalten. Diese Ansicht startet Vorlagen und löscht eigene
           Einträge; sie ersetzt den visuellen Editor nicht.
         </p>

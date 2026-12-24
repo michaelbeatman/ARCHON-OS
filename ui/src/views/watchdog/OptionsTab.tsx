@@ -39,10 +39,10 @@ export function OptionsTab({
               <Sliders className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-[var(--text-primary)]">
+              <h3 className="text-sm font-bold uppercase tracking-wider font-mono font-sans! text-[var(--text-primary)]">
                 {t("view.watchdog.options_title", "WATCHDOG-OPTIONEN & ALARM")}
               </h3>
-              <p className="text-xs text-[var(--text-muted)] font-mono">
+              <p className="text-xs text-[var(--text-muted)] font-mono font-sans!">
                 {t("view.watchdog.options_sub", "Taktung, Prioritäts-Keywords & Benachrichtigungen")}
               </p>
             </div>
@@ -57,11 +57,11 @@ export function OptionsTab({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <BellRing className="w-4 h-4 text-[var(--status-danger)] shrink-0" />
-                <span className="text-xs font-mono font-bold text-[var(--text-primary)] truncate">
+                <span className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)] truncate">
                   {t("view.watchdog.keywords_title", "Prioritäts-Keywords (Sofort-Alarm)")}
                 </span>
               </div>
-              <span className="text-[9.5px] font-mono text-[var(--text-muted)] shrink-0">
+              <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
                 {t("view.watchdog.keywords_badge", "Kommagetrennt")}
               </span>
             </div>
@@ -75,14 +75,14 @@ export function OptionsTab({
               value={keywordDraft}
               onChange={(e) => onKeywordDraftChange(e.target.value)}
               placeholder={t("view.watchdog.ph_keywords", "z.B. KfW 458, Förderstopp, BauGB § 246e, Groq")}
-              className="font-mono"
+              className="font-mono font-sans!"
             />
           </div>
 
           <div className="p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] space-y-2">
             <div className="flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-[var(--status-warning)] shrink-0" />
-              <span className="text-xs font-mono font-bold text-[var(--text-primary)]">
+              <span className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)]">
                 {t("view.watchdog.threshold_title", "Sammelkorb-Schwelle für Content-Synthese")}
               </span>
             </div>
@@ -100,7 +100,7 @@ export function OptionsTab({
                 value={thresholdDraft}
                 onChange={(e) => onThresholdDraftChange(Number(e.target.value) || 1)}
                 aria-label={t("view.watchdog.threshold_title", "Sammelkorb-Schwelle")}
-                className="w-20 h-8 px-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-mono font-bold text-center text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                className="w-20 h-8 px-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-mono font-sans! font-bold text-center text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
               <span className="text-xs text-[var(--text-muted)]">
                 {t("view.watchdog.threshold_unit", "Funde im Paket für zusammenfassenden Post / Dossier")}
@@ -111,7 +111,7 @@ export function OptionsTab({
           <div className="p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] space-y-2">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-[var(--status-info)] shrink-0" />
-              <span className="text-xs font-mono font-bold text-[var(--text-primary)]">
+              <span className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)]">
                 {t("view.watchdog.interval_title", "Abfrage-Rhythmus (Watchdog Intervall)")}
               </span>
             </div>
@@ -125,7 +125,7 @@ export function OptionsTab({
                     onClick={() => onSelectInterval(opt.value)}
                     aria-pressed={active}
                     className={cn(
-                      "px-3 py-1.5 rounded-[var(--radius-md)] border font-mono text-xs cursor-pointer transition-colors",
+                      "px-3 py-1.5 rounded-[var(--radius-md)] border font-mono font-sans! text-xs cursor-pointer transition-colors",
                       active
                         ? "bg-[var(--surface-subtle)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold"
                         : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-muted)]",
@@ -141,7 +141,7 @@ export function OptionsTab({
           <div className="p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] space-y-2">
             <div className="flex items-center gap-2">
               <Send className="w-4 h-4 text-[var(--status-info)] shrink-0" />
-              <span className="text-xs font-mono font-bold text-[var(--text-primary)]">
+              <span className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)]">
                 {t("view.watchdog.notifications_title", "Standard-Benachrichtigungen")}
               </span>
             </div>

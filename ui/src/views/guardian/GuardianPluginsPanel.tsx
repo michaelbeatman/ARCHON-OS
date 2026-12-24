@@ -92,11 +92,11 @@ export function GuardianPluginsPanel({ t, plugins, loading, onChanged }: Guardia
           <div className="flex items-center gap-2 min-w-0">
             <Puzzle className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
             <CardTitle>{t("view.guardian.plugins_title", "Erweiterungen & Module")}</CardTitle>
-            <Badge tone="accent" className="text-[9.5px]">
+            <Badge tone="accent" className="text-xs">
               {activeCount} / {plugins.length}
             </Badge>
           </div>
-          <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+          <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
             {t("view.guardian.label_loaded", "geladen")}
           </span>
         </CardHeader>
@@ -111,7 +111,7 @@ export function GuardianPluginsPanel({ t, plugins, loading, onChanged }: Guardia
             />
           )}
 
-          <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
+          <p className="text-xs text-[var(--text-muted)] leading-snug">
             {t(
               "view.guardian.plugins_desc",
               "Alle 34 Spezial-Plugins nach Fachbereichen und Reitern steuern.",
@@ -133,7 +133,7 @@ export function GuardianPluginsPanel({ t, plugins, loading, onChanged }: Guardia
                 onClick={() => setCategory(CATEGORY_ALL)}
               >
                 {t("view.guardian.cat_all", "Alle")}
-                <span className="font-mono opacity-70">{plugins.length}</span>
+                <span className="font-mono font-sans! opacity-70">{plugins.length}</span>
               </Button>
               {categories.map((entry) => (
                 <Button
@@ -184,27 +184,27 @@ export function GuardianPluginsPanel({ t, plugins, loading, onChanged }: Guardia
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11.5px] font-semibold text-[var(--text-primary)] truncate">
+                        <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                           {plugin.name || plugin.id}
                         </span>
-                        <Badge tone={pluginTone(plugin.enabled)} className="text-[9px]">
+                        <Badge tone={pluginTone(plugin.enabled)} className="text-xs">
                           {plugin.enabled
                             ? t("view.guardian.opt_enabled", "Aktiviert")
                             : t("view.guardian.opt_disabled", "Deaktiviert")}
                         </Badge>
                       </div>
-                      <div className="text-[9.5px] font-mono text-[var(--text-muted)] truncate mt-0.5 select-text">
+                      <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate mt-0.5 select-text">
                         {plugin.id}
                         {plugin.category ? ` · ${plugin.category}` : ""}
                       </div>
                     </div>
-                    <span className="text-[9px] font-mono text-[var(--text-muted)] shrink-0">
+                    <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
                       v{plugin.version || "—"}
                     </span>
                   </div>
 
                   {plugin.desc && (
-                    <p className="text-[10.5px] text-[var(--text-secondary)] leading-snug line-clamp-3">
+                    <p className="text-xs text-[var(--text-secondary)] leading-snug line-clamp-3">
                       {plugin.desc}
                     </p>
                   )}
@@ -212,12 +212,12 @@ export function GuardianPluginsPanel({ t, plugins, loading, onChanged }: Guardia
                   {plugin.tools && plugin.tools.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {plugin.tools.slice(0, 4).map((tool) => (
-                        <Badge key={tool} tone="neutral" className="text-[8.5px]">
+                        <Badge key={tool} tone="neutral" className="text-xs">
                           {tool}
                         </Badge>
                       ))}
                       {plugin.tools.length > 4 && (
-                        <Badge tone="neutral" className="text-[8.5px]">
+                        <Badge tone="neutral" className="text-xs">
                           +{plugin.tools.length - 4}
                         </Badge>
                       )}

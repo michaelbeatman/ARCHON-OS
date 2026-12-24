@@ -115,7 +115,7 @@ export function ConfirmReset({
                 "Wirklich zurücksetzen? Stufe 2 von 2 — nicht rückgängig zu machen",
               )}
         </p>
-        <p className="text-[11px] leading-snug text-[var(--ds-text-secondary)]">
+        <p className="text-xs leading-snug text-[var(--ds-text-secondary)]">
           {step === "idle"
             ? t(
                 "ui.org.reset_step1_hint",

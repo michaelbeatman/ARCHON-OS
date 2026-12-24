@@ -102,7 +102,7 @@ export function SessionSidebar({
           type="button"
           onClick={() => setFilter("all")}
           className={cn(
-            "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer",
+            "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer",
             filter !== "group"
               ? "bg-[var(--surface-muted)] text-[var(--text-primary)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -110,7 +110,7 @@ export function SessionSidebar({
         >
           <User className="w-3.5 h-3.5" />
           <span>Agenten</span>
-          <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 font-mono text-[10px]">
+          <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 font-mono font-sans! text-xs">
             {sessions.length}
           </span>
         </button>
@@ -118,7 +118,7 @@ export function SessionSidebar({
           type="button"
           onClick={() => setFilter("group")}
           className={cn(
-            "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition cursor-pointer",
+            "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer",
             filter === "group"
               ? "bg-[var(--surface-muted)] text-[var(--text-primary)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -126,7 +126,7 @@ export function SessionSidebar({
         >
           <Users className="w-3.5 h-3.5" />
           <span>Gruppe</span>
-          <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 font-mono text-[10px]">
+          <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 font-mono font-sans! text-xs">
             {sessions.filter((s) => (s.chat_type ?? "").toLowerCase() === "group").length}
           </span>
         </button>
@@ -184,7 +184,7 @@ export function SessionSidebar({
                         if (event.key === "Escape") cancelRename();
                       }}
                       disabled={saving}
-                      className="h-6 text-[11px]"
+                      className="h-6 text-xs"
                       aria-label={t("ui.chat_engine.rename_session", "Session umbenennen")}
                     />
                     <Button
@@ -216,14 +216,14 @@ export function SessionSidebar({
                     >
                       <p
                         className={cn(
-                          "truncate text-[11.5px] font-medium",
+                          "truncate text-xs font-medium",
                           isActive ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]",
                         )}
                         title={sessionTitle(session, untitled)}
                       >
                         {sessionTitle(session, untitled)}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[9.5px] text-[var(--text-muted)]">
+                      <p className="mt-0.5 flex items-center gap-1.5 font-mono font-sans! text-xs text-[var(--text-muted)]">
                         <span className="shrink-0">{formatDay(edited ?? undefined, lang)}</span>
                         {typeof session.message_count === "number" && session.message_count > 0 && (
                           <span className="shrink-0">

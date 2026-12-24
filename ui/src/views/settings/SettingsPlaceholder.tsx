@@ -17,10 +17,10 @@ export function SettingsPlaceholder({ tab }: { tab: SettingsTabDef }) {
       <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-dashed border-[var(--border-default)] bg-[var(--surface-muted)] px-3 py-3">
         <Construction className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
         <div className="space-y-1">
-          <p className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
+          <p className="text-xs font-semibold text-[var(--text-secondary)]">
             {t("view.settings.tab_pending_title", "Dieser Tab folgt in Session S2.")}
           </p>
-          <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+          <p className="text-xs leading-snug text-[var(--text-muted)]">
             {t(
               "view.settings.tab_pending_desc",
               "Die Route und der Tab-Eintrag sind bereits registriert, die Ansicht wird in der nächsten Session eingehängt.",

@@ -89,10 +89,10 @@ export function EventEmitDialog({
       }
     >
       {error && <ErrorBanner error={error} />}
-      <p className="text-[11px] leading-snug text-[var(--text-muted)]">
-        Die Antwort ist nicht automatisch ein Erfolg: nur <code className="font-mono">triggered</code> bedeutet, dass
-        ein Run gestartet wurde. <code className="font-mono">rate_limited</code>,{" "}
-        <code className="font-mono">skipped_loop</code> und <code className="font-mono">circuit_open</code> verwerfen
+      <p className="text-xs leading-snug text-[var(--text-muted)]">
+        Die Antwort ist nicht automatisch ein Erfolg: nur <code className="font-mono font-sans!">triggered</code> bedeutet, dass
+        ein Run gestartet wurde. <code className="font-mono font-sans!">rate_limited</code>,{" "}
+        <code className="font-mono font-sans!">skipped_loop</code> und <code className="font-mono font-sans!">circuit_open</code> verwerfen
         das Event.
       </p>
 
@@ -132,7 +132,7 @@ export function EventEmitDialog({
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           rows={3}
-          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 text-[11px] leading-snug text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 text-xs leading-snug text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </Field>
 
@@ -143,7 +143,7 @@ export function EventEmitDialog({
           onChange={(e) => setPayloadText(e.target.value)}
           spellCheck={false}
           rows={6}
-          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono text-[11px] leading-snug text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+          className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono font-sans! text-xs leading-snug text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </Field>
       {!payload.ok && <Banner tone="danger" title="Payload ungültig" message={payload.error} />}

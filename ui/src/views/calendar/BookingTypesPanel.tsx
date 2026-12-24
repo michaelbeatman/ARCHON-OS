@@ -162,11 +162,11 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
                       className="min-w-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)] rounded-[var(--radius-xs)]"
                     >
                       <div className="text-xs font-medium text-[var(--text-primary)] truncate">{type.title}</div>
-                      <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                      <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                         /{type.slug} · {type.duration_min ?? 30} min · max {type.max_per_day ?? 4}/Tag
                       </div>
                       {type.brand_name && (
-                        <div className="text-[10px] text-[var(--text-muted)] truncate">{type.brand_name}</div>
+                        <div className="text-xs text-[var(--text-muted)] truncate">{type.brand_name}</div>
                       )}
                     </button>
                     <div className="flex items-center gap-1 shrink-0">
@@ -226,7 +226,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
         <CardContent className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <label className="block space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                 {t("view.calendar.bk_f_title", "Bezeichnung")}
               </span>
               <Input
@@ -236,7 +236,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">Slug</span>
+              <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">Slug</span>
               <Input
                 value={draft.slug}
                 onChange={(e) => patch({ slug: slugify(e.target.value) })}
@@ -247,7 +247,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
 
           <div className="grid grid-cols-2 gap-2">
             <label className="block space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                 {t("view.calendar.bk_f_duration", "Dauer (Min)")}
               </span>
               <Input
@@ -259,7 +259,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                 {t("view.calendar.bk_f_max_day", "Max. pro Tag")}
               </span>
               <Input
@@ -274,7 +274,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
 
           <div className="grid grid-cols-2 gap-2">
             <label className="block space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                 {t("view.calendar.bk_f_buffer_before", "Puffer davor")}
               </span>
               <Input
@@ -286,7 +286,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                 {t("view.calendar.bk_f_buffer_after", "Puffer danach")}
               </span>
               <Input
@@ -301,13 +301,13 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
 
           <div className="grid grid-cols-2 gap-2">
             <label className="block space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                 {t("view.calendar.bk_f_brand", "Markenname")}
               </span>
               <Input value={draft.brandName} onChange={(e) => patch({ brandName: e.target.value })} />
             </label>
             <label className="block space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                 {t("view.calendar.bk_f_price", "Preis (€)")}
               </span>
               <Input
@@ -321,7 +321,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+            <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
               {t("view.calendar.bk_f_welcome", "Begrüßungstext")}
             </span>
             <textarea
@@ -333,7 +333,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
             />
           </label>
 
-          <p className="text-[10px] text-[var(--text-muted)] font-mono">
+          <p className="text-xs text-[var(--text-muted)] font-mono font-sans!">
             {t("view.calendar.bk_bounds", "Grenzen: Dauer {dmin}–{dmax}, Puffer {bmin}–{bmax}, {mmin}–{mmax} pro Tag", {
               dmin: DURATION_MIN_RANGE.min,
               dmax: DURATION_MIN_RANGE.max,
@@ -344,7 +344,7 @@ export function BookingTypesPanel({ types, busy, onSave, onDelete }: BookingType
             })}
           </p>
 
-          {validationError && <p className="text-[11px] text-[var(--status-danger)]">{validationError}</p>}
+          {validationError && <p className="text-xs text-[var(--status-danger)]">{validationError}</p>}
 
           <div className="flex items-center gap-2">
             <Button variant="primary" size="sm" onClick={submit} disabled={busy !== null}>

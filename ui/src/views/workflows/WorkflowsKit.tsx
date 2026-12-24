@@ -102,18 +102,18 @@ export function Banner({
   return (
     <DsBanner tone={tone} title={title} onDismiss={onDismiss}>
       {message && (
-        <p className="mt-0.5 select-text break-words font-mono text-[11px] leading-snug opacity-90">{message}</p>
+        <p className="mt-0.5 select-text break-words font-mono font-sans! text-xs leading-snug opacity-90">{message}</p>
       )}
       {details && details.length > 0 && (
         <ul className="mt-1 space-y-0.5">
           {details.map((d) => (
-            <li key={d} className="select-text break-words font-mono text-[10.5px] leading-snug opacity-90">
+            <li key={d} className="select-text break-words font-mono font-sans! text-xs leading-snug opacity-90">
               · {d}
             </li>
           ))}
         </ul>
       )}
-      {hint && <p className="text-[10.5px] leading-snug opacity-80">{hint}</p>}
+      {hint && <p className="text-xs leading-snug opacity-80">{hint}</p>}
     </DsBanner>
   );
 }
@@ -153,7 +153,7 @@ export function ResultBanner({
 }) {
   return (
     <DsBanner tone={tone} onDismiss={onDismiss}>
-      <p className="select-text break-words text-[11px] leading-snug">{message}</p>
+      <p className="select-text break-words text-xs leading-snug">{message}</p>
     </DsBanner>
   );
 }
@@ -179,8 +179,8 @@ export function Panel({
     <Card className={className}>
       <CardHeader>
         <div className="min-w-0">
-          <CardTitle className="font-mono text-[11px] uppercase tracking-wider">{title}</CardTitle>
-          {description && <CardDescription className="mt-0.5 max-w-2xl text-[10.5px] leading-snug">{description}</CardDescription>}
+          <CardTitle className="font-mono font-sans! text-xs uppercase tracking-wider">{title}</CardTitle>
+          {description && <CardDescription className="mt-0.5 max-w-2xl text-xs leading-snug">{description}</CardDescription>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
       </CardHeader>
@@ -256,7 +256,7 @@ export function StatusPill({ status, className }: { status?: string | null; clas
   }
   const tone = STATUS_TONE[value.toLowerCase()] ?? "neutral";
   return (
-    <Badge tone={tone} className={cn("font-mono uppercase tracking-wide", className)}>
+    <Badge tone={tone} className={cn("font-mono font-sans! uppercase tracking-wide", className)}>
       {value}
     </Badge>
   );
@@ -271,7 +271,7 @@ export function IdChip({ value, className }: { value: string; className?: string
   return (
     <code
       className={cn(
-        "select-text break-all rounded-[var(--ds-radius-sm)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--ds-text-secondary)]",
+        "select-text break-all rounded-[var(--ds-radius-sm)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono font-sans! text-xs text-[var(--ds-text-secondary)]",
         className,
       )}
     >
@@ -296,13 +296,13 @@ export function Busy({ pending, children }: { pending: boolean; children: React.
 export function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+      <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
         {label}
       </span>
       <span
         className={cn(
-          "select-text break-all text-[11.5px] text-[var(--ds-text-secondary)]",
-          mono && "font-mono",
+          "select-text break-all text-xs text-[var(--ds-text-secondary)]",
+          mono && "font-mono font-sans!",
         )}
       >
         {value}
@@ -313,7 +313,7 @@ export function InfoRow({ label, value, mono }: { label: string; value: string; 
 
 export function LoadingBlock({ label }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 px-1 py-6 text-[11px] text-[var(--ds-text-muted)]">
+    <div className="flex items-center gap-2 px-1 py-6 text-xs text-[var(--ds-text-muted)]">
       <Skeleton className="h-3.5 w-3.5 shrink-0 rounded-full" />
       <span>{label ?? "Lädt…"}</span>
     </div>

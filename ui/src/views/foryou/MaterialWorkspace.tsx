@@ -15,9 +15,9 @@ function StateMark({ done, label }: { done: boolean; label: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
         done
-          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+          ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]"
           : "border-dashed border-[var(--ds-border-strong)] text-[var(--ds-text-muted)]",
       )}
     >
@@ -47,7 +47,7 @@ function SceneRow({
     <li className="space-y-3 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-sm font-bold text-[var(--ds-text-primary)]">Szene {scene.nr}</h4>
-        {scene.zeit && <span className="font-mono text-xs text-[var(--ds-text-muted)]">{scene.zeit}</span>}
+        {scene.zeit && <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{scene.zeit}</span>}
         <span className="ml-auto flex flex-wrap gap-1.5">
           <StateMark done={scene.recorded} label="Stimme" />
           <StateMark done={Boolean(scene.clip)} label="Clip" />
@@ -58,7 +58,7 @@ function SceneRow({
         <div className="order-2 min-w-0 space-y-2">
           <p className="break-words text-base leading-relaxed text-[var(--ds-text-primary)]">{scene.text}</p>
           <Button onClick={onRecord}>
-            <Mic className="h-4 w-4 text-rose-600" />
+            <Mic className="h-4 w-4 text-[var(--ds-danger)]" />
             {scene.recorded ? "Anhören oder neu aufnehmen" : "Aufnehmen"}
           </Button>
         </div>
@@ -70,7 +70,7 @@ function SceneRow({
                 <span className="text-xs font-semibold text-[var(--ds-text-secondary)]">Prompt für Google Flow</span>
                 <CopyButton text={scene.flow_prompt} label="Prompt kopieren" />
               </div>
-              <p className="select-text break-words font-mono text-xs leading-relaxed text-[var(--ds-text-primary)]">
+              <p className="select-text break-words font-mono font-sans! text-xs leading-relaxed text-[var(--ds-text-primary)]">
                 {scene.flow_prompt}
               </p>
             </div>
@@ -91,7 +91,7 @@ function SceneRow({
             }}
             className={cn(
               "flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed p-2.5",
-              over ? "border-sky-600 bg-sky-500/10" : "border-[var(--ds-border-strong)]",
+              over ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" : "border-[var(--ds-border-strong)]",
             )}
           >
             {scene.clip && (
@@ -180,7 +180,7 @@ export function MaterialWorkspace({
 
   if (gate.scenes.length === 0) {
     return (
-      <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+      <p className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-sm text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
         Das Skript dieses Laufs lässt sich nicht in Szenen aufteilen. Du kannst den Schritt bewusst überspringen.
       </p>
     );
@@ -194,11 +194,11 @@ export function MaterialWorkspace({
         ))}
         <div className="flex w-full flex-wrap gap-2">
           <Button onClick={() => setStudioOpen(true)}>
-            <Mic className="h-4 w-4 text-rose-600" />
+            <Mic className="h-4 w-4 text-[var(--ds-danger)]" />
             Aufnahme-Studio öffnen
           </Button>
           <Button disabled={busyScene !== null} onClick={() => manyRef.current?.click()}>
-            <Upload className="h-4 w-4 text-sky-600" />
+            <Upload className="h-4 w-4 text-[var(--ds-text-secondary)]" />
             Alle Clips auf einmal ablegen
           </Button>
           <Button variant="ghost" onClick={() => window.open(FLOW_URL, "_blank", "noopener,noreferrer")}>

@@ -90,7 +90,7 @@ export function KanbanToolbar({
         <button
           type="button"
           onClick={() => setStudioOpen(true)}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] dark:text-[var(--ds-danger)]"
           title="Persistentes 3-Spur VoiceOver-Studio (Mini-DAW) öffnen"
         >
           <Mic className="w-3.5 h-3.5" />
@@ -110,7 +110,7 @@ export function KanbanToolbar({
             onChange={(event) => patch({ query: event.target.value })}
             placeholder={t("view.operations.ph_search", "Suchen… (Titel, Text, ID)")}
             leadingIcon={<Search className="w-3.5 h-3.5" />}
-            className="h-8 text-[11px]"
+            className="h-8 text-xs"
             aria-label={t("view.operations.ph_search", "Suchen… (Titel, Text, ID)")}
           />
           {filters.query && (
@@ -130,7 +130,7 @@ export function KanbanToolbar({
           onChange={(event) => patch({ assignee: event.target.value })}
           title={t("ui.operations_kanban.assign_agent", "Agent zuweisen")}
           aria-label={t("view.operations.opt_all_agents", "Alle Agenten")}
-          className="h-8 w-[10.5rem] text-[11px]"
+          className="h-8 w-[10.5rem] text-xs"
         >
           <option value="">{t("view.operations.opt_all_agents", "Alle Agenten")}</option>
           {profiles.map((profile) => (
@@ -145,7 +145,7 @@ export function KanbanToolbar({
           onChange={(event) => patch({ priority: event.target.value })}
           title={t("view.operations.title_filter_prio", "Priorität filtern")}
           aria-label={t("view.operations.opt_all_priorities", "Alle Prioritäten")}
-          className="h-8 w-[9.5rem] text-[11px]"
+          className="h-8 w-[9.5rem] text-xs"
         >
           <option value="">{t("view.operations.opt_all_priorities", "Alle Prioritäten")}</option>
           {PRIORITY_OPTIONS.map((option) => (
@@ -160,7 +160,7 @@ export function KanbanToolbar({
           onChange={(event) => patch({ sort: event.target.value as SortMode })}
           title={t("view.operations.title_sort", "Sortierung in den Spalten")}
           aria-label={t("view.operations.title_sort", "Sortierung in den Spalten")}
-          className="h-8 w-[9.5rem] text-[11px]"
+          className="h-8 w-[9.5rem] text-xs"
         >
           {SORT_OPTIONS.map((option) => (
             <option key={option.id} value={option.id}>
@@ -197,7 +197,7 @@ export function KanbanToolbar({
                   onClick={() => onModeChange(entry.id)}
                   aria-pressed={active}
                   className={cn(
-                    "flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
+                    "flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer",
                     "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
                     active
                       ? "bg-[var(--ds-accent)] text-white shadow-xs"
@@ -220,7 +220,7 @@ export function KanbanToolbar({
           >
             {t("view.operations.action_archive", "Archiv")}
             {typeof stats?.archived_total === "number" && stats.archived_total > 0 && (
-              <span className="font-mono text-[9.5px] opacity-70">{stats.archived_total}</span>
+              <span className="font-mono font-sans! text-xs opacity-70">{stats.archived_total}</span>
             )}
           </Button>
 
@@ -237,13 +237,13 @@ export function KanbanToolbar({
 
       {wipOpen && (
         <div className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-elevated)] p-2">
-          <p className="text-[10.5px] font-semibold text-[var(--text-secondary)]">
+          <p className="text-xs font-semibold text-[var(--text-secondary)]">
             {t("view.operations.title_wip", "WIP-Limit je Spalte (0 = aufheben)")}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {COLUMNS.map((column) => (
               <label key={column.id} className="flex flex-col gap-0.5">
-                <span className="text-[9.5px] text-[var(--text-muted)]">
+                <span className="text-xs text-[var(--text-muted)]">
                   {t(column.labelKey, column.labelFallback)}
                 </span>
                 <Input
@@ -254,7 +254,7 @@ export function KanbanToolbar({
                   onChange={(event) =>
                     setDraft((prev) => ({ ...prev, [column.id]: normalizeWip(event.target.value) }))
                   }
-                  className="h-7 text-[11px]"
+                  className="h-7 text-xs"
                   aria-label={t(column.labelKey, column.labelFallback)}
                 />
               </label>

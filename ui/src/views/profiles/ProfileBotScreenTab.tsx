@@ -77,7 +77,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
             <div>
               <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_reason", "Grund")}</dt>
-              <dd className=" text-[var(--text-secondary)]">{state.reason ?? "—"}</dd>
+              <dd className="font-mono font-sans!  text-[var(--text-secondary)]">{state.reason ?? "—"}</dd>
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_agent", "Agent")}</dt>
@@ -85,7 +85,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_url", "URL")}</dt>
-              <dd className="truncate text-[var(--text-secondary)]">{state.currentUrl ?? "—"}</dd>
+              <dd className="font-mono font-sans! truncate text-[var(--text-secondary)]">{state.currentUrl ?? "—"}</dd>
             </div>
             <div className="col-span-full">
               <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_reason_detail", "Detail")}</dt>
@@ -99,7 +99,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
             )}
           </dl>
         ) : bot.loading ? (
-          <p className=" text-xs text-[var(--text-muted)]">…</p>
+          <p className="font-mono font-sans!  text-xs text-[var(--text-muted)]">…</p>
         ) : null}
         {bot.error && (
           <ErrorBanner error={bot.error} t={t} title={t("view.agent_profiles.bs_error", "BotScreen-Aktion fehlgeschlagen")} onDismiss={bot.clearError} />
@@ -210,7 +210,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
           </span>
         </p>
         {bot.taskError && (
-          <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
+          <p className="font-mono font-sans! rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
             {bot.taskError}
           </p>
         )}

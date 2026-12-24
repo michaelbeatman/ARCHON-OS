@@ -83,7 +83,7 @@ export function CacheClearCard({ t, onCleared }: CacheClearCardProps) {
           <FeedbackBanner tone={outcome.tone} title={outcome.title} message={outcome.message} />
         )}
 
-        <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
+        <p className="text-xs text-[var(--text-muted)] leading-snug">
           {t(
             "view.guardian.cache_desc",
             "Leert den Delegations- und Prompt-Cache. Der nächste Lauf baut ihn neu auf — das kostet zusätzliche Tokens.",
@@ -104,7 +104,7 @@ export function CacheClearCard({ t, onCleared }: CacheClearCardProps) {
           >
             <div className="flex items-start gap-1.5 text-[var(--status-danger)]">
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-              <p className="text-[11px] font-semibold leading-snug">
+              <p className="text-xs font-semibold leading-snug">
                 {t(
                   "ui.guardian.clear_confirm",
                   "Möchtest du den Delegations- und Prompt-Cache wirklich leeren?",

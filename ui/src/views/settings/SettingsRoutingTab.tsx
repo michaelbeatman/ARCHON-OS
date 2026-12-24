@@ -64,7 +64,7 @@ export function SettingsRoutingTab() {
         <h4 className="mb-1 flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
           <span data-i18n="settings.routing.title">{t("settings.routing.title", "Multi-Provider & Gateway Management")}</span>
         </h4>
-        <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+        <p className="text-xs leading-snug text-[var(--text-muted)]">
           {t(
             "settings.routing.desc",
             "Wähle und verwalte die LLM-Provider aus dem Hermes-Katalog (OpenRouter, Google AI/Gemini, OmniRoute, Groq, OpenAI). Aktiviere den gewünschten Provider für den Livebetrieb deiner Agenten.",
@@ -104,11 +104,11 @@ export function SettingsRoutingTab() {
         }
       >
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded bg-emerald-500/10 px-1.5 py-0.2 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.2 text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
             {t("settings.routing.zero_egress", "Zero Egress")}
           </span>
           <span
-            className="rounded border border-teal-500/25 bg-teal-500/10 px-1.5 py-0.2 font-mono text-[10px] font-bold text-teal-700 dark:text-teal-300"
+            className="rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.2 font-mono font-sans! text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]"
             title={t("settings.routing.sha256_mandatory_title", "GoBD-Revisionspflicht: Nicht abschaltbar")}
           >
             {t("settings.routing.sha256_mandatory", "SHA-256 Hashkette: PFLICHT-AKTIV")}
@@ -118,10 +118,10 @@ export function SettingsRoutingTab() {
           <div
             role="status"
             className={cn(
-              "mt-2 rounded-lg border p-2.5 font-mono text-[11px]",
-              posture.tone === "ok" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-              posture.tone === "warn" && "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-              posture.tone === "error" && "border-rose-500/30 bg-rose-500/10 text-rose-600",
+              "mt-2 rounded-lg border p-2.5 font-mono font-sans! text-xs",
+              posture.tone === "ok" && "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]",
+              posture.tone === "warn" && "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)]",
+              posture.tone === "error" && "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)]",
               posture.tone === "loading" && "border-[var(--border)] bg-[var(--surface-canvas)] text-[var(--text-muted)]",
             )}
           >

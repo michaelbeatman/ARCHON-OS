@@ -112,13 +112,13 @@ export function LoginDialog({ open, onClose, onSuccess }: LoginDialogProps) {
         {error && (
           <p
             role="alert"
-            className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400"
+            className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
           >
             {error}
           </p>
         )}
         <div>
-          <label htmlFor="archon-login-username" className="mb-1.5 block text-[11px] font-semibold text-[var(--text-secondary)]">
+          <label htmlFor="archon-login-username" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
             {t("ui.login.username", "Benutzername")}
           </label>
           <div className="relative">
@@ -136,7 +136,7 @@ export function LoginDialog({ open, onClose, onSuccess }: LoginDialogProps) {
           </div>
         </div>
         <div>
-          <label htmlFor="archon-login-password" className="mb-1.5 block text-[11px] font-semibold text-[var(--text-secondary)]">
+          <label htmlFor="archon-login-password" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
             {t("ui.login.password", "Passwort")}
           </label>
           <div className="relative">
@@ -153,7 +153,7 @@ export function LoginDialog({ open, onClose, onSuccess }: LoginDialogProps) {
             />
           </div>
         </div>
-        <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+        <p className="text-xs leading-snug text-[var(--text-muted)]">
           {t("ui.login.hint", "Nach erfolgreicher Anmeldung werden Live-Daten sofort geladen. Passkey-Anmeldung bleibt im Benutzer-Tab der Einstellungen verfügbar.")}
         </p>
       </form>

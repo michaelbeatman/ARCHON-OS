@@ -254,7 +254,7 @@ export function ChatComposer({
           {attachments.map((file) => (
             <span
               key={file.id}
-              className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--border-default)] bg-[var(--surface-muted)] pl-2 pr-1 py-0.5 text-[10.5px] text-[var(--text-secondary)]"
+              className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--border-default)] bg-[var(--surface-muted)] pl-2 pr-1 py-0.5 text-xs text-[var(--text-secondary)]"
             >
               <span className="truncate max-w-[180px]" title={file.path || file.name}>
                 {file.name}
@@ -287,7 +287,7 @@ export function ChatComposer({
                 setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${chip.text}` : chip.text));
                 areaRef.current?.focus();
               }}
-              className="cursor-pointer rounded-full border border-[var(--border-default)] bg-[var(--surface-muted)] px-2 py-0.5 text-[10.5px] text-[var(--text-secondary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-40"
+              className="cursor-pointer rounded-full border border-[var(--border-default)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs text-[var(--text-secondary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-40"
             >
               {chip.label}
             </button>
@@ -432,7 +432,7 @@ export function ChatComposer({
         )}
       </div>
 
-      <p className="mt-1 font-mono text-[9.5px] text-[var(--text-muted)] select-none">
+      <p className="mt-1 font-mono text-xs text-[var(--text-muted)] select-none">
         {t(
           "ui.chat_engine.send_hint",
           "Enter senden · Shift+Enter Zeilenumbruch",

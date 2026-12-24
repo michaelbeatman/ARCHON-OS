@@ -431,7 +431,7 @@ export function WorkflowMatrixEditor({
             onClick={() => setOpenMenu(true)}
             className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:bg-[var(--surface-muted)] text-xs font-medium flex items-center gap-1.5 cursor-pointer"
           >
-            <FolderOpen className="w-3.5 h-3.5 text-amber-500" />
+            <FolderOpen className="w-3.5 h-3.5 text-[var(--ds-warning)]" />
             <span>Öffnen</span>
           </button>
 
@@ -442,7 +442,7 @@ export function WorkflowMatrixEditor({
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${
               dirty
                 ? "bg-emerald-600 hover:bg-emerald-500 text-white"
-                : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                : "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)] border border-[var(--ds-border)]"
             }`}
           >
             <Save className="w-3.5 h-3.5" />
@@ -461,7 +461,7 @@ export function WorkflowMatrixEditor({
           </button>
 
           {notice && (
-            <span className="text-[11px] font-mono text-[var(--ds-accent)] dark:text-[var(--ds-accent)] px-2">{notice}</span>
+            <span className="text-xs font-mono font-sans! text-[var(--ds-accent)] dark:text-[var(--ds-accent)] px-2">{notice}</span>
           )}
         </div>
 
@@ -486,7 +486,7 @@ export function WorkflowMatrixEditor({
                 setDirty(true);
               }}
               placeholder="Kurzbeschreibung"
-              className="w-48 px-2.5 py-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] text-[10.5px] text-[var(--text-muted)]"
+              className="w-48 px-2.5 py-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] text-xs text-[var(--text-muted)]"
             />
           </div>
           <button
@@ -527,7 +527,7 @@ export function WorkflowMatrixEditor({
           className="relative flex-1 overflow-auto bg-[var(--surface-base)] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px]"
         >
           {nodes.length === 0 && (
-            <div className="p-4 text-[11px] font-mono text-[var(--text-muted)] pointer-events-none">
+            <div className="p-4 text-xs font-mono font-sans! text-[var(--text-muted)] pointer-events-none">
               Baustein auf Matrix ziehen · + Port verknüpft
             </div>
           )}
@@ -604,16 +604,16 @@ export function WorkflowMatrixEditor({
                     isSel
                       ? "border-[var(--ds-accent)] ring-2 ring-[var(--ds-accent)]/40"
                       : connectFrom === node.id
-                        ? "border-amber-500 border-2"
+                        ? "border-[var(--ds-border)] border-2"
                         : "border-[var(--border-subtle)]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-mono font-bold uppercase text-[var(--ds-accent)] truncate">
+                    <span className="text-xs font-mono font-sans! font-bold uppercase text-[var(--ds-accent)] truncate">
                       {node.type}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-[9.5px] font-mono text-[var(--text-muted)] max-w-[68px] truncate">
+                      <span className="text-xs font-mono font-sans! text-[var(--text-muted)] max-w-[68px] truncate">
                         {node.agent_id}
                       </span>
                       <button
@@ -635,9 +635,9 @@ export function WorkflowMatrixEditor({
                   <div className="text-xs font-bold text-[var(--text-primary)] truncate" title={node.title}>
                     {node.title}
                   </div>
-                  <div className="flex items-center justify-between text-[9.5px] font-mono text-[var(--text-muted)]">
+                  <div className="flex items-center justify-between text-xs font-mono font-sans! text-[var(--text-muted)]">
                     <span>{node.tool_preset}</span>
-                    {node.require_hitl && <span className="text-amber-600 font-semibold">HITL</span>}
+                    {node.require_hitl && <span className="text-[var(--ds-warning)] font-semibold">HITL</span>}
                   </div>
 
                   {/* Ausgangs-Port (+) rechts zum schnellen Verknüpfen */}
@@ -649,7 +649,7 @@ export function WorkflowMatrixEditor({
                       setConnectMode(true);
                       handleConnectClick(node.id);
                     }}
-                    className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[var(--ds-text-primary)] hover:bg-[var(--ds-accent)] text-[var(--ds-bg-page)] text-[11px] font-bold flex items-center justify-center shadow-xs cursor-pointer"
+                    className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[var(--ds-text-primary)] hover:bg-[var(--ds-accent)] text-[var(--ds-bg-page)] text-xs font-bold flex items-center justify-center shadow-xs cursor-pointer"
                   >
                     +
                   </button>

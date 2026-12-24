@@ -86,9 +86,9 @@ export function GanttPanel({ data, loading, t, onOpen }: GanttPanelProps) {
 
   return (
     <div className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)]">
-      <table className="w-full min-w-[42rem] border-collapse text-[10.5px]">
+      <table className="w-full min-w-[42rem] border-collapse text-xs">
         <thead>
-          <tr className="border-b border-[var(--border-subtle)] text-left text-[9px] uppercase tracking-wide text-[var(--text-muted)]">
+          <tr className="border-b border-[var(--border-subtle)] text-left text-xs uppercase tracking-wide text-[var(--text-muted)]">
             <th className="px-2 py-1.5 font-semibold">{t("view.operations.field_title", "Titel")}</th>
             <th className="px-2 py-1.5 font-semibold">{t("ui.operations_kanban.assign_agent", "Agent")}</th>
             <th className="px-2 py-1.5 font-semibold">{t("view.operations.label_start", "Start")}</th>
@@ -123,14 +123,14 @@ export function GanttPanel({ data, loading, t, onOpen }: GanttPanelProps) {
               >
                 <td className="max-w-[16rem] px-2 py-1">
                   <div className="flex items-center gap-1">
-                    <Badge tone={priorityTone(priority)} className="text-[8.5px] font-mono">
+                    <Badge tone={priorityTone(priority)} className="text-xs font-mono font-sans!">
                       {priorityShort(priority)}
                     </Badge>
                     <span className="truncate font-semibold text-[var(--text-primary)]">
                       {truncate(String(item.title ?? id), 52)}
                     </span>
                     {!item.has_explicit_dates && (
-                      <span className="shrink-0 text-[8.5px] italic text-[var(--text-muted)]">
+                      <span className="shrink-0 text-xs italic text-[var(--text-muted)]">
                         {t("view.operations.gantt_estimated", "geschätzt")}
                       </span>
                     )}
@@ -139,13 +139,13 @@ export function GanttPanel({ data, loading, t, onOpen }: GanttPanelProps) {
                 <td className="max-w-[9rem] truncate px-2 py-1 text-[var(--text-secondary)]">
                   {truncate(String(item.assignee ?? "—"), 24)}
                 </td>
-                <td className="whitespace-nowrap px-2 py-1 font-mono text-[9.5px] text-[var(--text-muted)]">
+                <td className="whitespace-nowrap px-2 py-1 font-mono font-sans! text-xs text-[var(--text-muted)]">
                   {formatRelative(item.start)}
                 </td>
-                <td className="whitespace-nowrap px-2 py-1 font-mono text-[9.5px] text-[var(--text-muted)]">
+                <td className="whitespace-nowrap px-2 py-1 font-mono font-sans! text-xs text-[var(--text-muted)]">
                   {formatRelative(item.end)}
                 </td>
-                <td className="whitespace-nowrap px-2 py-1 text-right font-mono text-[9.5px] text-[var(--text-secondary)]">
+                <td className="whitespace-nowrap px-2 py-1 text-right font-mono font-sans! text-xs text-[var(--text-secondary)]">
                   {duration === null ? "—" : `${duration} h`}
                 </td>
                 <td className="px-2 py-1">
@@ -158,7 +158,7 @@ export function GanttPanel({ data, loading, t, onOpen }: GanttPanelProps) {
                     />
                   </div>
                   {badge && (
-                    <span className="mt-0.5 block truncate text-[8.5px] text-[var(--text-muted)]">
+                    <span className="mt-0.5 block truncate text-xs text-[var(--text-muted)]">
                       {t(badge.key, badge.fallback)}
                     </span>
                   )}
@@ -222,10 +222,10 @@ export function GraphPanel({ data, loading, t, onOpen }: GraphPanelProps) {
       {layers.map(([layer, layerNodes]) => (
         <section key={layer} className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
           <header className="mb-1 flex items-center gap-1.5">
-            <Badge tone="neutral" className="text-[8.5px] font-mono">
+            <Badge tone="neutral" className="text-xs font-mono font-sans!">
               L{layer}
             </Badge>
-            <span className="text-[9px] uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="text-xs uppercase tracking-wide text-[var(--text-muted)]">
               {t("view.operations.graph_layer", "Ebene")} {layer} · {layerNodes.length}
             </span>
           </header>
@@ -239,25 +239,25 @@ export function GraphPanel({ data, loading, t, onOpen }: GraphPanelProps) {
                 <li
                   key={id}
                   onClick={() => id && onOpen(id)}
-                  className="flex cursor-pointer flex-wrap items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--surface-subtle)] px-1.5 py-1 text-[10px] hover:bg-[var(--surface-muted)]"
+                  className="flex cursor-pointer flex-wrap items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--surface-subtle)] px-1.5 py-1 text-xs hover:bg-[var(--surface-muted)]"
                 >
                   <span className={cn("h-1.5 w-1.5 shrink-0 rounded-[var(--radius-full)]", COLUMN_TONE[column] ?? COLUMN_TONE.todo)} />
                   <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">
                     {truncate(String(node.title ?? id), 56)}
                   </span>
                   {blockedBy.length > 0 && (
-                    <span className="flex items-center gap-0.5 text-[9px] text-[var(--status-warning)]">
+                    <span className="flex items-center gap-0.5 text-xs text-[var(--status-warning)]">
                       {t("view.operations.graph_blocked_by", "wartet auf")}
-                      <span className="font-mono">{blockedBy.length}</span>
+                      <span className="font-mono font-sans!">{blockedBy.length}</span>
                     </span>
                   )}
                   {blocks.length > 0 && (
-                    <span className="flex items-center gap-0.5 text-[9px] text-[var(--status-info)]">
+                    <span className="flex items-center gap-0.5 text-xs text-[var(--status-info)]">
                       <ArrowRight className="w-2.5 h-2.5" />
-                      <span className="font-mono">{blocks.length}</span>
+                      <span className="font-mono font-sans!">{blocks.length}</span>
                     </span>
                   )}
-                  <span className="truncate text-[9px] text-[var(--text-muted)]">
+                  <span className="truncate text-xs text-[var(--text-muted)]">
                     {truncate(String(node.assignee ?? "—"), 18)}
                   </span>
                 </li>

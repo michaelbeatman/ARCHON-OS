@@ -417,7 +417,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                 fontFamily:
                   "var(--ds-font-sans)",
                 lineHeight: "16px",
-                color: "#a1a1aa",
+                color: "var(--muted-foreground)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -453,7 +453,6 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         flexDirection: "column",
         overflow: "hidden",
         background: "var(--nav-bg)",
-        borderRight: "1px solid var(--nav-line)",
         flexShrink: 0,
       }}
     >
@@ -468,7 +467,6 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          borderBottom: "1px solid var(--nav-line)",
           cursor: "pointer",
           overflow: "hidden",
         }}
@@ -499,7 +497,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                   width: "100%",
                   display: "flex",
                   alignItems: "center",
-                  gap: 4,
+                  gap: 8,
                   padding: "2px 8px",
                   marginTop: idx > 0 ? 2 : 0,
                   marginBottom: 2,
@@ -513,7 +511,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                   style={{
                     fontSize: "var(--fs-xs)",
                     lineHeight: "9px",
-                    color: "#a1a1aa",
+                    color: "var(--muted-foreground)",
                     transform: open ? "rotate(0deg)" : "rotate(-90deg)",
                     transition: "transform 120ms",
                     display: "inline-block",
@@ -528,9 +526,8 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                     fontFamily: MONO,
                     fontWeight: 700,
                     letterSpacing: "0",
-                    textTransform: "uppercase",
-                    color: "#a1a1aa",
-                    opacity: 0.8,
+                    whiteSpace: "nowrap",
+                    color: "var(--muted-foreground)",
                     userSelect: "none",
                   }}
                 >
@@ -568,7 +565,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           Icon-Leiste (Palette/Gateway/Settings/Hermes/Theme), Rechtliches */}
       <div
         id="archon-sidebar-footer"
-        style={{ padding: "3.5px 8.75px", borderTop: "1px solid #d4d4d8", marginTop: "auto" }}
+        style={{ padding: "3.5px 8.75px", marginTop: "auto" }}
       >
         {/* Firma / Mandant & Benutzer / Rolle 1:1 wie im Original */}
         <SidebarIdentityBar onOpenSettings={() => setShowSettings(true)} />

@@ -16,6 +16,7 @@
  * Firmen-Auswahl existiert nur im Corporate-Tab (eigener Schritt).
  */
 
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { Plus } from "lucide-react";
@@ -48,8 +49,8 @@ const TYPE_LABEL: Record<string, string> = {
 const TYPE_BADGE: Record<string, string> = {
   service: "bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)]",
   flat_rate: "bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)]",
-  saas: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
-  product: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+  saas: "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)] border-[var(--ds-border)]",
+  product: "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)] border-[var(--ds-border)]",
 };
 
 const str = (v: unknown): string => (v === undefined || v === null ? "" : String(v));
@@ -59,7 +60,7 @@ const num = (v: unknown): number => {
 };
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
   "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
@@ -319,7 +320,7 @@ export function ItemsView() {
       TYPE_TABS.map((tab) => ({
         id: tab.id,
         label: t(tab.labelKey, tab.fallback),
-        icon: <img src={tab.icon} alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src={tab.icon} alt="" className="h-10 w-10 object-contain" />,
       })),
     [t],
   );
@@ -340,7 +341,7 @@ export function ItemsView() {
           onHelp={() => openContextHelp("items")}
           helpTitle={t("view.items.title_help", "Hilfe zu Artikel & Leistungen")}
           badge={
-            <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono text-[10px] font-bold">
+            <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono font-sans! text-xs font-bold">
               {filtered.length} von {items.length} {t("view.items.count_suffix", "Artikeln")}
             </span>
           }
@@ -353,8 +354,8 @@ export function ItemsView() {
               aria-label="Sync"
               className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
             >
-              <img src="/static/img/sync_icon.png" alt="Sync" className="h-10 w-10 object-contain" />
-              <span className="text-[9px] font-bold tracking-wider uppercase text-[var(--ds-danger)]">
+              <LineIcon src="/static/img/sync_icon.png" alt="Sync" className="h-10 w-10 object-contain" />
+              <span className="text-xs font-bold tracking-wider uppercase text-[var(--ds-danger)]">
                 Sync
               </span>
             </button>
@@ -379,8 +380,8 @@ export function ItemsView() {
 
       <div className="grid flex-1 grid-cols-1 gap-2 overflow-hidden p-2 lg:grid-cols-12">
         <div className="flex h-full min-h-0 flex-col gap-2.5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-xs lg:col-span-7">
-          <div className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[11px]">
-            <span className="font-bold text-emerald-700 dark:text-emerald-400">{modeLabel}</span>
+          <div className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 font-mono font-sans! text-xs">
+            <span className="font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">{modeLabel}</span>
             <span className="text-[var(--muted-foreground)]">
               {t("view.items.kpi", "{count} Positionen · Ø Marge {margin}% · Volumen {volume} €", {
                 count: filtered.length,
@@ -428,40 +429,40 @@ export function ItemsView() {
                     onClick={() => selectItem(it)}
                     className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 shadow-xs transition ${
                       selected
-                        ? "border-emerald-500 bg-emerald-500/10"
+                        ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]"
                         : "border-[var(--border)] bg-[var(--secondary)]/30 hover:bg-[var(--secondary)]/60"
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded bg-[var(--card)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--foreground)] border border-[var(--border)]">
+                        <span className="rounded bg-[var(--card)] px-1.5 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--foreground)] border border-[var(--border)]">
                           {str(it.item_no) || "—"}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] ${TYPE_BADGE[type] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
+                        <span className={`rounded border px-1.5 py-0.5 font-mono font-sans! text-xs ${TYPE_BADGE[type] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                           {TYPE_LABEL[type] ?? type}
                         </span>
                         <span className="truncate text-xs font-bold text-[var(--foreground)]">{str(it.title)}</span>
-                        {str(it.unit) && <span className="text-[10px] text-[var(--muted-foreground)]">({str(it.unit)})</span>}
+                        {str(it.unit) && <span className="text-xs text-[var(--muted-foreground)]">({str(it.unit)})</span>}
                       </div>
-                      {str(it.description) && <div className="mt-0.5 truncate text-[11px] text-[var(--muted-foreground)]">{str(it.description)}</div>}
+                      {str(it.description) && <div className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">{str(it.description)}</div>}
                       <div className="mt-0.5 flex flex-wrap items-center gap-3">
                         {str(it.supplier_name) && (
-                          <span className="text-[10px] text-amber-600 dark:text-amber-400">
+                          <span className="text-xs text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
                             {t("view.items.supplier_prefix", "Lieferant:")} {str(it.supplier_name)}
                           </span>
                         )}
                         {Boolean(it.track_inventory) && (
-                          <span className="text-[10px] text-sky-600 dark:text-sky-400">
+                          <span className="text-xs text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]">
                             {t("view.items.stock_prefix", "Lagerbestand:")} {num(it.stock_qty)} {str(it.unit) || ""}
                           </span>
                         )}
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-                      <div className="text-xs font-mono font-black text-[var(--foreground)]">
-                        {vk.toFixed(2)} EUR <span className="text-[10px] font-normal text-[var(--muted-foreground)]">netto</span>
+                      <div className="text-xs font-mono font-sans! font-black text-[var(--foreground)]">
+                        {vk.toFixed(2)} EUR <span className="text-xs font-normal text-[var(--muted-foreground)]">netto</span>
                       </div>
-                      <div className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                      <div className="text-xs font-mono font-sans! font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                         {t("view.items.margin_prefix", "Marge:")} +{mEur.toFixed(2)} € ({mPct.toFixed(1)}%)
                       </div>
                     </div>
@@ -478,7 +479,7 @@ export function ItemsView() {
               <h3 className="text-sm font-black text-[var(--foreground)]">
                 {selectedId ? t("view.items.editor_title", "Artikel-Details & Kalkulation") : t("view.items.editor_new_title", "Neuer Artikel")}
               </h3>
-              <p className="text-[11px] text-[var(--muted-foreground)]">
+              <p className="text-xs text-[var(--muted-foreground)]">
                 {t("view.items.editor_hint", "Texte & Preise werden direkt in Angebote/Rechnungen übernommen")}
               </p>
             </div>
@@ -509,7 +510,7 @@ export function ItemsView() {
               <input id="erp-itm-category" type="text" placeholder={t("view.items.ph_category", "Consulting, SaaS, Hardware...")} className={inputCls} value={form.category} disabled={isSaving} onChange={(e) => set("category", e.target.value)} />
             </Field>
             <div>
-              <span className="mb-1 block font-mono text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
+              <span className="mb-1 block font-mono font-sans! text-xs font-bold uppercase text-[var(--muted-foreground)]">
                 {t("view.items.field_unit_interval", "Einheit & Intervall")}
               </span>
               <div className="flex gap-1.5">
@@ -533,11 +534,11 @@ export function ItemsView() {
             <Field label={t("view.items.field_purchase_price", "EK-Preis Netto (EUR)")} htmlFor="erp-itm-ek">
               <input id="erp-itm-ek" type="number" step="0.01" className={inputCls} value={form.ek} disabled={isSaving} onChange={(e) => set("ek", e.target.value)} />
             </Field>
-            <div className="col-span-2 flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-2.5">
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="col-span-2 flex items-center justify-between rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
+              <span className="text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                 {t("view.items.margin_label", "Kalkulierter Deckungsbeitrag (Marge):")}
               </span>
-              <span className="font-mono text-xs font-black text-emerald-600 dark:text-emerald-400">
+              <span className="font-mono font-sans! text-xs font-black text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                 {marginEur.toFixed(2)} EUR ({marginPct.toFixed(1)}%)
               </span>
             </div>
@@ -564,8 +565,8 @@ export function ItemsView() {
                 <span>{t("view.items.track_inventory", "Lagerbestand führen")}</span>
               </label>
               <div className="flex items-center gap-1.5">
-                <span className="font-mono text-[10px] text-[var(--muted-foreground)]">{t("view.items.stock_label", "Bestand:")}</span>
-                <input type="number" step="1" className="w-16 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 font-mono text-xs" value={form.stock_qty} disabled={isSaving} onChange={(e) => set("stock_qty", e.target.value)} />
+                <span className="font-mono font-sans! text-xs text-[var(--muted-foreground)]">{t("view.items.stock_label", "Bestand:")}</span>
+                <input type="number" step="1" className="w-16 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 font-mono font-sans! text-xs" value={form.stock_qty} disabled={isSaving} onChange={(e) => set("stock_qty", e.target.value)} />
               </div>
             </div>
             <Field label={t("view.items.field_ean", "EAN / GTIN")} htmlFor="erp-itm-ean">

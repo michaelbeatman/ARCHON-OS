@@ -43,7 +43,7 @@ function FileRow({ entry, selected, onSelect }: TreeRowProps) {
       onClick={onSelect}
       title={entry.path}
       className={cn(
-        "flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-xs)] px-1.5 py-1 text-left text-[11px] transition-colors",
+        "flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-xs)] px-1.5 py-1 text-left text-xs transition-colors",
         folder
           ? "cursor-default text-[var(--text-muted)]"
           : "cursor-pointer text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]",
@@ -51,13 +51,13 @@ function FileRow({ entry, selected, onSelect }: TreeRowProps) {
       )}
     >
       <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate font-mono">{entry.name}</span>
+        <span className="truncate font-mono font-sans!">{entry.name}</span>
       </span>
       <span className="flex shrink-0 items-center gap-1">
-        <span className="font-mono text-[9px] text-[var(--text-muted)]">
+        <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
           {formatBytes(entry.size)}
         </span>
-        <Badge tone={badge.tone} className="font-mono text-[8.5px]">
+        <Badge tone={badge.tone} className="font-mono font-sans! text-xs">
           {badge.label}
         </Badge>
       </span>
@@ -132,22 +132,22 @@ function ProjectNode({
               )}
             />
           )}
-          <span className="truncate text-[11px] font-semibold text-[var(--text-primary)]">
+          <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
             {project.title || project.id}
           </span>
           {trash && (
-            <Badge tone="danger" className="shrink-0 text-[8.5px]">
+            <Badge tone="danger" className="shrink-0 text-xs">
               <Trash2 className="mr-0.5 h-2.5 w-2.5" />
               Papierkorb
             </Badge>
           )}
           {protectedProject && !trash && (
-            <Badge tone="neutral" className="shrink-0 text-[8.5px]">
+            <Badge tone="neutral" className="shrink-0 text-xs">
               geschützt
             </Badge>
           )}
         </span>
-        <Badge tone="neutral" className="shrink-0 font-mono text-[9px]">
+        <Badge tone="neutral" className="shrink-0 font-mono font-sans! text-xs">
           {files}
         </Badge>
       </button>
@@ -169,7 +169,7 @@ function ProjectNode({
 
           {visibleSections.map(({ meta, entries }) => (
             <div key={meta.id} className="space-y-0.5">
-              <p className="px-1.5 pt-0.5 font-mono text-[9px] uppercase tracking-wide text-[var(--text-muted)]">
+              <p className="px-1.5 pt-0.5 font-mono font-sans! text-xs uppercase tracking-wide text-[var(--text-muted)]">
                 {meta.folder}
               </p>
               {entries.map((entry) => (
@@ -184,7 +184,7 @@ function ProjectNode({
           ))}
 
           {rootFiles.length === 0 && visibleSections.length === 0 && (
-            <p className="px-1.5 py-1 text-[10px] text-[var(--text-muted)]">
+            <p className="px-1.5 py-1 text-xs text-[var(--text-muted)]">
               Keine Treffer in diesem Projekt.
             </p>
           )}
@@ -209,11 +209,11 @@ export function FileTreePanel({
       <div className="flex shrink-0 items-center justify-between gap-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
-          <h2 className="truncate font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <h2 className="truncate font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             {t("view.showroom.tree_title", "Projekt-Explorer")}
           </h2>
         </div>
-        <Badge tone="success" className="shrink-0 font-mono text-[9px]">
+        <Badge tone="success" className="shrink-0 font-mono font-sans! text-xs">
           {projects.length}
         </Badge>
       </div>
@@ -223,7 +223,7 @@ export function FileTreePanel({
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t("view.showroom.ph_tree_search", "Dateien oder Projekte suchen…")}
         aria-label={t("view.showroom.ph_tree_search", "Dateien oder Projekte suchen…")}
-        className="h-7 shrink-0 text-[11px]"
+        className="h-7 shrink-0 text-xs"
         leadingIcon={<Search className="h-3 w-3" />}
       />
 
@@ -237,7 +237,7 @@ export function FileTreePanel({
             ))}
           </div>
         ) : projects.length === 0 ? (
-          <p className="px-1.5 py-3 text-center font-mono text-[10px] leading-relaxed text-[var(--text-muted)]">
+          <p className="px-1.5 py-3 text-center font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
             Keine Projekte unter <span className="font-semibold">01_PROJEKTE</span> gefunden.
           </p>
         ) : (
@@ -266,7 +266,7 @@ export function FileTreePanel({
           />
           {t("view.showroom.action_sync", "Sync")}
         </Button>
-        <span className="truncate font-mono text-[9px] text-[var(--text-muted)]">
+        <span className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
           {controller.treeCached ? "01_PROJEKTE · Cache" : "01_PROJEKTE"}
         </span>
       </div>

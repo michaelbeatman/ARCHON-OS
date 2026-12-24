@@ -95,7 +95,7 @@ export function MemoryPanel({ controller }: { controller: LibraryMemoryControlle
                 className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-2.5"
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">
+                  <span className="font-mono font-sans! text-xs uppercase tracking-wide text-[var(--text-muted)]">
                     {card.label}
                   </span>
                   <card.icon className={cn("h-3.5 w-3.5 shrink-0", card.tone)} />
@@ -103,11 +103,11 @@ export function MemoryPanel({ controller }: { controller: LibraryMemoryControlle
                 {controller.statsLoading && !stats ? (
                   <Skeleton className="mt-1.5 h-6 w-16" />
                 ) : (
-                  <p className="mt-0.5 font-mono text-xl font-bold leading-none text-[var(--text-primary)]">
+                  <p className="mt-0.5 font-mono font-sans! text-xl font-bold leading-none text-[var(--text-primary)]">
                     {card.value ?? "—"}
                   </p>
                 )}
-                <p className="mt-1 truncate font-mono text-[9px] text-[var(--text-muted)]">
+                <p className="mt-1 truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
                   {card.hint}
                 </p>
               </div>
@@ -116,7 +116,7 @@ export function MemoryPanel({ controller }: { controller: LibraryMemoryControlle
         )}
 
         {stats?.vault_path && (
-          <p className="mt-2 truncate font-mono text-[9.5px] text-[var(--text-muted)]">
+          <p className="mt-2 truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
             Vault: {truncate(stats.vault_path, 90)}
           </p>
         )}
@@ -130,9 +130,9 @@ export function MemoryPanel({ controller }: { controller: LibraryMemoryControlle
             <Sparkles className="h-4 w-4 shrink-0 text-[var(--status-info)]" />
             <h3 className="text-xs font-bold text-[var(--text-primary)]">Konsolidieren</h3>
           </div>
-          <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             Fasst die letzten Chat-Interaktionen zu einer Tagesnotiz zusammen und legt sie im
-            Vault unter <span className="font-mono">memories/</span> ab.
+            Vault unter <span className="font-mono font-sans!">memories/</span> ab.
           </p>
           <Button
             variant="primary"
@@ -157,12 +157,12 @@ export function MemoryPanel({ controller }: { controller: LibraryMemoryControlle
             >
               <span className="block">{controller.consolidateResult.message}</span>
               {controller.consolidateResult.facts_count !== undefined && (
-                <span className="mt-0.5 block font-mono text-[10px] text-[var(--text-muted)]">
+                <span className="mt-0.5 block font-mono font-sans! text-xs text-[var(--text-muted)]">
                   {controller.consolidateResult.facts_count} Fakten extrahiert
                 </span>
               )}
               {controller.consolidateResult.note_file && (
-                <span className="mt-0.5 block break-all font-mono text-[10px] text-[var(--text-muted)]">
+                <span className="mt-0.5 block break-all font-mono font-sans! text-xs text-[var(--text-muted)]">
                   Notiz: {controller.consolidateResult.note_file}
                 </span>
               )}
@@ -175,11 +175,11 @@ export function MemoryPanel({ controller }: { controller: LibraryMemoryControlle
           <div className="flex items-center gap-2">
             <Trash2 className="h-4 w-4 shrink-0 text-[var(--status-danger)]" />
             <h3 className="text-xs font-bold text-[var(--text-primary)]">Veraltete Einträge</h3>
-            <Badge tone="danger" className="font-mono text-[9px]">
+            <Badge tone="danger" className="font-mono font-sans! text-xs">
               destruktiv
             </Badge>
           </div>
-          <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             Entfernt Einträge, deren Relevance-Score unter dem Schwellwert liegt — aus
             Konversationen und Learnings.
           </p>
@@ -193,7 +193,7 @@ export function MemoryPanel({ controller }: { controller: LibraryMemoryControlle
                 aria-pressed={controller.threshold === option.value}
                 disabled={busy}
                 className={cn(
-                  "cursor-pointer rounded-[var(--radius-full)] border px-2 py-0.5 font-mono text-[10px] transition-colors disabled:cursor-not-allowed",
+                  "cursor-pointer rounded-[var(--radius-full)] border px-2 py-0.5 font-mono font-sans! text-xs transition-colors disabled:cursor-not-allowed",
                   controller.threshold === option.value
                     ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] font-bold text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
@@ -256,11 +256,11 @@ export function MemoryPanel({ controller }: { controller: LibraryMemoryControlle
         description={
           <span>
             Alle Einträge mit einem Relevance-Score unter{" "}
-            <strong className="font-mono font-semibold text-[var(--text-primary)]">
+            <strong className="font-mono font-sans! font-semibold text-[var(--text-primary)]">
               {controller.threshold}
             </strong>{" "}
-            werden aus <span className="font-mono">conversations</span> und{" "}
-            <span className="font-mono">learnings</span> gelöscht. Es gibt keine
+            werden aus <span className="font-mono font-sans!">conversations</span> und{" "}
+            <span className="font-mono font-sans!">learnings</span> gelöscht. Es gibt keine
             Wiederherstellung — nutze vorher den Dry-Run.
           </span>
         }

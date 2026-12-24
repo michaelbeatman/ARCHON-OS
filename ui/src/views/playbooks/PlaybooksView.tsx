@@ -66,7 +66,7 @@ export function PlaybooksView() {
             <BookOpen className="h-4 w-4 text-[var(--accent-primary)]" />
             Playbooks-Studio
           </h1>
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             Standardisierte operative Abläufe mit Variablen-Editor und direkter Ausführung
           </p>
         </div>
@@ -101,7 +101,7 @@ export function PlaybooksView() {
                 }`}
               >
                 <div className="text-xs font-semibold text-[var(--text-primary)]">{pb.title || pb.name || pb.id}</div>
-                {pb.category && <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">{pb.category}</div>}
+                {pb.category && <div className="mt-0.5 font-mono font-sans! text-xs text-[var(--text-muted)]">{pb.category}</div>}
               </button>
             ))}
           </div>
@@ -129,7 +129,7 @@ export function PlaybooksView() {
               {Array.isArray(selected.variables) && selected.variables.length > 0 && (
                 <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                   {selected.variables.map((v) => (
-                    <label key={v} className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                    <label key={v} className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
                       <span>{v}</span>
                       <Input
                         value={vars[v] || ""}
@@ -141,7 +141,7 @@ export function PlaybooksView() {
                 </div>
               )}
               {runOutput && (
-                <pre className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 font-mono text-[11px] text-[var(--text-primary)]">
+                <pre className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 font-mono font-sans! text-xs text-[var(--text-primary)]">
                   {runOutput}
                 </pre>
               )}

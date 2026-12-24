@@ -103,7 +103,7 @@ export function GuardianConfigPanel({ t, config, loading, onSaved }: GuardianCon
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {dirty && (
-            <Badge tone="warning" className="text-[9.5px]">
+            <Badge tone="warning" className="text-xs">
               {t("view.guardian.dirty_count", "{count} geändert", { count: dirtyKeys.length })}
             </Badge>
           )}
@@ -151,16 +151,16 @@ export function GuardianConfigPanel({ t, config, loading, onSaved }: GuardianCon
                   <div className="min-w-0">
                     <label
                       htmlFor={`guard-limit-${field.key}`}
-                      className="text-[11px] font-semibold text-[var(--text-primary)] block truncate"
+                      className="text-xs font-semibold text-[var(--text-primary)] block truncate"
                     >
                       {limitFieldLabel(field, t)}
                     </label>
-                    <p className="text-[9.5px] text-[var(--text-muted)] truncate">
+                    <p className="text-xs text-[var(--text-muted)] truncate">
                       {t(field.hintKey, field.hintFallback)}
                     </p>
                   </div>
                   {changed && (
-                    <span className="text-[9px] font-mono text-[var(--text-muted)] shrink-0">
+                    <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
                       {String(baseline[field.key])}
                     </span>
                   )}
@@ -185,12 +185,12 @@ export function GuardianConfigPanel({ t, config, loading, onSaved }: GuardianCon
                     inputMode={field.kind === "money" ? "decimal" : "numeric"}
                     onChange={(event) => setField(field.key, event.target.value)}
                     placeholder={String(baseline[field.key] ?? "")}
-                    className="w-full font-mono"
+                    className="w-full font-mono font-sans!"
                   />
                 )}
 
                 {field.kind === "money" && (
-                  <p className="text-[9px] font-mono text-[var(--text-muted)]">
+                  <p className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                     {formatCost(Number.parseFloat(String(value ?? "0")) || 0, 2)}
                   </p>
                 )}
@@ -206,7 +206,7 @@ export function GuardianConfigPanel({ t, config, loading, onSaved }: GuardianCon
           </div>
         )}
 
-        <p className="text-[10px] leading-snug text-[var(--text-muted)]">
+        <p className="text-xs leading-snug text-[var(--text-muted)]">
           {t(
             "view.guardian.limits_footnote",
             "Speichern schreibt in guardian_limits.json und synchronisiert die Schleifen-Schutzwerte mit dem Circuit-Breaker (settings.json).",

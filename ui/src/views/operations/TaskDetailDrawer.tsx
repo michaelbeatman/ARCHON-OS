@@ -167,11 +167,11 @@ export function TaskDetailDrawer({
       size="lg"
       title={
         <div className="flex flex-wrap items-center gap-2 pr-6">
-          <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ds-accent)]">
+          <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono font-sans! text-xs font-semibold text-[var(--ds-accent)]">
             {taskId}
           </span>
           {createdStr && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--ds-text-muted)]">
+            <span className="inline-flex items-center gap-1 rounded-md bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
               <Clock className="h-3 w-3" />
               {createdStr}
             </span>
@@ -198,7 +198,7 @@ export function TaskDetailDrawer({
             {/* 3-Spalten-Steuerung: Status | Verantwortlicher Agent | Modell/Route */}
             <div className="grid gap-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3 md:grid-cols-3">
               <label className="space-y-1">
-                <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                <span className="block font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                   Status
                 </span>
                 {isWorkflowGate ? (
@@ -223,7 +223,7 @@ export function TaskDetailDrawer({
               </label>
 
               <div className="space-y-1">
-                <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                <span className="block font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                   Verantwortlicher Agent
                 </span>
                 <div className="flex items-center gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ds-text-primary)]">
@@ -233,10 +233,10 @@ export function TaskDetailDrawer({
               </div>
 
               <div className="space-y-1">
-                <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                <span className="block font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                   Modell / Route
                 </span>
-                <div className="truncate rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 font-mono text-xs text-[var(--ds-text-secondary)]">
+                <div className="truncate rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--ds-text-secondary)]">
                   {modelLabel}
                 </div>
               </div>
@@ -245,7 +245,7 @@ export function TaskDetailDrawer({
             {/* Schnellaktionen-Leiste — bei workflow_hitl_gate unpassende Aktionen ausblenden */}
             {!isWorkflowGate && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                   Schnellaktionen:
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -262,7 +262,7 @@ export function TaskDetailDrawer({
                     type="button"
                     disabled={busy}
                     onClick={() => onHitl(taskId, "retry")}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-warning)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
                   >
                     <RefreshCw className="h-3 w-3" />
                     Wiederholen
@@ -271,7 +271,7 @@ export function TaskDetailDrawer({
                     type="button"
                     disabled={busy}
                     onClick={() => onStatusChange("review")}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-text-secondary)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
                   >
                     <RotateCcw className="h-3 w-3" />
                     Nachbesserung
@@ -289,7 +289,7 @@ export function TaskDetailDrawer({
                     type="button"
                     disabled={busy}
                     onClick={() => onArchive(taskId)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
                   >
                     <Trash2 className="h-3 w-3" />
                     Archivieren
@@ -305,7 +305,7 @@ export function TaskDetailDrawer({
 
             {/* Aufgabenstellung & Ziel */}
             <div className="space-y-1">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+              <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                 Aufgabenstellung &amp; Ziel
               </div>
               <div className="min-w-0 break-words rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 text-xs leading-relaxed text-[var(--ds-text-primary)] whitespace-pre-wrap">
@@ -315,9 +315,9 @@ export function TaskDetailDrawer({
 
             {/* 1-Klick-Workflow-Übernahme, wenn Agent ein Workflow-Template geliefert hat */}
             {extractedWorkflow && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
                 <div className="min-w-0 flex-1">
-                  <div className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  <div className="inline-flex items-center gap-1.5 font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                     <Workflow className="h-3.5 w-3.5" />
                     Workflow-Vorlage erkannt ({extractedWorkflow.nodes.length} Stationen)
                   </div>
@@ -325,7 +325,7 @@ export function TaskDetailDrawer({
                     {extractedWorkflow.title}
                   </div>
                   {wfSaveError && (
-                    <div className="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                    <div className="mt-1 text-xs font-medium text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
                       {wfSaveError}
                     </div>
                   )}
@@ -356,10 +356,10 @@ export function TaskDetailDrawer({
             {/* Ergebnis / Deliverable */}
             {(!isWorkflowGate || Boolean(deliverable)) && (
               <div className="space-y-1">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                   Ergebnis / Deliverable
                 </div>
-                <div className="min-h-[60px] min-w-0 break-words rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs leading-relaxed text-[var(--ds-text-primary)]">
+                <div className="min-h-[60px] min-w-0 break-words rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-xs leading-relaxed text-[var(--ds-text-primary)]">
                   {deliverable ? (
                     <MarkdownView text={deliverable} className="text-xs text-[var(--ds-text-primary)]" />
                   ) : (
@@ -372,8 +372,8 @@ export function TaskDetailDrawer({
             {/* Projekt-Ordner */}
             {projectLabel && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
-                  <Folder className="h-3.5 w-3.5 text-amber-500" />
+                <span className="inline-flex items-center gap-1.5 font-mono font-sans! text-xs font-semibold text-[var(--ds-text-primary)]">
+                  <Folder className="h-3.5 w-3.5 text-[var(--ds-warning)]" />
                   PROJEKT: {projectLabel}
                 </span>
               </div>
@@ -383,10 +383,10 @@ export function TaskDetailDrawer({
             <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
+                  <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
                     {isWorkflowGate ? "Workflow-Freigabe" : "4-Augen Qualitäts-Gate"}
                   </div>
-                  <div className="text-[11px] text-[var(--ds-text-muted)]">
+                  <div className="text-xs text-[var(--ds-text-muted)]">
                     {isWorkflowGate
                       ? isOpenWorkflowGate
                         ? "Freigeben setzt den Workflow fort. Ablehnen beendet den gesamten Lauf."
@@ -433,7 +433,7 @@ export function TaskDetailDrawer({
                             onHitl(taskId, "abort");
                           }
                         }}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" />
                         Ablehnen
@@ -443,7 +443,7 @@ export function TaskDetailDrawer({
                 </div>
               </div>
               {isOpenWorkflowGate && confirmReject && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-400/60 bg-rose-500/10 p-2.5 text-xs text-rose-900 dark:text-rose-200">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
                   <span className="min-w-0 flex-1 font-medium">
                     Ablehnen beendet den gesamten Workflow-Lauf. Wirklich ablehnen?
                   </span>
@@ -473,13 +473,13 @@ export function TaskDetailDrawer({
             </div>
 
             {/* Human-Feedback-Loop */}
-            <div className="space-y-2 rounded-xl border border-amber-400/40 bg-amber-500/5 p-3">
+            <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
                   Human-Feedback-Loop
                 </span>
                 {feedbackSent && (
-                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  <span className="text-xs font-semibold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                     {feedbackSent === "good" ? "Positiv bewertet" : "Nachbesserung gemeldet"}
                   </span>
                 )}
@@ -489,7 +489,7 @@ export function TaskDetailDrawer({
                   type="button"
                   disabled={busy}
                   onClick={() => sendFeedback("good")}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] py-2 text-xs font-semibold text-[var(--ds-success)] transition hover:bg-[var(--ds-bg-subtle)]"
                 >
                   <ThumbsUp className="h-3.5 w-3.5" />
                   Gut (Akzeptiert)
@@ -498,7 +498,7 @@ export function TaskDetailDrawer({
                   type="button"
                   disabled={busy}
                   onClick={() => sendFeedback("bad")}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] py-2 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)]"
                 >
                   <ThumbsDown className="h-3.5 w-3.5" />
                   Mangelhaft (Regressionstest)
@@ -508,7 +508,7 @@ export function TaskDetailDrawer({
 
             {/* Kommentare & Verlauf */}
             <div className="space-y-2 border-t border-[var(--ds-border)] pt-3">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+              <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                 Kommentare ({comments.length})
               </div>
               <CommentList comments={comments} t={t} />
@@ -538,7 +538,7 @@ export function TaskDetailDrawer({
 
             {events.length > 0 && (
               <details className="rounded-lg border border-[var(--ds-border)] px-3 py-2 text-xs">
-                <summary className="cursor-pointer font-mono text-[10px] font-bold uppercase text-[var(--ds-text-muted)]">
+                <summary className="cursor-pointer font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-muted)]">
                   Audit-Events ({events.length})
                 </summary>
                 <div className="mt-2">

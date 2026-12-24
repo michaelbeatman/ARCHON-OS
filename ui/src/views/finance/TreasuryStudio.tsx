@@ -309,8 +309,8 @@ export function TreasuryStudio() {
       <div
         className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs ${
           passkeyRequired
-            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-            : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+            ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)]"
+            : "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]"
         }`}
       >
         <div>
@@ -322,7 +322,7 @@ export function TreasuryStudio() {
         <button
           type="button"
           onClick={openPasskeySettings}
-          className="cursor-pointer rounded-lg border border-current px-2.5 py-1 font-mono text-[11px] hover:opacity-80"
+          className="cursor-pointer rounded-lg border border-current px-2.5 py-1 font-mono font-sans! text-xs hover:opacity-80"
         >
           {t("view.finance.treasury_passkey_rules", "Passkey-Regeln")}
         </button>
@@ -330,30 +330,30 @@ export function TreasuryStudio() {
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-          <div className="font-mono text-[10px] text-[var(--text-muted)] uppercase">{t("view.finance.treasury_kpi_liquidity", "Gesamtliquidität")}</div>
+          <div className="font-mono font-sans! text-xs text-[var(--text-muted)] uppercase">{t("view.finance.treasury_kpi_liquidity", "Gesamtliquidität")}</div>
           <div className="mt-1 text-base font-black">{liqSummary}</div>
-          <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">
+          <div className="mt-0.5 text-xs text-[var(--text-muted)]">
             {t("view.finance.treasury_kpi_accounts", "{count} verbundene Konten/Wallets", { count: accounts.length })}
           </div>
         </div>
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-          <div className="font-mono text-[10px] text-[var(--text-muted)] uppercase">{t("view.finance.treasury_kpi_fiat", "Bank + PayPal / Stripe")}</div>
+          <div className="font-mono font-sans! text-xs text-[var(--text-muted)] uppercase">{t("view.finance.treasury_kpi_fiat", "Bank + PayPal / Stripe")}</div>
           <div className="mt-1 text-base font-black">
             {(sNum(liqType, "bank") + sNum(liqType, "paypal") + sNum(liqType, "stripe")).toFixed(2)}
           </div>
-          <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">{t("view.finance.treasury_kpi_fiat_hint", "Fiat-Schienen")}</div>
+          <div className="mt-0.5 text-xs text-[var(--text-muted)]">{t("view.finance.treasury_kpi_fiat_hint", "Fiat-Schienen")}</div>
         </div>
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-          <div className="font-mono text-[10px] text-[var(--text-muted)] uppercase">{t("view.finance.treasury_kpi_crypto", "Krypto-Wallets")}</div>
+          <div className="font-mono font-sans! text-xs text-[var(--text-muted)] uppercase">{t("view.finance.treasury_kpi_crypto", "Krypto-Wallets")}</div>
           <div className="mt-1 text-base font-black">
             {(sNum(liqType, "crypto_treasury") + sNum(liqType, "crypto_agent_allowance")).toFixed(2)}
           </div>
-          <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">{t("view.finance.treasury_kpi_crypto_hint", "Treasury + Agent-Allowance")}</div>
+          <div className="mt-0.5 text-xs text-[var(--text-muted)]">{t("view.finance.treasury_kpi_crypto_hint", "Treasury + Agent-Allowance")}</div>
         </div>
-        <div className={`rounded-xl border p-3 ${pending.length ? "border-amber-500/50 bg-amber-500/10" : "border-[var(--border)] bg-[var(--card)]"}`}>
-          <div className="font-mono text-[10px] text-[var(--text-muted)] uppercase">{t("view.finance.treasury_kpi_pending", "Offene Freigaben")}</div>
-          <div className={`mt-1 text-base font-black ${pending.length ? "text-amber-300" : ""}`}>{pending.length}</div>
-          <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">
+        <div className={`rounded-xl border p-3 ${pending.length ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" : "border-[var(--border)] bg-[var(--card)]"}`}>
+          <div className="font-mono font-sans! text-xs text-[var(--text-muted)] uppercase">{t("view.finance.treasury_kpi_pending", "Offene Freigaben")}</div>
+          <div className={`mt-1 text-base font-black ${pending.length ? "text-[var(--ds-warning)]" : ""}`}>{pending.length}</div>
+          <div className="mt-0.5 text-xs text-[var(--text-muted)]">
             {t("view.finance.treasury_kpi_spent", "Ausgaben gesamt: {amount}", { amount: sNum(overview, "total_spent").toFixed(2) })}
           </div>
         </div>
@@ -362,10 +362,10 @@ export function TreasuryStudio() {
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <section className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-mono text-xs font-bold tracking-wider uppercase">
+            <h3 className="font-mono font-sans! text-xs font-bold tracking-wider uppercase">
               {t("view.finance.treasury_pending_title", "Offene Zahlungsfreigaben (HITL / Passkey)")}
             </h3>
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
               {t("view.finance.treasury_pending_count", "{count} wartend", { count: pending.length })}
             </span>
           </div>
@@ -378,23 +378,23 @@ export function TreasuryStudio() {
               pending.map((tx) => {
                 const txId = sStr(tx, "id");
                 return (
-                  <div key={txId} className="space-y-1.5 rounded-lg border border-amber-500/35 bg-[var(--page-bg)] p-2.5 text-xs">
+                  <div key={txId} className="space-y-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--page-bg)] p-2.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold">
                         {sNum(tx, "amount").toFixed(2)} {sStr(tx, "currency")} → {sStr(tx, "recipient") || t("view.finance.treasury_recipient_fallback", "Empfänger")}
                       </span>
-                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">{sStr(tx, "category")}</span>
+                      <span className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono font-sans! text-xs text-[var(--ds-warning)]">{sStr(tx, "category")}</span>
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)]">
+                    <div className="text-xs text-[var(--text-muted)]">
                       {sStr(tx, "purpose") || t("view.finance.treasury_purpose_fallback", "Ohne Verwendungszweck")} ·{" "}
                       {t("view.finance.treasury_requested_by", "Angefordert von:")} <b>{sStr(tx, "requested_by")}</b>
                     </div>
-                    <div className="font-mono text-[10px] text-amber-300/90">{sStr(tx, "policy_note")}</div>
+                    <div className="font-mono font-sans! text-xs text-[var(--ds-warning)]">{sStr(tx, "policy_note")}</div>
                     <div className="flex gap-2 pt-1">
                       <Button size="sm" variant="primary" onClick={() => void approvePayment(tx)} disabled={busyId === `appr-${txId}`}>
                         <Busy pending={busyId === `appr-${txId}`}>{t("view.finance.treasury_approve", "Mit Passkey freigeben")}</Busy>
                       </Button>
-                      <Button size="sm" variant="secondary" onClick={() => void rejectPayment(tx)} disabled={busyId === `rej-${txId}`} className="border-rose-500/40 text-rose-400 hover:bg-rose-500/10">
+                      <Button size="sm" variant="secondary" onClick={() => void rejectPayment(tx)} disabled={busyId === `rej-${txId}`} className="border-[var(--ds-border)] text-[var(--ds-danger)] hover:bg-[var(--ds-bg-subtle)]">
                         {t("view.finance.treasury_reject", "Ablehnen")}
                       </Button>
                     </div>
@@ -406,7 +406,7 @@ export function TreasuryStudio() {
         </section>
 
         <section className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-          <h3 className="font-mono text-xs font-bold tracking-wider uppercase">
+          <h3 className="font-mono font-sans! text-xs font-bold tracking-wider uppercase">
             {t("view.finance.treasury_spend_title", "Wofür Geld ausgegeben wurde")}
           </h3>
           <div className="space-y-2">
@@ -419,7 +419,7 @@ export function TreasuryStudio() {
                 const pct = Math.max(4, Math.round((Number(val) / maxCatSpend) * 100));
                 return (
                   <div key={cat} className="space-y-0.5 text-xs">
-                    <div className="flex justify-between font-mono text-[11px]">
+                    <div className="flex justify-between font-mono font-sans! text-xs">
                       <span>{cat}</span>
                       <b>{Number(val).toFixed(2)}</b>
                     </div>
@@ -436,7 +436,7 @@ export function TreasuryStudio() {
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <section className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-          <h3 className="font-mono text-xs font-bold tracking-wider uppercase">
+          <h3 className="font-mono font-sans! text-xs font-bold tracking-wider uppercase">
             {t("view.finance.treasury_accounts_title", "Konten, PayPal & Krypto-Wallets")}
           </h3>
           <div className="max-h-[210px] space-y-1.5 overflow-y-auto">
@@ -450,15 +450,15 @@ export function TreasuryStudio() {
                     <div className="min-w-0">
                       <div className="truncate font-semibold">
                         {sStr(a, "name")}{" "}
-                        <span className="font-mono text-[10px] text-[var(--ds-accent)]">[{(TYPE_LABELS[sStr(a, "account_type")] ?? sStr(a, "account_type")) || "—"}]</span>
+                        <span className="font-mono font-sans! text-xs text-[var(--ds-accent)]">[{(TYPE_LABELS[sStr(a, "account_type")] ?? sStr(a, "account_type")) || "—"}]</span>
                       </div>
-                      <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">
+                      <div className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
                         {CUSTODY_LABELS[sStr(a, "custody_mode")] ?? sStr(a, "custody_mode")}
                         {sStr(a, "identifier") ? ` · ${sStr(a, "identifier")}` : ""}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono font-bold">
+                      <span className="font-mono font-sans! font-bold">
                         {sNum(a, "balance").toFixed(2)} {sStr(a, "currency")}
                       </span>
                       <button
@@ -466,7 +466,7 @@ export function TreasuryStudio() {
                         aria-label={t("view.finance.treasury_account_delete", "Konto entfernen")}
                         onClick={() => void deleteAccount(a)}
                         disabled={busyId === `del-${aid}`}
-                        className="cursor-pointer text-xs text-rose-400 hover:text-rose-300"
+                        className="cursor-pointer text-xs text-[var(--ds-danger)] hover:text-[var(--ds-danger)]"
                       >
                         ✕
                       </button>
@@ -485,8 +485,8 @@ export function TreasuryStudio() {
               <option value="crypto_treasury">{TYPE_LABELS.crypto_treasury}</option>
               <option value="crypto_agent_allowance">{TYPE_LABELS.crypto_agent_allowance}</option>
             </select>
-            <input id="tr-acc-cur" placeholder="EUR/USD/USDC" aria-label={t("view.finance.treasury_acc_currency", "Währung")} className={`${inputCls} font-mono`} value={accCur} onChange={(e) => setAccCur(e.target.value)} />
-            <input id="tr-acc-bal" type="number" step="0.01" placeholder={t("view.finance.treasury_acc_balance_ph", "Kontostand")} aria-label={t("view.finance.treasury_acc_balance", "Kontostand")} className={`${inputCls} font-mono`} value={accBal} onChange={(e) => setAccBal(e.target.value)} />
+            <input id="tr-acc-cur" placeholder="EUR/USD/USDC" aria-label={t("view.finance.treasury_acc_currency", "Währung")} className={`${inputCls} font-mono font-sans!`} value={accCur} onChange={(e) => setAccCur(e.target.value)} />
+            <input id="tr-acc-bal" type="number" step="0.01" placeholder={t("view.finance.treasury_acc_balance_ph", "Kontostand")} aria-label={t("view.finance.treasury_acc_balance", "Kontostand")} className={`${inputCls} font-mono font-sans!`} value={accBal} onChange={(e) => setAccBal(e.target.value)} />
             <input id="tr-acc-id" placeholder={t("view.finance.treasury_acc_identifier_ph", "IBAN / E-Mail / Wallet")} aria-label={t("view.finance.treasury_acc_identifier", "Kennung")} className={inputCls} value={accId} onChange={(e) => setAccId(e.target.value)} />
             <Button size="sm" variant="primary" id="tr-acc-add" onClick={() => void addAccount()} disabled={busyId === "acc-add"}>
               <Busy pending={busyId === "acc-add"}>{t("view.finance.treasury_acc_add", "+ Konto/Wallet")}</Busy>
@@ -495,7 +495,7 @@ export function TreasuryStudio() {
         </section>
 
         <section className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-          <h3 className="font-mono text-xs font-bold tracking-wider uppercase">
+          <h3 className="font-mono font-sans! text-xs font-bold tracking-wider uppercase">
             {t("view.finance.treasury_tx_title", "Zahlung / Ausgabe / Eingang erfassen")}
           </h3>
           <div className="grid grid-cols-2 gap-1.5 text-xs md:grid-cols-3">
@@ -511,7 +511,7 @@ export function TreasuryStudio() {
               <option value="out">{t("view.finance.treasury_tx_out", "Ausgabe (Zahlung)")}</option>
               <option value="in">{t("view.finance.treasury_tx_in", "Einnahme (Gutschrift)")}</option>
             </select>
-            <input id="tr-tx-amt" type="number" step="0.01" placeholder={t("view.finance.treasury_tx_amount_ph", "Betrag")} aria-label={t("view.finance.treasury_tx_amount_ph", "Betrag")} className={`${inputCls} font-mono`} value={txAmt} onChange={(e) => setTxAmt(e.target.value)} />
+            <input id="tr-tx-amt" type="number" step="0.01" placeholder={t("view.finance.treasury_tx_amount_ph", "Betrag")} aria-label={t("view.finance.treasury_tx_amount_ph", "Betrag")} className={`${inputCls} font-mono font-sans!`} value={txAmt} onChange={(e) => setTxAmt(e.target.value)} />
             <select id="tr-tx-cat" aria-label={t("view.finance.treasury_tx_category", "Kategorie")} className={`${inputCls} cursor-pointer`} value={txCat} onChange={(e) => setTxCat(e.target.value)}>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -525,7 +525,7 @@ export function TreasuryStudio() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <label className="flex cursor-pointer items-center gap-1.5">
               <input type="checkbox" id="tr-tx-agent" checked={txAgent} onChange={(e) => setTxAgent(e.target.checked)} />
-              <span className="text-[11px] text-[var(--text-muted)]">
+              <span className="text-xs text-[var(--text-muted)]">
                 {t("view.finance.treasury_tx_agent_test", "Als Agent-Anfrage testen (landet bei Passkey/HITL in Freigabe)")}
               </span>
             </label>
@@ -538,7 +538,7 @@ export function TreasuryStudio() {
 
       <section className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-mono text-xs font-bold tracking-wider uppercase">
+          <h3 className="font-mono font-sans! text-xs font-bold tracking-wider uppercase">
             {t("view.finance.treasury_ledger_title", "Transaktions-Ledger (SHA-256 Audit-Chain)")}
           </h3>
           <select id="tr-ledger-cat" aria-label={t("view.finance.treasury_ledger_filter", "Kategorie filtern")} className={`${inputCls} cursor-pointer`} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
@@ -560,21 +560,21 @@ export function TreasuryStudio() {
               <div key={sStr(tx, "id") || i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--page-bg)] p-2 text-xs">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`font-mono font-bold ${sStr(tx, "direction") === "in" ? "text-emerald-400" : "text-rose-400"}`}>
+                    <span className={`font-mono font-sans! font-bold ${sStr(tx, "direction") === "in" ? "text-[var(--ds-success)]" : "text-[var(--ds-danger)]"}`}>
                       {sStr(tx, "direction") === "in" ? "+" : "-"}
                       {sNum(tx, "amount").toFixed(2)} {sStr(tx, "currency")}
                     </span>
                     <span className="truncate font-semibold">{sStr(tx, "recipient") || "—"}</span>
-                    <span className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[10px]">{sStr(tx, "category")}</span>
+                    <span className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono font-sans! text-xs">{sStr(tx, "category")}</span>
                     {tx.passkey_verified === true && (
-                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">Passkey</span>
+                      <span className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono font-sans! text-xs text-[var(--ds-success)]">Passkey</span>
                     )}
                   </div>
-                  <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">
+                  <div className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
                     {sStr(tx, "purpose")} · {t("view.finance.treasury_status_label", "Status:")} {sStr(tx, "status")} · Hash: {sStr(tx, "entry_hash").slice(0, 12)}
                   </div>
                 </div>
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">{sStr(tx, "created_at").replace("T", " ").slice(0, 19)}</span>
+                <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">{sStr(tx, "created_at").replace("T", " ").slice(0, 19)}</span>
               </div>
             ))
           )}

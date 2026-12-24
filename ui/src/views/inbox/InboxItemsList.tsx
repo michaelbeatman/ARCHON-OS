@@ -53,7 +53,7 @@ export function ChannelTabs({
             )}
           >
             <span>{entry.label}</span>
-            <span className="rounded-[var(--radius-full)] bg-[var(--surface-muted)] px-1.5 font-mono text-[10px] text-[var(--text-secondary)]">
+            <span className="rounded-[var(--radius-full)] bg-[var(--surface-muted)] px-1.5 font-mono font-sans! text-xs text-[var(--text-secondary)]">
               {entry.count}
             </span>
           </button>
@@ -98,7 +98,7 @@ export function QuickFilterBar({
           onClick={() => onQuick("all")}
           aria-pressed={quick === "all"}
           className={cn(
-            "rounded-[var(--radius-xs)] px-2 py-0.5 text-[11px] transition-colors cursor-pointer",
+            "rounded-[var(--radius-xs)] px-2 py-0.5 text-xs transition-colors cursor-pointer",
             quick === "all"
               ? "bg-[var(--accent-soft)] font-bold text-[var(--accent-primary)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -111,7 +111,7 @@ export function QuickFilterBar({
           onClick={() => onQuick("marked")}
           aria-pressed={quick === "marked"}
           className={cn(
-            "rounded-[var(--radius-xs)] px-2 py-0.5 text-[11px] transition-colors cursor-pointer",
+            "rounded-[var(--radius-xs)] px-2 py-0.5 text-xs transition-colors cursor-pointer",
             quick === "marked"
               ? "bg-[var(--accent-soft)] font-bold text-[var(--accent-primary)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -129,7 +129,7 @@ export function QuickFilterBar({
           onChange={(event) => onQuery(event.target.value)}
           placeholder={t("view.inbox.ph_filter", "Suchen…")}
           aria-label={t("view.inbox.ph_filter", "Suchen…")}
-          className="h-7 text-[11px]"
+          className="h-7 text-xs"
         />
         {query && (
           <Button variant="ghost" size="xs" onClick={() => onQuery("")} title="Suche leeren">
@@ -227,7 +227,7 @@ export function ItemColumn({
       <div className="flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5">
           <FileText className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-          <span className="text-[11px] font-semibold text-[var(--text-primary)]">
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             {t(`view.inbox.col_${channel}`, label)}
           </span>
         </div>
@@ -236,7 +236,7 @@ export function ItemColumn({
 
       <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
         {items.length === 0 ? (
-          <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-subtle)] px-2 py-4 text-center text-[10px] leading-relaxed text-[var(--text-muted)]">
+          <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-subtle)] px-2 py-4 text-center text-xs leading-relaxed text-[var(--text-muted)]">
             {emptyHint}
           </div>
         ) : (

@@ -102,13 +102,13 @@ function roleBadgeMeta(node: OrgHierarchyNode): { label: string; cls: string } {
   const roleLow = `${node.role ?? ""} ${node.name ?? ""}`.toLowerCase();
   if (tier === 1 || roleLow.includes("orchestrator") || roleLow.includes("apex")) {
     return roleLow.includes("ceo") || roleLow.includes("lead")
-      ? { label: "★ Lead", cls: "bg-rose-50 text-rose-600 border-rose-200" }
-      : { label: "Apex", cls: "bg-amber-50 text-amber-700 border-amber-200" };
+      ? { label: "★ Lead", cls: "bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)] border-[var(--ds-border)]" }
+      : { label: "Apex", cls: "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] border-[var(--ds-border)]" };
   }
   if (tier === 2 || roleLow.includes("lead") || roleLow.includes("chief") || roleLow.includes("head")) {
     return { label: "★ Lead", cls: "bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] border-[var(--ds-border)]" };
   }
-  return { label: "Specialist", cls: "bg-orange-50 text-orange-700 border-orange-200" };
+  return { label: "Specialist", cls: "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] border-[var(--ds-border)]" };
 }
 
 export interface HierarchyTreeProps {
@@ -313,7 +313,7 @@ export function HierarchyTree({
               </span>
 
               {/* Kopfzeile: Badge + Tasks */}
-              <div className="px-2 py-1 border-b border-[var(--border-subtle)] flex items-center justify-between text-[9px] font-mono">
+              <div className="px-2 py-1 border-b border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono font-sans!">
                 <span className={`px-1.5 py-0.5 rounded border font-bold leading-none ${badge.cls}`}>
                   {badge.label}
                 </span>
@@ -333,16 +333,16 @@ export function HierarchyTree({
                       className="w-11 h-11 rounded-full object-cover border-2 border-[var(--border-subtle)] shadow-xs bg-zinc-100 pointer-events-none"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-full bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] flex items-center justify-center text-[11px] font-bold border-2 border-[var(--border-subtle)]">
+                    <div className="w-11 h-11 rounded-full bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] flex items-center justify-center text-xs font-bold border-2 border-[var(--border-subtle)]">
                       {initialsOf(displayName)}
                     </div>
                   )}
                   <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[var(--surface-card)]" />
                 </div>
-                <p className="text-[11px] font-bold text-[var(--text-primary)] leading-tight truncate w-full px-0.5" title={displayName}>
+                <p className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate w-full px-0.5" title={displayName}>
                   {displayName}
                 </p>
-                <p className="text-[9px] font-mono text-[var(--text-muted)] leading-tight truncate w-full px-0.5" title={subtitle}>
+                <p className="text-xs font-mono font-sans! text-[var(--text-muted)] leading-tight truncate w-full px-0.5" title={subtitle}>
                   {subtitle || "Spezialist"}
                 </p>
               </div>
@@ -355,7 +355,7 @@ export function HierarchyTree({
                     ev.stopPropagation();
                     openNodeDetail(node.id);
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1 py-0.5 px-1.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-muted)] hover:bg-[var(--surface-card)] text-[9.5px] font-medium text-[var(--text-primary)] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1 py-0.5 px-1.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-muted)] hover:bg-[var(--surface-card)] text-xs font-medium text-[var(--text-primary)] cursor-pointer"
                 >
                   <Eye className="w-2.5 h-2.5 text-[#d42a2b]" />
                   <span>Öffnen</span>
@@ -366,7 +366,7 @@ export function HierarchyTree({
                     ev.stopPropagation();
                     openNewTaskForNode(node.id);
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1 py-0.5 px-1.5 rounded bg-[#d42a2b] hover:bg-[#b82223] text-white text-[9.5px] font-medium cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1 py-0.5 px-1.5 rounded bg-[#d42a2b] hover:bg-[#b82223] text-white text-xs font-medium cursor-pointer"
                 >
                   <Plus className="w-2.5 h-2.5" />
                   <span>Aufgabe</span>
@@ -411,17 +411,17 @@ export function HierarchyTree({
                   <h3 className="text-base font-bold text-[var(--text-primary)] truncate">
                     {detailNode.person_name || detailNode.name || detailNode.id}
                   </h3>
-                  <p className="text-xs font-mono text-[var(--text-muted)] truncate">
+                  <p className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                     {detailNode.name || detailNode.role || detailNode.id}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span className="px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-[10px] font-mono">
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-xs font-mono font-sans!">
                       ID: {detailNode.id}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-[10px] font-mono">
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-xs font-mono font-sans!">
                       Tier {detailNode.tier ?? 3}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 text-[10px] font-mono">
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] text-xs font-mono font-sans!">
                       {detailNode.active_tasks ?? 0} aktive Tasks
                     </span>
                   </div>
@@ -439,12 +439,12 @@ export function HierarchyTree({
 
             <div className="grid grid-cols-2 gap-2 text-xs bg-[var(--surface-base)] rounded-xl p-3 border border-[var(--border-subtle)]">
               <div>
-                <span className="text-[10px] font-mono uppercase text-[var(--text-muted)] block">Domäne / Kategorie</span>
+                <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)] block">Domäne / Kategorie</span>
                 <span className="font-medium text-[var(--text-primary)]">{detailNode.category || "—"}</span>
               </div>
               <div>
-                <span className="text-[10px] font-mono uppercase text-[var(--text-muted)] block">Modell / Provider</span>
-                <span className="font-mono text-[11px] text-[var(--text-primary)]">
+                <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)] block">Modell / Provider</span>
+                <span className="font-mono font-sans! text-xs text-[var(--text-primary)]">
                   {detailNode.model || "Standard"} {detailNode.provider ? `(${detailNode.provider})` : ""}
                 </span>
               </div>
@@ -453,12 +453,12 @@ export function HierarchyTree({
             {/* Berichtslinien */}
             <div className="space-y-2 text-xs">
               <div>
-                <span className="text-[10px] font-mono uppercase text-[var(--text-muted)] flex items-center gap-1 mb-1">
+                <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)] flex items-center gap-1 mb-1">
                   <ArrowUpRight className="w-3 h-3" /> Berichtet an (Vorgesetzte)
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(superiors.get(detailNode.id) ?? []).length === 0 ? (
-                    <span className="text-[11px] text-[var(--text-muted)]">Oberste Führungsebene (Apex)</span>
+                    <span className="text-xs text-[var(--text-muted)]">Oberste Führungsebene (Apex)</span>
                   ) : (
                     (superiors.get(detailNode.id) ?? []).map((pid) => {
                       const pn = nodeById.get(pid);
@@ -467,7 +467,7 @@ export function HierarchyTree({
                           key={pid}
                           type="button"
                           onClick={() => openNodeDetail(pid)}
-                          className="px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:border-[#d42a2b] text-[11px] font-medium cursor-pointer"
+                          className="px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:border-[#d42a2b] text-xs font-medium cursor-pointer"
                         >
                           {pn?.person_name || pn?.name || pid}
                         </button>
@@ -478,12 +478,12 @@ export function HierarchyTree({
               </div>
 
               <div>
-                <span className="text-[10px] font-mono uppercase text-[var(--text-muted)] flex items-center gap-1 mb-1">
+                <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)] flex items-center gap-1 mb-1">
                   <ArrowDownRight className="w-3 h-3" /> Direktberichte (Unterstellte)
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(subordinates.get(detailNode.id) ?? []).length === 0 ? (
-                    <span className="text-[11px] text-[var(--text-muted)]">Keine direkt unterstellten Agenten</span>
+                    <span className="text-xs text-[var(--text-muted)]">Keine direkt unterstellten Agenten</span>
                   ) : (
                     (subordinates.get(detailNode.id) ?? []).map((cid) => {
                       const cn = nodeById.get(cid);
@@ -492,7 +492,7 @@ export function HierarchyTree({
                           key={cid}
                           type="button"
                           onClick={() => openNodeDetail(cid)}
-                          className="px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:border-[#d42a2b] text-[11px] font-medium cursor-pointer"
+                          className="px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:border-[#d42a2b] text-xs font-medium cursor-pointer"
                         >
                           {cn?.person_name || cn?.name || cid}
                         </button>

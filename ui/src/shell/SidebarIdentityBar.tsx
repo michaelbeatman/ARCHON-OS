@@ -144,7 +144,6 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
       style={{
         padding: "5px 4px 6px",
         marginBottom: 4,
-        borderBottom: "1px solid rgba(148,163,184,0.22)",
         position: "relative",
       }}
     >

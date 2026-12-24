@@ -115,7 +115,7 @@ export function ContextHelpDialog() {
       size="lg"
       title={
         <span className="inline-flex items-center gap-2">
-          <HelpCircle className="w-4 h-4 text-sky-500" aria-hidden />
+          <HelpCircle className="w-4 h-4 text-[var(--ds-text-secondary)]" aria-hidden />
           {ctx?.title || t("ui.help_modal.title", "Bereichshilfe")}
         </span>
       }
@@ -128,11 +128,11 @@ export function ContextHelpDialog() {
     >
       <div className="space-y-4 text-xs">
         <div className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
-          <span className="font-mono text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
+          <span className="font-mono font-sans! text-xs font-bold uppercase text-[var(--muted-foreground)]">
             {t("ui.help_modal.purpose_label", "Funktion & Nutzen")}
           </span>
           {ctxError ? (
-            <p className="font-mono text-rose-500" role="alert">
+            <p className="font-mono font-sans! text-[var(--ds-danger)]" role="alert">
               Fehler beim Laden des Hilfe-Kontexts: {ctxError}
             </p>
           ) : (
@@ -142,16 +142,16 @@ export function ContextHelpDialog() {
 
         {!!ctx?.top_actions?.length && (
           <div className="space-y-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
+            <span className="font-mono font-sans! text-xs font-bold uppercase text-[var(--muted-foreground)]">
               {t("ui.help_modal.actions_label", "Zentrale Aktionen in dieser Ansicht")}
             </span>
             <div className="space-y-1.5">
               {ctx.top_actions.map((act, i) => (
                 <div
                   key={i}
-                  className="flex items-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-2 font-mono text-[11px] text-[var(--foreground)]"
+                  className="flex items-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-2 font-mono font-sans! text-xs text-[var(--foreground)]"
                 >
-                  <span className="font-bold text-sky-500">›</span>
+                  <span className="font-bold text-[var(--ds-text-secondary)]">›</span>
                   <span>{act}</span>
                 </div>
               ))}
@@ -162,19 +162,19 @@ export function ContextHelpDialog() {
         <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 font-bold">
-              <Bot className="h-4 w-4 text-emerald-500" aria-hidden />
+              <Bot className="h-4 w-4 text-[var(--ds-success)]" aria-hidden />
               {t("ui.help_modal.ask_label", "Frage an den System-Assistenten")}
             </span>
-            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-medium text-[var(--ds-success)] dark:text-[var(--ds-success)]">
               {asking ? t("ui.help_modal.status_waiting", "Analysiert…") : t("ui.help_modal.status_ready", "Bereit")}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setQuestion(ctx?.starter_prompt || "Was sind die wichtigsten Funktionen dieser Ansicht?")}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-lg border border-dashed border-[var(--border)] bg-[var(--card)] p-2.5 text-left font-mono text-[11px] text-[var(--muted-foreground)] transition hover:border-emerald-500/40 hover:text-[var(--foreground)]"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg border border-dashed border-[var(--border)] bg-[var(--card)] p-2.5 text-left font-mono font-sans! text-xs text-[var(--muted-foreground)] transition hover:border-[var(--ds-border)] hover:text-[var(--foreground)]"
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-500" aria-hidden />
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--ds-success)]" aria-hidden />
             <span className="truncate">{ctx?.starter_prompt || t("ui.help_modal.starter_fallback", "Empfohlene Frage laden…")}</span>
           </button>
           <div className="flex gap-2">
@@ -194,20 +194,20 @@ export function ContextHelpDialog() {
             </Button>
           </div>
           {askError && (
-            <p className="font-mono text-[11px] text-rose-500" role="alert">
+            <p className="font-mono font-sans! text-xs text-[var(--ds-danger)]" role="alert">
               Fehler: {askError}
             </p>
           )}
           {answer && (
             <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 leading-relaxed" role="status">
               <div
-                className={`mb-1 font-mono text-[10px] uppercase ${answerFallback ? "text-rose-500" : "text-[var(--muted-foreground)]"}`}
+                className={`mb-1 font-mono font-sans! text-xs uppercase ${answerFallback ? "text-[var(--ds-danger)]" : "text-[var(--muted-foreground)]"}`}
               >
                 {answerFallback
                   ? `Keine KI-Antwort – Offline-Hilfe (${answerSource || "Heuristik"}):`
                   : `Assistent (${answerSource || "KI"}):`}
               </div>
-              <p className="whitespace-pre-wrap text-[12px] text-[var(--foreground)]">{answer}</p>
+              <p className="whitespace-pre-wrap text-xs text-[var(--foreground)]">{answer}</p>
             </div>
           )}
         </div>

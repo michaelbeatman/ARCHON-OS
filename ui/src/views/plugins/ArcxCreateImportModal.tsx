@@ -249,7 +249,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
 
         <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
           {error && (
-            <div className="rounded border border-rose-400/50 bg-rose-500/10 px-3 py-2 text-rose-600 dark:text-rose-400">
+            <div className="rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
               {error}
             </div>
           )}
@@ -271,7 +271,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                   GitHub Live-Sync
                 </Button>
               </div>
-              <p className="text-[11px] text-[var(--ds-text-muted)]">
+              <p className="text-xs text-[var(--ds-text-muted)]">
                 Offener, kostenloser Community-Katalog (nur Manifeste &amp; SHA-256-Prüfsummen, keine Dritt-Binaries). Quelle: <code>{nexusSource || "lokal"}</code>
               </p>
 
@@ -289,15 +289,15 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                         </span>
                         <Badge tone="neutral">{ADAPTER_LABELS[ext.adapter_type] ?? ext.adapter_type}</Badge>
                       </div>
-                      <p className="line-clamp-2 text-[11px] text-[var(--ds-text-muted)]">{ext.description}</p>
-                      <div className="flex flex-wrap gap-1 pt-0.5 text-[10px]">
+                      <p className="line-clamp-2 text-xs text-[var(--ds-text-muted)]">{ext.description}</p>
+                      <div className="flex flex-wrap gap-1 pt-0.5 text-xs">
                         <Badge tone="neutral">{ext.license}</Badge>
                         {ext.safety?.side_effects === "physical_actuation" && <Badge tone="danger">PHY-Gate</Badge>}
                         {ext.has_ui_surface && <Badge tone="warning">Eigene Ansicht</Badge>}
                         {ext.community_adapter && <Badge tone="info">Community Adapter</Badge>}
                       </div>
                       {ext.has_ui_surface && !ext.installed && (
-                        <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1 text-[10.5px] text-[var(--ds-text-primary)]">
+                        <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1 text-xs text-[var(--ds-text-primary)]">
                           <input
                             type="checkbox"
                             checked={Boolean(surfaceOptIn[ext.id])}
@@ -310,7 +310,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                       )}
                     </div>
                     <div className="flex items-center justify-between border-t border-[var(--ds-border)] pt-2">
-                      <span className="font-mono text-[9.5px] text-[var(--ds-text-muted)]">
+                      <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                         SHA: {ext.sha256.slice(0, 12)}…
                       </span>
                       {ext.installed ? (
@@ -354,17 +354,17 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                     </Badge>
                   </div>
                   {inspected.risk_notes.length > 0 && (
-                    <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-amber-700 dark:text-amber-300">
+                    <ul className="list-disc space-y-0.5 pl-4 text-xs text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
                       {inspected.risk_notes.map((n) => (
                         <li key={n}>{n}</li>
                       ))}
                     </ul>
                   )}
-                  <pre className="max-h-56 overflow-auto rounded bg-black/5 p-2 font-mono text-[10px] dark:bg-black/30">
+                  <pre className="max-h-56 overflow-auto rounded bg-black/5 p-2 font-mono font-sans! text-xs dark:bg-black/30">
                     {JSON.stringify(inspected.draft_manifest, null, 2)}
                   </pre>
                   <div className="flex items-center justify-between pt-1">
-                    <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                    <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                       SHA-256: {inspected.draft_sha256.slice(0, 16)}…
                     </span>
                     <Button variant="primary" size="sm" onClick={() => void handleApproveDraft()} disabled={busy}>
@@ -445,9 +445,9 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                         : "Endpoint-URL (http://, mqtt:// oder ws://)"}
                 </span>
                 {mAdapter === "cli" ? (
-                  <Input value={mCommand} onChange={(e) => setMCommand(e.target.value)} placeholder="z. B. python script.py {{inputs.input}}" className="h-8 text-xs font-mono" />
+                  <Input value={mCommand} onChange={(e) => setMCommand(e.target.value)} placeholder="z. B. python script.py {{inputs.input}}" className="h-8 text-xs font-mono font-sans!" />
                 ) : (
-                  <Input value={mEndpoint} onChange={(e) => setMEndpoint(e.target.value)} placeholder="z. B. http://127.0.0.1:8080/api" className="h-8 text-xs font-mono" />
+                  <Input value={mEndpoint} onChange={(e) => setMEndpoint(e.target.value)} placeholder="z. B. http://127.0.0.1:8080/api" className="h-8 text-xs font-mono font-sans!" />
                 )}
               </label>
               <label className="flex flex-col gap-1 sm:col-span-2">
@@ -459,7 +459,7 @@ export function AexCreateImportModal({ open, onClose, onCreated }: AexCreateImpo
                 <Input value={mRepo} onChange={(e) => setMRepo(e.target.value)} placeholder="https://github.com/..." className="h-8 text-xs" />
               </label>
               <div className="flex items-center justify-between pt-2 sm:col-span-2">
-                <span className="flex items-center gap-1 text-[10.5px] text-[var(--ds-text-muted)]">
+                <span className="flex items-center gap-1 text-xs text-[var(--ds-text-muted)]">
                   <ShieldAlert className="h-3.5 w-3.5" />
                   Wird im Trust-Tier <code>sandboxed</code> gespeichert.
                 </span>

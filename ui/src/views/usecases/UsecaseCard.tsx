@@ -50,7 +50,7 @@ export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, o
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[9.5px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
+        <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
           {sourceLabel}
         </span>
         <div
@@ -67,7 +67,7 @@ export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, o
                 onMouseLeave={() => setHoverStar(null)}
                 aria-label={`${t("view.usecase_catalog.card_rating_title", "Rating")} ${value}`}
                 aria-pressed={rating >= value}
-                className="cursor-pointer leading-none text-[12px] transition-colors"
+                className="cursor-pointer leading-none text-xs transition-colors"
               >
                 <span
                   className={
@@ -82,7 +82,7 @@ export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, o
             ))}
           </div>
           {ratingOrigin !== "auto" && (
-            <Badge tone={ratingTone(rating)} className="text-[9px] px-1">
+            <Badge tone={ratingTone(rating)} className="text-xs px-1">
               {ratingOrigin}
             </Badge>
           )}
@@ -91,14 +91,14 @@ export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, o
 
       <h3 className="text-sm font-semibold leading-snug text-[var(--text-primary)]">{title}</h3>
 
-      <p className="text-[11px] leading-relaxed text-[var(--text-secondary)] line-clamp-5">{preview}</p>
+      <p className="text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-5">{preview}</p>
 
       {tools.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {tools.map((tool) => (
             <span
               key={tool}
-              className="text-[10px] font-mono px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-[var(--surface-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
+              className="text-xs font-mono font-sans! px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-[var(--surface-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
             >
               {tool}
             </span>
@@ -111,12 +111,12 @@ export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, o
         <Badge tone={evidenceTone(evidence)}>B{evidence}</Badge>
         {entry.hitl_risk && <Badge tone="warning">HITL {entry.hitl_risk}</Badge>}
         {entry.source_date && (
-          <span className="text-[9.5px] font-mono text-[var(--text-muted)]">{formatIsoDate(entry.source_date)}</span>
+          <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">{formatIsoDate(entry.source_date)}</span>
         )}
       </div>
 
       <div className="flex items-center justify-between gap-2 mt-auto pt-2 border-t border-[var(--border-subtle)]">
-        <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">{entry.id}</span>
+        <span className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">{entry.id}</span>
         <div className="flex items-center gap-1.5 shrink-0">
           <Button
             size="xs"
@@ -155,13 +155,13 @@ export function UsecaseCard({ entry, lang, t, busy = false, onRate, onDiscard, o
               href={sourceHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[11px] font-medium text-[var(--status-info)] hover:underline"
+              className="text-xs font-medium text-[var(--status-info)] hover:underline"
             >
               {t("view.usecase_catalog.card_source", "Quelle ↗")}
             </a>
           ) : (
             <span
-              className="text-[11px] text-[var(--text-muted)] cursor-not-allowed"
+              className="text-xs text-[var(--text-muted)] cursor-not-allowed"
               title="Keine sichere http(s)-Quelle"
             >
               {t("view.usecase_catalog.card_source", "Quelle ↗")}

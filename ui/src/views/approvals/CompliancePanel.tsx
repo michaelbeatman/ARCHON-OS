@@ -34,10 +34,10 @@ type Tab = "inventory" | "literacy" | "pdf";
 
 function tierBadge(tier: string, t: (k: string, f: string) => string): { text: string; cls: string } {
   if (tier === "HIGH_RISK")
-    return { text: t("ui.eu_ai_act_studio.badge_high_risk", "HIGH RISK (Anh. III)"), cls: "border-red-500/30 bg-red-500/15 text-red-500" };
+    return { text: t("ui.eu_ai_act_studio.badge_high_risk", "HIGH RISK (Anh. III)"), cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)]" };
   if (tier === "SPECIFIC_TRANSPARENCY")
-    return { text: t("ui.eu_ai_act_studio.badge_transparency", "TRANSPARENZ (Art. 50)"), cls: "border-amber-500/30 bg-amber-500/15 text-amber-500" };
-  return { text: t("ui.eu_ai_act_studio.badge_minimal", "MINIMAL (Art. 95)"), cls: "border-emerald-500/30 bg-emerald-500/15 text-emerald-500" };
+    return { text: t("ui.eu_ai_act_studio.badge_transparency", "TRANSPARENZ (Art. 50)"), cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]" };
+  return { text: t("ui.eu_ai_act_studio.badge_minimal", "MINIMAL (Art. 95)"), cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)]" };
 }
 
 export function CompliancePanel() {
@@ -166,8 +166,8 @@ export function CompliancePanel() {
 
   const KPI = ({ label, value, cls = "" }: { label: string; value: string; cls?: string }) => (
     <div className="rounded-lg border border-[var(--border)] p-2.5">
-      <div className="text-[10px] uppercase opacity-65">{label}</div>
-      <div className={`mt-0.5 font-mono text-base font-bold ${cls}`}>{value}</div>
+      <div className="text-xs uppercase opacity-65">{label}</div>
+      <div className={`mt-0.5 font-mono font-sans! text-base font-bold ${cls}`}>{value}</div>
     </div>
   );
 
@@ -186,14 +186,14 @@ export function CompliancePanel() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <div className="flex items-center gap-2.5">
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-1.5 text-amber-500">
+          <div className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-1.5 text-[var(--ds-warning)]">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div>
             <h2 className="text-sm font-bold tracking-wide">
               {t("ui.eu_ai_act_studio.modal_title", "EU AI Act Compliance-Engine & GoBD-Verfahrensdokumentation (M49)")}
             </h2>
-            <p className="text-[11px] opacity-70">
+            <p className="text-xs opacity-70">
               {t("ui.eu_ai_act_studio.modal_subtitle", "Verordnung (EU) 2024/1689 (Art. 4, 6, Anhang III, Art. 50) · GoBD Rz. 151 ff. · SHA-256 Merkle-Beweis")}
             </p>
           </div>
@@ -221,7 +221,7 @@ export function CompliancePanel() {
             type="button"
             onClick={() => setTab(id)}
             className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-              tab === id ? "border-amber-500 bg-amber-500/10 font-bold" : "border-[var(--border)] hover:border-amber-500/60"
+              tab === id ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] font-bold" : "border-[var(--border)] hover:border-[var(--ds-border)]"
             }`}
           >
             {label}
@@ -236,12 +236,12 @@ export function CompliancePanel() {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <KPI label={t("ui.eu_ai_act_studio.kpi_total", "Spezialisten gesamt")} value={String(sNum(stats, "total_agents"))} />
-            <KPI label={t("ui.eu_ai_act_studio.kpi_high_risk", "Anhang III High-Risk")} value={String(sNum(stats, "high_risk_count"))} cls="text-red-500" />
-            <KPI label={t("ui.eu_ai_act_studio.kpi_transparency", "Art. 50 Transparenz")} value={String(sNum(stats, "transparency_risk_count"))} cls="text-amber-500" />
+            <KPI label={t("ui.eu_ai_act_studio.kpi_high_risk", "Anhang III High-Risk")} value={String(sNum(stats, "high_risk_count"))} cls="text-[var(--ds-danger)]" />
+            <KPI label={t("ui.eu_ai_act_studio.kpi_transparency", "Art. 50 Transparenz")} value={String(sNum(stats, "transparency_risk_count"))} cls="text-[var(--ds-warning)]" />
             <KPI label={t("ui.eu_ai_act_studio.kpi_soul_pinned", "SOUL-SHA256 gepinnt")} value={String(sNum(stats, "soul_hashes_pinned"))} />
-            <div className={`rounded-lg border p-2.5 ${guardPassed ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30"}`}>
-              <div className="text-[10px] uppercase opacity-65">{t("ui.eu_ai_act_studio.kpi_guardrails", "Pflicht-Guardrails")}</div>
-              <div className={`mt-0.5 font-mono text-xs font-bold ${guardPassed ? "text-emerald-500" : "text-amber-500"}`}>
+            <div className={`rounded-lg border p-2.5 ${guardPassed ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" : "border-[var(--ds-border)]"}`}>
+              <div className="text-xs uppercase opacity-65">{t("ui.eu_ai_act_studio.kpi_guardrails", "Pflicht-Guardrails")}</div>
+              <div className={`mt-0.5 font-mono font-sans! text-xs font-bold ${guardPassed ? "text-[var(--ds-success)]" : "text-[var(--ds-warning)]"}`}>
                 {invLoading
                   ? "…"
                   : guardPassed
@@ -252,15 +252,15 @@ export function CompliancePanel() {
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="mr-1 opacity-70">{t("ui.eu_ai_act_studio.filter_label", "Filter:")}</span>
-            {filterBtn("ALL", t("ui.eu_ai_act_studio.filter_all", "Alle ({count})", { count: inventory.length }), "border-amber-500")}
-            {filterBtn("HIGH_RISK", t("ui.eu_ai_act_studio.filter_high", "Anhang III High-Risk"), "border-red-500")}
-            {filterBtn("SPECIFIC_TRANSPARENCY", t("ui.eu_ai_act_studio.filter_transparency", "Art. 50 Transparenz"), "border-amber-500")}
-            {filterBtn("MINIMAL_RISK", t("ui.eu_ai_act_studio.filter_minimal", "Art. 95 Minimal"), "border-emerald-500")}
+            {filterBtn("ALL", t("ui.eu_ai_act_studio.filter_all", "Alle ({count})", { count: inventory.length }), "border-[var(--ds-border)]")}
+            {filterBtn("HIGH_RISK", t("ui.eu_ai_act_studio.filter_high", "Anhang III High-Risk"), "border-[var(--ds-border)]")}
+            {filterBtn("SPECIFIC_TRANSPARENCY", t("ui.eu_ai_act_studio.filter_transparency", "Art. 50 Transparenz"), "border-[var(--ds-border)]")}
+            {filterBtn("MINIMAL_RISK", t("ui.eu_ai_act_studio.filter_minimal", "Art. 95 Minimal"), "border-[var(--ds-border)]")}
           </div>
           <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-black/5 text-[11px] dark:bg-white/5">
+                <tr className="border-b border-[var(--border)] bg-black/5 text-xs dark:bg-white/5">
                   <th className="p-2 font-semibold">{t("ui.eu_ai_act_studio.col_specialist", "Spezialist")}</th>
                   <th className="p-2 font-semibold">{t("ui.eu_ai_act_studio.col_domain", "Domäne")}</th>
                   <th className="p-2 font-semibold">{t("ui.eu_ai_act_studio.col_risk_tier", "Risikoklasse")}</th>
@@ -288,14 +288,14 @@ export function CompliancePanel() {
                       <tr key={sStr(it, "agent_id") || i} className="border-b border-[var(--border)] transition hover:bg-black/5 dark:hover:bg-white/5">
                         <td className="p-2">
                           <div className="font-semibold">{sStr(it, "agent_name")}</div>
-                          <div className="font-mono text-[10px] opacity-65">{sStr(it, "agent_id")}</div>
+                          <div className="font-mono font-sans! text-xs opacity-65">{sStr(it, "agent_id")}</div>
                         </td>
                         <td className="p-2 opacity-80">{sStr(it, "category")}</td>
                         <td className="p-2">
-                          <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${badge.cls}`}>{badge.text}</span>
+                          <span className={`rounded border px-2 py-0.5 font-mono font-sans! text-xs font-semibold ${badge.cls}`}>{badge.text}</span>
                         </td>
-                        <td className="p-2 text-[11px]">{sStr(it, "human_oversight_measure").split("(")[0]}</td>
-                        <td className="p-2 font-mono text-[10px] opacity-80">{sStr(it, "soul_sha256").slice(0, 14)}</td>
+                        <td className="p-2 text-xs">{sStr(it, "human_oversight_measure").split("(")[0]}</td>
+                        <td className="p-2 font-mono font-sans! text-xs opacity-80">{sStr(it, "soul_sha256").slice(0, 14)}</td>
                       </tr>
                     );
                   })
@@ -324,7 +324,7 @@ export function CompliancePanel() {
           <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-black/5 text-[11px] dark:bg-white/5">
+                <tr className="border-b border-[var(--border)] bg-black/5 text-xs dark:bg-white/5">
                   <th className="p-2 font-semibold">{t("ui.eu_ai_act_studio.col_person", "Person / Funktion")}</th>
                   <th className="p-2 font-semibold">{t("ui.eu_ai_act_studio.col_role", "Rolle")}</th>
                   <th className="p-2 font-semibold">{t("ui.eu_ai_act_studio.col_module", "Kompetenzmodul")}</th>
@@ -346,14 +346,14 @@ export function CompliancePanel() {
                       <td className="p-2 font-semibold">{sStr(e, "person_name")}</td>
                       <td className="p-2">{sStr(e, "role")}</td>
                       <td className="p-2">{sStr(e, "training_module")}</td>
-                      <td className="p-2 font-mono">{sStr(e, "valid_until")}</td>
-                      <td className="p-2 font-mono text-[10px]">{sStr(e, "certificate_sha256").slice(0, 14)}</td>
+                      <td className="p-2 font-mono font-sans!">{sStr(e, "valid_until")}</td>
+                      <td className="p-2 font-mono font-sans! text-xs">{sStr(e, "certificate_sha256").slice(0, 14)}</td>
                       <td className="p-2">
                         <button
                           type="button"
                           disabled={litBusy}
                           onClick={() => void deleteLiteracy(sStr(e, "id"))}
-                          className="cursor-pointer rounded border border-[var(--border)] px-2 py-0.5 text-[10px] transition hover:border-red-500 disabled:opacity-50"
+                          className="cursor-pointer rounded border border-[var(--border)] px-2 py-0.5 text-xs transition hover:border-[var(--ds-border)] disabled:opacity-50"
                         >
                           {t("ui.eu_ai_act_studio.remove_btn", "Entfernen")}
                         </button>
@@ -370,17 +370,17 @@ export function CompliancePanel() {
       {tab === "pdf" && (
         <div className="space-y-3">
           {snapLoading || !snapshot ? (
-            <p className="p-4 font-mono text-xs opacity-60">{t("ui.eu_ai_act_studio.loading_msg", "Lade Live-Compliance-Daten...")}</p>
+            <p className="p-4 font-mono font-sans! text-xs opacity-60">{t("ui.eu_ai_act_studio.loading_msg", "Lade Live-Compliance-Daten...")}</p>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3.5">
                 <div>
                   <div className="text-sm font-bold">
                     {t("ui.eu_ai_act_studio.pdf_title", "Prüferfertige Verfahrensdokumentation (GoBD Rz. 151 ff. + EU AI Act)")}
                   </div>
                   <div className="mt-0.5 opacity-75">
                     {t("ui.eu_ai_act_studio.pdf_tenant", "Aktiver Mandant:")} <strong>{sStr(snapCompany, "name") || tenantId}</strong> ·{" "}
-                    {t("ui.eu_ai_act_studio.pdf_doc_id", "Dokument-ID:")} <span className="font-mono">{sStr(snapshot, "document_id")}</span>
+                    {t("ui.eu_ai_act_studio.pdf_doc_id", "Dokument-ID:")} <span className="font-mono font-sans!">{sStr(snapshot, "document_id")}</span>
                   </div>
                 </div>
                 <a
@@ -394,12 +394,12 @@ export function CompliancePanel() {
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5 rounded-lg border border-[var(--border)] p-3">
-                  <div className="text-[10px] font-bold tracking-wider uppercase opacity-70">
+                  <div className="text-xs font-bold tracking-wider uppercase opacity-70">
                     {t("ui.eu_ai_act_studio.merkle_title", "GoBD Merkle-Hashkette (M21)")}
                   </div>
                   <div>
                     {t("ui.eu_ai_act_studio.status_label", "Status:")}{" "}
-                    <strong className={snapAudit.valid === true ? "text-emerald-500" : "text-red-500"}>
+                    <strong className={snapAudit.valid === true ? "text-[var(--ds-success)]" : "text-[var(--ds-danger)]"}>
                       {snapAudit.valid === true
                         ? t("ui.eu_ai_act_studio.merkle_valid", "MATHEMATISCH UNVERSEHRT")
                         : t("ui.eu_ai_act_studio.merkle_check", "PRÜFUNG ERFORDERLICH")}
@@ -407,25 +407,25 @@ export function CompliancePanel() {
                   </div>
                   <div>
                     {t("ui.eu_ai_act_studio.checked_blocks", "Geprüfte Blöcke:")}{" "}
-                    <span className="font-mono">{sStr(snapAudit, "checked_blocks") || sStr(snapAudit, "total_entries") || "0"}</span>
+                    <span className="font-mono font-sans!">{sStr(snapAudit, "checked_blocks") || sStr(snapAudit, "total_entries") || "0"}</span>
                   </div>
-                  <div className="font-mono text-[10px] break-all opacity-75">
+                  <div className="font-mono font-sans! text-xs break-all opacity-75">
                     {t("ui.eu_ai_act_studio.head_hash", "Head-Hash:")} {sStr(snapAudit, "head_hash")}
                   </div>
                 </div>
                 <div className="space-y-1.5 rounded-lg border border-[var(--border)] p-3">
-                  <div className="text-[10px] font-bold tracking-wider uppercase opacity-70">
+                  <div className="text-xs font-bold tracking-wider uppercase opacity-70">
                     {t("ui.eu_ai_act_studio.db_iso_title", "Physische Mandanten-DB-Isolation (M43)")}
                   </div>
-                  <table className="w-full text-left text-[11px]">
+                  <table className="w-full text-left text-xs">
                     <tbody>
                       {Object.entries(snapDbs).map(([k, v]) => {
                         const row = asRec(v);
                         return (
                           <tr key={k} className="border-b border-[var(--border)]">
-                            <td className="py-1 font-mono font-semibold">{k}</td>
+                            <td className="py-1 font-mono font-sans! font-semibold">{k}</td>
                             <td className="py-1">{sStr(row, "mode")}</td>
-                            <td className="py-1 text-right font-mono">{(sNum(row, "size_bytes") / 1024).toFixed(1)} KB</td>
+                            <td className="py-1 text-right font-mono font-sans!">{(sNum(row, "size_bytes") / 1024).toFixed(1)} KB</td>
                           </tr>
                         );
                       })}

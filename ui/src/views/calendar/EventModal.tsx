@@ -131,7 +131,7 @@ export function EventModal({
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">{heading}</h3>
             {event && (
-              <p className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+              <p className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                 {event.all_day
                   ? eventDate(event)
                   : eventTimeRange(event, t("view.calendar.all_day", "Ganztägig"))}
@@ -166,7 +166,7 @@ export function EventModal({
 
         {editable && isSeries && (
           <div className="px-4 pb-2 -mt-1">
-            <label className="inline-flex items-center gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none">
+            <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={onlyThisOccurrence}
@@ -193,7 +193,7 @@ export function EventModal({
               onConfirm={handleDelete}
               onCancel={() => setConfirmingDelete(false)}
             />
-            <p className="text-[10px] text-[var(--text-muted)] font-mono">
+            <p className="text-xs text-[var(--text-muted)] font-mono font-sans!">
               {t("view.calendar.modal_locale_hint", "Sprache der Datumsanzeige: {locale}", { locale })}
             </p>
           </div>

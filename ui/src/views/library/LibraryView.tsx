@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
@@ -33,7 +34,7 @@ export default function LibraryView() {
         id: entry.id,
         label: tf(entry.labelKey, entry.labelFallback),
         icon: (
-          <img
+          <LineIcon
             src={
               entry.id === "vault"
                 ? "/static/img/cadre_icons/library_vault.png"
@@ -77,10 +78,10 @@ export default function LibraryView() {
           )}
           badge={
             <span className="flex items-center gap-1.5">
-              <Badge tone="success" className="font-mono text-[10px]">
+              <Badge tone="success" className="font-mono font-sans! text-xs">
                 {tf("view.library.badge_vault_active", "Vault Aktiv")}
               </Badge>
-              <Badge tone="neutral" className="font-mono text-[9px]">
+              <Badge tone="neutral" className="font-mono font-sans! text-xs">
                 {fileCount} Dateien
               </Badge>
             </span>

@@ -17,35 +17,35 @@ export const ACTION_KINDS: Record<ForYouAction, ActionKind> = {
     label: "Entscheiden",
     button: "Jetzt entscheiden",
     icon: Signpost,
-    badge: "border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300",
+    badge: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]",
     tile: "bg-violet-600",
   },
   freigeben: {
     label: "Freigeben",
     button: "Ansehen und freigeben",
     icon: CircleCheckBig,
-    badge: "border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+    badge: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)]",
     tile: "bg-amber-600",
   },
   aufnehmen: {
     label: "Aufnehmen",
     button: "Aufnahme öffnen",
     icon: Mic,
-    badge: "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    badge: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)] dark:text-[var(--ds-danger)]",
     tile: "bg-rose-600",
   },
   clips: {
     label: "Clips hochladen",
     button: "Clips ablegen",
     icon: Clapperboard,
-    badge: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    badge: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]",
     tile: "bg-sky-600",
   },
   abnehmen: {
     label: "Abnehmen",
     button: "Ansehen und abnehmen",
     icon: PackageCheck,
-    badge: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    badge: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]",
     tile: "bg-emerald-600",
   },
 };
@@ -60,7 +60,7 @@ export function ActionBadge({ action }: { action: ForYouAction }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
         kind.badge,
       )}
     >

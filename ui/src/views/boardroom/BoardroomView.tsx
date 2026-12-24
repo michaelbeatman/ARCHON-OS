@@ -13,6 +13,7 @@
  * its form state survives a tab change.
  */
 
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useEffect, useMemo, useState } from "react";
 import { AlertOctagon } from "lucide-react";
 import { Badge, Button, PageHeader, PageShell, SyncHeaderButton, Tabs } from "@/components/ui";
@@ -70,32 +71,32 @@ export function BoardroomView() {
 
   const tabs = useMemo(
     () => [
-      { id: "debate" as const, label: t("ui.boardroom.tab_debate", "Debatte"), icon: <img src="/static/img/cadre_icons/debate.png" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "debate" as const, label: t("ui.boardroom.tab_debate", "Debatte"), icon: <LineIcon src="/static/img/cadre_icons/debate.png" alt="" className="h-10 w-10 object-contain" /> },
       {
         id: "history" as const,
         label: t("ui.boardroom.tab_overview", "Übersicht"),
-        icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" />,
         badge: history.items.length || undefined,
       },
       {
         id: "frameworks" as const,
         label: t("ui.boardroom.frameworks", "Decision Frameworks"),
-        icon: <img src="/static/img/cadre_icons/workflows.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/workflows.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "warroom" as const,
         label: t("ui.boardroom.tab_warroom", "War-Room"),
-        icon: <img src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "desk" as const,
         label: t("ui.boardroom.tab_desk", "Trading Desk"),
-        icon: <img src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "vc" as const,
         label: t("ui.boardroom.tab_vc", "VC-Simulation"),
-        icon: <img src="/static/img/cadre_icons/berichte.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/berichte.png" alt="" className="h-10 w-10 object-contain" />,
       },
     ],
     [t, history.items.length],
@@ -174,7 +175,7 @@ export function BoardroomView() {
           <span>{t("view.boardroom.kill_switch", "Globaler Kill-Switch")}</span>
         </Button>
         {budgetHint && tab === "debate" && (
-          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
             {t(budgetHint.hintKey, budgetHint.hintFallback)}
           </span>
         )}

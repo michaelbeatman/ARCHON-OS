@@ -53,14 +53,14 @@ export function FreeTierModelDetail({
           <Badge tone={tierBadgeTone(model.tier)}>{tierBadgeLabel(model.tier)}</Badge>
           {model.is_codename && <Badge tone="warning">Codename</Badge>}
         </div>
-        <span className="text-[10px] font-mono text-[var(--text-muted)]">{model.provider_label ?? ""}</span>
+        <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">{model.provider_label ?? ""}</span>
       </div>
 
       <div>
         <h4 className="text-sm font-bold text-[var(--text-primary)] leading-snug">
           {model.name ?? model.model_id}
         </h4>
-        <div className="text-[11px] font-mono text-[var(--text-muted)] break-all mt-0.5">
+        <div className="text-xs font-mono font-sans! text-[var(--text-muted)] break-all mt-0.5">
           {model.model_id}
         </div>
       </div>
@@ -69,9 +69,9 @@ export function FreeTierModelDetail({
         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{model.description}</p>
       )}
 
-      <div className="grid grid-cols-2 gap-2 text-[10.5px] font-mono">
+      <div className="grid grid-cols-2 gap-2 text-xs font-mono font-sans!">
         <div className="p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)]">
-          <div className="text-[9.5px] uppercase text-[var(--text-muted)]">
+          <div className="text-xs uppercase text-[var(--text-muted)]">
             {isPromo ? "Ablaufdatum" : "Kontext"}
           </div>
           <div className="font-bold text-[var(--text-primary)]">
@@ -79,7 +79,7 @@ export function FreeTierModelDetail({
           </div>
         </div>
         <div className="p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)]">
-          <div className="text-[9.5px] uppercase text-[var(--text-muted)]">
+          <div className="text-xs uppercase text-[var(--text-muted)]">
             {isPromo ? "Kontext" : "Max Output"}
           </div>
           <div className="font-bold text-[var(--text-primary)]">
@@ -91,28 +91,28 @@ export function FreeTierModelDetail({
           </div>
         </div>
         <div className="p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)]">
-          <div className="text-[9.5px] uppercase text-[var(--text-muted)]">Release / Start</div>
+          <div className="text-xs uppercase text-[var(--text-muted)]">Release / Start</div>
           <div className="font-bold text-[var(--text-primary)]">
             {model.release_date ?? "unbekannt"}
             {ageLabel ? ` (${ageLabel})` : ""}
           </div>
         </div>
         <div className="p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)]">
-          <div className="text-[9.5px] uppercase text-[var(--text-muted)]">Im Radar seit</div>
+          <div className="text-xs uppercase text-[var(--text-muted)]">Im Radar seit</div>
           <div className="font-bold text-[var(--text-primary)]">{model.days_tracked ?? 0} Tag(en)</div>
         </div>
       </div>
 
       {(model.rate_limit_hint || model.privacy_note) && (
         <div className="p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] space-y-1">
-          <div className="text-[10px] font-mono font-bold uppercase text-[var(--text-muted)]">
+          <div className="text-xs font-mono font-sans! font-bold uppercase text-[var(--text-muted)]">
             Konditionen &amp; Datenschutz
           </div>
           {model.rate_limit_hint && (
-            <div className="text-[11px] text-[var(--text-secondary)]">{model.rate_limit_hint}</div>
+            <div className="text-xs text-[var(--text-secondary)]">{model.rate_limit_hint}</div>
           )}
           {model.privacy_note && (
-            <div className="text-[10.5px] text-[var(--text-secondary)]">{model.privacy_note}</div>
+            <div className="text-xs text-[var(--text-secondary)]">{model.privacy_note}</div>
           )}
         </div>
       )}
@@ -130,17 +130,17 @@ export function FreeTierModelDetail({
       </div>
 
       <div className="space-y-2 pt-1 border-t border-[var(--border-subtle)]">
-        <div className="text-[10px] font-mono font-bold uppercase text-[var(--text-muted)] pt-2">
+        <div className="text-xs font-mono font-sans! font-bold uppercase text-[var(--text-muted)] pt-2">
           {t("view.watchdog.ft_copy_heading", "1-Klick-Integration")}
         </div>
 
         {model.opencode_ref && (
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10.5px] font-mono text-[var(--text-secondary)]">OpenCode</span>
+              <span className="text-xs font-mono font-sans! text-[var(--text-secondary)]">OpenCode</span>
               {copyButton("opencode", "OpenCode-Ref kopieren", model.opencode_ref, true)}
             </div>
-            <pre className="archon-scroll overflow-x-auto p-2 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-primary)] whitespace-pre-wrap break-all">
+            <pre className="archon-scroll overflow-x-auto p-2 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-xs font-mono font-sans! text-[var(--text-primary)] whitespace-pre-wrap break-all">
               {model.opencode_ref}
             </pre>
           </div>
@@ -149,12 +149,12 @@ export function FreeTierModelDetail({
         {model.base_url && (
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10.5px] font-mono text-[var(--text-secondary)]">
+              <span className="text-xs font-mono font-sans! text-[var(--text-secondary)]">
                 OmniRoute / Base-URL
               </span>
               {copyButton("base_url", "Base-URL kopieren", model.base_url)}
             </div>
-            <pre className="archon-scroll overflow-x-auto p-2 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-primary)] whitespace-pre-wrap break-all">
+            <pre className="archon-scroll overflow-x-auto p-2 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-xs font-mono font-sans! text-[var(--text-primary)] whitespace-pre-wrap break-all">
               {model.base_url}
             </pre>
           </div>
@@ -162,10 +162,10 @@ export function FreeTierModelDetail({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-mono text-[var(--text-secondary)]">JSON-Snippet</span>
+            <span className="text-xs font-mono font-sans! text-[var(--text-secondary)]">JSON-Snippet</span>
             {copyButton("snippet", "JSON kopieren", snippetJson)}
           </div>
-          <pre className="archon-scroll max-h-40 overflow-auto p-2 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-primary)] whitespace-pre">
+          <pre className="archon-scroll max-h-40 overflow-auto p-2 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-xs font-mono font-sans! text-[var(--text-primary)] whitespace-pre">
             {snippetJson}
           </pre>
         </div>
@@ -175,7 +175,7 @@ export function FreeTierModelDetail({
             href={model.source_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[10.5px] text-[var(--accent-primary)] hover:underline"
+            className="inline-flex items-center gap-1 text-xs text-[var(--accent-primary)] hover:underline"
           >
             <ExternalLink className="w-3 h-3" />
             {t("view.watchdog.ft_open_source", "Quelle öffnen")}

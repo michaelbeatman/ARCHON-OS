@@ -31,14 +31,14 @@ const css = `
     --radius:12px;
     display:flex; flex-direction:column; height:100%; min-height:0;
     background:var(--papier); color:var(--tinte);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-family:var(--ds-font-sans);
     font-size:14px; line-height:1.45; overflow:auto;
   }
   *{box-sizing:border-box}
   .top{height:80px;min-height:80px;max-height:80px;display:flex;align-items:center;justify-content:space-between;
     padding:0 24px;background:var(--karte);border-bottom:1px solid var(--linie)}
   .titleblock h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}
-  .titleblock p{margin:2px 0 0;font-size:11px;color:var(--muted);font-weight:500}
+  .titleblock p{margin:2px 0 0;font-size:12px;color:var(--muted);font-weight:500}
   .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2E7D32;margin-left:10px;vertical-align:middle;animation:puls 2s infinite}
   @keyframes puls{0%,100%{opacity:1}50%{opacity:.35}}
   .icon-group{display:flex;align-items:center;gap:8px}
@@ -63,28 +63,28 @@ const css = `
     padding:4px 8px;cursor:pointer;color:var(--tinte)}
   .toggle:hover{background:var(--sand)}
   .klist h2{font-size:12px;margin:12px 4px 6px;display:flex;justify-content:space-between;align-items:center}
-  .klist h2 .n{font-size:10px;color:var(--muted);font-weight:700}
+  .klist h2 .n{font-size:12px;color:var(--muted);font-weight:700}
   .agent,.aufgabe{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;font-size:12px;cursor:pointer;border:0;background:transparent;font:inherit;color:inherit;text-align:left;width:100%}
   .agent:hover,.aufgabe:hover{background:var(--papier)}
   .punkt{width:8px;height:8px;border-radius:50%;flex:none}
   .gruen-p{background:var(--moos)} .gelb-p{background:#C9A900} .rot-p{background:var(--rot)}
-  .watchdog{margin-top:auto;background:var(--papier);border-radius:10px;padding:8px;font-size:10px;
+  .watchdog{margin-top:auto;background:var(--papier);border-radius:10px;padding:8px;font-size:12px;
     display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-weight:700}
-  .watchdog .ok{color:var(--moos-dunkel);display:flex;align-items:center;gap:6px}
+  .watchdog .ok{color:var(--tinte);display:flex;align-items:center;gap:6px}
   .puls{width:8px;height:8px;border-radius:50%;background:var(--moos);animation:puls 2s infinite}
   @keyframes puls{0%,100%{opacity:1}50%{opacity:.35}}
   .inhalt{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px}
   .karte{background:var(--karte);border-radius:var(--radius);padding:16px;min-width:0}
   .zone1-kopf{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .zone1-kopf h2{margin:0;font-size:14px}
-  .zone1-kopf p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+  .zone1-kopf p{margin:2px 0 0;font-size:12px;color:var(--muted)}
   .gate{border-top:1px solid var(--linie);padding:12px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .gate:last-child{border-bottom:1px solid var(--linie)}
   .gate-info{flex:1;min-width:200px}
   .gate-info strong{display:block;font-size:13px}
-  .gate-info span{font-size:11px;color:var(--muted)}
-  .wartezeit{font-size:11px;font-weight:800;color:#8E3A33;background:var(--rot-bg);border-radius:999px;padding:3px 10px;white-space:nowrap}
-  .wartezeit.ok{color:var(--moos-dunkel);background:var(--gruen)}
+  .gate-info span{font-size:12px;color:var(--muted)}
+  .wartezeit{font-size:12px;font-weight:800;color:#8E3A33;background:var(--rot-bg);border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .wartezeit.ok{color:var(--tinte);background:var(--gruen)}
   .gate-btn{font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:8px 16px;cursor:pointer;border:0}
   .gate-btn.frei{background:var(--moos);color:#fff}
   .gate-btn.frei:hover{background:var(--moos-dunkel)}
@@ -97,20 +97,20 @@ const css = `
   .kpi{background:var(--karte);border-radius:var(--radius);height:72px;padding:8px 16px;
     display:flex;flex-direction:column;justify-content:center;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;border:0}
   .kpi:hover{box-shadow:inset 0 0 0 2px var(--moos)}
-  .kpi .l{font-size:11px;color:var(--muted);font-weight:600}
+  .kpi .l{font-size:12px;color:var(--muted);font-weight:600}
   .kpi .w{font-size:16px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-  .kpi .w small{font-size:10px;color:var(--muted);font-weight:600}
+  .kpi .w small{font-size:12px;color:var(--muted);font-weight:600}
   .balken{height:4px;background:var(--mulde);border-radius:999px;margin-top:6px;overflow:hidden}
   .balken i{display:block;height:100%;background:var(--moos);border-radius:999px}
   .mulde{background:var(--mulde);border-radius:var(--radius);padding:12px 16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.08)}
   .process{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:12px}
-  .process .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:800}
+  .process .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:800}
   .process strong{font-size:12px}
   .token{background:var(--karte);border-radius:var(--radius);padding:12px 16px}
   .token-kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:8px}
   .token-kopf strong{font-size:12px}
-  .token-kopf span{color:var(--muted);font-size:11px}
-  .token-res{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .token-kopf span{color:var(--muted);font-size:12px}
+  .token-res{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
   .token-res input[type="range"]{width:84px;accent-color:var(--moos);cursor:pointer}
   .token-res b{color:var(--tinte);font-weight:700;min-width:52px}
   .band{width:100%;height:48px;display:block}
@@ -118,25 +118,21 @@ const css = `
   .kanban{grid-column:span 8;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
   .audit{grid-column:span 4;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;min-height:280px}
   .kanban h2,.audit h2{margin:0 0 2px;font-size:13px}
-  .sub{font-size:11px;color:var(--muted);margin:0 0 12px}
+  .sub{font-size:12px;color:var(--muted);margin:0 0 12px}
   .spalten{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0;flex:1;align-items:stretch}
   .spalte{border-radius:10px;padding:8px;min-height:150px;min-width:0}
-  .spalte h3{margin:0 0 8px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;
+  .spalte h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;
     display:flex;justify-content:space-between;align-items:center;border-radius:6px;padding:4px 8px}
-  .spalte h3 .c{background:#fff;border-radius:999px;padding:0 8px;font-size:10px}
-  .s-todo{background:rgba(243,232,222,.35)} .s-todo h3{background:#F3E8DE;color:#6B5D4F}
-  .s-prog{background:rgba(238,214,91,.16)} .s-prog h3{background:var(--gelb);color:var(--gelb-text)}
-  .s-rev{background:rgba(124,169,130,.16)} .s-rev h3{background:#7CA982;color:#1F3325}
-  .s-block{background:rgba(193,92,83,.10)} .s-block h3{background:var(--rot);color:#fff}
-  .s-done{background:rgba(74,109,136,.10)} .s-done h3{background:var(--petrol);color:#fff}
-  .mini{background:var(--papier);border-radius:8px;padding:8px;font-size:11px;box-shadow:inset 0 0 0 1px var(--linie);margin-bottom:6px}
-  .mini strong{display:block;font-size:11px}
-  .mini span{color:var(--muted);font-size:10px}
+  .spalte h3 .c{background:var(--ds-bg-surface);border-radius:999px;padding:0 8px;font-size:12px}
+  .spalte{background:var(--ds-bg-subtle)} .spalte h3{color:var(--tinte)}
+  .mini{background:var(--papier);border-radius:8px;padding:8px;font-size:12px;box-shadow:inset 0 0 0 1px var(--linie);margin-bottom:6px}
+  .mini strong{display:block;font-size:12px}
+  .mini span{color:var(--muted);font-size:12px}
   .feed{background:var(--mulde);border-radius:10px;box-shadow:inset 0 2px 6px rgba(0,0,0,.08);
-    padding:8px;font-family:${MONO};font-size:11px;
+    padding:8px;font-family:${MONO};font-size:12px;
     flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px;min-height:200px}
   .feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .feed .ok{color:var(--moos-dunkel)} .feed .warn{color:#6B5500} .feed .err{color:#8E3A33}
+  .feed .ok{color:var(--tinte)} .feed .warn{color:var(--ds-warning)} .feed .err{color:var(--ds-danger)}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--tinte);color:var(--ds-bg-page);
     font-size:13px;font-weight:600;border-radius:10px;padding:10px 20px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50}
   .toast.zeigen{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -657,19 +653,19 @@ export function DashboardView() {
                   <div className="lbl">Process Heartbeat</div>
                   <strong>{live ? sys.daemon : "● …"}</strong>
                   <br />
-                  <span style={{ fontSize: 11, color: "var(--muted)" }}>{t("dashboard.heartbeat_sub", "Watchdog 120 s · Auto-Recovery")}</span>
+                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{t("dashboard.heartbeat_sub", "Watchdog 120 s · Auto-Recovery")}</span>
                 </div>
                 <div>
                   <div className="lbl">Tool Concurrency</div>
                   <strong>{live ? sys.slots : "…"}</strong>
                   <br />
-                  <span style={{ fontSize: 11, color: "var(--muted)" }}>{live ? sys.slotsSub : ""}</span>
+                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{live ? sys.slotsSub : ""}</span>
                 </div>
                 <div>
                   <div className="lbl">{t("dashboard.context_pressure", "Max. Kontext-Druck")}</div>
                   <strong>{live ? sys.tokens : "…"}</strong>
                   <br />
-                  <span style={{ fontSize: 11, color: "var(--muted)" }}>{live ? sys.puffer : ""}</span>
+                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{live ? sys.puffer : ""}</span>
                 </div>
               </div>
             </div>

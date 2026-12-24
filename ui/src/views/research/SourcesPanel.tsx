@@ -74,17 +74,17 @@ export function SourcesPanel({ t, providers, sources, trustTiers, loading }: Sou
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="flex items-center gap-1.5 min-w-0">
                         {provider.icon && (
-                          <span aria-hidden="true" className="text-[13px] leading-none">
+                          <span aria-hidden="true" className="text-sm leading-none">
                             {provider.icon}
                           </span>
                         )}
-                        <span className="text-[11.5px] font-semibold font-mono text-[var(--text-primary)] truncate">
+                        <span className="text-xs font-semibold font-mono font-sans! text-[var(--text-primary)] truncate">
                           {provider.name}
                         </span>
                       </span>
                       <Badge
                         tone={configured ? TIER_TONES[1] : "warning"}
-                        className="text-[9px] shrink-0"
+                        className="text-xs shrink-0"
                       >
                         {configured
                           ? t("ui.research_lab.provider_ready", "bereit")
@@ -92,16 +92,16 @@ export function SourcesPanel({ t, providers, sources, trustTiers, loading }: Sou
                       </Badge>
                     </div>
                     {provider.description && (
-                      <p className="text-[10.5px] text-[var(--text-muted)] leading-snug line-clamp-2">
+                      <p className="text-xs text-[var(--text-muted)] leading-snug line-clamp-2">
                         {provider.description}
                       </p>
                     )}
                     <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
-                      <span className="text-[9.5px] font-mono text-[var(--text-muted)] truncate">
+                      <span className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                         {provider.type ?? "—"}
                       </span>
                       {provider.requires_key && (
-                        <span className="text-[9.5px] font-mono text-[var(--text-muted)] shrink-0">
+                        <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
                           {t("ui.research_lab.requires_key", "API-Key")}
                         </span>
                       )}
@@ -139,7 +139,7 @@ export function SourcesPanel({ t, providers, sources, trustTiers, loading }: Sou
                 onClick={() => setCategory(entry.id)}
                 aria-pressed={active}
                 className={cn(
-                  "px-2.5 py-1 rounded-[var(--radius-md)] text-[10.5px] font-semibold transition-colors cursor-pointer border",
+                  "px-2.5 py-1 rounded-[var(--radius-md)] text-xs font-semibold transition-colors cursor-pointer border",
                   active
                     ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-transparent"
                     : "border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)]",
@@ -168,7 +168,7 @@ export function SourcesPanel({ t, providers, sources, trustTiers, loading }: Sou
 
         {tierList.length > 0 && (
           <div className="px-3 pb-3 pt-1 border-t border-[var(--border-subtle)] space-y-1">
-            <p className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <p className="text-xs font-mono font-sans! font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {t("ui.research_lab.trust_tiers_title", "Trust-Tiers")}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -176,9 +176,9 @@ export function SourcesPanel({ t, providers, sources, trustTiers, loading }: Sou
                 <span
                   key={tier.level}
                   title={tier.description}
-                  className="text-[9.5px] font-mono text-[var(--text-muted)]"
+                  className="text-xs font-mono font-sans! text-[var(--text-muted)]"
                 >
-                  <Badge tone={TIER_TONES[tier.level] ?? "neutral"} className="text-[9px]">
+                  <Badge tone={TIER_TONES[tier.level] ?? "neutral"} className="text-xs">
                     {tier.level} · {tier.name}
                   </Badge>
                 </span>
@@ -203,10 +203,10 @@ function SourceCard({ t, source }: { t: TFn; source: ResearchSource }) {
     <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2.5 flex flex-col justify-between gap-2">
       <div className="space-y-1 min-w-0">
         <div className="flex items-center justify-between gap-1.5">
-          <span className="text-[11.5px] font-bold font-mono text-[var(--text-primary)] truncate">
+          <span className="text-xs font-bold font-mono font-sans! text-[var(--text-primary)] truncate">
             {source.name}
           </span>
-          <Badge tone={tierTone} className="text-[9px] shrink-0">
+          <Badge tone={tierTone} className="text-xs shrink-0">
             {t("ui.research_lab.level_badge", "Lvl {level} · {tier}", {
               level: source.tier_level ?? "—",
               tier: (source.tier_name ?? "").split(" ")[0] || "—",
@@ -214,13 +214,13 @@ function SourceCard({ t, source }: { t: TFn; source: ResearchSource }) {
           </Badge>
         </div>
         {source.description && (
-          <p className="text-[10.5px] text-[var(--text-muted)] leading-snug line-clamp-2">
+          <p className="text-xs text-[var(--text-muted)] leading-snug line-clamp-2">
             {source.description}
           </p>
         )}
       </div>
       <div className="pt-1.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
-        <span className="text-[9.5px] font-mono text-[var(--text-muted)] truncate">
+        <span className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
           {typeLabel} · {source.domain}
         </span>
         {href ? (
@@ -228,13 +228,13 @@ function SourceCard({ t, source }: { t: TFn; source: ResearchSource }) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-0.5 text-[9.5px] font-mono text-[var(--accent-primary)] hover:underline shrink-0"
+            className="inline-flex items-center gap-0.5 text-xs font-mono font-sans! text-[var(--accent-primary)] hover:underline shrink-0"
           >
             {t("ui.research_lab.website", "Webseite")}
             <ExternalLink className="w-2.5 h-2.5" />
           </a>
         ) : (
-          <span className="text-[9.5px] font-mono text-[var(--text-muted)] shrink-0">
+          <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
             {t("ui.research_lab.no_website", "kein Link")}
           </span>
         )}

@@ -135,14 +135,14 @@ export function YouTubeRadarTab() {
   return (
     <div className="flex flex-col gap-3">
       {error && (
-        <div className="rounded-[var(--radius-sm)] border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <div className="rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)]">
           {error}
         </div>
       )}
       {notice && (
-        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800">
+        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs text-[var(--ds-success)]">
           <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} className="text-[11px] font-semibold underline cursor-pointer">
+          <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold underline cursor-pointer">
             OK
           </button>
         </div>
@@ -151,7 +151,7 @@ export function YouTubeRadarTab() {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2.5">
         <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
-          <Youtube className="h-4 w-4 text-red-600" />
+          <Youtube className="h-4 w-4 text-[var(--ds-danger)]" />
           <span>YouTube-Trend-Radar</span>
         </div>
 
@@ -226,14 +226,14 @@ export function YouTubeRadarTab() {
               {channels.map((ch) => (
                 <span
                   key={ch.channel_id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-0.5 text-[11px]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-0.5 text-xs"
                 >
                   <strong>{ch.name}</strong>
                   <span className="text-[var(--text-muted)]">({ch.category})</span>
                   <button
                     type="button"
                     onClick={() => void handleRemoveChannel(ch.channel_id)}
-                    className="text-[var(--text-muted)] hover:text-red-500 cursor-pointer"
+                    className="text-[var(--text-muted)] hover:text-[var(--ds-danger)] cursor-pointer"
                     title="Entfernen"
                   >
                     <Trash2 className="h-3 w-3" />
@@ -261,7 +261,7 @@ export function YouTubeRadarTab() {
                   <img src={item.thumbnail} alt={item.title} className="h-36 w-full object-cover" loading="lazy" />
                 )}
                 <div className="flex flex-col gap-1.5 p-3">
-                  <div className="flex items-center justify-between gap-1 text-[10px]">
+                  <div className="flex items-center justify-between gap-1 text-xs">
                     <Badge tone="neutral">#{item.rank} · {item.category}</Badge>
                     <div className="flex items-center gap-1">
                       {item.is_new && <Badge tone="warning">NEU</Badge>}
@@ -281,7 +281,7 @@ export function YouTubeRadarTab() {
                   >
                     {item.title}
                   </a>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     {item.channel} · {item.views.toLocaleString("de-DE")} Views
                   </p>
                 </div>
@@ -295,7 +295,7 @@ export function YouTubeRadarTab() {
                   href={item.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ds-accent)] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ds-accent)] hover:underline"
                 >
                   YouTube <ExternalLink className="h-3 w-3" />
                 </a>

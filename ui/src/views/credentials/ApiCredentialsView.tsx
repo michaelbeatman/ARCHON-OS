@@ -64,7 +64,7 @@ export function ApiCredentialsView() {
             <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
               {t("view.api_credentials.title", "API-Credentials & Scopes")}
             </h1>
-            <Badge tone={authBroken ? "warning" : "success"} className="text-[9.5px]">
+            <Badge tone={authBroken ? "warning" : "success"} className="text-xs">
               {authBroken ? (
                 <ShieldAlert className="w-2.5 h-2.5" />
               ) : (
@@ -81,7 +81,7 @@ export function ApiCredentialsView() {
               "Eingehende Archon-Tokens und ausgehende Provider-Keys — Anzeige ausschließlich als Maske.",
             )}
           </p>
-          <p className="text-[10.5px] font-mono text-[var(--text-muted)] mt-1 select-text">
+          <p className="text-xs font-mono text-[var(--text-muted)] mt-1 select-text">
             {t("view.api_credentials.summary", "{active} von {total} Tokens aktiv · {providers} Provider konfiguriert", {
               active: activeKeys,
               total: creds.keys.length,

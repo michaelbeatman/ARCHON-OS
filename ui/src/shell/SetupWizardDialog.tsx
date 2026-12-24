@@ -856,15 +856,15 @@ export function SetupWizardDialog() {
     <div className="space-y-4">
       <div>
         <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step1_title")}</h3>
-        <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
+        <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
           {wt("step1_desc")}
         </p>
       </div>
       <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+        <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
           {wt("brand_section")}
         </div>
-        <p className="text-[11.5px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {wt("brand_desc")}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -885,14 +885,14 @@ export function SetupWizardDialog() {
               )}
             >
               <img src={preset.url} alt={preset.label} className="h-10 w-auto object-contain" />
-              <span className="text-[11px] font-bold text-[var(--text-primary)]">{preset.label}</span>
+              <span className="text-xs font-bold text-[var(--text-primary)]">{preset.label}</span>
             </button>
           ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <FormField label={wt("brand_custom_url")}>
             <Input
-              className="font-mono"
+              className="font-mono font-sans!"
               value={form.logo_url}
               placeholder={wt("brand_custom_url_placeholder")}
               onChange={(e) => patch({ logo_url: e.target.value })}
@@ -930,11 +930,11 @@ export function SetupWizardDialog() {
         </div>
         <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2.5">
           <img src={form.logo_url || "/static/archon_os_logo.png"} alt="Corner Brand Preview" className="h-10 w-auto object-contain" />
-          <div className="min-w-0 text-[11.5px] text-[var(--text-muted)]">
+          <div className="min-w-0 text-xs text-[var(--text-muted)]">
             <strong className="block text-[var(--text-primary)]">
               {wt("brand_corner_preview")}
             </strong>
-            <span className="break-all font-mono text-[10.5px]">
+            <span className="break-all font-mono font-sans! text-xs">
               {form.logo_url.startsWith("data:") ? "Custom Uploaded Image (Base64)" : form.logo_url}
             </span>
           </div>
@@ -965,19 +965,19 @@ export function SetupWizardDialog() {
           </FormField>
         </div>
         <FormField label={wt("tax_id")}>
-          <Input className="font-mono"  value={form.tax_id} placeholder={wt("tax_id_placeholder")} onChange={(e) => patch({ tax_id: e.target.value })} />
+          <Input className="font-mono font-sans!"  value={form.tax_id} placeholder={wt("tax_id_placeholder")} onChange={(e) => patch({ tax_id: e.target.value })} />
         </FormField>
         <FormField label={wt("vat_id")}>
-          <Input className="font-mono"  value={form.vat_id} placeholder={wt("vat_id_placeholder")} onChange={(e) => patch({ vat_id: e.target.value })} />
+          <Input className="font-mono font-sans!"  value={form.vat_id} placeholder={wt("vat_id_placeholder")} onChange={(e) => patch({ vat_id: e.target.value })} />
         </FormField>
         <FormField label={wt("iban")}>
-          <Input className="font-mono"  value={form.iban} placeholder={wt("iban_placeholder")} onChange={(e) => patch({ iban: e.target.value })} />
+          <Input className="font-mono font-sans!"  value={form.iban} placeholder={wt("iban_placeholder")} onChange={(e) => patch({ iban: e.target.value })} />
         </FormField>
         <FormField label={wt("bic")}>
-          <Input className="font-mono"  value={form.bic} placeholder={wt("bic_placeholder")} onChange={(e) => patch({ bic: e.target.value })} />
+          <Input className="font-mono font-sans!"  value={form.bic} placeholder={wt("bic_placeholder")} onChange={(e) => patch({ bic: e.target.value })} />
         </FormField>
         <FormField label={wt("currency")}>
-          <Select value={form.currency} onChange={(e) => patch({ currency: e.target.value })} className="font-mono" aria-label={wt("currency")}>
+          <Select value={form.currency} onChange={(e) => patch({ currency: e.target.value })} className="font-mono font-sans!" aria-label={wt("currency")}>
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -992,16 +992,16 @@ export function SetupWizardDialog() {
           </Select>
         </FormField>
       </div>
-      <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-amber-500/35 bg-amber-500/5 p-3.5">
+      <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-[12.5px] font-bold text-[var(--text-primary)]">{wt("art4_section")}</div>
           {literacyCount > 0 ? (
-            <Badge tone="success" className="text-[9.5px]">{wt("art4_ready_badge", { count: literacyCount })}</Badge>
+            <Badge tone="success" className="text-xs">{wt("art4_ready_badge", { count: literacyCount })}</Badge>
           ) : (
-            <Badge tone="warning" className="text-[9.5px]">{wt("art4_required_badge")}</Badge>
+            <Badge tone="warning" className="text-xs">{wt("art4_required_badge")}</Badge>
           )}
         </div>
-        <p className="text-[11.5px] leading-snug text-[var(--text-muted)]">{wt("art4_desc")}</p>
+        <p className="text-xs leading-snug text-[var(--text-muted)]">{wt("art4_desc")}</p>
         <div className="grid gap-2.5 sm:grid-cols-2">
           <FormField label={wt("art4_operator_name")}>
             <Input
@@ -1018,7 +1018,7 @@ export function SetupWizardDialog() {
             />
           </FormField>
         </div>
-        <label className="flex cursor-pointer items-start gap-2 text-[11.5px] text-[var(--text-secondary)]">
+        <label className="flex cursor-pointer items-start gap-2 text-xs text-[var(--text-secondary)]">
           <input
             type="checkbox"
             checked={form.art4_confirmed}
@@ -1035,7 +1035,7 @@ export function SetupWizardDialog() {
     <div className="space-y-3">
       <div>
         <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step2_title")}</h3>
-        <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
+        <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
           {wt("step2_desc")}
         </p>
       </div>
@@ -1047,10 +1047,10 @@ export function SetupWizardDialog() {
           className="mt-0.5 accent-[var(--ds-accent)]"
         />
         <span>
-          <span className="block text-[13px] font-bold text-[var(--text-primary)]">
+          <span className="block text-sm font-bold text-[var(--text-primary)]">
             {wt("zero_egress_title")}
           </span>
-          <span className="mt-0.5 block text-[11.5px] leading-snug text-[var(--text-muted)]">
+          <span className="mt-0.5 block text-xs leading-snug text-[var(--text-muted)]">
             {wt("zero_egress_desc")}
           </span>
         </span>
@@ -1063,24 +1063,24 @@ export function SetupWizardDialog() {
             <div key={p.id} className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-[13px] text-[var(--text-primary)]">{p.name}</strong>
-                  <Badge tone="neutral" className="text-[9px]">
+                  <strong className="text-sm text-[var(--text-primary)]">{p.name}</strong>
+                  <Badge tone="neutral" className="text-xs">
                     {p.is_local ? wt("local_badge") : wt("cloud_badge")}
                   </Badge>
-                  {p.env_key ? <span className="font-mono text-[11px] text-[var(--text-muted)]">{p.env_key}</span> : null}
+                  {p.env_key ? <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">{p.env_key}</span> : null}
                 </div>
                 {probe ? (
                   probe.ok ? (
-                    <Badge tone="success" className="text-[9.5px]">
+                    <Badge tone="success" className="text-xs">
                       ✓ {probe.latency_ms ?? 0} ms · {probe.models_detected ?? 0} {wt("models_unit")}
                     </Badge>
                   ) : (
-                    <Badge tone="danger" className="text-[9.5px]" title={probe.detail || ""}>
+                    <Badge tone="danger" className="text-xs" title={probe.detail || ""}>
                       ✗ {probe.detail || ""}
                     </Badge>
                   )
                 ) : p.configured ? (
-                  <Badge tone="success" className="text-[9.5px]">
+                  <Badge tone="success" className="text-xs">
                     ✓ {wt("configured_badge")}
                   </Badge>
                 ) : null}
@@ -1090,7 +1090,7 @@ export function SetupWizardDialog() {
                   <Input
                     type="password"
                     autoComplete="off"
-                    className="min-w-[220px] flex-1 font-mono"
+                    className="min-w-[220px] flex-1 font-mono font-sans!"
                     value={form.providerKeys[p.id] || ""}
                     placeholder={p.configured ? keepPh : wt("apikey_placeholder")}
                     onChange={(e) => patchProviderKey(p.id, e.target.value)}
@@ -1099,7 +1099,7 @@ export function SetupWizardDialog() {
                 ) : null}
                 {p.is_local ? (
                   <Input
-                    className="min-w-[220px] flex-1 font-mono"
+                    className="min-w-[220px] flex-1 font-mono font-sans!"
                     value={form.providerUrls[p.id] ?? p.default_base_url ?? ""}
                     placeholder={p.default_base_url || ""}
                     onChange={(e) => patchProviderUrl(p.id, e.target.value)}
@@ -1124,57 +1124,57 @@ export function SetupWizardDialog() {
       <div className="space-y-4">
         <div>
           <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step3_title")}</h3>
-          <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
+          <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
             {wt("step3_desc")}
           </p>
         </div>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             {wt("vault_section")}
           </div>
           <FormField label={wt("vault_path")}>
-            <Input className="font-mono"  value={form.obsidian_vault_path} placeholder={wt("vault_placeholder")} onChange={(e) => patch({ obsidian_vault_path: e.target.value })} />
+            <Input className="font-mono font-sans!"  value={form.obsidian_vault_path} placeholder={wt("vault_placeholder")} onChange={(e) => patch({ obsidian_vault_path: e.target.value })} />
           </FormField>
         </section>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             {wt("email_section")}
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <FormField label={wt("imap_host")}>
-              <Input className="font-mono"  value={form.imap_host} placeholder="imap.example.com" onChange={(e) => patch({ imap_host: e.target.value })} />
+              <Input className="font-mono font-sans!"  value={form.imap_host} placeholder="imap.example.com" onChange={(e) => patch({ imap_host: e.target.value })} />
             </FormField>
             <FormField label={wt("imap_port")}>
-              <Input className="font-mono"  type="number" min={1} max={65535} value={form.imap_port} onChange={(e) => patch({ imap_port: Number(e.target.value) || 993 })} />
+              <Input className="font-mono font-sans!"  type="number" min={1} max={65535} value={form.imap_port} onChange={(e) => patch({ imap_port: Number(e.target.value) || 993 })} />
             </FormField>
             <FormField label={wt("smtp_host")}>
-              <Input className="font-mono"  value={form.smtp_host} placeholder="smtp.example.com" onChange={(e) => patch({ smtp_host: e.target.value })} />
+              <Input className="font-mono font-sans!"  value={form.smtp_host} placeholder="smtp.example.com" onChange={(e) => patch({ smtp_host: e.target.value })} />
             </FormField>
             <FormField label={wt("smtp_port")}>
-              <Input className="font-mono"  type="number" min={1} max={65535} value={form.smtp_port} onChange={(e) => patch({ smtp_port: Number(e.target.value) || 587 })} />
+              <Input className="font-mono font-sans!"  type="number" min={1} max={65535} value={form.smtp_port} onChange={(e) => patch({ smtp_port: Number(e.target.value) || 587 })} />
             </FormField>
             <FormField label={wt("email_user")}>
-              <Input className="font-mono"  value={form.email_user} placeholder="ops@example.com" onChange={(e) => patch({ email_user: e.target.value })} />
+              <Input className="font-mono font-sans!"  value={form.email_user} placeholder="ops@example.com" onChange={(e) => patch({ email_user: e.target.value })} />
             </FormField>
             <FormField label={wt("email_pass")}>
-              <Input className="font-mono"  type="password" autoComplete="off" value={form.email_password} placeholder={emailPassPh} onChange={(e) => patch({ email_password: e.target.value })} />
+              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.email_password} placeholder={emailPassPh} onChange={(e) => patch({ email_password: e.target.value })} />
             </FormField>
           </div>
         </section>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             {wt("telegram_section")}
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <FormField label={wt("tg_token")}>
-              <Input className="font-mono"  type="password" autoComplete="off" value={form.bot_token} placeholder={tgPh} onChange={(e) => patch({ bot_token: e.target.value })} />
+              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.bot_token} placeholder={tgPh} onChange={(e) => patch({ bot_token: e.target.value })} />
             </FormField>
             <FormField label={wt("tg_chat_id")}>
-              <Input className="font-mono"  value={form.chat_id} placeholder="e.g. 123456789" onChange={(e) => patch({ chat_id: e.target.value })} />
+              <Input className="font-mono font-sans!"  value={form.chat_id} placeholder="e.g. 123456789" onChange={(e) => patch({ chat_id: e.target.value })} />
             </FormField>
             <label className="flex cursor-pointer items-center gap-2 sm:col-span-2">
               <input type="checkbox" checked={form.verify_telegram} onChange={(e) => patch({ verify_telegram: e.target.checked })} className="accent-[var(--ds-accent)]" />
-              <span className="text-[12px] text-[var(--text-primary)]">{wt("tg_verify")}</span>
+              <span className="text-xs text-[var(--text-primary)]">{wt("tg_verify")}</span>
             </label>
           </div>
         </section>
@@ -1195,18 +1195,18 @@ export function SetupWizardDialog() {
       <div className="space-y-4">
         <div>
           <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step_int_title")}</h3>
-          <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
+          <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
             {wt("step_int_desc")}
           </p>
         </div>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
               {wt("n8n_section")}
             </div>
             <div className="flex items-center gap-2">
               {n8nProbe ? (
-                <Badge tone={n8nProbe.ok ? "success" : "danger"} className="text-[9.5px]">
+                <Badge tone={n8nProbe.ok ? "success" : "danger"} className="text-xs">
                   {n8nProbe.detail || ""}
                 </Badge>
               ) : null}
@@ -1217,27 +1217,27 @@ export function SetupWizardDialog() {
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <FormField label={wt("n8n_url")}>
-              <Input className="font-mono"  value={form.n8n_url} placeholder="http://localhost:5678" onChange={(e) => patch({ n8n_url: e.target.value })} />
+              <Input className="font-mono font-sans!"  value={form.n8n_url} placeholder="http://localhost:5678" onChange={(e) => patch({ n8n_url: e.target.value })} />
             </FormField>
             <FormField label={wt("n8n_webhook_path")}>
-              <Input className="font-mono"  value={form.n8n_webhook_path} placeholder="/webhook/archon-execution" onChange={(e) => patch({ n8n_webhook_path: e.target.value })} />
+              <Input className="font-mono font-sans!"  value={form.n8n_webhook_path} placeholder="/webhook/archon-execution" onChange={(e) => patch({ n8n_webhook_path: e.target.value })} />
             </FormField>
             <FormField label={wt("n8n_api_key")}>
-              <Input className="font-mono"  type="password" autoComplete="off" value={form.n8n_api_key} placeholder={n8nKeyPh} onChange={(e) => patch({ n8n_api_key: e.target.value })} />
+              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.n8n_api_key} placeholder={n8nKeyPh} onChange={(e) => patch({ n8n_api_key: e.target.value })} />
             </FormField>
             <FormField label={wt("n8n_webhook_secret")}>
-              <Input className="font-mono"  type="password" autoComplete="off" value={form.n8n_webhook_secret} placeholder={n8nSecPh} onChange={(e) => patch({ n8n_webhook_secret: e.target.value })} />
+              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.n8n_webhook_secret} placeholder={n8nSecPh} onChange={(e) => patch({ n8n_webhook_secret: e.target.value })} />
             </FormField>
           </div>
         </section>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
               {wt("ext_vault_section")}
             </div>
             <div className="flex items-center gap-2">
               {pbProbe ? (
-                <Badge tone={pbProbe.ok ? "success" : "danger"} className="text-[9.5px]">
+                <Badge tone={pbProbe.ok ? "success" : "danger"} className="text-xs">
                   {pbProbe.detail || ""}
                 </Badge>
               ) : null}
@@ -1248,36 +1248,36 @@ export function SetupWizardDialog() {
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <FormField label={wt("pb_url")}>
-              <Input className="font-mono"  value={form.pocketbase_url} placeholder="http://127.0.0.1:8090" onChange={(e) => patch({ pocketbase_url: e.target.value })} />
+              <Input className="font-mono font-sans!"  value={form.pocketbase_url} placeholder="http://127.0.0.1:8090" onChange={(e) => patch({ pocketbase_url: e.target.value })} />
             </FormField>
             <FormField label={wt("firecrawl_key")}>
-              <Input className="font-mono"  type="password" autoComplete="off" value={form.firecrawl_api_key} placeholder={fcPh} onChange={(e) => patch({ firecrawl_api_key: e.target.value })} />
+              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.firecrawl_api_key} placeholder={fcPh} onChange={(e) => patch({ firecrawl_api_key: e.target.value })} />
             </FormField>
             <FormField label={wt("linkedin_token")}>
-              <Input className="font-mono"  type="password" autoComplete="off" value={form.linkedin_access_token} placeholder={liPh} onChange={(e) => patch({ linkedin_access_token: e.target.value })} />
+              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.linkedin_access_token} placeholder={liPh} onChange={(e) => patch({ linkedin_access_token: e.target.value })} />
             </FormField>
             <FormField label={wt("github_token")}>
-              <Input className="font-mono"  type="password" autoComplete="off" value={form.github_token} placeholder={ghPh} onChange={(e) => patch({ github_token: e.target.value })} />
+              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.github_token} placeholder={ghPh} onChange={(e) => patch({ github_token: e.target.value })} />
             </FormField>
             <div className="sm:col-span-2">
               <FormField label={wt("brave_key")}>
-                <Input className="font-mono"  type="password" autoComplete="off" value={form.brave_api_key} placeholder={brPh} onChange={(e) => patch({ brave_api_key: e.target.value })} />
+                <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.brave_api_key} placeholder={brPh} onChange={(e) => patch({ brave_api_key: e.target.value })} />
               </FormField>
             </div>
           </div>
         </section>
         <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             {wt("dms_section")}
           </div>
-          <p className="text-[11px] leading-snug text-[var(--text-muted)]">{wt("dms_desc")}</p>
+          <p className="text-xs leading-snug text-[var(--text-muted)]">{wt("dms_desc")}</p>
           <div className="grid gap-2.5">
             <label className="flex cursor-pointer items-center gap-2">
               <input type="checkbox" checked={form.dead_man_switch_enabled} onChange={(e) => patch({ dead_man_switch_enabled: e.target.checked })} className="accent-[var(--ds-accent)]" />
-              <span className="text-[12px] text-[var(--text-primary)]">{wt("dms_enable")}</span>
+              <span className="text-xs text-[var(--text-primary)]">{wt("dms_enable")}</span>
             </label>
             <FormField label={wt("dms_url")}>
-              <Input className="font-mono" disabled={!form.dead_man_switch_enabled} value={form.heartbeat_webhook_url} placeholder={asString(heartbeat.url_hint) || "https://hc-ping.com/…"} onChange={(e) => patch({ heartbeat_webhook_url: e.target.value })} />
+              <Input className="font-mono font-sans!" disabled={!form.dead_man_switch_enabled} value={form.heartbeat_webhook_url} placeholder={asString(heartbeat.url_hint) || "https://hc-ping.com/…"} onChange={(e) => patch({ heartbeat_webhook_url: e.target.value })} />
             </FormField>
           </div>
         </section>
@@ -1304,12 +1304,12 @@ export function SetupWizardDialog() {
       <div className="space-y-3">
         <div>
           <h3 className="text-base font-bold text-[var(--text-primary)]">{wt("step4_title")}</h3>
-          <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
+          <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
             {wt("step4_desc")}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[12px] font-bold text-sky-600 dark:text-sky-400">{summary}</span>
+          <span className="font-mono font-sans! text-xs font-bold text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]">{summary}</span>
           <div className="flex gap-2">
             <Button
               variant="secondary"
@@ -1358,18 +1358,18 @@ export function SetupWizardDialog() {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <strong className="text-[12.5px] text-[var(--text-primary)]">{title}</strong>
-                    <Badge tone="neutral" className="shrink-0 text-[9px]">
+                    <Badge tone="neutral" className="shrink-0 text-xs">
                       {wt("specialists_count", { count: d.specialist_count || 0 })}
                     </Badge>
                   </span>
-                  <span className="mt-1 block text-[11.5px] leading-snug text-[var(--text-muted)]">{desc}</span>
+                  <span className="mt-1 block text-xs leading-snug text-[var(--text-muted)]">{desc}</span>
                 </span>
               </label>
             );
           })}
         </div>
         {domains.length === 0 && (
-          <p className="text-[12px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {wt("no_domains_hint")}
           </p>
         )}
@@ -1378,10 +1378,10 @@ export function SetupWizardDialog() {
           <div className="mt-3 space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-[13px] font-bold text-[var(--text-primary)]">
+                <h4 className="text-sm font-bold text-[var(--text-primary)]">
                   Agenten-Profile aktivieren ({activeProfileIds.size} von {wizardProfiles.length} aktiv)
                 </h4>
-                <p className="text-[11px] text-[var(--text-muted)]">
+                <p className="text-xs text-[var(--text-muted)]">
                   Inaktive Profile (Zzz) bleiben erhalten, werden aber beim Cold-Cache-Scan übersprungen.
                 </p>
               </div>
@@ -1417,7 +1417,7 @@ export function SetupWizardDialog() {
               value={profileQuery}
               onChange={(e) => setProfileQuery(e.target.value)}
               placeholder="Profil suchen…"
-              className="text-[12px]"
+              className="text-xs"
             />
             <div className="grid max-h-48 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
               {wizardProfiles
@@ -1437,7 +1437,7 @@ export function SetupWizardDialog() {
                     <label
                       key={p.id}
                       className={cn(
-                        "flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-[11.5px] transition",
+                        "flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-xs transition",
                         checked
                           ? "border-[var(--ds-accent)] bg-[var(--surface-subtle)]"
                           : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] opacity-75",
@@ -1460,10 +1460,10 @@ export function SetupWizardDialog() {
                       />
                       <span className="min-w-0 flex-1 truncate">
                         <strong className="text-[var(--text-primary)]">{p.person_name || p.name}</strong>
-                        <span className="ml-1 text-[10.5px] text-[var(--text-muted)]">({p.name})</span>
+                        <span className="ml-1 text-xs text-[var(--text-muted)]">({p.name})</span>
                       </span>
                       {!checked && (
-                        <span className="shrink-0 font-mono text-[9.5px] font-bold text-[var(--text-muted)]">Zzz</span>
+                        <span className="shrink-0 font-mono font-sans! text-xs font-bold text-[var(--text-muted)]">Zzz</span>
                       )}
                     </label>
                   );
@@ -1523,7 +1523,7 @@ export function SetupWizardDialog() {
       <div className="space-y-4">
         <div className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-0.5 font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               {wt("badge")}
             </span>
             <div className="inline-flex overflow-hidden rounded-full border border-[var(--border-subtle)]" role="group" aria-label="Wizard language">
@@ -1534,7 +1534,7 @@ export function SetupWizardDialog() {
                   onClick={() => switchWizardLang(l)}
                   aria-pressed={wizardLang === l}
                   className={cn(
-                    "cursor-pointer px-2.5 py-1 text-[10px] font-bold uppercase transition",
+                    "cursor-pointer px-2.5 py-1 text-xs font-bold uppercase transition",
                     wizardLang === l
                       ? "bg-[var(--ds-text-primary)] text-[var(--ds-bg-page)]"
                       : "bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -1546,7 +1546,7 @@ export function SetupWizardDialog() {
             </div>
           </div>
           <img src="/static/archon_os_logo.png" alt="Archon OS" className="mx-auto mt-2 h-12 w-auto object-contain" />
-          <p className="mx-auto mt-2 max-w-xl text-center text-[12px] leading-snug text-[var(--text-muted)]">
+          <p className="mx-auto mt-2 max-w-xl text-center text-xs leading-snug text-[var(--text-muted)]">
             {wt("subtitle")}
           </p>
         </div>
@@ -1560,7 +1560,7 @@ export function SetupWizardDialog() {
               aria-selected={idx === step}
               onClick={() => gotoStep(idx)}
               className={cn(
-                "cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
+                "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition",
                 idx === step
                   ? "border-[var(--ds-accent)] bg-[var(--ds-accent)] text-white"
                   : idx < step
@@ -1574,8 +1574,8 @@ export function SetupWizardDialog() {
         </div>
 
         {existingDetected && (
-          <div className="rounded-[var(--radius-lg)] border border-sky-500/30 bg-sky-500/10 p-3 text-[12px] text-[var(--text-secondary)]">
-            <strong className="mb-0.5 block text-sky-700 dark:text-sky-300">
+          <div className="rounded-[var(--radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-xs text-[var(--text-secondary)]">
+            <strong className="mb-0.5 block text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]">
               {wt("existing_banner_title")}
             </strong>
             <span>
@@ -1591,7 +1591,7 @@ export function SetupWizardDialog() {
         {step === 4 && renderStep4()}
 
         {errorMsg && (
-          <div role="alert" className="rounded-[var(--radius-md)] border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-soft)] px-3 py-2 text-[12px] font-semibold text-[var(--ds-danger)]">
+          <div role="alert" className="rounded-[var(--radius-md)] border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--ds-danger)]">
             {errorMsg}
           </div>
         )}

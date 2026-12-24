@@ -39,16 +39,16 @@ const asRec = (v: unknown): Rec => (v !== null && typeof v === "object" ? (v as 
 const sStr = (r: Rec, k: string): string => (typeof r[k] === "string" ? (r[k] as string) : r[k] == null ? "" : String(r[k]));
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
 const selectCls =
-  "w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
+  "w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
 
 function TabShell({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <div className="h-full space-y-3 overflow-y-auto pr-1">
       <div>
         <h4 className="mb-1 text-sm font-bold text-[var(--ds-text-primary)]">{title}</h4>
-        <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">{description}</p>
+        <p className="text-xs leading-snug text-[var(--ds-text-muted)]">{description}</p>
       </div>
       {children}
     </div>
@@ -234,7 +234,7 @@ export function SettingsServicesTab() {
             }
           >
             {services.length === 0 ? (
-              <p className="py-4 text-center text-[11px] text-[var(--ds-text-muted)]">
+              <p className="py-4 text-center text-xs text-[var(--ds-text-muted)]">
                 {t("settings.services.none", "Keine Dienste vom Server erhalten.")}
               </p>
             ) : (
@@ -250,12 +250,12 @@ export function SettingsServicesTab() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={`inline-block h-2 w-2 rounded-full ${svc.online ? "bg-[var(--ds-text-primary)] " : "bg-zinc-400 dark:bg-zinc-600"}`} />
                           <span className="text-xs font-bold uppercase">{sStr(svc, "name") || id}</span>
-                          <span className="rounded bg-[var(--secondary)] px-1.5 py-0.5 font-mono text-[9px]">@{id}</span>
+                          <span className="rounded bg-[var(--secondary)] px-1.5 py-0.5 font-mono font-sans! text-xs">@{id}</span>
                         </div>
-                        <p className="text-[10px] leading-tight text-[var(--ds-text-muted)]">{sStr(svc, "description")}</p>
+                        <p className="text-xs leading-tight text-[var(--ds-text-muted)]">{sStr(svc, "description")}</p>
                         <div className="mt-2 flex gap-2 border-t border-[var(--border)] pt-2">
                           <label className="min-w-0 flex-1">
-                            <span className="mb-0.5 block text-[8px] font-bold uppercase">{t("settings.services.model", "Modell")}</span>
+                            <span className="mb-0.5 block text-xs font-bold uppercase">{t("settings.services.model", "Modell")}</span>
                             <select
                               aria-label={t("settings.services.model", "Modell")}
                               className={selectCls}
@@ -272,7 +272,7 @@ export function SettingsServicesTab() {
                             </select>
                           </label>
                           <label className="min-w-0 flex-1">
-                            <span className="mb-0.5 block text-[8px] font-bold uppercase">{t("settings.services.role", "Rolle")}</span>
+                            <span className="mb-0.5 block text-xs font-bold uppercase">{t("settings.services.role", "Rolle")}</span>
                             <select
                               aria-label={t("settings.services.role", "Rolle")}
                               className={selectCls}
@@ -291,7 +291,7 @@ export function SettingsServicesTab() {
                         </div>
                       </div>
                       <div className="flex h-full flex-col items-end justify-between gap-2 text-xs">
-                        <span className={`text-[9px] font-bold tracking-wider uppercase ${svc.active ? "" : "text-[var(--ds-text-muted)]"}`}>
+                        <span className={`text-xs font-bold tracking-wider uppercase ${svc.active ? "" : "text-[var(--ds-text-muted)]"}`}>
                           {svc.active ? t("settings.services.coupled", "GEKOPPELT") : t("settings.services.inactive", "INAKTIV")}
                         </span>
                         <input
@@ -325,11 +325,11 @@ export function SettingsServicesTab() {
                   <Trash2 className="h-3.5 w-3.5" />
                   <Busy pending={actionBusy}>{t("settings.services.clear_cache", "Prompt- & Delegations-Cache leeren")}</Busy>
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => void resetSystemData()} disabled={actionBusy} className="border-rose-500/30 text-rose-500">
+                <Button size="sm" variant="secondary" onClick={() => void resetSystemData()} disabled={actionBusy} className="border-[var(--ds-border)] text-[var(--ds-danger)]">
                   <Busy pending={actionBusy}>{t("settings.services.reset_system", "System-Cache & Session-Daten bereinigen")}</Busy>
                 </Button>
               </div>
-              <p className="text-[10.5px] text-[var(--ds-text-muted)]">
+              <p className="text-xs text-[var(--ds-text-muted)]">
                 {t(
                   "settings.services.reset_hint",
                   "Hinweis: Das Bereinigen setzt zusätzlich die konfigurierten Agenten auf leer zurück (Werkszustand) und lädt die Seite neu — wie bisher im Classic.",
@@ -359,9 +359,9 @@ export function SettingsServicesTab() {
                   <strong className="block text-[var(--ds-text-primary)]">
                     Arbeitszustand &amp; Entwürfe lokal merken (empfohlen auf eigenem Rechner)
                   </strong>
-                  <span className="text-[11px] text-[var(--ds-text-muted)]">
+                  <span className="text-xs text-[var(--ds-text-muted)]">
                     Speichert offene Workflow-Entwürfe, aktive Sub-Tabs und VoiceOver-Sessions (Audio-Takes liegen zusätzlich dauerhaft serverseitig in{" "}
-                    <code className="font-mono">data/voiceover_sessions/</code>). Passwörter, API-Keys und Secrets werden niemals lokal gespeichert.
+                    <code className="font-mono font-sans!">data/voiceover_sessions/</code>). Passwörter, API-Keys und Secrets werden niemals lokal gespeichert.
                   </span>
                 </span>
               </label>
@@ -669,10 +669,10 @@ export function SettingsFrameworksTab() {
           </Field>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
             <div className="flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => void resetAll()} disabled={busy} className="text-orange-500" title={t("settings.frameworks.reset_title", "Auf alle 35 Standard-Methodiken zurücksetzen")}>
+              <Button size="sm" variant="secondary" onClick={() => void resetAll()} disabled={busy} className="text-[var(--ds-warning)]" title={t("settings.frameworks.reset_title", "Auf alle 35 Standard-Methodiken zurücksetzen")}>
                 <Busy pending={busy}>{t("settings.frameworks.reset_btn", "Reset (35 Base Frameworks)")}</Busy>
               </Button>
-              <Button size="sm" variant="secondary" onClick={deleteSelected} disabled={busy || !selected} className="border-red-900/30 text-red-500" title={t("settings.frameworks.delete_title", "Framework löschen")}>
+              <Button size="sm" variant="secondary" onClick={deleteSelected} disabled={busy || !selected} className="border-[var(--ds-border)] text-[var(--ds-danger)]" title={t("settings.frameworks.delete_title", "Framework löschen")}>
                 {t("settings.frameworks.delete_btn", "Löschen")}
               </Button>
             </div>
@@ -866,8 +866,8 @@ export function SettingsCredentialsTab() {
       {actionError && <Banner tone="danger" title={actionError} onDismiss={() => setActionError(null)} />}
       {notice && <Banner tone="success" title={notice} onDismiss={() => setNotice(null)} />}
       {oneTimeToken && (
-        <div className="space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
-          <p className="text-[11px]">
+        <div className="space-y-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
+          <p className="text-xs">
             {t("settings.credentials.one_time_hint", "Einmalanzeige: der frische Token wird nur hier gezeigt und nicht gespeichert. Bitte jetzt kopieren.")}
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -921,8 +921,8 @@ export function SettingsCredentialsTab() {
                           }
                         />
                         <span>
-                          <span className="text-[11px] font-bold">{s.scope}</span>
-                          <span className="block text-[9.5px] text-[var(--ds-text-muted)]">{s.description}</span>
+                          <span className="text-xs font-bold">{s.scope}</span>
+                          <span className="block text-xs text-[var(--ds-text-muted)]">{s.description}</span>
                         </span>
                       </label>
                     ))}
@@ -935,7 +935,7 @@ export function SettingsCredentialsTab() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border)] text-[10.5px] uppercase">
+                    <tr className="border-b border-[var(--border)] text-xs uppercase">
                       <th className="px-4 py-2 font-bold">{t("settings.credentials.col_name", "Name")}</th>
                       <th className="px-3 py-2 font-bold">{t("settings.credentials.col_prefix", "Präfix (Maske)")}</th>
                       <th className="px-3 py-2 font-bold">Scopes</th>
@@ -944,7 +944,7 @@ export function SettingsCredentialsTab() {
                       <th className="px-4 py-2 text-right font-bold">{t("settings.credentials.col_actions", "Aktionen")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono text-[11px]">
+                  <tbody className="divide-y divide-[var(--border)] font-mono font-sans! text-xs">
                     {keys.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-5 text-center text-[var(--ds-text-muted)]">
@@ -958,7 +958,7 @@ export function SettingsCredentialsTab() {
                           <td className="px-3 py-2">{k.key_prefix}</td>
                           <td className="px-3 py-2">{(k.scopes || []).join(", ")}</td>
                           <td className="px-3 py-2">
-                            <span className={`rounded px-1.5 py-0.5 ${k.is_active ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-[var(--secondary)]"}`}>
+                            <span className={`rounded px-1.5 py-0.5 ${k.is_active ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]" : "bg-[var(--secondary)]"}`}>
                               {k.is_active ? t("settings.credentials.active", "aktiv") : t("settings.credentials.inactive", "inaktiv")}
                             </span>
                           </td>
@@ -971,7 +971,7 @@ export function SettingsCredentialsTab() {
                               size="sm"
                               variant="secondary"
                               disabled={busy}
-                              className="border-rose-500/30 text-rose-600 dark:text-rose-400"
+                              className="border-[var(--ds-border)] text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
                               onClick={() => {
                                 if (window.confirm(t("settings.credentials.revoke_confirm", "Diesen Token wirklich widerrufen?"))) void revokeKey(k.key_id);
                               }}
@@ -987,8 +987,8 @@ export function SettingsCredentialsTab() {
               </div>
               {scopes.length > 0 && (
                 <div className="border-t border-[var(--border)] pt-2">
-                  <span className="text-[10px] font-bold uppercase">{t("settings.credentials.scope_catalog", "Scope-Katalog")}:</span>
-                  <div className="mt-1 grid grid-cols-1 gap-1.5 text-[10.5px] text-[var(--ds-text-muted)] md:grid-cols-2">
+                  <span className="text-xs font-bold uppercase">{t("settings.credentials.scope_catalog", "Scope-Katalog")}:</span>
+                  <div className="mt-1 grid grid-cols-1 gap-1.5 text-xs text-[var(--ds-text-muted)] md:grid-cols-2">
                     {scopes.map((s) => (
                       <div key={s.scope}>
                         <span className="font-bold text-[var(--ds-text-primary)]">{s.scope}</span> — {s.description}
@@ -1005,7 +1005,7 @@ export function SettingsCredentialsTab() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border)] text-[10.5px] uppercase">
+                    <tr className="border-b border-[var(--border)] text-xs uppercase">
                       <th className="px-4 py-2 font-bold">{t("settings.credentials.col_provider", "Provider")}</th>
                       <th className="px-3 py-2 font-bold">{t("settings.credentials.col_key", "Key (Maske)")}</th>
                       <th className="px-3 py-2 font-bold">{t("settings.credentials.col_source", "Quelle")}</th>
@@ -1013,7 +1013,7 @@ export function SettingsCredentialsTab() {
                       <th className="px-4 py-2 text-right font-bold">{t("settings.credentials.col_actions", "Aktionen")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono text-[11px]">
+                  <tbody className="divide-y divide-[var(--border)] font-mono font-sans! text-xs">
                     {providers.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="py-5 text-center text-[var(--ds-text-muted)]">
@@ -1035,7 +1035,7 @@ export function SettingsCredentialsTab() {
                               autoComplete="new-password"
                               placeholder={t("settings.credentials.new_key_ph", "Neuer Key")}
                               aria-label={`${t("settings.credentials.new_key_ph", "Neuer Key")} ${p.provider}`}
-                              className="w-32 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 font-mono text-[11px]"
+                              className="w-32 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 font-mono font-sans! text-xs"
                               value={providerInputs[p.provider] ?? ""}
                               disabled={busy}
                               onChange={(e) => setProviderInputs((prev) => ({ ...prev, [p.provider]: e.target.value }))}
@@ -1047,7 +1047,7 @@ export function SettingsCredentialsTab() {
                               size="sm"
                               variant="secondary"
                               disabled={busy || !p.has_key}
-                              className="border-rose-500/30 text-rose-600 dark:text-rose-400"
+                              className="border-[var(--ds-border)] text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
                               onClick={() => {
                                 if (window.confirm(t("settings.credentials.revoke_provider_confirm", "Provider-Key für {provider} wirklich widerrufen?", { provider: p.provider }))) void revokeProviderKey(p.provider);
                               }}
@@ -1063,7 +1063,7 @@ export function SettingsCredentialsTab() {
                 </table>
               </div>
               <div className="space-y-2 border-t border-[var(--border)] pt-3">
-                <p className="font-mono text-[10.5px] font-bold uppercase text-[var(--ds-text-muted)]">
+                <p className="font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-muted)]">
                   {t("settings.credentials.omni_scope_title", "OmniRoute-Scope")}
                 </p>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-4">

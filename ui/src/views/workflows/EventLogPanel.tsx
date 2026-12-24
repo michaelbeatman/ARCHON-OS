@@ -120,11 +120,11 @@ export function EventLogPanel({
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill status={ev.status} />
                 <Badge tone="info">{ev.source ?? "manual"}</Badge>
-                <span className="text-[11.5px] font-medium text-[var(--text-primary)]">
+                <span className="text-xs font-medium text-[var(--text-primary)]">
                   {ev.title || ev.event_type || "ohne Titel"}
                 </span>
                 <span className="ml-auto flex items-center gap-1.5">
-                  <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                  <span className="text-xs font-mono text-[var(--text-muted)]">
                     {formatTimestamp(ev.created_at, lang)}
                   </span>
                   <Button
@@ -139,7 +139,7 @@ export function EventLogPanel({
                   </Button>
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] font-mono text-[var(--text-muted)]">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-mono text-[var(--text-muted)]">
                 <IdChip value={ev.id} />
                 {ev.event_type && <span>{ev.event_type}</span>}
                 {ev.correlation_id && <span>corr: {ev.correlation_id}</span>}
@@ -163,10 +163,10 @@ export function EventLogPanel({
               {expanded && (
                 <div className="mt-1.5 space-y-1 border-t border-[var(--border-subtle)] pt-1.5">
                   {ev.summary && (
-                    <p className="select-text text-[10.5px] leading-snug text-[var(--text-secondary)]">{ev.summary}</p>
+                    <p className="select-text text-xs leading-snug text-[var(--text-secondary)]">{ev.summary}</p>
                   )}
                   {ev.triggered_run_ids && ev.triggered_run_ids.length > 0 && (
-                    <p className="flex flex-wrap items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                    <p className="flex flex-wrap items-center gap-1 text-xs text-[var(--text-muted)]">
                       Runs:
                       {ev.triggered_run_ids.map((id) => (
                         <IdChip key={id} value={id} />
@@ -174,7 +174,7 @@ export function EventLogPanel({
                     </p>
                   )}
                   {ev.matched_schedule_ids && ev.matched_schedule_ids.length > 0 && (
-                    <p className="flex flex-wrap items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                    <p className="flex flex-wrap items-center gap-1 text-xs text-[var(--text-muted)]">
                       Zeitpläne:
                       {ev.matched_schedule_ids.map((id) => (
                         <IdChip key={id} value={id} />
@@ -182,7 +182,7 @@ export function EventLogPanel({
                     </p>
                   )}
                   {ev.payload && Object.keys(ev.payload).length > 0 && (
-                    <pre className="max-h-40 overflow-auto rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] p-2 font-mono text-[10px] leading-snug text-[var(--text-secondary)]">
+                    <pre className="max-h-40 overflow-auto rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] p-2 font-mono text-xs leading-snug text-[var(--text-secondary)]">
                       {JSON.stringify(ev.payload, null, 2)}
                     </pre>
                   )}
@@ -262,7 +262,7 @@ export function PolicyPanel({
       )}
 
       {!isLoading && policies.length === 0 && !error && (
-        <p className="px-1 py-2 text-[11px] text-[var(--text-muted)]">
+        <p className="px-1 py-2 text-xs text-[var(--text-muted)]">
           Keine Regeln konfiguriert — der Event-Bus nutzt dann die Default-Policy pro Quell-/Zielpaar.
         </p>
       )}
@@ -275,17 +275,17 @@ export function PolicyPanel({
               className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3 py-1.5"
             >
               <Badge tone={policyTone(rule.policy)}>{rule.policy}</Badge>
-              <span className="font-mono text-[10.5px] text-[var(--text-secondary)]">
+              <span className="font-mono text-xs text-[var(--text-secondary)]">
                 {rule.source || "*"} → {rule.target || "*"}
               </span>
-              <span className="text-[10px] font-mono text-[var(--text-muted)]">
+              <span className="text-xs font-mono text-[var(--text-muted)]">
                 max {rule.max_per_min ?? 20}/min
               </span>
               {rule.note && (
-                <span className="min-w-0 truncate text-[10.5px] text-[var(--text-muted)]">{rule.note}</span>
+                <span className="min-w-0 truncate text-xs text-[var(--text-muted)]">{rule.note}</span>
               )}
               {rule.updated_at && (
-                <span className="ml-auto text-[10px] font-mono text-[var(--text-muted)]">
+                <span className="ml-auto text-xs font-mono text-[var(--text-muted)]">
                   {formatTimestamp(rule.updated_at)}
                 </span>
               )}
@@ -295,13 +295,13 @@ export function PolicyPanel({
       )}
 
       <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3">
-        <p className="mb-2 flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
           <ShieldCheck className="w-3 h-3" />
           Regel anlegen / überschreiben
         </p>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label htmlFor="wf-pol-source" className="mb-1 block text-[10px] text-[var(--text-muted)]">
+            <label htmlFor="wf-pol-source" className="mb-1 block text-xs text-[var(--text-muted)]">
               Quelle
             </label>
             <Input
@@ -318,7 +318,7 @@ export function PolicyPanel({
             </datalist>
           </div>
           <div>
-            <label htmlFor="wf-pol-target" className="mb-1 block text-[10px] text-[var(--text-muted)]">
+            <label htmlFor="wf-pol-target" className="mb-1 block text-xs text-[var(--text-muted)]">
               Ziel
             </label>
             <Input
@@ -335,7 +335,7 @@ export function PolicyPanel({
             </datalist>
           </div>
           <div>
-            <label htmlFor="wf-pol-policy" className="mb-1 block text-[10px] text-[var(--text-muted)]">
+            <label htmlFor="wf-pol-policy" className="mb-1 block text-xs text-[var(--text-muted)]">
               Regel
             </label>
             <Select id="wf-pol-policy" value={policy} onChange={(e) => setPolicy(e.target.value)}>
@@ -347,7 +347,7 @@ export function PolicyPanel({
             </Select>
           </div>
           <div>
-            <label htmlFor="wf-pol-max" className="mb-1 block text-[10px] text-[var(--text-muted)]">
+            <label htmlFor="wf-pol-max" className="mb-1 block text-xs text-[var(--text-muted)]">
               max / Minute
             </label>
             <Input
@@ -359,7 +359,7 @@ export function PolicyPanel({
           </div>
         </div>
         <div className="mt-2">
-          <label htmlFor="wf-pol-note" className="mb-1 block text-[10px] text-[var(--text-muted)]">
+          <label htmlFor="wf-pol-note" className="mb-1 block text-xs text-[var(--text-muted)]">
             Notiz (optional)
           </label>
           <Input
@@ -370,10 +370,10 @@ export function PolicyPanel({
           />
         </div>
         {!parsedMax.ok && (
-          <p className="mt-1 text-[10.5px] text-[var(--status-danger)]">{parsedMax.error}</p>
+          <p className="mt-1 text-xs text-[var(--status-danger)]">{parsedMax.error}</p>
         )}
         <div className="mt-2 flex items-center justify-between gap-2">
-          <p className="text-[10px] leading-snug text-[var(--text-muted)]">
+          <p className="text-xs leading-snug text-[var(--text-muted)]">
             Leere Quelle/Ziel gelten als Platzhalter für „alle“. Ein vorhandenes Paar wird überschrieben.
           </p>
           <Button

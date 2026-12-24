@@ -38,8 +38,8 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-mono font-bold text-[var(--text-primary)]">Audit Block #{entry.id}</h3>
-              <p className="text-[11px] font-mono text-[var(--text-muted)]">
+              <h3 className="text-sm font-mono font-sans! font-bold text-[var(--text-primary)]">Audit Block #{entry.id}</h3>
+              <p className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                 {t("view.log_stream.audit_modal_proof", "Kryptografischer Revisionsnachweis (GoBD / ISO 27001)")}
               </p>
             </div>
@@ -49,10 +49,10 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
           </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto archon-scroll p-5 space-y-4 text-xs font-mono select-text">
+        <div className="flex-1 overflow-y-auto archon-scroll p-5 space-y-4 text-xs font-mono font-sans! select-text">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-[var(--radius-md)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)]">
             <div>
-              <span className="text-[10px] uppercase text-[var(--text-muted)] block">
+              <span className="text-xs uppercase text-[var(--text-muted)] block">
                 {t("view.log_stream.audit_modal_category", "Kategorie")}
               </span>
               <span className="font-bold text-[var(--text-primary)]">
@@ -60,7 +60,7 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
               </span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-[var(--text-muted)] block">
+              <span className="text-xs uppercase text-[var(--text-muted)] block">
                 {t("view.log_stream.audit_modal_action", "Aktion")}
               </span>
               <span className="font-bold text-[var(--text-primary)] break-all">
@@ -68,13 +68,13 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
               </span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-[var(--text-muted)] block">
+              <span className="text-xs uppercase text-[var(--text-muted)] block">
                 {t("view.log_stream.audit_modal_initiator", "Initiator")}
               </span>
               <span className="font-bold text-[var(--status-info)]">{entry.agent_id || "--"}</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-[var(--text-muted)] block">
+              <span className="text-xs uppercase text-[var(--text-muted)] block">
                 {t("view.log_stream.audit_modal_timestamp", "Zeitstempel")}
               </span>
               <span className="text-[var(--text-secondary)]">
@@ -84,17 +84,17 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-bold uppercase text-[var(--text-muted)]">
               {t("view.log_stream.audit_modal_prev_hash", "Vorheriger Block-Hash")}
             </div>
-            <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] break-all">
+            <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-xs text-[var(--text-muted)] break-all">
               {entry.prev_hash || "GENESIS_HASH"}
             </div>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase text-[var(--status-success)]">
+              <span className="text-xs font-bold uppercase text-[var(--status-success)]">
                 Signierter Block-Hash (SHA-256)
               </span>
               <Button
@@ -106,14 +106,14 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
                 Kopieren
               </Button>
             </div>
-            <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-[11px] text-[var(--status-success)] font-bold break-all">
+            <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-xs text-[var(--status-success)] font-bold break-all">
               {entry.hash || entry.current_hash || "--"}
             </div>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-bold uppercase text-[var(--text-muted)]">
                 {t("view.log_stream.audit_modal_payload", "Payload JSON")}
               </span>
               <Button
@@ -125,14 +125,14 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
                 JSON kopieren
               </Button>
             </div>
-            <pre className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[11.5px] leading-relaxed text-[var(--text-primary)] overflow-x-auto max-h-56 whitespace-pre-wrap break-all archon-scroll">
+            <pre className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-xs leading-relaxed text-[var(--text-primary)] overflow-x-auto max-h-56 whitespace-pre-wrap break-all archon-scroll">
               {formatAuditPayloadPretty(entry)}
             </pre>
           </div>
         </div>
 
         <div className="px-5 py-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
-          <span className="text-[11px] font-mono text-[var(--status-success)]">
+          <span className="text-xs font-mono font-sans! text-[var(--status-success)]">
             Revisionssicher &amp; unveränderbar
           </span>
           <Button size="sm" variant="secondary" onClick={onClose}>

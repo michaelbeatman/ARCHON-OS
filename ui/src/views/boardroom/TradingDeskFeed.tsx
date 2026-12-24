@@ -79,11 +79,11 @@ function RoundHeading({ round, t }: { round: number; t: DeskTranslate }) {
       : t("ui.boardroom.desk_round_sequential_hint", "Sequenzielle Runde.");
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1 first:pt-0">
-      <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+      <h4 className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
         {t("ui.boardroom.desk_round_label", "Runde {n}", { n: round })}
       </h4>
       <span aria-hidden className="h-px flex-1 min-w-8 bg-[var(--border-subtle)]" />
-      <span className="text-[10px] text-[var(--text-muted)]">{hint}</span>
+      <span className="text-xs text-[var(--text-muted)]">{hint}</span>
     </div>
   );
 }
@@ -105,7 +105,7 @@ function DeskTurn({ turn, seat, lang, t }: { turn: BoardroomTurn; seat: DeskRost
             {turn.verdict ? (
               <Badge tone={turnTone(turn) === "success" ? "success" : "danger"}>{turn.verdict}</Badge>
             ) : (
-              turn.agentName && <span className="text-[11px] font-semibold text-[var(--text-primary)]">{turn.agentName}</span>
+              turn.agentName && <span className="text-xs font-semibold text-[var(--text-primary)]">{turn.agentName}</span>
             )}
             {roundBadge !== null && <Badge tone="neutral">{roundBadge}</Badge>}
           </div>
@@ -141,12 +141,12 @@ function DeskTurn({ turn, seat, lang, t }: { turn: BoardroomTurn; seat: DeskRost
           </Badge>
         )}
         {turn.agentName && (
-          <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">{turn.agentName}</span>
+          <span className="text-xs font-semibold text-[var(--text-primary)] truncate">{turn.agentName}</span>
         )}
         {roundBadge !== null && <Badge tone="neutral">{roundBadge}</Badge>}
         {turn.model && <Badge tone="neutral">{turn.model}</Badge>}
         {time && (
-          <time dateTime={turn.receivedAt} className="ml-auto font-mono text-[10px] text-[var(--text-muted)]">
+          <time dateTime={turn.receivedAt} className="ml-auto font-mono font-sans! text-xs text-[var(--text-muted)]">
             {time}
           </time>
         )}

@@ -31,7 +31,7 @@ function HookChoice({ hooks, value, onChange }: { hooks: string[]; value: number
           className={cn(
             "flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm leading-relaxed text-[var(--ds-text-primary)] transition",
             value === idx
-              ? "border-violet-600 bg-violet-500/10"
+              ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]"
               : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] hover:bg-[var(--ds-bg-subtle)]",
           )}
         >
@@ -126,7 +126,7 @@ export function ForYouGateView({
 
   // In der Fußleiste, damit die Meldung auch bei gescrollter Seite sichtbar ist.
   const errorBox = error && (
-    <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-800 dark:text-rose-200">
+    <p role="alert" className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-sm text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
       {error}
     </p>
   );

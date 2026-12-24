@@ -40,7 +40,7 @@ export function TradingDeskNotice({
     <div
       role="note"
       aria-label={t("ui.boardroom.desk_notice_title", "Hinweis zur Datenquelle")}
-      className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2.5 py-2 text-[10.5px] leading-snug"
+      className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2.5 py-2 text-xs leading-snug"
     >
       <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--status-info)]" />
       <div className="min-w-0 flex-1 space-y-0.5 text-[var(--text-primary)]">

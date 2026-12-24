@@ -154,13 +154,13 @@ export function CalendarToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="text-[10px] font-mono uppercase tracking-wide text-[var(--text-muted)]">
+        <span className="text-xs font-mono font-sans! uppercase tracking-wide text-[var(--text-muted)]">
           {t("view.calendar.layers_title", "Ebenen")}
         </span>
         {CALENDAR_LAYERS.filter((layer) => layer !== "erp" || erpEnabled).map((layer) => (
           <label
             key={layer}
-            className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer select-none"
           >
             <input
               type="checkbox"
@@ -174,7 +174,7 @@ export function CalendarToolbar({
 
         <div className="flex-1" />
 
-        <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+        <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
           {t("view.calendar.focus_duration", "Fokusdauer")}
           <Select
             value={String(focusDuration)}
@@ -189,7 +189,7 @@ export function CalendarToolbar({
           </Select>
         </label>
 
-        <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+        <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
           {t("view.calendar.focus_days", "Horizont")}
           <Select
             value={String(focusDays)}

@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/ui/LineIcon";
 import { cn } from "@/lib/cn";
 
 export interface SyncHeaderButtonProps {
@@ -31,7 +32,7 @@ export function SyncHeaderButton({
         className,
       )}
     >
-      <img
+      <LineIcon
         src="/static/img/sync_icon.png"
         alt="Sync"
         className={cn("pointer-events-none h-10 w-10 object-contain", spinning && "animate-spin")}

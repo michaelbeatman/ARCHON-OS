@@ -134,7 +134,7 @@ body {
 .archon-modal-close {
   padding: var(--archon-modal-close-pad);
   border-radius: var(--archon-radius-sm);
-  color: var(--muted-foreground, #94a3b8);
+  color: var(--muted-foreground, #5f5f67);
   cursor: pointer;
 }
 
@@ -172,4 +172,59 @@ body {
   border: 2px solid var(--nav-active-line) !important;
   background-color: var(--nav-active-bg) !important;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Ruhiges Farbbild: Spalten ohne bunte Köpfe, graue Schrift in Hell kräftiger. */
+:root:not(.dark) {
+  --muted-foreground: #5f5f67;
+}
+:root {
+  --kanban-todo-border: var(--border-subtle);
+  --kanban-todo-bg: transparent;
+  --kanban-todo-header: var(--surface-muted);
+  --kanban-todo-text: var(--text-primary);
+  --kanban-in_progress-border: var(--border-subtle);
+  --kanban-in_progress-bg: transparent;
+  --kanban-in_progress-header: var(--surface-muted);
+  --kanban-in_progress-text: var(--text-primary);
+  --kanban-review-border: var(--border-subtle);
+  --kanban-review-bg: transparent;
+  --kanban-review-header: var(--surface-muted);
+  --kanban-review-text: var(--text-primary);
+  --kanban-blocked-border: var(--border-subtle);
+  --kanban-blocked-bg: transparent;
+  --kanban-blocked-header: var(--surface-muted);
+  --kanban-blocked-text: var(--text-primary);
+  --kanban-done-border: var(--border-subtle);
+  --kanban-done-bg: transparent;
+  --kanban-done-header: var(--surface-muted);
+  --kanban-done-text: var(--text-primary);
+}
+.dark #view-agent-profiles #btn-gateway-toggle-active,
+.dark #view-agent-profiles #pa-sop-callout {
+  background-color: var(--surface-card) !important;
+  color: var(--text-primary) !important;
+}
+.dark #view-agent-profiles #pa-inline-sop {
+  color: var(--text-primary) !important;
+}
+
+/* Kopf des Agentenkaders: Name und Rolle kürzen, statt unter die Reiter zu laufen. */
+#root .kader-kopf { container: kaderkopf / inline-size; }
+#root .kader-media { flex: 1 1 0 !important; min-width: 250px; }
+#root .kader-media > div { width: auto !important; max-width: 100% !important; min-width: 0; }
+#root .kader-name { width: auto !important; max-width: none !important; flex: 1 1 0; min-width: 0 !important; }
+#root .kader-name > div { width: auto !important; max-width: 100% !important; margin: 0 !important; }
+@container kaderkopf (max-width: 1250px) {
+  .kader-zeile > :first-child { width: 208px; }
+  .kader-zeile h1 { font-size: var(--fs-lg) !important; }
+  .kader-tabs [role="tablist"] { gap: 2px; }
+  .kader-tabs [role="tab"] { min-width: 40px; padding-inline: 4px; }
+  .kader-tabs [role="tab"]:not(.is-active) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

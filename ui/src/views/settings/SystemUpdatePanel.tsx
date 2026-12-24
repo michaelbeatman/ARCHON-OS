@@ -156,20 +156,20 @@ function UpdateStatusCard({
       </div>
 
       {check?.last_commit_info && (
-        <p className="flex items-start gap-1.5 text-[10.5px] leading-snug text-[var(--text-muted)]">
+        <p className="flex items-start gap-1.5 text-xs leading-snug text-[var(--text-muted)]">
           <GitBranch className="mt-0.5 w-3 h-3 shrink-0" />
           <span className="select-text break-words">{check.last_commit_info}</span>
         </p>
       )}
 
       {check?.message && (
-        <p className="select-text break-words text-[11px] leading-snug text-[var(--text-secondary)]">
+        <p className="select-text break-words text-xs leading-snug text-[var(--text-secondary)]">
           {check.message}
         </p>
       )}
 
       {(check?.incoming_commits?.length ?? 0) > 0 && (
-        <ul className="max-h-32 space-y-0.5 overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 font-mono text-[10px] leading-relaxed text-[var(--text-secondary)]">
+        <ul className="max-h-32 space-y-0.5 overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 font-mono font-sans! text-xs leading-relaxed text-[var(--text-secondary)]">
           {(check?.incoming_commits ?? []).map((line) => (
             <li key={line} className="select-text truncate" title={line}>
               {line}
@@ -188,7 +188,7 @@ function UpdateStatusCard({
           <CloudDownload className="w-3 h-3" />
           <Busy pending={state.isApplying}>{t("settings.backup.apply", "Update anwenden")}</Busy>
         </Button>
-        <span className="text-[10px] leading-snug text-[var(--text-muted)]">
+        <span className="text-xs leading-snug text-[var(--text-muted)]">
           {containerNoGit && !hostUpdaterReady
             ? t(
                 "settings.backup.apply_container_disabled",
@@ -232,18 +232,18 @@ function LocalChangesCard({ state, t }: { state: UseSystemUpdate; t: TFn }) {
       }
     >
       {containerNoGit ? (
-        <p className="text-[11px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {t(
             "settings.backup.local_container_notice",
             "Im Docker-Container ist kein .git vorhanden — lokale Dateiänderungen und ungesendete Commits bitte auf dem Host per git status prüfen.",
           )}
         </p>
       ) : files.length === 0 ? (
-        <p className="text-[11px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {t("settings.backup.local_clean", "Arbeitskopie ist sauber.")}
         </p>
       ) : (
-        <ul className="max-h-40 space-y-0.5 overflow-y-auto font-mono text-[10px] leading-relaxed">
+        <ul className="max-h-40 space-y-0.5 overflow-y-auto font-mono font-sans! text-xs leading-relaxed">
           {files.map((file) => (
             <li
               key={`${file.status ?? ""}-${file.path ?? file.file ?? ""}`}
@@ -257,7 +257,7 @@ function LocalChangesCard({ state, t }: { state: UseSystemUpdate; t: TFn }) {
           ))}
         </ul>
       )}
-      <p className="flex items-start gap-1.5 text-[10.5px] leading-snug text-[var(--text-muted)]">
+      <p className="flex items-start gap-1.5 text-xs leading-snug text-[var(--text-muted)]">
         <ShieldCheck className="mt-0.5 w-3 h-3 shrink-0" />
         {t(
           "settings.backup.local_note",
@@ -314,7 +314,7 @@ function SnapshotCard({
       </div>
 
       {state.snapshots.length === 0 ? (
-        <p className="text-[11px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {t("settings.backup.snapshots_empty", "Noch keine Snapshots vorhanden.")}
         </p>
       ) : (
@@ -325,10 +325,10 @@ function SnapshotCard({
               className="flex flex-wrap items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-2 py-1.5"
             >
               <div className="min-w-0">
-                <p className="truncate font-mono text-[10.5px] text-[var(--text-primary)]" title={snapshot.snapshot_id}>
+                <p className="truncate font-mono font-sans! text-xs text-[var(--text-primary)]" title={snapshot.snapshot_id}>
                   {snapshot.snapshot_id}
                 </p>
-                <p className="text-[10px] text-[var(--text-muted)]">
+                <p className="text-xs text-[var(--text-muted)]">
                   {snapshot.tag ?? "—"} · {snapshot.created_at ?? "—"}
                 </p>
               </div>

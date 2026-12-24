@@ -338,11 +338,11 @@ export function AexExtensionsSection() {
             <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
               Archon Extensions (ARCX) — Plugins &amp; Workflow-Bausteine
             </h2>
-            <Badge tone="neutral" className="font-mono text-[10px]">
+            <Badge tone="neutral" className="font-mono font-sans! text-xs">
               {activeCount} / {items.length} aktiv
             </Badge>
           </div>
-          <p className="text-[11px] text-[var(--ds-text-muted)]">
+          <p className="text-xs text-[var(--ds-text-muted)]">
             Alle Bausteine einheitlich steuern: ein-/ausschalten, Einstellungen &amp; Übergabeparameter konfigurieren, neue Tools anlegen oder aus GitHub importieren.
           </p>
         </div>
@@ -372,7 +372,7 @@ export function AexExtensionsSection() {
                 setActionError(null);
               }}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition",
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition",
                 addMode === "github"
                   ? "border-[var(--ds-accent)] bg-[var(--accent-soft)] text-[var(--ds-accent)]"
                   : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-secondary)] hover:border-[var(--ds-border-strong)]",
@@ -391,7 +391,7 @@ export function AexExtensionsSection() {
                 setActionError(null);
               }}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition",
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition",
                 addMode === "manual"
                   ? "border-[var(--ds-accent)] bg-[var(--accent-soft)] text-[var(--ds-accent)]"
                   : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-secondary)] hover:border-[var(--ds-border-strong)]",
@@ -401,7 +401,7 @@ export function AexExtensionsSection() {
               Neues Plugin anlegen
             </button>
           </div>
-          <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+          <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
             plugins/arcx/&lt;id&gt;/aex.json
           </span>
         </div>
@@ -410,7 +410,7 @@ export function AexExtensionsSection() {
           <div
             role="alert"
             data-testid="aex-action-error"
-            className="rounded-[var(--ds-radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400"
+            className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
           >
             {actionError}
           </div>
@@ -419,7 +419,7 @@ export function AexExtensionsSection() {
           <div
             role="status"
             data-testid="aex-action-notice"
-            className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300"
+            className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-success)] dark:text-[var(--ds-success)]"
           >
             <span className="flex items-center gap-2">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -440,7 +440,7 @@ export function AexExtensionsSection() {
                 placeholder="https://github.com/owner/repo"
                 aria-label="GitHub Repository URL für ARCX-Import"
                 data-testid="aex-github-url-input"
-                className="min-w-[240px] flex-1 font-mono text-[11px]"
+                className="min-w-[240px] flex-1 font-mono font-sans! text-xs"
               />
               <Button
                 size="sm"
@@ -458,7 +458,7 @@ export function AexExtensionsSection() {
                 className="space-y-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3"
                 data-testid="aex-inspect-preview"
               >
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <Badge
                     tone={
                       inspectResult.risk_level === "green"
@@ -470,16 +470,16 @@ export function AexExtensionsSection() {
                   >
                     Risiko: {inspectResult.risk_level.toUpperCase()}
                   </Badge>
-                  <span className="font-mono font-semibold text-[var(--ds-text-primary)]">
+                  <span className="font-mono font-sans! font-semibold text-[var(--ds-text-primary)]">
                     {inspectResult.repo}
                   </span>
-                  <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                  <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                     Lizenz: {inspectResult.license || "UNKNOWN"} · Branch: {inspectResult.default_branch || "main"}
                   </span>
                 </div>
 
                 {inspectResult.risk_notes?.length > 0 && (
-                  <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-[var(--ds-text-secondary)]">
+                  <ul className="list-disc space-y-0.5 pl-4 text-xs text-[var(--ds-text-secondary)]">
                     {inspectResult.risk_notes.map((note, idx) => (
                       <li key={idx}>{note}</li>
                     ))}
@@ -487,7 +487,7 @@ export function AexExtensionsSection() {
                 )}
 
                 <div className="space-y-1">
-                  <label htmlFor="aex-draft-json" className="block font-mono text-[10px] text-[var(--ds-text-muted)]">
+                  <label htmlFor="aex-draft-json" className="block font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                     aex.json Entwurf (vor Freigabe anpassbar):
                   </label>
                   <textarea
@@ -496,7 +496,7 @@ export function AexExtensionsSection() {
                     value={draftJson}
                     onChange={(e) => setDraftJson(e.target.value)}
                     rows={10}
-                    className="w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2 font-mono text-[11px] text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none"
+                    className="w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2 font-mono font-sans! text-xs text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none"
                   />
                 </div>
 
@@ -528,7 +528,7 @@ export function AexExtensionsSection() {
           <form onSubmit={(e) => void handleManualCreate(e)} className="space-y-3" data-testid="aex-manual-form">
             <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-4">
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">Plugin-Name *</label>
+                <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Plugin-Name *</label>
                 <Input
                   value={manualName}
                   onChange={(e) => {
@@ -540,17 +540,17 @@ export function AexExtensionsSection() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">ID (Slug) *</label>
+                <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">ID (Slug) *</label>
                 <Input
                   value={manualId}
                   onChange={(e) => setManualId(slugifyId(e.target.value))}
                   placeholder="z. B. mein-video-tool"
-                  className="font-mono text-[11px]"
+                  className="font-mono font-sans! text-xs"
                   data-testid="aex-manual-id"
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">Adapter-Typ</label>
+                <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Adapter-Typ</label>
                 <select
                   value={manualAdapter}
                   onChange={(e) => setManualAdapter(e.target.value as "cli" | "mcp" | "http" | "python_module")}
@@ -564,7 +564,7 @@ export function AexExtensionsSection() {
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">Kategorie &amp; Trust-Tier</label>
+                <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Kategorie &amp; Trust-Tier</label>
                 <div className="flex gap-1.5">
                   <select
                     value={manualCategory}
@@ -591,7 +591,7 @@ export function AexExtensionsSection() {
 
             <div className="grid gap-2.5 md:grid-cols-2">
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">
+                <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">
                   {manualAdapter === "http"
                     ? "Ziel-URL"
                     : manualAdapter === "python_module"
@@ -608,12 +608,12 @@ export function AexExtensionsSection() {
                         ? "backend.my_custom_tool"
                         : "z. B. opencode run {{inputs.input}}"
                   }
-                  className="font-mono text-[11px]"
+                  className="font-mono font-sans! text-xs"
                   data-testid="aex-manual-command"
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">Kurzbeschreibung</label>
+                <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Kurzbeschreibung</label>
                 <Input
                   value={manualDescription}
                   onChange={(e) => setManualDescription(e.target.value)}
@@ -624,7 +624,7 @@ export function AexExtensionsSection() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--ds-text-secondary)]">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--ds-text-secondary)]">
                 <label className="inline-flex cursor-pointer items-center gap-1.5">
                   <input type="checkbox" checked={manualExposeWorkflow} onChange={(e) => setManualExposeWorkflow(e.target.checked)} />
                   Als Workflow-Baustein
@@ -657,16 +657,16 @@ export function AexExtensionsSection() {
       {error ? (
         <div
           role="alert"
-          className="rounded-[var(--ds-radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400"
+          className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
         >
           ARCX-Fehler: {error}
         </div>
       ) : loading && items.length === 0 ? (
-        <p className="py-3 text-center font-mono text-[11px] text-[var(--ds-text-muted)]">
+        <p className="py-3 text-center font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
           Lade ARCX-Plugins …
         </p>
       ) : items.length === 0 ? (
-        <p className="py-2 text-[11px] text-[var(--ds-text-muted)]">
+        <p className="py-2 text-xs text-[var(--ds-text-muted)]">
           Keine ARCX-Plugins vorhanden. Lege oben ein neues Plugin an oder importiere ein GitHub-Repo.
         </p>
       ) : (
@@ -690,7 +690,7 @@ export function AexExtensionsSection() {
                     <div className="truncate text-xs font-semibold text-[var(--ds-text-primary)]">
                       {mf.name || mf.id}
                     </div>
-                    <div className="truncate font-mono text-[10px] text-[var(--ds-text-muted)]">
+                    <div className="truncate font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                       {mf.workflow_node_id ? `${mf.workflow_node_id} · ` : ""}aex:{mf.id} · {mf.category || "automation"}
                     </div>
                   </div>
@@ -717,19 +717,19 @@ export function AexExtensionsSection() {
                 </div>
 
                 {!entry.valid ? (
-                  <p className="font-mono text-[10px] text-rose-600 dark:text-rose-400">
+                  <p className="font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
                     Ungültiges Manifest: {entry.error}
                   </p>
                 ) : (
                   <>
                     {mf.description && (
-                      <p className="line-clamp-2 text-[11px] leading-snug text-[var(--ds-text-secondary)]">
+                      <p className="line-clamp-2 text-xs leading-snug text-[var(--ds-text-secondary)]">
                         {mf.description}
                       </p>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                      <Badge tone={isHost ? "warning" : "success"} className="text-[9px]">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <Badge tone={isHost ? "warning" : "success"} className="text-xs">
                         {isHost ? (
                           <span className="inline-flex items-center gap-1">
                             <ShieldAlert className="h-2.5 w-2.5" aria-hidden />
@@ -742,7 +742,7 @@ export function AexExtensionsSection() {
                           </span>
                         )}
                       </Badge>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[var(--ds-text-secondary)]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-[var(--ds-text-secondary)]">
                         <Terminal className="h-2.5 w-2.5" aria-hidden />
                         {mf.adapter?.type || "cli"}
                       </span>
@@ -759,14 +759,14 @@ export function AexExtensionsSection() {
                         </span>
                       )}
                       {mf.adapter?.omniroute_proxy && (
-                        <Badge tone="neutral" className="font-mono text-[9px]">
+                        <Badge tone="neutral" className="font-mono font-sans! text-xs">
                           OmniRoute
                         </Badge>
                       )}
                     </div>
 
-                    <div className="mt-auto flex items-center gap-1.5 border-t border-[var(--ds-border)]/60 pt-2 text-[10px]">
-                      <span className="font-mono text-[var(--ds-text-muted)]">
+                    <div className="mt-auto flex items-center gap-1.5 border-t border-[var(--ds-border)]/60 pt-2 text-xs">
+                      <span className="font-mono font-sans! text-[var(--ds-text-muted)]">
                         {settingsCount} Opt · {inCount} In · {outCount} Out
                       </span>
                       <span className="ml-auto flex items-center gap-1">
@@ -788,7 +788,7 @@ export function AexExtensionsSection() {
                           aria-label={`Plugin ${mf.name || mf.id} entfernen`}
                           data-testid={`aex-delete-btn-${mf.id}`}
                         >
-                          <Trash2 className="h-3 w-3 text-rose-500" aria-hidden />
+                          <Trash2 className="h-3 w-3 text-[var(--ds-danger)]" aria-hidden />
                         </Button>
                       </span>
                     </div>

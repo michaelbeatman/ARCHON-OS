@@ -22,7 +22,7 @@ export function DetailSection({ title, children, action }: DetailSectionProps) {
   return (
     <section className="flex flex-col gap-1">
       <header className="flex items-center justify-between gap-2">
-        <h4 className="text-[9.5px] font-bold uppercase tracking-wide text-[var(--text-muted)]">{title}</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">{title}</h4>
         {action}
       </header>
       {children}
@@ -35,13 +35,13 @@ export function DescriptionBlock({ task, t }: { task: KanbanTask; t: TFn }) {
   const body = String(task.body ?? "").trim();
   if (!body) {
     return (
-      <p className="text-[11px] italic text-[var(--text-muted)]">
+      <p className="text-xs italic text-[var(--text-muted)]">
         {t("ui.operations_kanban.no_description", "Keine Beschreibung hinterlegt.")}
       </p>
     );
   }
   return (
-    <div className="whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-subtle)] p-2 text-[11px] leading-relaxed text-[var(--text-primary)] select-text">
+    <div className="whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-subtle)] p-2 text-xs leading-relaxed text-[var(--text-primary)] select-text">
       {body}
     </div>
   );
@@ -56,7 +56,7 @@ export interface QualityReviewBlockProps {
 export function QualityReviewBlock({ review, t }: QualityReviewBlockProps) {
   if (!review || !review.status) {
     return (
-      <p className="text-[11px] italic text-[var(--text-muted)]">
+      <p className="text-xs italic text-[var(--text-muted)]">
         {t("ui.operations_kanban.not_rated", "Noch nicht bewertet")}
       </p>
     );
@@ -68,24 +68,24 @@ export function QualityReviewBlock({ review, t }: QualityReviewBlockProps) {
   return (
     <div className="flex flex-col gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge tone={approved ? "success" : "warning"} className="text-[9.5px]">
+        <Badge tone={approved ? "success" : "warning"} className="text-xs">
           {approved
             ? t("view.operations.review_approved", "Freigegeben")
             : t("view.operations.review_changes", "Nachbesserung")}
         </Badge>
         {typeof review.score === "number" && (
-          <Badge tone="neutral" className="text-[9.5px] font-mono">
+          <Badge tone="neutral" className="text-xs font-mono font-sans!">
             {review.score}/100
           </Badge>
         )}
-        <span className="text-[9.5px] text-[var(--text-muted)]">
+        <span className="text-xs text-[var(--text-muted)]">
           {t("ui.operations_kanban.reviewed_by", "Geprüft von")}: {review.reviewer ?? "—"} ·{" "}
           {formatRelative(review.reviewed_at)}
         </span>
       </div>
-      {review.summary && <p className="text-[11px] leading-snug text-[var(--text-primary)] select-text">{review.summary}</p>}
+      {review.summary && <p className="text-xs leading-snug text-[var(--text-primary)] select-text">{review.summary}</p>}
       {points.length > 0 && (
-        <ul className="ml-3 list-disc text-[10.5px] leading-snug text-[var(--text-secondary)] select-text">
+        <ul className="ml-3 list-disc text-xs leading-snug text-[var(--text-secondary)] select-text">
           {points.map((point, index) => (
             <li key={`${index}-${point.slice(0, 12)}`}>{point}</li>
           ))}
@@ -93,10 +93,10 @@ export function QualityReviewBlock({ review, t }: QualityReviewBlockProps) {
       )}
       {steps.length > 0 && (
         <div>
-          <p className="text-[9.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             {t("view.operations.review_next_steps", "Nächste Schritte")}
           </p>
-          <ol className="ml-3 list-decimal text-[10.5px] leading-snug text-[var(--text-secondary)] select-text">
+          <ol className="ml-3 list-decimal text-xs leading-snug text-[var(--text-secondary)] select-text">
             {steps.map((step, index) => (
               <li key={`${index}-${step.slice(0, 12)}`}>{step}</li>
             ))}
@@ -110,7 +110,7 @@ export function QualityReviewBlock({ review, t }: QualityReviewBlockProps) {
 export function CommentList({ comments, t }: { comments: readonly KanbanComment[]; t: TFn }) {
   if (comments.length === 0) {
     return (
-      <p className="text-[11px] italic text-[var(--text-muted)]">
+      <p className="text-xs italic text-[var(--text-muted)]">
         {t("ui.operations_kanban.no_comments", "Noch keine Kommentare hinterlegt.")}
       </p>
     );
@@ -123,12 +123,12 @@ export function CommentList({ comments, t }: { comments: readonly KanbanComment[
           className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-[10px] font-bold text-[var(--text-primary)]">
+            <span className="truncate text-xs font-bold text-[var(--text-primary)]">
               {truncate(comment.author ?? "—", 32)}
             </span>
-            <span className="shrink-0 text-[9px] text-[var(--text-muted)]">{formatRelative(comment.created_at)}</span>
+            <span className="shrink-0 text-xs text-[var(--text-muted)]">{formatRelative(comment.created_at)}</span>
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-[10.5px] leading-snug text-[var(--text-secondary)] select-text">
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-snug text-[var(--text-secondary)] select-text">
             {comment.body ?? ""}
           </p>
         </li>
@@ -140,7 +140,7 @@ export function CommentList({ comments, t }: { comments: readonly KanbanComment[
 export function EventList({ events, t }: { events: readonly KanbanEvent[]; t: TFn }) {
   if (events.length === 0) {
     return (
-      <p className="text-[11px] italic text-[var(--text-muted)]">
+      <p className="text-xs italic text-[var(--text-muted)]">
         {t("ui.operations_kanban.no_events", "Keine Events aufgezeichnet.")}
       </p>
     );
@@ -148,8 +148,8 @@ export function EventList({ events, t }: { events: readonly KanbanEvent[]; t: TF
   return (
     <ol className="flex flex-col gap-1">
       {events.slice(-12).map((event, index) => (
-        <li key={`${event.created_at ?? index}-${index}`} className="flex items-baseline gap-1.5 text-[10px]">
-          <span className="shrink-0 font-mono text-[9px] text-[var(--text-muted)]">
+        <li key={`${event.created_at ?? index}-${index}`} className="flex items-baseline gap-1.5 text-xs">
+          <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
             {formatRelative(event.created_at)}
           </span>
           <span className="truncate font-semibold text-[var(--text-secondary)]">{event.kind ?? "—"}</span>
@@ -187,7 +187,7 @@ export function StatusPicker({
             onClick={() => onChange(column.writeStatus)}
             aria-pressed={selected}
             className={cn(
-              "rounded-[var(--radius-xs)] border px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer",
+              "rounded-[var(--radius-xs)] border px-1.5 py-0.5 text-xs font-semibold transition-colors cursor-pointer",
               "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
               selected
                 ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
@@ -199,7 +199,7 @@ export function StatusPicker({
           </button>
         );
       })}
-      <span className="ml-1 font-mono text-[9px] text-[var(--text-muted)]">
+      <span className="ml-1 font-mono font-sans! text-xs text-[var(--text-muted)]">
         {t(COLUMN_LABEL(current).labelKey, COLUMN_LABEL(current).labelFallback)}
       </span>
     </div>

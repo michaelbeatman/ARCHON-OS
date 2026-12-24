@@ -99,24 +99,24 @@ export function DossierReaderPanel({
         <div className="min-w-0 flex items-center gap-2 flex-wrap">
           <CardTitle className="truncate">{t("nav.research", "Forschungslabor")}</CardTitle>
           {meta.agent && (
-            <Badge tone="accent" className="text-[9.5px] max-w-[220px] truncate">
+            <Badge tone="accent" className="text-xs max-w-[220px] truncate">
               {t("ui.research_lab.agent_badge", "AGENT: {agent}", { agent: meta.agent })}
             </Badge>
           )}
           {meta.model && (
-            <Badge tone="neutral" className="text-[9.5px] max-w-[220px] truncate">
+            <Badge tone="neutral" className="text-xs max-w-[220px] truncate">
               {t("ui.research_lab.model_badge", "MODELL: {model}", { model: meta.model })}
             </Badge>
           )}
           {runResult?.triangulation_verdict && (
-            <Badge tone="info" className="text-[9.5px] max-w-[260px] truncate">
+            <Badge tone="info" className="text-xs max-w-[260px] truncate">
               {t("ui.research_lab.triangulation_badge", "TRIANGULATION: {verdict}", {
                 verdict: runResult.triangulation_verdict,
               })}
             </Badge>
           )}
           {qualityGate?.recommendation && (
-            <Badge tone={qualityTone(qualityGate.recommendation)} className="text-[9.5px]">
+            <Badge tone={qualityTone(qualityGate.recommendation)} className="text-xs">
               {t("ui.research_lab.quality_gate_badge", "QUALITY GATE: {recommendation} ({score}/10)", {
                 recommendation: qualityGate.recommendation,
                 score: qualityGate.score ?? "—",
@@ -134,7 +134,7 @@ export function DossierReaderPanel({
                 onClick={() => onViewChange(mode)}
                 aria-selected={view === mode}
                 className={cn(
-                  "px-2 py-0.5 rounded-[var(--radius-xs)] text-[10.5px] font-semibold transition-colors cursor-pointer",
+                  "px-2 py-0.5 rounded-[var(--radius-xs)] text-xs font-semibold transition-colors cursor-pointer",
                   view === mode
                     ? "bg-[var(--surface-card)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",
@@ -181,7 +181,7 @@ export function DossierReaderPanel({
       </CardHeader>
 
       {hasContent && (
-        <div className="shrink-0 px-4 pt-2 flex items-center gap-2 flex-wrap text-[10.5px] font-mono text-[var(--text-muted)]">
+        <div className="shrink-0 px-4 pt-2 flex items-center gap-2 flex-wrap text-xs font-mono font-sans! text-[var(--text-muted)]">
           {filename && <span className="truncate">{filename}</span>}
           {typeof runResult?.total_sources === "number" && (
             <span>
@@ -193,7 +193,7 @@ export function DossierReaderPanel({
             </span>
           )}
           {runResult?.obsidian_saved && (
-            <Badge tone="success" className="text-[9px]">
+            <Badge tone="success" className="text-xs">
               {t("view.research.vault_sync", "Obsidian Sync")}
             </Badge>
           )}
@@ -238,7 +238,7 @@ export function DossierReaderPanel({
             {view === "rendered" ? (
               <MarkdownView blocks={blocks} />
             ) : (
-              <pre className="select-text whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-[var(--text-secondary)] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3">
+              <pre className="select-text whitespace-pre-wrap break-words font-mono font-sans! text-xs leading-relaxed text-[var(--text-secondary)] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3">
                 {markdown}
               </pre>
             )}
@@ -247,7 +247,7 @@ export function DossierReaderPanel({
       </div>
 
       {loading && (
-        <div className="shrink-0 px-4 py-2 border-t border-[var(--border-subtle)] flex items-center gap-2 text-[10.5px] font-mono text-[var(--text-muted)]">
+        <div className="shrink-0 px-4 py-2 border-t border-[var(--border-subtle)] flex items-center gap-2 text-xs font-mono font-sans! text-[var(--text-muted)]">
           <Loader2 className="w-3 h-3 animate-spin" />
           {t("ui.research_lab.dossier_loading", "Dossier wird geladen…")}
         </div>

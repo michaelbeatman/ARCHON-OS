@@ -115,8 +115,8 @@ const SourceRow = React.memo(function SourceRow({ tgt, onToggle, onDelete }: Sou
           {tgt.active && <Check className="w-2.5 h-2.5" />}
         </button>
         <div className="min-w-0">
-          <div className="text-[11px] font-bold text-[var(--text-primary)] truncate">{tgt.name}</div>
-          <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">{tgt.query_or_url}</div>
+          <div className="text-xs font-bold text-[var(--text-primary)] truncate">{tgt.name}</div>
+          <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">{tgt.query_or_url}</div>
         </div>
       </div>
       <button
@@ -190,7 +190,7 @@ const FindingRow = React.memo(function FindingRow({
               {finding.category || t("ui.watchdog_controller.category_radar", "Radar")}
             </Badge>
           )}
-          <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+          <span className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
             {finding.target_name || t("ui.watchdog_controller.source_fallback", "Quelle")}
           </span>
         </div>
@@ -201,7 +201,7 @@ const FindingRow = React.memo(function FindingRow({
             onToggleBasket(finding);
           }}
           className={cn(
-            "shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors cursor-pointer",
+            "shrink-0 px-1.5 py-0.5 rounded text-xs font-mono font-sans! border transition-colors cursor-pointer",
             inBasket
               ? "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)] font-bold"
               : "bg-[var(--surface-muted)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]",
@@ -223,12 +223,12 @@ const FindingRow = React.memo(function FindingRow({
       </div>
 
       {finding.snippet && (
-        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed line-clamp-2">
+        <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
           {finding.snippet}
         </p>
       )}
 
-      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)] text-[10px] font-mono">
+      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)] text-xs font-mono font-sans!">
         <span className="text-[var(--text-muted)] truncate">{finding.detected_at ?? ""}</span>
         {hasSafeLink && (
           <a
@@ -314,7 +314,7 @@ export function RadarTab(props: RadarTabProps) {
           <div className="p-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <Radar className="w-3.5 h-3.5 text-[var(--status-info)] shrink-0" />
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-primary)] truncate">
+              <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)] truncate">
                 {t("view.watchdog.feeds_title", "Radar-Feeds")}
               </span>
               <Badge tone="neutral">{targets.length}</Badge>
@@ -344,10 +344,10 @@ export function RadarTab(props: RadarTabProps) {
           <>
             <div className="p-2 space-y-2 border-b border-[var(--border-subtle)]">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-semibold uppercase text-[var(--text-muted)]">
+                <span className="text-xs font-mono font-sans! font-semibold uppercase text-[var(--text-muted)]">
                   {t("view.watchdog.categories", "Kategorien")}
                 </span>
-                <span className="text-[9.5px] font-mono font-bold text-[var(--text-primary)]">
+                <span className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)]">
                   {categoryFilter}
                 </span>
               </div>
@@ -366,7 +366,7 @@ export function RadarTab(props: RadarTabProps) {
 
             {addFormOpen && (
               <div className="p-2 space-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)]">
-                <div className="text-[10px] font-mono font-bold text-[var(--text-primary)]">
+                <div className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)]">
                   {t("view.watchdog.new_source_title", "Neue Quelle anlegen")}
                 </div>
                 <Input
@@ -391,7 +391,7 @@ export function RadarTab(props: RadarTabProps) {
                   value={newTarget.query}
                   onChange={(e) => props.onNewTargetChange((p) => ({ ...p, query: e.target.value }))}
                   placeholder={t("view.watchdog.ph_query", "Suchquery oder URL")}
-                  className="font-mono"
+                  className="font-mono font-sans!"
                 />
                 <div className="flex justify-end gap-1.5 pt-0.5">
                   <Button size="xs" variant="ghost" onClick={() => props.onToggleAddForm(false)}>
@@ -410,10 +410,10 @@ export function RadarTab(props: RadarTabProps) {
             )}
 
             <div className="flex items-center justify-between px-2 py-1.5 border-b border-[var(--border-subtle)]">
-              <span className="text-[10px] font-mono font-semibold uppercase text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! font-semibold uppercase text-[var(--text-muted)]">
                 {t("view.watchdog.active_feeds", "Aktive Feeds")}
               </span>
-              <span className="text-[9.5px] font-mono text-[var(--text-muted)]">
+              <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                 {t("ui.watchdog_controller.sources_active_ratio", "{active}/{total} aktiv", {
                   active: activeSourceCount,
                   total: targets.length,
@@ -430,7 +430,7 @@ export function RadarTab(props: RadarTabProps) {
                 </div>
               )}
               {!configLoading && filteredSources.length === 0 && (
-                <p className="py-6 text-center text-[11px] font-mono text-[var(--text-muted)]">
+                <p className="py-6 text-center text-xs font-mono font-sans! text-[var(--text-muted)]">
                   {t("ui.watchdog_controller.sources_empty", "Keine Quellen in dieser Kategorie.")}
                 </p>
               )}
@@ -445,7 +445,7 @@ export function RadarTab(props: RadarTabProps) {
             </div>
 
             <div className="p-2 border-t border-[var(--border-subtle)]">
-              <div className="px-1.5 py-1 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] flex items-center justify-between text-[9.5px] font-mono">
+              <div className="px-1.5 py-1 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono font-sans!">
                 <span className="text-[var(--text-muted)]">
                   {t("view.watchdog.scan_interval", "Scan-Taktung")}
                 </span>
@@ -468,7 +468,7 @@ export function RadarTab(props: RadarTabProps) {
               onChange={(e) => props.onFindingSearchChange(e.target.value)}
               placeholder={t("view.watchdog.ph_search", "Funde nach Titel, Quelle oder Text durchsuchen...")}
               leadingIcon={<Search className="w-3.5 h-3.5" />}
-              className="font-mono"
+              className="font-mono font-sans!"
             />
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -497,7 +497,7 @@ export function RadarTab(props: RadarTabProps) {
           <Card className="flex-1 min-w-0 flex flex-col overflow-hidden">
             <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0">
               <ListFilter className="w-3.5 h-3.5 text-[var(--status-info)]" />
-              <span className="text-xs font-bold font-mono uppercase tracking-wider text-[var(--text-primary)]">
+              <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)]">
                 {t("view.watchdog.findings_title", "Chronologische Trefferliste")}
               </span>
             </div>
@@ -545,7 +545,7 @@ export function RadarTab(props: RadarTabProps) {
           <Card className="w-[360px] shrink-0 hidden lg:flex flex-col overflow-hidden">
             <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0">
               <FileCheck className="w-3.5 h-3.5 text-[var(--status-warning)]" />
-              <span className="text-xs font-bold font-mono uppercase tracking-wider text-[var(--text-primary)] truncate">
+              <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)] truncate">
                 {t("view.watchdog.detail_title", "Fund-Details & Aktionen")}
               </span>
             </div>
@@ -562,7 +562,7 @@ export function RadarTab(props: RadarTabProps) {
                     <Badge tone="neutral">
                       {selectedFinding.category || t("ui.watchdog_controller.category_radar", "Radar")}
                     </Badge>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                    <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                       {selectedFinding.detected_at ?? ""}
                     </span>
                   </div>
@@ -570,7 +570,7 @@ export function RadarTab(props: RadarTabProps) {
                     {selectedFinding.title ?? ""}
                   </h3>
                   <div className="p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] space-y-0.5">
-                    <div className="text-[9.5px] font-mono uppercase text-[var(--text-muted)]">
+                    <div className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                       {t("ui.watchdog_controller.preview_source", "Überwachungs-Quelle")}
                     </div>
                     <div className="text-xs font-semibold text-[var(--text-primary)]">
@@ -579,16 +579,16 @@ export function RadarTab(props: RadarTabProps) {
                   </div>
                   {selectedFinding.snippet && (
                     <div className="space-y-1">
-                      <div className="text-[9.5px] font-mono uppercase text-[var(--text-muted)]">
+                      <div className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">
                         {t("ui.watchdog_controller.preview_snippet", "Inhalts-Auszug")}
                       </div>
-                      <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)]">
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)]">
                         {selectedFinding.snippet}
                       </p>
                     </div>
                   )}
                   <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                    <div className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)]">
                       {t("ui.watchdog_controller.actions_title", "Aktionen & Content-Generierung")}
                     </div>
                     <Button
@@ -625,7 +625,7 @@ export function RadarTab(props: RadarTabProps) {
                         href={selectedFinding.link}
                         target="_blank"
                         rel="noreferrer"
-                        className="block pt-1 text-center text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline"
+                        className="block pt-1 text-center text-xs font-mono font-sans! text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline"
                       >
                         {t("ui.watchdog_controller.open_article", "Originalartikel im Browser aufrufen ↗")}
                       </a>
@@ -645,7 +645,7 @@ export function RadarTab(props: RadarTabProps) {
               ) : (
                 <ShieldAlert className="w-4 h-4 text-[var(--status-danger)] shrink-0" />
               )}
-              <span className="text-[11px] font-mono text-[var(--text-primary)] truncate">
+              <span className="text-xs font-mono font-sans! text-[var(--text-primary)] truncate">
                 {dispatched.ok
                   ? `${dispatched.title ?? "Aufgabe erstellt"} — Task ${dispatched.task_id ?? "?"} (${dispatched.assignee ?? "?"})`
                   : dispatched.error ?? "Übergabe fehlgeschlagen."}

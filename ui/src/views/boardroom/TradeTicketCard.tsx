@@ -57,11 +57,11 @@ function VetoNotice({ t }: { t: DeskTranslate }) {
     >
       <AlertOctagon className="w-4 h-4 mt-0.5 shrink-0 text-[var(--status-danger)]" />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--status-danger)]">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--status-danger)]">
           <Gavel className="w-3.5 h-3.5" />
           {t("ui.boardroom.desk_veto_title", "SKEPTIKER-VETO")}
         </p>
-        <p className="text-[11px] leading-snug text-[var(--text-primary)]">
+        <p className="text-xs leading-snug text-[var(--text-primary)]">
           {t(
             "ui.boardroom.desk_veto_body",
             "Das Vetorecht des Skeptikers ist aktiv. Die Entscheidung ist unabhängig vom Modelltext auf NO_TRADE gesetzt.",
@@ -74,7 +74,7 @@ function VetoNotice({ t }: { t: DeskTranslate }) {
 
 function Provenance({ t }: { t: DeskTranslate }) {
   return (
-    <div className="space-y-0.5 border-t border-[var(--border-subtle)] pt-2 text-[10px] leading-snug text-[var(--text-muted)]">
+    <div className="space-y-0.5 border-t border-[var(--border-subtle)] pt-2 text-xs leading-snug text-[var(--text-muted)]">
       <p className="flex items-start gap-1.5">
         <Info className="w-3 h-3 mt-px shrink-0" />
         <span>
@@ -99,7 +99,7 @@ function SynthesisBlock({ synthesis, t }: { synthesis?: string; t: DeskTranslate
   if (!text) return null;
   return (
     <div className="space-y-1">
-      <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+      <h4 className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
         {t("ui.boardroom.desk_synthesis_title", "Synthese des Desk Lead")}
       </h4>
       <div className="max-h-72 overflow-y-auto pr-1">
@@ -114,10 +114,10 @@ export function TradeTicketCard({ ticket, synthesis, t, lang }: TradeTicketCardP
     return (
       <Card className="space-y-2 p-3">
         <PanelHeading title={t("ui.boardroom.desk_ticket_title", "TRADE-TICKET")} />
-        <p className="text-[11.5px] font-semibold text-[var(--text-primary)]">
+        <p className="text-xs font-semibold text-[var(--text-primary)]">
           {t("ui.boardroom.desk_ticket_none_title", "Kein Ticket in diesem Lauf")}
         </p>
-        <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+        <p className="text-xs leading-relaxed text-[var(--text-muted)]">
           {t(
             "ui.boardroom.desk_ticket_none_hint",
             "Der Lauf endete ohne strukturiertes Ticket. Die Debatte im Feed bleibt vollständig lesbar.",
@@ -136,10 +136,10 @@ export function TradeTicketCard({ ticket, synthesis, t, lang }: TradeTicketCardP
           title={t("ui.boardroom.desk_ticket_title", "TRADE-TICKET")}
           badge={<Badge tone="warning">{t("ui.boardroom.desk_ticket_unparsed_badge", "nicht auswertbar")}</Badge>}
         />
-        <p className="text-[11.5px] font-semibold text-[var(--status-warning)]">
+        <p className="text-xs font-semibold text-[var(--status-warning)]">
           {t("ui.boardroom.desk_ticket_unparsed_title", "Kein strukturiertes Ticket extrahierbar")}
         </p>
-        <p className="text-[11px] leading-relaxed text-[var(--text-primary)]">
+        <p className="text-xs leading-relaxed text-[var(--text-primary)]">
           {t(
             "ui.boardroom.desk_ticket_unparsed_body",
             "Das Modell hat keinen gültigen JSON-Block geliefert. Es werden bewusst keine Zahlen geschätzt oder ersetzt — lies die Synthese des Desk Lead.",
@@ -223,18 +223,18 @@ export function TradeTicketCard({ ticket, synthesis, t, lang }: TradeTicketCardP
       </div>
 
       {ticket.rr_consistent === false && (
-        <p className="flex items-start gap-1.5 rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1.5 text-[10.5px] leading-snug text-[var(--status-warning)]">
+        <p className="flex items-start gap-1.5 rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1.5 text-xs leading-snug text-[var(--status-warning)]">
           <ShieldAlert className="w-3 h-3 mt-px shrink-0" />
           <span>{t("ui.boardroom.desk_rr_inconsistent", "Modell-R:R weicht vom berechneten Wert ab")}</span>
         </p>
       )}
 
       <div className="space-y-1">
-        <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+        <h4 className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
           {t("ui.boardroom.desk_objections", "Einwände des Skeptikers")}
         </h4>
         {ticket.skeptic_objections.length === 0 ? (
-          <p className="text-[11px] italic text-[var(--text-muted)]">
+          <p className="text-xs italic text-[var(--text-muted)]">
             {t("ui.boardroom.desk_objections_none", "Keine Einwände übermittelt.")}
           </p>
         ) : (
@@ -242,7 +242,7 @@ export function TradeTicketCard({ ticket, synthesis, t, lang }: TradeTicketCardP
             {ticket.skeptic_objections.map((objection, index) => (
               <li
                 key={`${index}-${objection.slice(0, 24)}`}
-                className="flex items-start gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5 text-[11px] leading-snug text-[var(--text-primary)]"
+                className="flex items-start gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5 text-xs leading-snug text-[var(--text-primary)]"
               >
                 <ShieldAlert className="w-3 h-3 mt-0.5 shrink-0 text-[var(--status-danger)]" />
                 <span className="min-w-0 flex-1 break-words">{objection}</span>

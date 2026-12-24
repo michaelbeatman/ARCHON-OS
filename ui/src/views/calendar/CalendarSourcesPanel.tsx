@@ -149,7 +149,7 @@ export function CalendarSourcesPanel({
                 />
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(draft.enabled)}
@@ -158,7 +158,7 @@ export function CalendarSourcesPanel({
                   />
                   {t("view.calendar.src_enabled", "Aktiv")}
                 </label>
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(draft.two_way_sync)}
@@ -175,7 +175,7 @@ export function CalendarSourcesPanel({
                 </Button>
               </div>
               {validationError && (
-                <p className="text-[11px] text-[var(--status-danger)]">{validationError}</p>
+                <p className="text-xs text-[var(--status-danger)]">{validationError}</p>
               )}
             </div>
           )}
@@ -203,17 +203,17 @@ export function CalendarSourcesPanel({
                         <div className="text-xs font-medium text-[var(--text-primary)] truncate">
                           {source.name}
                         </div>
-                        <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                        <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                           {providerLabel(source.provider, t)}
                           {source.event_count !== undefined ? ` · ${source.event_count} Termine` : ""}
                         </div>
                         {source.last_sync && (
-                          <div className="text-[10px] text-[var(--text-muted)]">
+                          <div className="text-xs text-[var(--text-muted)]">
                             {t("view.calendar.src_last_sync", "Letzter Sync: {when}", { when: source.last_sync })}
                           </div>
                         )}
                         {source.last_status && source.last_status.startsWith("Fehler") && (
-                          <div className="text-[10px] text-[var(--status-danger)]">{source.last_status}</div>
+                          <div className="text-xs text-[var(--status-danger)]">{source.last_status}</div>
                         )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -279,7 +279,7 @@ export function CalendarSourcesPanel({
           </Button>
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t(
               "view.calendar.ics_hint",
               "ICS-Inhalt einfügen (z. B. aus Outlook oder Google Calendar kopiert). Der Import legt neue Termine an und überschreibt keine bestehenden.",
@@ -290,15 +290,15 @@ export function CalendarSourcesPanel({
             onChange={(e) => setIcsText(e.target.value)}
             rows={12}
             placeholder={"BEGIN:VCALENDAR\nVERSION:2.0\n…\nEND:VCALENDAR"}
-            className="w-full rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)] select-text"
+            className="w-full rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)] select-text"
           />
-          {validationError && <p className="text-[11px] text-[var(--status-danger)]">{validationError}</p>}
+          {validationError && <p className="text-xs text-[var(--status-danger)]">{validationError}</p>}
           <div className="flex items-center gap-2">
             <Button variant="primary" size="sm" onClick={submitIcs} disabled={busy !== null}>
               <Upload className="w-3.5 h-3.5" />
               {t("view.calendar.ics_import", "Importieren")}
             </Button>
-            <span className="text-[10px] text-[var(--text-muted)] font-mono">
+            <span className="text-xs text-[var(--text-muted)] font-mono font-sans!">
               {t("view.calendar.ics_max_hint", "Max. 5 MB pro Import")}
             </span>
           </div>

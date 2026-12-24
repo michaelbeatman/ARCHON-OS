@@ -160,7 +160,7 @@ export function KanbanBoard({
     <div className="space-y-2.5">
       {projectSummaries.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-3 py-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-[var(--ds-text-muted)] mr-1">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--ds-text-muted)] mr-1">
             <FolderKanban className="h-3.5 w-3.5" />
             Aktive Projekte
           </span>
@@ -168,7 +168,7 @@ export function KanbanBoard({
             type="button"
             onClick={() => setActiveProject(null)}
             className={cn(
-              "cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition",
+              "cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-semibold transition",
               !activeProject
                 ? "bg-[var(--ds-accent)] text-white"
                 : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] hover:text-[var(--ds-text-primary)]",
@@ -177,7 +177,7 @@ export function KanbanBoard({
             Alle ({showSteps ? tasks.length : tasks.length - stepCount})
           </button>
           {stepCount > 0 && (
-            <label className="order-last ml-auto inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--ds-text-secondary)]">
+            <label className="order-last ml-auto inline-flex cursor-pointer items-center gap-1.5 text-xs text-[var(--ds-text-secondary)]">
               <input type="checkbox" checked={showSteps} onChange={(event) => setShowSteps(event.target.checked)} />
               Technische Schritte zeigen ({stepCount})
             </label>
@@ -191,15 +191,15 @@ export function KanbanBoard({
                 type="button"
                 onClick={() => setActiveProject(isActive ? null : proj.id)}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition",
                   isActive
                     ? "border-[var(--ds-accent)] bg-[var(--ds-accent)]/10 text-[var(--ds-text-primary)] font-semibold"
                     : "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] hover:border-[var(--ds-accent)]",
                 )}
               >
                 <span className={cn("h-2 w-2 rounded-full shrink-0", dotCls)} />
-                <span className="max-w-[180px] truncate font-mono text-[10.5px]">{proj.id}</span>
-                <span className="text-[10px] text-[var(--ds-text-muted)]">
+                <span className="max-w-[180px] truncate font-mono font-sans! text-xs">{proj.id}</span>
+                <span className="text-xs text-[var(--ds-text-muted)]">
                   {proj.done}/{proj.total}
                   {proj.waiting > 0 ? ` · ${proj.waiting} wartet` : proj.review > 0 ? ` · ${proj.review} Review` : proj.running > 0 ? " · läuft" : ""}
                 </span>
@@ -262,18 +262,18 @@ export function KanbanBoard({
               }}
               className="flex items-center justify-between gap-1.5 px-3 py-2"
             >
-              <h3 className="flex min-w-0 items-center gap-2 text-[11px] font-bold uppercase tracking-wide">
+              <h3 className="flex min-w-0 items-center gap-2 text-xs font-bold uppercase tracking-wide">
                 <span className="truncate">{style.label}</span>
                 <span
                   style={{ backgroundColor: "#ffffff", color: style.badgeText }}
-                  className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-bold"
+                  className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-mono font-sans! text-xs font-bold"
                 >
                   {items.length}
                 </span>
               </h3>
               <div className="flex shrink-0 items-center gap-1">
                 {limit > 0 && (
-                  <Badge tone={exceeded ? "danger" : "neutral"} className="text-[9px] font-mono">
+                  <Badge tone={exceeded ? "danger" : "neutral"} className="text-xs font-mono font-sans!">
                     {t("view.operations.label_wip", "WIP")} {items.length}/{limit}
                   </Badge>
                 )}
@@ -283,7 +283,7 @@ export function KanbanBoard({
                     onClick={() => onArchiveDone(items.map((i) => i.id))}
                     title="Alle erledigten Aufgaben archivieren"
                     aria-label="Alle erledigten Aufgaben archivieren"
-                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9.5px] font-semibold opacity-90 transition hover:bg-black/15 hover:opacity-100 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold opacity-90 transition hover:bg-black/15 hover:opacity-100 cursor-pointer"
                   >
                     <Archive className="w-3 h-3" />
                     <span>Archiv</span>
@@ -304,7 +304,7 @@ export function KanbanBoard({
             <div className="flex flex-1 flex-col gap-2.5 p-2.5">
 
             {exceeded && (
-              <p className="flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--status-danger-bg)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--status-danger)]">
+              <p className="flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--status-danger-bg)] px-1.5 py-0.5 text-xs font-semibold text-[var(--status-danger)]">
                 <Lock className="w-2.5 h-2.5 shrink-0" />
                 {t("ui.operations_kanban.wip_limit_exceeded", "WIP-Limit überschritten!")}
               </p>
@@ -312,7 +312,7 @@ export function KanbanBoard({
 
             <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-0.5">
               {items.length === 0 ? (
-                <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-subtle)] px-2 py-3 text-center text-[9.5px] text-[var(--text-muted)]">
+                <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-subtle)] px-2 py-3 text-center text-xs text-[var(--text-muted)]">
                   {t(column.emptyKey, column.emptyFallback)}
                 </p>
               ) : (

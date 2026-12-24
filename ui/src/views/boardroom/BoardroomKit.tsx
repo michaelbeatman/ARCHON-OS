@@ -107,7 +107,7 @@ export function ErrorBanner({
       description={error.message}
       onDismiss={onDismiss}
     >
-      {hint && <p className="mt-0.5 text-[10.5px] leading-snug opacity-80">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs leading-snug opacity-80">{hint}</p>}
     </DsBanner>
   );
 }
@@ -136,7 +136,7 @@ export function FieldLabel({ children, htmlFor }: { children: React.ReactNode; h
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]"
+      className="mb-1 block font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]"
     >
       {children}
     </label>
@@ -156,7 +156,7 @@ export function PanelHeading({
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <h3 className="truncate font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
+        <h3 className="truncate font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
           {title}
         </h3>
         {badge}

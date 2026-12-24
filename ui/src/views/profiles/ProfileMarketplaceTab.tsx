@@ -169,7 +169,7 @@ export function ProfileMarketplaceTab({
       </div>
 
       {market.notConfigured && (
-        <div role="alert" className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
+        <div role="alert" className="font-mono font-sans! rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
           {t("view.agent_profiles.mp_not_configured", "Marktplatz-Backend nicht konfiguriert (503 not_configured) — repo_sync/skill_marketplace nicht importierbar.")}
         </div>
       )}
@@ -177,7 +177,7 @@ export function ProfileMarketplaceTab({
         <ErrorBanner error={market.error} t={t} title={t("view.agent_profiles.mp_error", "Marktplatz nicht erreichbar")} onDismiss={market.clearError} />
       )}
       {recruitError && (
-        <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
+        <p className="font-mono font-sans! rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
           {recruitError}
         </p>
       )}
@@ -220,7 +220,7 @@ export function ProfileMarketplaceTab({
                         </Badge>
                       )}
                     </span>
-                    <span className="block truncate text-xs text-[var(--text-muted)]">
+                    <span className="font-mono font-sans! block truncate text-xs text-[var(--text-muted)]">
                       {item.id}
                       {item.category ? ` · ${item.category}` : ""}
                     </span>
@@ -243,15 +243,15 @@ export function ProfileMarketplaceTab({
                 <span className="text-xs font-bold text-[var(--text-primary)]">{selected.name || selected.id}</span>
                 {selected.category && <Badge tone="neutral">{selected.category}</Badge>}
               </div>
-              <p className=" text-xs text-[var(--text-muted)]">{selected.id}</p>
+              <p className="font-mono font-sans!  text-xs text-[var(--text-muted)]">{selected.id}</p>
               {selected.description && <p className="text-xs leading-snug text-[var(--text-secondary)]">{selected.description}</p>}
               {mode === "templates" && selected.systemPrompt && (
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
+                <pre className="font-mono font-sans! max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
                   {selected.systemPrompt}
                 </pre>
               )}
               {mode === "skills" && selected.codePreview && (
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
+                <pre className="font-mono font-sans! max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
                   {selected.codePreview}
                 </pre>
               )}

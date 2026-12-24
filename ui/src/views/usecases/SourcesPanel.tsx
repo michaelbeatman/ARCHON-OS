@@ -171,7 +171,7 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
             <h3 className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
               {t("view.usecase_catalog.sources_title", "20261129 · Registrierte Quellen")}
             </h3>
-            <p className="text-[10.5px] text-[var(--text-muted)] mt-0.5">
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {lastScout
                 ? `${t("view.usecase_catalog.action_scout", "Scout jetzt")}: ${formatDateTime(lastScout, lang)}`
                 : t("view.usecase_catalog.sources_empty", "Keine Quellen registriert.")}
@@ -198,7 +198,7 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
           )}
 
           {!loading && sources.length === 0 && (
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-xs text-[var(--text-muted)]">
               {t("view.usecase_catalog.sources_empty", "Keine Quellen registriert.")}
             </p>
           )}
@@ -218,19 +218,19 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11.5px] font-semibold text-[var(--text-primary)] truncate">
+                        <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                           {source.name}
                         </span>
-                        <Badge tone={source.enabled ? "success" : "neutral"} className="text-[9px]">
+                        <Badge tone={source.enabled ? "success" : "neutral"} className="text-xs">
                           {source.enabled
                             ? t("view.usecase_catalog.source_on", "an")
                             : t("view.usecase_catalog.source_off", "aus")}
                         </Badge>
-                        <Badge tone="neutral" className="text-[9px]">
+                        <Badge tone="neutral" className="text-xs">
                           {source.kind || "manual"}
                         </Badge>
                       </div>
-                      <div className="text-[10px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                      <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate mt-0.5">
                         {t("view.usecase_catalog.source_hits", "{count} Treffer", {
                           count: source.entry_count ?? 0,
                         })}
@@ -247,7 +247,7 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
                           "view.usecase_catalog.source_rating_title",
                           "Vorab-Rating für neue Einträge",
                         )}
-                        className="h-7 text-[10px] px-1.5"
+                        className="h-7 text-xs px-1.5"
                       >
                         {DEFAULT_RATING_CHOICES.map((value) => (
                           <option key={value} value={value}>
@@ -278,7 +278,7 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
                   </div>
 
                   {source.note && (
-                    <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">{source.note}</p>
+                    <p className="text-xs leading-relaxed text-[var(--text-muted)]">{source.note}</p>
                   )}
 
                   {href && (
@@ -286,7 +286,7 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--status-info)] hover:underline break-all"
+                      className="inline-flex items-center gap-1 text-xs font-mono font-sans! text-[var(--status-info)] hover:underline break-all"
                     >
                       <ExternalLink className="w-3 h-3 shrink-0" />
                       {href}
@@ -298,7 +298,7 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
           </div>
 
           <div className="border-t border-[var(--border-subtle)] pt-3 space-y-2">
-            <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
               {t(
                 "view.usecase_catalog.sources_hint",
                 "Neue Quelle registrieren. Manual-Quellen (Skool) werden nicht automatisch gescannt.",
@@ -340,7 +340,7 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
           </div>
 
           <div className="border-t border-[var(--border-subtle)] pt-3 space-y-2">
-            <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
               {t(
                 "view.usecase_catalog.url_hint",
                 "Einzelne URL als Usecase aufnehmen (11 Sprachen, gedrosselt).",
@@ -368,7 +368,7 @@ export function SourcesPanel({ t, lang, onClose, onChanged, onNotify }: SourcesP
           {panelError && (
             <div
               role="alert"
-              className="text-[11px] leading-relaxed px-2 py-1.5 rounded-[var(--radius-sm)] bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)]"
+              className="text-xs leading-relaxed px-2 py-1.5 rounded-[var(--radius-sm)] bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)]"
             >
               {panelError}
             </div>

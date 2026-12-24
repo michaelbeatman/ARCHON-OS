@@ -61,11 +61,11 @@ function Section({ nr, name, group, hint, children }: { nr: number; name: string
   return (
     <section className="rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4">
       <div className="mb-3 flex flex-wrap items-baseline gap-2">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-accent)]">{group}</span>
+        <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-accent)]">{group}</span>
         <h5 className="text-sm font-bold text-[var(--ds-text-primary)]">
           {nr}. {name}
         </h5>
-        {hint ? <span className="text-[10.5px] text-[var(--ds-text-muted)]">— {hint}</span> : null}
+        {hint ? <span className="text-xs text-[var(--ds-text-muted)]">— {hint}</span> : null}
       </div>
       {children}
     </section>
@@ -116,7 +116,7 @@ export function DesignSystemCatalog() {
 
   return (
     <div data-design-catalog="1" className="space-y-3">
-      <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
+      <p className="text-xs leading-snug text-[var(--ds-text-muted)]">
         Alle 25 Bausteine live — interaktive Elemente (Modal, Dialoge, Drawer, Menü, Schalter, Tabs, Kopieren)
         funktionieren. Theme in Hell/Dunkel/System oben umschalten und die Vorschau erneut betrachten.
       </p>
@@ -133,8 +133,8 @@ export function DesignSystemCatalog() {
             }
           >
             <p className="text-xs text-[var(--ds-text-secondary)]">
-            Der Body scrollt unabhängig vom Kopf. Mit <code className="font-mono">padded</code> gilt der
-              Seitenabstand <code className="font-mono">var(--ds-page-px)</code>; mit <code className="font-mono">noScroll</code> verwalten Split-Views ihre Scrollbereiche selbst.
+            Der Body scrollt unabhängig vom Kopf. Mit <code className="font-mono font-sans!">padded</code> gilt der
+              Seitenabstand <code className="font-mono font-sans!">var(--ds-page-px)</code>; mit <code className="font-mono font-sans!">noScroll</code> verwalten Split-Views ihre Scrollbereiche selbst.
             </p>
             <Skeleton className="mt-3 h-4 w-3/4" />
             <Skeleton className="mt-2 h-4 w-1/2" />
@@ -159,9 +159,9 @@ export function DesignSystemCatalog() {
             }
             tabs={<Tabs variant="underline" items={DEMO_TABS} value={underTab} onChange={setUnderTab} />}
           />
-          <p className="p-3 text-[11px] text-[var(--ds-text-muted)]">
-            Aktiver Unter-Tab: <span className="font-mono">{underTab}</span>
-            {menuAction ? <> · Zuletzt: <span className="font-mono">{menuAction}</span></> : null}
+          <p className="p-3 text-xs text-[var(--ds-text-muted)]">
+            Aktiver Unter-Tab: <span className="font-mono font-sans!">{underTab}</span>
+            {menuAction ? <> · Zuletzt: <span className="font-mono font-sans!">{menuAction}</span></> : null}
           </p>
         </div>
       </Section>
@@ -173,7 +173,7 @@ export function DesignSystemCatalog() {
             left={
               <div className="space-y-2 p-3">
                 <p className="text-xs font-semibold">Linke Spalte (220px)</p>
-                <p className="text-[11px] text-[var(--ds-text-muted)]">Eigenständiger Scrollbereich — z. B. Listen- oder Baumansichten.</p>
+                <p className="text-xs text-[var(--ds-text-muted)]">Eigenständiger Scrollbereich — z. B. Listen- oder Baumansichten.</p>
                 <Skeleton className="h-6 w-full" />
                 <Skeleton className="h-6 w-4/5" />
                 <Skeleton className="h-6 w-3/5" />
@@ -182,7 +182,7 @@ export function DesignSystemCatalog() {
             right={
               <div className="space-y-2 p-3">
                 <p className="text-xs font-semibold">Rechte Spalte (flexibel)</p>
-                <p className="text-[11px] text-[var(--ds-text-muted)]">Detailbereich. Unterhalb von „lg“ stapeln beide Spalten vertikal.</p>
+                <p className="text-xs text-[var(--ds-text-muted)]">Detailbereich. Unterhalb von „lg“ stapeln beide Spalten vertikal.</p>
                 <Skeleton className="h-4 w-2/3" />
                 <Skeleton className="h-4 w-1/2" />
               </div>
@@ -212,7 +212,7 @@ export function DesignSystemCatalog() {
           <Card padding="md">
             <CardTitle>Kompakte Card</CardTitle>
             <p className="mt-1 text-xs text-[var(--ds-text-secondary)]">
-              Mit <span className="font-mono">padding=&quot;md&quot;</span> direkt ohne CardContent nutzbar (sm/md/none).
+              Mit <span className="font-mono font-sans!">padding=&quot;md&quot;</span> direkt ohne CardContent nutzbar (sm/md/none).
             </p>
           </Card>
         </div>
@@ -222,16 +222,16 @@ export function DesignSystemCatalog() {
       <Section nr={5} name="Tabs" group="G2 Navigation" hint="segmented (Standard) · underline · tiles">
         <div className="space-y-3">
           <div>
-            <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">segmented (bisheriger Default)</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">segmented (bisheriger Default)</p>
             <Tabs items={DEMO_TABS} value={segTab} onChange={setSegTab} aria-label="Segmented-Demo" />
-            <p className="mt-1 font-mono text-[10.5px] text-[var(--ds-text-muted)]">Aktiv: {segTab} (Pfeiltasten möglich)</p>
+            <p className="mt-1 font-mono font-sans! text-xs text-[var(--ds-text-muted)]">Aktiv: {segTab} (Pfeiltasten möglich)</p>
           </div>
           <div>
-            <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">underline</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">underline</p>
             <Tabs variant="underline" items={DEMO_TABS} value={underTab} onChange={setUnderTab} aria-label="Underline-Demo" />
           </div>
           <div>
-            <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">tiles</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">tiles</p>
             <Tabs
               variant="tiles"
               items={[
@@ -254,7 +254,7 @@ export function DesignSystemCatalog() {
             <FilterPill active={pill === "open"} onClick={() => setPill("open")} count={5}>Offen</FilterPill>
             <FilterPill active={pill === "done"} onClick={() => setPill("done")}>Erledigt</FilterPill>
           </FilterBar>
-          <p className="p-3 font-mono text-[10.5px] text-[var(--ds-text-muted)]">Aktiv: {pill}</p>
+          <p className="p-3 font-mono font-sans! text-xs text-[var(--ds-text-muted)]">Aktiv: {pill}</p>
         </div>
       </Section>
 
@@ -274,7 +274,7 @@ export function DesignSystemCatalog() {
               </>
             }
           />
-          <p className="p-3 text-[11px] text-[var(--ds-text-muted)]">Toolbar im Compact-Modus mit Trennlinie unten.</p>
+          <p className="p-3 text-xs text-[var(--ds-text-muted)]">Toolbar im Compact-Modus mit Trennlinie unten.</p>
         </div>
       </Section>
 
@@ -328,7 +328,7 @@ export function DesignSystemCatalog() {
           <Switch checked={switchOn} onCheckedChange={setSwitchOn} label="Live-Daten aktiv" description="Aktualisiert die Ansicht automatisch." />
           <Switch checked={false} onCheckedChange={() => undefined} label="Deaktiviert (aus)" description="Nicht schaltbar." disabled />
         </div>
-        <p className="mt-2 font-mono text-[10.5px] text-[var(--ds-text-muted)]">Zustand: {switchOn ? "an" : "aus"}</p>
+        <p className="mt-2 font-mono font-sans! text-xs text-[var(--ds-text-muted)]">Zustand: {switchOn ? "an" : "aus"}</p>
       </Section>
 
       <Section nr={13} name="FormField" group="G3 Formulare" hint="label · hint · error · required">
@@ -359,13 +359,13 @@ export function DesignSystemCatalog() {
           columns={[
             { key: "name", header: "Gesellschaft", render: (r) => <span className="font-medium">{r.name}</span> },
             { key: "status", header: "Status", render: (r) => <Badge tone={r.status === "Aktiv" ? "success" : r.status === "Prüfung" ? "warning" : "neutral"}>{r.status}</Badge> },
-            { key: "seats", header: "Plätze", render: (r) => <span className="font-mono">{r.seats}</span> },
+            { key: "seats", header: "Plätze", render: (r) => <span className="font-mono font-sans!">{r.seats}</span> },
           ]}
           rows={rows}
           rowKey={(r) => r.id}
           onRowClick={(r) => setMenuAction(`Zeile geklickt: ${r.name}`)}
         />
-        {menuAction ? <p className="mt-2 font-mono text-[10.5px] text-[var(--ds-text-muted)]">{menuAction}</p> : null}
+        {menuAction ? <p className="mt-2 font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{menuAction}</p> : null}
       </Section>
 
       <Section nr={16} name="Badge" group="G4 Daten & Status">
@@ -436,7 +436,7 @@ export function DesignSystemCatalog() {
       <Section nr={21} name="ConfirmDialog" group="G5 Overlays & Inhalt" hint="tone default/danger · async loading">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => { setConfirmOpen(true); }}>Löschen bestätigen</Button>
-          {confirmResult ? <span className="font-mono text-[10.5px] text-[var(--ds-text-muted)]">{confirmResult}</span> : null}
+          {confirmResult ? <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{confirmResult}</span> : null}
         </div>
         <ConfirmDialog
           open={confirmOpen}
@@ -515,9 +515,9 @@ export function DesignSystemCatalog() {
                   { label: "Endgültig löschen", icon: <Trash2 className="h-3.5 w-3.5" />, danger: true, onClick: () => setMenuAction("Aktion: Löschen") },
                 ]}
               />
-              {menuAction ? <span className="font-mono text-[10.5px] text-[var(--ds-text-muted)]">{menuAction}</span> : null}
+              {menuAction ? <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{menuAction}</span> : null}
             </div>
-            <p className="text-[11px] text-[var(--ds-text-muted)]">
+            <p className="text-xs text-[var(--ds-text-muted)]">
               Menü schließt bei Klick außerhalb oder Escape. CodeBlock kopiert per Kopfzeilen-Knopf in die Zwischenablage.
             </p>
             <CodeBlock language="yaml" code={"theme: system\nlive_daten: true\nmax_sitzungen: 5"} />

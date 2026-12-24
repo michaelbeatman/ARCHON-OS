@@ -45,7 +45,7 @@ export function GateHint({ error }: { error: ActionError }) {
       title={`Zugriff eingeschränkt (HTTP ${error.status})`}
       description={gateReason(error.status)}
     >
-      <p className="break-words font-mono text-[10px]">{error.message}</p>
+      <p className="break-words font-mono font-sans! text-xs">{error.message}</p>
     </DsBanner>
   );
 }
@@ -127,7 +127,7 @@ export function ConfirmDialog({
               onChange={(event) => setAcknowledged(event.currentTarget.checked)}
               className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--ds-danger)]"
             />
-            <span className="text-[11px] leading-relaxed text-[var(--ds-text-primary)]">{acknowledgeLabel}</span>
+            <span className="text-xs leading-relaxed text-[var(--ds-text-primary)]">{acknowledgeLabel}</span>
           </label>
         )}
       </div>

@@ -64,7 +64,7 @@ export function VerdictCard({
         <div
           role="alert"
           data-testid="boardroom.verdict.veto-banner"
-          className="os-banner rounded-[var(--ds-radius-md)] border border-[var(--ds-danger-border)] bg-[var(--ds-danger-soft)] px-2.5 py-2 text-[11px] text-[var(--ds-danger)]"
+          className="os-banner rounded-[var(--ds-radius-md)] border border-[var(--ds-danger-border)] bg-[var(--ds-danger-soft)] px-2.5 py-2 text-xs text-[var(--ds-danger)]"
         >
           {result.vetoBy ? (
             <>
@@ -81,14 +81,14 @@ export function VerdictCard({
       {synthesis ? (
         <MarkdownBody text={synthesis} />
       ) : (
-        <p className="text-[11px] italic text-[var(--ds-text-muted)]">
+        <p className="text-xs italic text-[var(--ds-text-muted)]">
           {t("view.boardroom.no_synthesis", "Der Lauf enthielt keine Synthese.")}
         </p>
       )}
 
       {result.critique && (
         <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-warning-border)] bg-[var(--ds-warning-soft)] p-2">
-          <div className="mb-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--ds-warning)]">
+          <div className="mb-1 text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--ds-warning)]">
             {t("view.boardroom.critique", "Adversarial Review")}
           </div>
           <MarkdownBody text={result.critique} />

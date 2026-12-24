@@ -63,7 +63,7 @@ export function BooksCatalogPanel({
             <h2 className="truncate text-xs font-bold text-[var(--text-primary)]">
               {t("view.library.works_title", "Erfasste Werke in 02_Wissensbibliothek")}
             </h2>
-            <Badge tone="neutral" className="shrink-0 font-mono text-[9px]">
+            <Badge tone="neutral" className="shrink-0 font-mono font-sans! text-xs">
               {visible.length}
             </Badge>
           </div>
@@ -73,7 +73,7 @@ export function BooksCatalogPanel({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("view.library.ph_search", "Nach Titel suchen…")}
               aria-label={t("view.library.ph_search", "Nach Titel suchen…")}
-              className="h-7 w-44 text-[11px]"
+              className="h-7 w-44 text-xs"
             />
             <Button
               variant="secondary"
@@ -139,23 +139,23 @@ export function BooksCatalogPanel({
                   >
                     <BookText className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[11.5px] font-semibold text-[var(--text-primary)]">
+                      <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
                         {truncate(book.title, 70)}
                       </span>
-                      <span className="block truncate font-mono text-[9px] text-[var(--text-muted)]">
+                      <span className="block truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
                         {book.category} · {book.rel_path}
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
-                      <span className="font-mono text-[9px] text-[var(--text-muted)]">
+                      <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                         {book.total_pages ?? 1} S.
                       </span>
                       {book.ocr_used && (
-                        <Badge tone="info" className="font-mono text-[8px] leading-none">
+                        <Badge tone="info" className="font-mono font-sans! text-xs leading-none">
                           OCR
                         </Badge>
                       )}
-                      <Badge tone="neutral" className="font-mono text-[8px] leading-none">
+                      <Badge tone="neutral" className="font-mono font-sans! text-xs leading-none">
                         {formatBytes(book.size_bytes)}
                       </Badge>
                     </span>
@@ -172,10 +172,10 @@ export function BooksCatalogPanel({
         <section className="flex min-h-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-3">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
             <div className="min-w-0">
-              <p className="truncate font-mono text-xs font-bold text-[var(--text-primary)]">
+              <p className="truncate font-mono font-sans! text-xs font-bold text-[var(--text-primary)]">
                 {controller.activeBook.title}
               </p>
-              <p className="truncate font-mono text-[9.5px] text-[var(--text-muted)]">
+              <p className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
                 {controller.activeBook.rel_path}
               </p>
             </div>
@@ -238,7 +238,7 @@ function FilterPill({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "cursor-pointer rounded-[var(--radius-full)] border px-2 py-0.5 font-mono text-[10px] transition-colors",
+        "cursor-pointer rounded-[var(--radius-full)] border px-2 py-0.5 font-mono font-sans! text-xs transition-colors",
         active
           ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] font-bold text-[var(--accent-primary-fg)]"
           : "border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",

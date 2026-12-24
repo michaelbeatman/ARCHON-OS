@@ -346,7 +346,7 @@ export function PluginsView() {
           subtitle="Archon Extension Standard (ARCX) & ARCHON-NEXUS — Core-Hooks, ERP, Media, OCR, WASM, A2A, MQTT & ROS 2"
           onHelp={() => openContextHelp("plugins")}
           badge={
-            <Badge tone="neutral" className="font-mono text-[10px]">
+            <Badge tone="neutral" className="font-mono font-sans! text-xs">
               {activeCount} / {items.length} aktiv
             </Badge>
           }
@@ -370,9 +370,9 @@ export function PluginsView() {
       {/* Meldungsleiste */}
       {(error || notice) && (
         <div className="flex flex-col gap-1.5 border-b border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-4 py-2 text-xs">
-          {error && <div className="text-rose-600 dark:text-rose-400">{error}</div>}
+          {error && <div className="text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">{error}</div>}
           {notice && (
-            <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-300">
+            <div className="flex items-center justify-between text-[var(--ds-success)] dark:text-[var(--ds-success)]">
               <span>{notice}</span>
               <button type="button" onClick={() => setNotice(null)} className="cursor-pointer underline">
                 OK
@@ -416,7 +416,7 @@ export function PluginsView() {
                     type="button"
                     onClick={() => setThemeId(b.id)}
                     className={cn(
-                      "cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-semibold transition",
+                      "cursor-pointer rounded-full border px-2 py-0.5 text-xs font-semibold transition",
                       isActive
                         ? "border-[var(--ds-accent)] bg-[var(--accent-soft)] text-[var(--ds-accent)]"
                         : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
@@ -462,13 +462,13 @@ export function PluginsView() {
                         {mf.name}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[var(--ds-text-muted)]">
-                      <span className="rounded bg-[var(--ds-bg-subtle)] px-1 font-mono font-bold">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--ds-text-muted)]">
+                      <span className="rounded bg-[var(--ds-bg-subtle)] px-1 font-mono font-sans! font-bold">
                         {adapterLabel}
                       </span>
                       <span className="truncate">{mf.category}</span>
                       {mf.safety?.side_effects === "physical_actuation" && (
-                        <span className="text-amber-600 font-bold">⚠ PHY</span>
+                        <span className="text-[var(--ds-warning)] font-bold">⚠ PHY</span>
                       )}
                     </div>
                   </div>
@@ -503,7 +503,7 @@ export function PluginsView() {
                     <div className="text-sm font-bold text-[var(--ds-text-primary)]">
                       {selected.manifest.name}
                     </div>
-                    <div className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                    <div className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                       {selected.manifest.id} · {selected.manifest.enabled !== false ? "Aktiv" : "Deaktiviert"}
                     </div>
                   </div>
@@ -519,14 +519,14 @@ export function PluginsView() {
                   </Button>
                   {!(selected.manifest.builtin && selected.manifest.adapter.type === "core_hook") && (
                     <Button variant="ghost" size="xs" onClick={() => void handleDelete()} disabled={busy} title="Entfernen">
-                      <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                      <Trash2 className="h-3.5 w-3.5 text-[var(--ds-danger)]" />
                     </Button>
                   )}
                 </div>
               </div>
 
               {testResult && (
-                <div className="rounded-[var(--ds-radius-sm)] border border-sky-400/50 bg-sky-500/10 p-2.5 font-mono text-[11px] text-sky-900 dark:text-sky-200">
+                <div className="rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 font-mono font-sans! text-xs text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]">
                   {testResult}
                 </div>
               )}
@@ -534,7 +534,7 @@ export function PluginsView() {
               {/* Safety & Governance Profil */}
               <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--ds-text-primary)]">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <ShieldCheck className="h-4 w-4 text-[var(--ds-success)]" />
                   Safety &amp; Governance (ARCX v1.1)
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -572,9 +572,9 @@ export function PluginsView() {
                   </div>
                   {selected.credential_status!.map((cred) => (
                     <div key={cred.env_key} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-[var(--ds-text-primary)]">
-                          {cred.label} <code className="font-mono text-[10px] text-[var(--ds-text-muted)]">({cred.env_key})</code>
+                          {cred.label} <code className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">({cred.env_key})</code>
                         </span>
                         <Badge tone={cred.configured ? "success" : cred.required ? "danger" : "neutral"}>
                           {cred.configured ? "✓ Konfiguriert" : cred.required ? "Fehlt (Pflicht)" : "Optional"}
@@ -589,7 +589,7 @@ export function PluginsView() {
                         value={secretInputs[cred.env_key] ?? ""}
                         onChange={(e) => setSecretInputs((prev) => ({ ...prev, [cred.env_key]: e.target.value }))}
                         placeholder={cred.configured ? "•••••••• (leer lassen zum Behalten)" : cred.description || "Neuen Wert eingeben…"}
-                        className="h-8 text-xs font-mono"
+                        className="h-8 text-xs font-mono font-sans!"
                       />
                     </div>
                   ))}
@@ -600,12 +600,12 @@ export function PluginsView() {
               <div className="space-y-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
                 <div className="text-xs font-bold text-[var(--ds-text-primary)]">Einstellungen (Settings)</div>
                 {Object.keys(settingsDraft).length === 0 ? (
-                  <p className="text-[11px] text-[var(--ds-text-muted)]">Keine Einstellungen hinterlegt.</p>
+                  <p className="text-xs text-[var(--ds-text-muted)]">Keine Einstellungen hinterlegt.</p>
                 ) : (
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {Object.entries(settingsDraft).map(([k, val]) => (
-                      <label key={k} className="flex flex-col gap-1 text-[11px]">
-                        <span className="font-mono text-[10px] font-semibold text-[var(--ds-text-muted)]">{k}</span>
+                      <label key={k} className="flex flex-col gap-1 text-xs">
+                        <span className="font-mono font-sans! text-xs font-semibold text-[var(--ds-text-muted)]">{k}</span>
                         {typeof val === "boolean" ? (
                           <div className="flex h-8 items-center gap-2">
                             <Switch
@@ -636,13 +636,13 @@ export function PluginsView() {
                     value={newSettingKey}
                     onChange={(e) => setNewSettingKey(e.target.value)}
                     placeholder="Neuer Key"
-                    className="h-7 w-36 text-[11px] font-mono"
+                    className="h-7 w-36 text-xs font-mono font-sans!"
                   />
                   <Input
                     value={newSettingVal}
                     onChange={(e) => setNewSettingVal(e.target.value)}
                     placeholder="Wert"
-                    className="h-7 flex-1 text-[11px]"
+                    className="h-7 flex-1 text-xs"
                   />
                   <Button
                     variant="secondary"
@@ -665,8 +665,8 @@ export function PluginsView() {
                   <div className="text-xs font-bold text-[var(--ds-text-primary)]">Übergabeparameter (Defaults für Workflows &amp; Tools)</div>
                   <div className="grid grid-cols-1 gap-2">
                     {Object.entries(selected.manifest.inputs ?? {}).map(([k, port]) => (
-                      <label key={k} className="flex flex-col gap-0.5 text-[11px]">
-                        <span className="flex items-center gap-1.5 font-mono text-[10px] font-semibold">
+                      <label key={k} className="flex flex-col gap-0.5 text-xs">
+                        <span className="flex items-center gap-1.5 font-mono font-sans! text-xs font-semibold">
                           <span>{k}</span>
                           <Badge tone="neutral">{port.type}</Badge>
                           {port.required && <Badge tone="warning">Pflicht</Badge>}
@@ -691,11 +691,11 @@ export function PluginsView() {
                   </span>
                   <Switch checked={surfaceEnabledDraft} onCheckedChange={setSurfaceEnabledDraft} disabled={busy} />
                 </div>
-                <p className="text-[11px] text-[var(--ds-text-muted)]">
+                <p className="text-xs text-[var(--ds-text-muted)]">
                   Strenges Opt-In: Blendet diese Erweiterung als eigenen Menüpunkt oder Operations-Tab in dein Archon ein (externe Ansichten laufen strikt isoliert in einer Sandbox).
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="text-[var(--ds-text-muted)]">Platzierung im Menü</span>
                     <Select
                       value={surfaceSlotDraft}
@@ -707,7 +707,7 @@ export function PluginsView() {
                       <option value="operations_tab">Operations (eigener Tab)</option>
                     </Select>
                   </label>
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="text-[var(--ds-text-muted)]">Menü-Titel</span>
                     <Input
                       value={surfaceLabelDraft}
@@ -718,13 +718,13 @@ export function PluginsView() {
                   </label>
                 </div>
                 {!(selected.manifest.builtin && selected.manifest.ui?.surface?.embed_mode === "native_route") && (
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="text-[var(--ds-text-muted)]">Ansichts-URL (lokal / Sandbox-iframe)</span>
                     <Input
                       value={surfaceUrlDraft}
                       onChange={(e) => setSurfaceUrlDraft(e.target.value)}
                       placeholder="http://127.0.0.1:8188"
-                      className="h-8 font-mono text-xs"
+                      className="h-8 font-mono font-sans! text-xs"
                     />
                   </label>
                 )}
@@ -740,34 +740,34 @@ export function PluginsView() {
                   </Badge>
                 </div>
                 {selected.manifest.adapter.type === "cli" ? (
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="text-[var(--ds-text-muted)]">Befehl (Argv)</span>
-                    <Input value={commandDraft} onChange={(e) => setCommandDraft(e.target.value)} className="h-8 font-mono text-xs" />
+                    <Input value={commandDraft} onChange={(e) => setCommandDraft(e.target.value)} className="h-8 font-mono font-sans! text-xs" />
                   </label>
                 ) : selected.manifest.adapter.type !== "core_hook" ? (
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="text-[var(--ds-text-muted)]">
                       {selected.manifest.adapter.type === "python_module" ? "Modulpfad" : selected.manifest.adapter.type === "wasm" ? "WASM-Datei" : "Endpoint / Broker-URL"}
                     </span>
-                    <Input value={endpointDraft} onChange={(e) => setEndpointDraft(e.target.value)} className="h-8 font-mono text-xs" />
+                    <Input value={endpointDraft} onChange={(e) => setEndpointDraft(e.target.value)} className="h-8 font-mono font-sans! text-xs" />
                   </label>
                 ) : null}
 
                 {(selected.manifest.adapter.type === "mqtt" || selected.manifest.adapter.type === "ros2") && (
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="text-[var(--ds-text-muted)]">
                       {selected.manifest.adapter.type === "mqtt" ? "MQTT-Topic" : "ROS 2 Topic / Action"}
                     </span>
-                    <Input value={topicDraft} onChange={(e) => setTopicDraft(e.target.value)} className="h-8 font-mono text-xs" />
+                    <Input value={topicDraft} onChange={(e) => setTopicDraft(e.target.value)} className="h-8 font-mono font-sans! text-xs" />
                   </label>
                 )}
 
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="text-[var(--ds-text-muted)]">Timeout (Sek.)</span>
                     <Input type="number" min={5} max={3600} value={timeoutDraft} onChange={(e) => setTimeoutDraft(e.target.value)} className="h-8 text-xs" />
                   </label>
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="text-[var(--ds-text-muted)]">Netzwerk-Policy</span>
                     <Select value={networkDraft} onChange={(e) => setNetworkDraft(e.target.value as "none" | "local" | "allowlist")} className="h-8 text-xs">
                       <option value="none">none (Offline / Zero-Egress)</option>
@@ -806,8 +806,8 @@ export function PluginsView() {
                   )}
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-bold leading-tight">{selected.manifest.name}</h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-white/85">
-                      <span className="rounded bg-white/20 px-1.5 py-0.5 font-mono">v{selected.manifest.version || "1.0.0"}</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-white/85">
+                      <span className="rounded bg-white/20 px-1.5 py-0.5 font-mono font-sans!">v{selected.manifest.version || "1.0.0"}</span>
                       <span className="rounded bg-white/20 px-1.5 py-0.5">{selected.manifest.license || "MIT"}</span>
                       <span className="rounded bg-white/20 px-1.5 py-0.5">{selectedTheme.label}</span>
                     </div>
@@ -825,7 +825,7 @@ export function PluginsView() {
                       href={selected.manifest.source.repo_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 truncate text-[11px] font-medium text-[var(--ds-accent)] hover:underline"
+                      className="flex items-center gap-1.5 truncate text-xs font-medium text-[var(--ds-accent)] hover:underline"
                     >
                       <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                       {selected.manifest.source.repo_url}
@@ -836,7 +836,7 @@ export function PluginsView() {
                       href={selected.manifest.source.homepage}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 truncate text-[11px] font-medium text-[var(--ds-accent)] hover:underline"
+                      className="flex items-center gap-1.5 truncate text-xs font-medium text-[var(--ds-accent)] hover:underline"
                     >
                       <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                       {selected.manifest.source.homepage}
@@ -854,7 +854,7 @@ export function PluginsView() {
                       </Badge>
                     ))}
                   </div>
-                  <div className="pt-1 font-mono text-[10px] text-[var(--ds-text-muted)]">
+                  <div className="pt-1 font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                     SHA-256: {selected.sha256.slice(0, 24)}…
                   </div>
                 </div>
@@ -880,14 +880,14 @@ export function PluginsView() {
                     )}
                   </div>
                   {readmeLoading ? (
-                    <p className="py-4 text-center text-[11px] text-[var(--ds-text-muted)]">Lade Dokumentation…</p>
+                    <p className="py-4 text-center text-xs text-[var(--ds-text-muted)]">Lade Dokumentation…</p>
                   ) : (
                     <div className="text-xs leading-relaxed">
                       <MarkdownView text={readmeMd} />
                     </div>
                   )}
                   {readmeSource && (
-                    <div className="truncate border-t border-[var(--ds-border)] pt-1.5 font-mono text-[9.5px] text-[var(--ds-text-muted)]">
+                    <div className="truncate border-t border-[var(--ds-border)] pt-1.5 font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                       Quelle: {readmeSource}
                     </div>
                   )}

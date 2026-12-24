@@ -174,7 +174,7 @@ export function TemplatesTab({ state, onRun, onDelete, onImport, onEdit }: Templ
           <div>
             <label
               htmlFor="wf-dag-json"
-              className="mb-1 block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]"
+              className="mb-1 block text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]"
             >
               DAG-Definition (JSON)
             </label>
@@ -185,14 +185,14 @@ export function TemplatesTab({ state, onRun, onDelete, onImport, onEdit }: Templ
               spellCheck={false}
               rows={9}
               placeholder={DAG_PLACEHOLDER}
-              className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono text-[11px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+              className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono font-sans! text-xs leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
           <div className="space-y-2">
             <div>
               <label
                 htmlFor="wf-dag-run-id"
-                className="mb-1 block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]"
+                className="mb-1 block text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]"
               >
                 Run-ID (optional)
               </label>
@@ -203,13 +203,13 @@ export function TemplatesTab({ state, onRun, onDelete, onImport, onEdit }: Templ
                 placeholder="leer = generiert"
               />
             </div>
-            <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+            <p className="text-xs leading-snug text-[var(--text-muted)]">
               Eine eigene Run-ID macht den Lauf idempotent: existiert sie bereits, antwortet der Server mit{" "}
-              <code className="font-mono">already_running</code> statt zu doppeln.
+              <code className="font-mono font-sans!">already_running</code> statt zu doppeln.
             </p>
             {parsed && !parsed.ok && <Banner tone="danger" title="DAG ungültig" message={parsed.error} />}
             {parsed?.ok && Array.isArray(parsed.value.nodes) && (
-              <div className="flex items-center gap-2 text-[10.5px] font-mono text-[var(--text-muted)]">
+              <div className="flex items-center gap-2 text-xs font-mono font-sans! text-[var(--text-muted)]">
                 <Workflow className="w-3 h-3" />
                 {parsed.value.nodes.length} Knoten erkannt
               </div>
@@ -225,7 +225,7 @@ export function TemplatesTab({ state, onRun, onDelete, onImport, onEdit }: Templ
 
       {state.runOutcome && (
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">Letzter Status</span>
+          <span className="text-xs font-mono font-sans! uppercase tracking-wider text-[var(--text-muted)]">Letzter Status</span>
           <StatusPill status={state.runOutcome.response.status} />
         </div>
       )}

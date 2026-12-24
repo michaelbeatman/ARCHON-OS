@@ -24,12 +24,12 @@ export function StatCard({ label, value, tone = "neutral", icon }: StatCardProps
   return (
     <Card>
       <CardContent className="p-2.5">
-        <p className="text-[10px] uppercase tracking-wide text-[var(--text-muted)] truncate">
+        <p className="text-xs uppercase tracking-wide text-[var(--text-muted)] truncate">
           {label}
         </p>
         <p
           className={cn(
-            "mt-0.5 inline-flex items-center gap-1 text-sm font-bold font-mono",
+            "mt-0.5 inline-flex items-center gap-1 text-sm font-bold font-mono font-sans!",
             tone === "danger" ? "text-[var(--status-danger)]" : "text-[var(--text-primary)]",
           )}
         >
@@ -50,10 +50,10 @@ export interface MiniStatProps {
 export function MiniStat({ label, value }: MiniStatProps) {
   return (
     <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
-      <p className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)] truncate">
+      <p className="text-xs uppercase tracking-wide text-[var(--text-muted)] truncate">
         {label}
       </p>
-      <p className="text-xs font-bold font-mono text-[var(--text-primary)]">{value}</p>
+      <p className="text-xs font-bold font-mono font-sans! text-[var(--text-primary)]">{value}</p>
     </div>
   );
 }
@@ -86,7 +86,7 @@ export function BudgetRow({ role, t, lang, active, onEdit }: BudgetRowProps) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 min-w-0">
           <p
-            className="truncate text-[11.5px] font-semibold text-[var(--text-primary)]"
+            className="truncate text-xs font-semibold text-[var(--text-primary)]"
             title={label}
           >
             {label}
@@ -101,13 +101,13 @@ export function BudgetRow({ role, t, lang, active, onEdit }: BudgetRowProps) {
           )}
           <Badge tone={budgetStatusTone(role.budget_status)}>{statusLabel}</Badge>
         </div>
-        <p className="truncate text-[10px] text-[var(--text-muted)]">
+        <p className="truncate text-xs text-[var(--text-muted)]">
           {role.agent_id}
           {role.category ? ` · ${role.category}` : ""}
         </p>
       </div>
 
-      <div className="hidden md:flex items-center gap-3 text-[10.5px] font-mono text-[var(--text-secondary)]">
+      <div className="hidden md:flex items-center gap-3 text-xs font-mono font-sans! text-[var(--text-secondary)]">
         <span title={t("ui.org.field_tokens_used", "Tokens heute")}>
           {formatTokens(role.tokens_used_today, lang)} /{" "}
           {formatTokens(role.daily_token_budget, lang)}
@@ -138,15 +138,15 @@ export interface DraftFieldProps {
 export function DraftField({ label, hint, value, onChange }: DraftFieldProps) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[10.5px] font-medium text-[var(--text-secondary)]">{label}</span>
+      <span className="text-xs font-medium text-[var(--text-secondary)]">{label}</span>
       <Input
         type="number"
         inputMode="decimal"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="font-mono"
+        className="font-mono font-sans!"
       />
-      <span className="text-[9.5px] text-[var(--text-muted)]">{hint}</span>
+      <span className="text-xs text-[var(--text-muted)]">{hint}</span>
     </label>
   );
 }

@@ -122,14 +122,14 @@ export function ScopedKeysPanel({
         >
           <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--status-danger)]" />
           <div className="min-w-0">
-            <p className="text-[11.5px] font-semibold text-[var(--status-danger)]">
+            <p className="text-xs font-semibold text-[var(--status-danger)]">
               {actionError.status
                 ? t("view.api_credentials.err_with_status", "Fehler (HTTP {status})", {
                     status: actionError.status,
                   })
                 : t("ui.system_settings.error_prefix", "Fehler:")}
             </p>
-            <p className="text-[11px] font-mono break-words text-[var(--status-danger)] opacity-90">
+            <p className="text-xs font-mono font-sans! break-words text-[var(--status-danger)] opacity-90">
               {actionError.message}
             </p>
           </div>
@@ -176,12 +176,12 @@ export function ScopedKeysPanel({
                   ].map((label) => (
                     <th
                       key={label}
-                      className="py-2 px-3 text-[10px] font-mono font-bold uppercase tracking-wide text-[var(--text-muted)] whitespace-nowrap"
+                      className="py-2 px-3 text-xs font-mono font-sans! font-bold uppercase tracking-wide text-[var(--text-muted)] whitespace-nowrap"
                     >
                       {label}
                     </th>
                   ))}
-                  <th className="py-2 px-3 text-[10px] font-mono font-bold uppercase tracking-wide text-[var(--text-muted)] text-right">
+                  <th className="py-2 px-3 text-xs font-mono font-sans! font-bold uppercase tracking-wide text-[var(--text-muted)] text-right">
                     {t("common.actions", "Aktionen")}
                   </th>
                 </tr>
@@ -202,13 +202,13 @@ export function ScopedKeysPanel({
                           {key.name}
                         </p>
                         <p
-                          className="text-[10px] font-mono text-[var(--text-muted)] select-text"
+                          className="text-xs font-mono font-sans! text-[var(--text-muted)] select-text"
                           title={key.key_id}
                         >
                           {shortKeyId(key.key_id)}
                         </p>
                       </td>
-                      <td className="py-2 px-3 text-[11px] font-mono text-[var(--text-secondary)] select-text whitespace-nowrap">
+                      <td className="py-2 px-3 text-xs font-mono font-sans! text-[var(--text-secondary)] select-text whitespace-nowrap">
                         {key.key_prefix}
                       </td>
                       <td className="py-2 px-3">
@@ -217,22 +217,22 @@ export function ScopedKeysPanel({
                             <Badge
                               key={scope}
                               tone={scopeTone(scope)}
-                              className="text-[10px] select-text"
+                              className="text-xs select-text"
                             >
                               {scope}
                             </Badge>
                           ))}
                           {(key.scopes ?? []).length === 0 && (
-                            <span className="text-[11px] text-[var(--text-muted)]">—</span>
+                            <span className="text-xs text-[var(--text-muted)]">—</span>
                           )}
                         </div>
                       </td>
-                      <td className="py-2 px-3 text-[10.5px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                      <td className="py-2 px-3 text-xs font-mono font-sans! text-[var(--text-muted)] whitespace-nowrap">
                         {key.rate_limit_rpm || "∞"} / min
                         <br />
                         {key.rate_limit_rpd || "∞"} / d
                       </td>
-                      <td className="py-2 px-3 text-[10.5px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                      <td className="py-2 px-3 text-xs font-mono font-sans! text-[var(--text-muted)] whitespace-nowrap">
                         {key.last_used_at
                           ? new Date(key.last_used_at).toLocaleString(undefined, {
                               dateStyle: "short",
@@ -242,11 +242,11 @@ export function ScopedKeysPanel({
                       </td>
                       <td className="py-2 px-3">
                         {key.is_active ? (
-                          <Badge tone="success" className="text-[9.5px]">
+                          <Badge tone="success" className="text-xs">
                             {t("ui.system_settings.status_active_upper", "AKTIV")}
                           </Badge>
                         ) : (
-                          <Badge tone="neutral" className="text-[9.5px]">
+                          <Badge tone="neutral" className="text-xs">
                             {t("view.api_credentials.status_revoked", "WIDERRUFEN")}
                           </Badge>
                         )}
@@ -290,13 +290,13 @@ export function ScopedKeysPanel({
 
         {scopes.length > 0 && (
           <div className="px-4 py-2 border-t border-[var(--border-subtle)] bg-[var(--surface-muted)]/20">
-            <p className="text-[10px] font-mono font-bold uppercase tracking-wide text-[var(--text-muted)] mb-1">
+            <p className="text-xs font-mono font-sans! font-bold uppercase tracking-wide text-[var(--text-muted)] mb-1">
               {t("view.api_credentials.scope_catalog", "Scope-Katalog")}
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-1 text-[10.5px] text-[var(--text-muted)] select-text">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-1 text-xs text-[var(--text-muted)] select-text">
               {scopes.map((entry) => (
                 <div key={entry.scope} className="flex items-start gap-1.5">
-                  <Badge tone={scopeTone(entry.scope)} className="text-[9.5px] shrink-0">
+                  <Badge tone={scopeTone(entry.scope)} className="text-xs shrink-0">
                     {entry.scope}
                   </Badge>
                   <span className="leading-snug">{entry.description}</span>

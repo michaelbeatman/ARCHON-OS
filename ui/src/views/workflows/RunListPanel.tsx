@@ -101,7 +101,7 @@ export function RunListPanel({
             </option>
           ))}
         </Select>
-        <span className="ml-auto text-[10.5px] font-mono text-[var(--text-muted)]">
+        <span className="ml-auto text-xs font-mono font-sans! text-[var(--text-muted)]">
           {filtered.length} / {runs.length}
         </span>
       </div>
@@ -123,7 +123,7 @@ export function RunListPanel({
       )}
 
       {!isLoading && runs.length > 0 && filtered.length === 0 && (
-        <p className="px-1 py-3 text-[11px] text-[var(--text-muted)]">
+        <p className="px-1 py-3 text-xs text-[var(--text-muted)]">
           Kein Run passt zum aktuellen Filter.
         </p>
       )}
@@ -143,18 +143,18 @@ export function RunListPanel({
                 <button
                   type="button"
                   onClick={() => onOpen(run.run_id)}
-                  className="cursor-pointer text-left text-[11.5px] font-medium text-[var(--text-primary)] underline-offset-2 hover:underline"
+                  className="cursor-pointer text-left text-xs font-medium text-[var(--text-primary)] underline-offset-2 hover:underline"
                 >
                   {run.workflow_id || "ohne Workflow-ID"}
                 </button>
                 <IdChip value={run.run_id} className="hidden sm:inline" />
-                <span className="ml-auto flex items-center gap-2 text-[10.5px] font-mono text-[var(--text-muted)]">
+                <span className="ml-auto flex items-center gap-2 text-xs font-mono font-sans! text-[var(--text-muted)]">
                   <span title={formatTimestamp(run.updated_at, lang)}>{relativeAge(run.updated_at, lang, now)}</span>
                   {cost && <Badge tone="neutral">{cost}</Badge>}
                 </span>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
                   angelegt {formatTimestamp(run.created_at, lang)}
                 </span>
                 <div className="ml-auto flex items-center gap-1.5">
@@ -184,9 +184,9 @@ export function RunListPanel({
         })}
       </ul>
 
-      <p className="text-[10px] leading-snug text-[var(--text-muted)]">
+      <p className="text-xs leading-snug text-[var(--text-muted)]">
         Hinweis: „Resume“ plant nur einen Hintergrund-Task ein. Ob der Lauf wirklich fortschreitet, zeigt erst ein
-        erneutes Laden. Angehaltene Läufe (<code className="font-mono">suspended</code>) brauchen „Fortsetzen“.
+        erneutes Laden. Angehaltene Läufe (<code className="font-mono font-sans!">suspended</code>) brauchen „Fortsetzen“.
       </p>
     </Panel>
   );

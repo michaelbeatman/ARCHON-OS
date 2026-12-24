@@ -283,7 +283,7 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
                     jumpToSetting(matches[0].entry.tab, matches[0].entry.elementId);
                   }
                 }}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] py-1.5 pl-8 pr-16 text-xs shadow-2xs transition focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] py-1.5 pl-8 pr-16 text-xs shadow-2xs transition focus:border-[var(--ds-border)] focus:outline-none focus:ring-1 focus:ring-sky-500"
               />
               <div className="absolute right-2.5 flex items-center gap-1.5">
                 <button
@@ -295,7 +295,7 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
                 >
                   ✕
                 </button>
-                <span className="select-none rounded bg-[var(--secondary)] px-1.5 py-0.2 font-mono text-[9px]" title={t("settings.general.search_kbd_title", "Drücke '/' zum Suchen")}>
+                <span className="select-none rounded bg-[var(--secondary)] px-1.5 py-0.2 font-mono font-sans! text-xs" title={t("settings.general.search_kbd_title", "Drücke '/' zum Suchen")}>
                   /
                 </span>
               </div>
@@ -307,7 +307,7 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
               id="modal-header-onboarding-btn"
               onClick={openOnboarding}
               title={t("settings.general.onboarding_title", "Setup-Wizard erneut starten")}
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--card)]"
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 font-mono font-sans! text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--card)]"
             >
               <Compass className="h-3.5 w-3.5" aria-hidden />
               {t("settings.general.onboarding_btn", "Setup-Wizard")}
@@ -316,7 +316,7 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
               type="button"
               onClick={() => openContextHelp("system_settings")}
               title={t("settings.general.help_title", "Hilfe zu Systemeinstellungen")}
-              className="cursor-pointer rounded-lg p-1 text-[var(--muted-foreground)] transition hover:bg-[var(--secondary)] hover:text-sky-500"
+              className="cursor-pointer rounded-lg p-1 text-[var(--muted-foreground)] transition hover:bg-[var(--secondary)] hover:text-[var(--ds-text-secondary)]"
               aria-label={t("settings.general.help_title", "Hilfe zu Systemeinstellungen")}
             >
               <HelpCircle className="h-4 w-4" />
@@ -345,7 +345,7 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
           {TAB_DEFS.map((tabDef, i) => (
             <span key={tabDef.id} className="contents">
               {i > 0 && (
-                <span className="select-none text-[10px] text-[var(--border)]" aria-hidden="true">
+                <span className="select-none text-xs text-[var(--border)]" aria-hidden="true">
                   |
                 </span>
               )}
@@ -354,7 +354,7 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
                 id={`btn-tab-${tabDef.id}`}
                 aria-pressed={aktiv === tabDef.id}
                 className={cn(
-                  "relative shrink-0 cursor-pointer whitespace-nowrap rounded-md border px-1.5 py-1 text-[10.5px] transition-all",
+                  "relative shrink-0 cursor-pointer whitespace-nowrap rounded-md border px-1.5 py-1 text-xs transition-all",
                   aktiv === tabDef.id
                     ? "border-[var(--border)] bg-[var(--card)] font-bold text-[var(--foreground)]"
                     : "border-transparent font-normal text-[var(--muted-foreground)] hover:text-[var(--foreground)]",

@@ -71,7 +71,7 @@ export function GeneralSettingsTab() {
             placeholder="http://localhost:20128/v1"
             spellCheck={false}
             autoComplete="off"
-            className="font-mono"
+            className="font-mono font-sans!"
           />
         </Field>
 
@@ -82,7 +82,7 @@ export function GeneralSettingsTab() {
             mono
           />
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
               {t("view.settings.readonly_blocks", "Weitere Blöcke (nur lesbar)")}
             </span>
             {blockSummary.map((block) => (
@@ -125,7 +125,7 @@ export function GeneralSettingsTab() {
             aria-label={t("settings.language", "Systemsprache")}
             value={lang}
             onChange={(e) => setLang(e.target.value as LocaleCode)}
-            className="min-w-48 font-mono"
+            className="min-w-48 font-mono font-sans!"
           >
             {SUPPORTED_LOCALES.map((locale) => (
               <option key={locale.code} value={locale.code}>
@@ -171,7 +171,7 @@ export function GeneralSettingsTab() {
         {state.isTickerLoading && state.ticker.length === 0 ? (
           <LoadingBlock t={t} label={t("view.settings.ticker_loading", "Lädt Ticker…")} />
         ) : state.ticker.length === 0 ? (
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t("view.settings.ticker_empty", "Keine Meldungen im Ticker.")}
           </p>
         ) : (
@@ -179,7 +179,7 @@ export function GeneralSettingsTab() {
             {state.ticker.map((entry, index) => (
               <li
                 key={`${index}-${entry.slice(0, 16)}`}
-                className="select-text break-words rounded-[var(--radius-xs)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2 py-1 font-mono text-[10.5px] leading-snug text-[var(--text-secondary)]"
+                className="select-text break-words rounded-[var(--radius-xs)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2 py-1 font-mono font-sans! text-xs leading-snug text-[var(--text-secondary)]"
               >
                 {entry}
               </li>

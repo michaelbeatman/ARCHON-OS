@@ -89,7 +89,7 @@ export function HermesUpdatePanel({
       </div>
 
       {hermes?.release_notes && (
-        <p className="max-h-24 overflow-y-auto whitespace-pre-line select-text break-words rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 text-[10.5px] leading-snug text-[var(--text-muted)]">
+        <p className="max-h-24 overflow-y-auto whitespace-pre-line select-text break-words rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 text-xs leading-snug text-[var(--text-muted)]">
           {hermes.release_notes}
         </p>
       )}
@@ -107,7 +107,7 @@ export function HermesUpdatePanel({
             {t("settings.backup.hermes_apply", "Hermes-Update anwenden")}
           </Busy>
         </Button>
-        <span className="text-[10px] leading-snug text-[var(--text-muted)]">
+        <span className="text-xs leading-snug text-[var(--text-muted)]">
           {t(
             "settings.backup.hermes_hint",
             "Nur für Admins: die Route prüft die Rolle explizit und antwortet sonst mit 403.",
@@ -126,12 +126,12 @@ export function HermesUpdatePanel({
             </Button>
           </div>
           {state.hermesResult.message && (
-            <p className="select-text break-words text-[11px] leading-snug text-[var(--text-secondary)]">
+            <p className="select-text break-words text-xs leading-snug text-[var(--text-secondary)]">
               {state.hermesResult.message}
             </p>
           )}
           {(state.hermesResult.logs?.length ?? 0) > 0 && (
-            <ol className="max-h-32 space-y-0.5 overflow-y-auto font-mono text-[10px] leading-relaxed text-[var(--text-muted)]">
+            <ol className="max-h-32 space-y-0.5 overflow-y-auto font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
               {(state.hermesResult.logs ?? []).map((line, index) => (
                 <li key={`${index}-${line}`} className="select-text break-words">
                   {line}

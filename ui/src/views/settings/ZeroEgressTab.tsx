@@ -100,7 +100,7 @@ export function ZeroEgressTab() {
                 value={state.draft.local_llm_url}
                 autoComplete="off"
                 spellCheck={false}
-                className="font-mono"
+                className="font-mono font-sans!"
                 onChange={(e) => state.patch({ local_llm_url: e.target.value })}
               />
             </Field>
@@ -128,7 +128,7 @@ export function ZeroEgressTab() {
                 <span>{t("view.settings.discard", "Verwerfen")}</span>
               </Button>
               {state.draft.fallback_to_eu && state.draft.hard_block_on_local_offline && (
-                <span className="text-[10px] leading-snug text-[var(--status-warning)]">
+                <span className="text-xs leading-snug text-[var(--status-warning)]">
                   {t(
                     "view.settings.routing_eu_moot",
                     "EU-Fallback ist bei aktivem Hard-Block wirkungslos.",
@@ -138,7 +138,7 @@ export function ZeroEgressTab() {
             </div>
 
             {state.status?.dsgvo?.tooltip && (
-              <p className="text-[10px] leading-snug text-[var(--text-muted)]">
+              <p className="text-xs leading-snug text-[var(--text-muted)]">
                 {state.status.dsgvo.tooltip}
               </p>
             )}

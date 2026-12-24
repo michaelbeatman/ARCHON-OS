@@ -106,12 +106,12 @@ export function EconomicsKpiBar({
           {t("ui.org.economics_title", "Output-Economics")}
         </Badge>
 
-        <label className="inline-flex items-center gap-1 text-[10.5px] text-[var(--text-muted)]">
+        <label className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
           {t("ui.org.economics_group_by", "Gruppieren nach")}
           <select
             value={groupBy}
             onChange={(event) => setGroupBy(event.target.value as OutputEconomicsQuery["group_by"])}
-            className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-[11px] text-[var(--text-primary)] cursor-pointer"
+            className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--text-primary)] cursor-pointer"
           >
             {ECONOMICS_GROUP_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -121,12 +121,12 @@ export function EconomicsKpiBar({
           </select>
         </label>
 
-        <label className="inline-flex items-center gap-1 text-[10.5px] text-[var(--text-muted)]">
+        <label className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
           {t("ui.org.economics_period", "Zeitraum")}
           <select
             value={period}
             onChange={(event) => setPeriod(event.target.value as OutputEconomicsQuery["period"])}
-            className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-[11px] text-[var(--text-primary)] cursor-pointer"
+            className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--text-primary)] cursor-pointer"
           >
             {ECONOMICS_PERIOD_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -136,23 +136,23 @@ export function EconomicsKpiBar({
           </select>
         </label>
 
-        <label className="inline-flex items-center gap-1 text-[10.5px] text-[var(--text-muted)]">
+        <label className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
           {t("ui.org.economics_from", "von")}
           <input
             type="date"
             value={dateFrom}
             onChange={(event) => setDateFrom(event.target.value)}
-            className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-[11px] text-[var(--text-primary)] cursor-pointer"
+            className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--text-primary)] cursor-pointer"
           />
         </label>
 
-        <label className="inline-flex items-center gap-1 text-[10.5px] text-[var(--text-muted)]">
+        <label className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
           {t("ui.org.economics_to", "bis")}
           <input
             type="date"
             value={dateTo}
             onChange={(event) => setDateTo(event.target.value)}
-            className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-[11px] text-[var(--text-primary)] cursor-pointer"
+            className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--text-primary)] cursor-pointer"
           />
         </label>
 
@@ -160,13 +160,13 @@ export function EconomicsKpiBar({
           type="button"
           onClick={applyFilters}
           disabled={loading}
-          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-card)] text-[11px] text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer disabled:opacity-50"
+          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-card)] text-xs text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer disabled:opacity-50"
         >
           {t("ui.org.economics_apply", "Anwenden")}
         </button>
 
         {economics?.meta && (
-          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+          <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
             {t("ui.org.economics_scanned", "{count} Tasks gescannt", {
               count: economics.meta.task_count_scanned,
             })}
@@ -177,7 +177,7 @@ export function EconomicsKpiBar({
       <ErrorBanner error={error} t={t} />
 
       {economics && (
-        <div className="flex flex-wrap items-center gap-2 text-[10px] text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
           <Badge tone="success">
             {t("ui.org.kpi_deliverables", "{count} mit Deliverable", {
               count: summary?.deliverable_count ?? 0,
@@ -189,7 +189,7 @@ export function EconomicsKpiBar({
             })}
           </Badge>
           {summary && summary.models.length > 0 && (
-            <span className="font-mono truncate" title={summary.models.join(", ")}>
+            <span className="font-mono font-sans! truncate" title={summary.models.join(", ")}>
               {summary.models.slice(0, 4).join(" · ")}
               {summary.models.length > 4 ? ` +${summary.models.length - 4}` : ""}
             </span>
@@ -242,7 +242,7 @@ export function EconomicsKpiBar({
       {topGroups.length > 0 && (
         <Card>
           <CardContent className="p-2.5">
-            <p className="mb-1.5 text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
+            <p className="mb-1.5 text-xs uppercase tracking-wide text-[var(--text-muted)]">
               {t("ui.org.kpi_top_groups", "Top-Gruppen nach Ist-Kosten")}
             </p>
             <div className="flex flex-col gap-1">
@@ -252,7 +252,7 @@ export function EconomicsKpiBar({
                 const share = total > 0 ? Math.min(100, (value / total) * 100) : 0;
                 return (
                   <div key={`${label}`} className="flex items-center gap-2 min-w-0">
-                    <span className="w-40 shrink-0 truncate text-[10.5px] text-[var(--text-secondary)]" title={label}>
+                    <span className="w-40 shrink-0 truncate text-xs text-[var(--text-secondary)]" title={label}>
                       {label}
                     </span>
                     <span className="flex-1 h-1.5 rounded-[var(--radius-full)] bg-[var(--surface-muted)] overflow-hidden">
@@ -264,7 +264,7 @@ export function EconomicsKpiBar({
                         }}
                       />
                     </span>
-                    <span className="w-28 shrink-0 text-right text-[10px] font-mono text-[var(--text-muted)]">
+                    <span className="w-28 shrink-0 text-right text-xs font-mono font-sans! text-[var(--text-muted)]">
                       {formatEur(value, lang)} · {formatInt(row.task_count, lang)}
                     </span>
                   </div>
@@ -276,7 +276,7 @@ export function EconomicsKpiBar({
       )}
 
       {warnings.length > 0 && (
-        <div className="rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[10.5px] text-[var(--status-warning)]">
+        <div className="rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs text-[var(--status-warning)]">
           {warnings.join(" · ")}
         </div>
       )}
@@ -295,12 +295,12 @@ function KpiCell({ label, value, tone = "neutral", icon }: KpiCellProps) {
   return (
     <Card>
       <CardContent className="p-2.5">
-        <p className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)] truncate">
+        <p className="text-xs uppercase tracking-wide text-[var(--text-muted)] truncate">
           {label}
         </p>
         <p
           className={cn(
-            "mt-0.5 inline-flex items-center gap-1 text-sm font-bold font-mono",
+            "mt-0.5 inline-flex items-center gap-1 text-sm font-bold font-mono font-sans!",
             tone === "danger"
               ? "text-[var(--status-danger)]"
               : tone === "success"

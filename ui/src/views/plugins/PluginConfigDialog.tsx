@@ -155,7 +155,7 @@ export function PluginConfigDialog({
       subtitle={pluginId ?? undefined}
       footer={
         <>
-          <span className="mr-auto text-[11px] font-mono text-[var(--text-muted)]" role="status">
+          <span className="mr-auto text-xs font-mono font-sans! text-[var(--text-muted)]" role="status">
             {notice ?? ""}
           </span>
           {fields.length > 0 && (
@@ -173,9 +173,9 @@ export function PluginConfigDialog({
       }
     >
       <div className="space-y-3 text-xs">
-        {loading && <p className="font-mono text-[11px] text-[var(--text-muted)]">Lade Konfiguration …</p>}
+        {loading && <p className="font-mono font-sans! text-xs text-[var(--text-muted)]">Lade Konfiguration …</p>}
         {error && (
-          <div role="alert" className="rounded-[var(--radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400">
+          <div role="alert" className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
             {error}
           </div>
         )}
@@ -185,7 +185,7 @@ export function PluginConfigDialog({
             onChange={(e) => setRawJson(e.target.value)}
             rows={12}
             spellCheck={false}
-            className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-2 font-mono text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+            className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-2 font-mono font-sans! text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             aria-label="Plugin-Konfiguration als JSON"
           />
         ) : (
@@ -193,8 +193,8 @@ export function PluginConfigDialog({
           !error &&
           fields.map((f) => (
             <div key={f.key}>
-              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]" htmlFor={`plugin-cfg-${f.key}`}>
-                {f.title} <span className="font-mono normal-case">({f.key})</span>
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]" htmlFor={`plugin-cfg-${f.key}`}>
+                {f.title} <span className="font-mono font-sans! normal-case">({f.key})</span>
               </label>
               {f.enumValues ? (
                 <Select id={`plugin-cfg-${f.key}`} className="w-full" value={String(values[f.key] ?? "")} onChange={(e) => setField(f.key, e.target.value)}>
@@ -206,7 +206,7 @@ export function PluginConfigDialog({
                   ))}
                 </Select>
               ) : f.type === "boolean" ? (
-                <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+                <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                   <input
                     id={`plugin-cfg-${f.key}`}
                     type="checkbox"

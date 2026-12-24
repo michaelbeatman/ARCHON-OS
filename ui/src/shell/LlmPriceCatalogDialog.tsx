@@ -146,7 +146,7 @@ export function LlmPriceCatalogDialog() {
       size="2xl"
       title={
         <span className="inline-flex items-center gap-2">
-          <CircleDollarSign className="h-4 w-4 text-emerald-500" aria-hidden />
+          <CircleDollarSign className="h-4 w-4 text-[var(--ds-success)]" aria-hidden />
           {t("ui.pricing.title", "Modell-Preise & Katalog")}
           <Badge tone="success">{t("ui.pricing.live_api", "Live API")}</Badge>
         </span>
@@ -154,7 +154,7 @@ export function LlmPriceCatalogDialog() {
       subtitle={t("ui.pricing.intro", "Offizielle Preise pro 1 Million Tokens (Input / Output) direkt via OpenRouter API")}
       footer={
         <>
-          <span className="mr-auto text-[10.5px] font-mono text-[var(--text-muted)]">
+          <span className="mr-auto text-xs font-mono font-sans! text-[var(--text-muted)]">
             {t("ui.pricing.cache_note", "Preise werden 1 Stunde im RAM gecacht und laufend von OpenRouter bezogen.")}
           </span>
           <Button variant="secondary" size="sm" onClick={closeDialog}>
@@ -186,8 +186,8 @@ export function LlmPriceCatalogDialog() {
             )}
           </div>
           <label className="flex items-center gap-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-muted)]">{t("ui.pricing.provider", "Provider")}:</span>
-            <Select value={provider} onChange={(e) => setProvider(e.target.value)} className="font-mono" aria-label={t("ui.pricing.provider", "Provider")}>
+            <span className="font-mono font-sans! text-xs font-bold uppercase text-[var(--text-muted)]">{t("ui.pricing.provider", "Provider")}:</span>
+            <Select value={provider} onChange={(e) => setProvider(e.target.value)} className="font-mono font-sans!" aria-label={t("ui.pricing.provider", "Provider")}>
               <option value="openrouter">OpenRouter</option>
               <option value="omniroute">OmniRoute</option>
               <option value="google">Google AI (Gemini)</option>
@@ -214,13 +214,13 @@ export function LlmPriceCatalogDialog() {
             <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />
             {t("ui.pricing.refresh", "Preise aktualisieren")}
           </Button>
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
             {loading ? t("ui.pricing.loading", "Lade Preise…") : `${sichtbar.length} / ${zeilen.length}`}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
-          <span className="shrink-0 font-mono text-[10px] font-bold uppercase text-[var(--text-muted)]">{t("ui.pricing.filter_label", "Filter")}:</span>
+          <span className="shrink-0 font-mono font-sans! text-xs font-bold uppercase text-[var(--text-muted)]">{t("ui.pricing.filter_label", "Filter")}:</span>
           {quickChips.map((chip) => (
             <button
               key={chip.id}
@@ -229,8 +229,8 @@ export function LlmPriceCatalogDialog() {
               onClick={() => setQuick(chip.id)}
               className={
                 quick === chip.id
-                  ? "shrink-0 cursor-pointer rounded-md bg-[var(--accent-primary)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-white transition"
-                  : "shrink-0 cursor-pointer rounded-md bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-secondary)] transition hover:bg-[var(--border)]"
+                  ? "shrink-0 cursor-pointer rounded-md bg-[var(--accent-primary)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-white transition"
+                  : "shrink-0 cursor-pointer rounded-md bg-[var(--surface-muted)] px-2 py-0.5 font-mono font-sans! text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--border)]"
               }
             >
               {chip.label}
@@ -239,17 +239,17 @@ export function LlmPriceCatalogDialog() {
         </div>
 
         {error && (
-          <p className="font-mono text-[11px] text-rose-500" role="alert">
+          <p className="font-mono font-sans! text-xs text-[var(--ds-danger)]" role="alert">
             Fehler beim Laden der Preise: {error}
           </p>
         )}
         {zeroEgressBlocked && zeilen.length === 0 && (
           <div
             role="status"
-            className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+            className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-warning)] dark:text-[var(--ds-warning)]"
           >
             <strong>Zero-Egress-Modus (Strikt) ist aktiv:</strong> Externe Live-Abrufe von{" "}
-            <code className="font-mono">openrouter.ai</code> werden blockiert. Um OpenRouter-Modelle
+            <code className="font-mono font-sans!">openrouter.ai</code> werden blockiert. Um OpenRouter-Modelle
             zu laden, deaktiviere unten links im Datenschutz-Dialog den strikten Zero-Egress-Modus.
           </div>
         )}
@@ -257,7 +257,7 @@ export function LlmPriceCatalogDialog() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-[var(--border)] font-mono text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
+              <tr className="border-b border-[var(--border)] font-mono font-sans! text-xs font-bold uppercase text-[var(--muted-foreground)]">
                 <th className="px-3 py-2">{t("ui.pricing.col_model", "Modell-Name & ID")}</th>
                 <th className="px-3 py-2">{t("ui.pricing.col_vendor", "Anbieter")}</th>
                 <th className="px-3 py-2">{t("ui.pricing.col_context", "Kontext")}</th>
@@ -268,20 +268,20 @@ export function LlmPriceCatalogDialog() {
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {sichtbar.map((z) => (
-                <tr key={z.id} className="text-[11px] text-[var(--foreground)]">
+                <tr key={z.id} className="text-xs text-[var(--foreground)]">
                   <td className="px-3 py-2">
                     <div className="font-semibold">{z.name || z.id}</div>
-                    <div className="select-all font-mono text-[10px] text-[var(--muted-foreground)]">{z.id}</div>
+                    <div className="select-all font-mono font-sans! text-xs text-[var(--muted-foreground)]">{z.id}</div>
                   </td>
-                  <td className="px-3 py-2 font-mono text-[10px]">{z.id.split("/")[0]}</td>
-                  <td className="px-3 py-2 font-mono text-[10px]">{z.context_length ? `${Math.round(z.context_length / 1000)}k` : "–"}</td>
-                  <td className="px-3 py-2 text-right font-mono text-[10px]">{fmtPrice(z.prompt_1m)}</td>
-                  <td className="px-3 py-2 text-right font-mono text-[10px]">{fmtPrice(z.completion_1m)}</td>
+                  <td className="px-3 py-2 font-mono font-sans! text-xs">{z.id.split("/")[0]}</td>
+                  <td className="px-3 py-2 font-mono font-sans! text-xs">{z.context_length ? `${Math.round(z.context_length / 1000)}k` : "–"}</td>
+                  <td className="px-3 py-2 text-right font-mono font-sans! text-xs">{fmtPrice(z.prompt_1m)}</td>
+                  <td className="px-3 py-2 text-right font-mono font-sans! text-xs">{fmtPrice(z.completion_1m)}</td>
                   <td className="px-3 py-2 text-right">
                     <button
                       type="button"
                       onClick={() => verwenden(z.id)}
-                      className="cursor-pointer rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-600 transition hover:bg-emerald-500/25 dark:text-emerald-400"
+                      className="cursor-pointer rounded-md border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-1 text-xs font-bold text-[var(--ds-success)] transition hover:bg-[var(--ds-bg-subtle)] dark:text-[var(--ds-success)]"
                     >
                       {t("ui.pricing.use_btn", "Verwenden")}
                     </button>
@@ -291,7 +291,7 @@ export function LlmPriceCatalogDialog() {
             </tbody>
           </table>
           {!loading && sichtbar.length === 0 && !error && (
-            <p className="py-8 text-center font-mono text-[11px] text-[var(--text-muted)]">
+            <p className="py-8 text-center font-mono font-sans! text-xs text-[var(--text-muted)]">
               {t("ui.pricing.empty", "Keine Modelle für diese Filterkombination.")}
             </p>
           )}

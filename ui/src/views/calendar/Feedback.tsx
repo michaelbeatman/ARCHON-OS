@@ -45,7 +45,7 @@ export function ErrorBanner({ error, onDismiss }: ErrorBannerProps) {
   return (
     <Banner tone={errorTone(error)} title={errorTitle(error, t)} onDismiss={onDismiss}>
       <div>{error.message}</div>
-      {hint && <div className="mt-1 text-[11px] opacity-90">{hint}</div>}
+      {hint && <div className="mt-1 text-xs opacity-90">{hint}</div>}
     </Banner>
   );
 }
@@ -87,7 +87,7 @@ export function ConfirmDelete({
           <div className="font-semibold break-words">
             {t("view.calendar.confirm_delete_title", "Wirklich löschen?")}
           </div>
-          <div className="text-[11px] text-[var(--ds-text-secondary)] break-words">
+          <div className="text-xs text-[var(--ds-text-secondary)] break-words">
             «{subject}»{detail ? ` · ${detail}` : ""}
           </div>
         </div>

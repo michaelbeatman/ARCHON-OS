@@ -41,7 +41,7 @@ export interface TradingDeskSetupProps {
 }
 
 const TEXTAREA =
-  "w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-2 text-[11.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none";
+  "w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-2 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none";
 
 export function TradingDeskSetup({
   t,
@@ -92,7 +92,7 @@ export function TradingDeskSetup({
           onChange={(event) => form.setTicker(event.target.value)}
         />
         {tickerError && (
-          <p id="desk-ticker-error" className="mt-1 text-[10.5px] text-[var(--status-danger)]">
+          <p id="desk-ticker-error" className="mt-1 text-xs text-[var(--status-danger)]">
             {tickerError}
           </p>
         )}
@@ -149,7 +149,7 @@ export function TradingDeskSetup({
           onChange={(event) => form.setQuestion(event.target.value)}
         />
         {errors.question && (
-          <p className="mt-1 text-[10.5px] text-[var(--status-danger)]">
+          <p className="mt-1 text-xs text-[var(--status-danger)]">
             {t("view.boardroom.task_too_short", "Bitte formuliere die Fragestellung (mindestens 10 Zeichen).")}
           </p>
         )}
@@ -178,8 +178,8 @@ export function TradingDeskSetup({
           <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
             <Paperclip className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[11px] font-medium text-[var(--text-primary)]">{attachment.filename}</div>
-              <div className="text-[10px] text-[var(--text-muted)]">
+              <div className="truncate text-xs font-medium text-[var(--text-primary)]">{attachment.filename}</div>
+              <div className="text-xs text-[var(--text-muted)]">
                 {t("ui.boardroom.desk_attachment_chars", "{n} Zeichen", {
                   n: attachment.text.length.toLocaleString(),
                 })}
@@ -198,7 +198,7 @@ export function TradingDeskSetup({
         ) : (
           <label
             className={cn(
-              "flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed px-2 py-2 text-[11px] cursor-pointer transition",
+              "flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed px-2 py-2 text-xs cursor-pointer transition",
               "border-[var(--border-default)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
               (isParsing || isRunning) && "opacity-60 pointer-events-none",
             )}
@@ -221,7 +221,7 @@ export function TradingDeskSetup({
             />
           </label>
         )}
-        {attachmentError && <p className="mt-1 text-[10.5px] text-[var(--status-danger)]">{attachmentError}</p>}
+        {attachmentError && <p className="mt-1 text-xs text-[var(--status-danger)]">{attachmentError}</p>}
       </div>
 
       {/* Budget — desk presets: rounds are capped at DESK_ROUNDS_MAX */}
@@ -246,20 +246,20 @@ export function TradingDeskSetup({
               >
                 <span
                   className={cn(
-                    "block text-[11px] font-semibold",
+                    "block text-xs font-semibold",
                     active ? "text-[var(--accent-primary)]" : "text-[var(--text-primary)]",
                   )}
                 >
                   {t(preset.labelKey, preset.fallback)}
                 </span>
-                <span className="block text-[10px] leading-snug text-[var(--text-muted)]">
+                <span className="block text-xs leading-snug text-[var(--text-muted)]">
                   {t(preset.hintKey, preset.hintFallback)}
                 </span>
               </button>
             );
           })}
         </div>
-        <p className="mt-1 text-[10px] leading-snug text-[var(--text-muted)]">
+        <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
           {t("ui.boardroom.desk_budget_note", "Das Desk führt höchstens {max} Runden aus — mehr würde der Server ablehnen.", {
             max: DESK_ROUNDS_MAX,
           })}

@@ -62,11 +62,11 @@ export function ExtensionSurfaceView({ extensionId, onOpenPlugins }: ExtensionSu
           subtitle={subtitle}
           badge={
             <div className="flex items-center gap-1.5">
-              <Badge tone="info" className="font-mono text-[10px]">
+              <Badge tone="info" className="font-mono font-sans! text-xs">
                 ARCX Surface
               </Badge>
               {surface && (
-                <Badge tone={surface.network === "none" ? "warning" : "neutral"} className="font-mono text-[10px]">
+                <Badge tone={surface.network === "none" ? "warning" : "neutral"} className="font-mono font-sans! text-xs">
                   Netz: {surface.network}
                 </Badge>
               )}
@@ -117,7 +117,7 @@ export function ExtensionSurfaceView({ extensionId, onOpenPlugins }: ExtensionSu
           </div>
         ) : !surface.active ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-            <ShieldAlert className="h-8 w-8 text-amber-500" />
+            <ShieldAlert className="h-8 w-8 text-[var(--ds-warning)]" />
             <p className="text-sm font-semibold text-[var(--ds-text-primary)]">
               UI-Surface für „{title}“ ist aktuell deaktiviert.
             </p>
@@ -132,7 +132,7 @@ export function ExtensionSurfaceView({ extensionId, onOpenPlugins }: ExtensionSu
           </div>
         ) : surface.network === "none" || !surface.iframe_url ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-            <ShieldAlert className="h-8 w-8 text-amber-500" />
+            <ShieldAlert className="h-8 w-8 text-[var(--ds-warning)]" />
             <p className="text-sm font-semibold text-[var(--ds-text-primary)]">
               Zero-Egress / URL-Schutz aktiv
             </p>

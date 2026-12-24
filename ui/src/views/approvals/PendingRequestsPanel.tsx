@@ -199,7 +199,7 @@ export function PendingRequestsPanel({ t, onChanged }: PendingRequestsPanelProps
           <div className="overflow-x-auto archon-scroll">
             <table className="w-full border-collapse text-left select-text">
               <thead>
-                <tr className="text-[10px] uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+                <tr className="text-xs uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
                   <th className="py-1.5 pr-2 font-semibold">
                     {t("view.approval_policies.th_id_title", "ID / Titel")}
                   </th>
@@ -227,22 +227,22 @@ export function PendingRequestsPanel({ t, onChanged }: PendingRequestsPanelProps
                       className="border-b border-[var(--border-subtle)] last:border-0 align-top"
                     >
                       <td className="py-2 pr-2">
-                        <div className="text-[11.5px] font-semibold text-[var(--text-primary)] leading-snug">
+                        <div className="text-xs font-semibold text-[var(--text-primary)] leading-snug">
                           {req.title || t("view.approval_policies.untitled", "Ohne Titel")}
                         </div>
-                        <div className="text-[10px] font-mono text-[var(--text-muted)] mt-0.5">
+                        <div className="text-xs font-mono font-sans! text-[var(--text-muted)] mt-0.5">
                           {req.reference_id ? `${req.reference_id} · ` : ""}
                           {req.id}
                         </div>
                         {req.status === "escalated" && (
-                          <div className="text-[10px] font-mono text-[var(--status-danger)] mt-0.5">
+                          <div className="text-xs font-mono font-sans! text-[var(--status-danger)] mt-0.5">
                             {t("view.approval_policies.escalated_hint", "Eskaliert um {time}", {
                               time: formatClock(req.escalated_at),
                             })}
                           </div>
                         )}
                         {req.status === "first_approved" && (
-                          <div className="text-[10px] font-mono text-[var(--text-muted)] mt-0.5">
+                          <div className="text-xs font-mono font-sans! text-[var(--text-muted)] mt-0.5">
                             {t("view.approval_policies.first_approver_hint", "1. Freigabe: {user}", {
                               user: req.first_approver || "—",
                             })}
@@ -250,24 +250,24 @@ export function PendingRequestsPanel({ t, onChanged }: PendingRequestsPanelProps
                         )}
                       </td>
                       <td className="py-2 px-2">
-                        <Badge tone="neutral" className="text-[9.5px]">
+                        <Badge tone="neutral" className="text-xs">
                           {req.domain || "—"}
                         </Badge>
                       </td>
-                      <td className="py-2 px-2 text-right font-mono text-[11px] text-[var(--text-primary)] whitespace-nowrap">
+                      <td className="py-2 px-2 text-right font-mono font-sans! text-xs text-[var(--text-primary)] whitespace-nowrap">
                         {formatAmount(req.amount, req.currency)}
                       </td>
                       <td className="py-2 px-2">
-                        <Badge tone={requestStatusTone(req.status)} className="text-[9.5px]">
+                        <Badge tone={requestStatusTone(req.status)} className="text-xs">
                           {requestStatusLabel(req.status)}
                         </Badge>
                         {req.requires_four_eyes ? (
-                          <div className="text-[9.5px] font-mono text-[var(--text-muted)] mt-1">
+                          <div className="text-xs font-mono font-sans! text-[var(--text-muted)] mt-1">
                             {t("view.approval_policies.four_eyes_tag", "4-Augen")}
                           </div>
                         ) : null}
                         {req.rejected_reason && (
-                          <div className="text-[10px] text-[var(--text-muted)] mt-1 max-w-[220px] break-words">
+                          <div className="text-xs text-[var(--text-muted)] mt-1 max-w-[220px] break-words">
                             {req.rejected_reason}
                           </div>
                         )}
@@ -304,7 +304,7 @@ export function PendingRequestsPanel({ t, onChanged }: PendingRequestsPanelProps
 
         {rejectId && (
           <div className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-2.5 space-y-2">
-            <p className="text-[11px] font-semibold text-[var(--status-danger)]">
+            <p className="text-xs font-semibold text-[var(--status-danger)]">
               {t("view.approval_policies.reject_dialog_title", "Ablehnung begründen (Pflichtfeld)")}
             </p>
             <Input

@@ -68,7 +68,7 @@ export function FilePreviewPanel({
         <p className="text-xs font-semibold text-[var(--text-primary)]">
           {t("view.inbox.no_selection", "Keine Nachricht ausgewählt")}
         </p>
-        <p className="max-w-xs text-[10px] leading-relaxed text-[var(--text-muted)]">
+        <p className="max-w-xs text-xs leading-relaxed text-[var(--text-muted)]">
           {t(
             "view.inbox.no_selection_hint",
             "Wähle links eine Nachricht aus, um Inhalt und Metadaten zu sehen.",
@@ -95,7 +95,7 @@ export function FilePreviewPanel({
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone="accent">{channel}</Badge>
             {item.badge && (
-              <Badge tone="neutral" className="font-mono text-[9px]">
+              <Badge tone="neutral" className="font-mono font-sans! text-xs">
                 {item.badge}
               </Badge>
             )}
@@ -104,19 +104,19 @@ export function FilePreviewPanel({
                 {item.security_status}
               </Badge>
             )}
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">{formatWhen(item)}</span>
+            <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">{formatWhen(item)}</span>
           </div>
           <h3 className="break-words text-sm font-semibold text-[var(--text-primary)]">
             {itemTitle(item)}
           </h3>
           {item.sender && (
-            <p className="text-[11px] text-[var(--text-secondary)]">
+            <p className="text-xs text-[var(--text-secondary)]">
               <span className="text-[var(--text-muted)]">{t("view.inbox.from_label", "Von")}: </span>
               {item.sender}
             </p>
           )}
           {item.path && (
-            <p className="break-all font-mono text-[10px] text-[var(--text-muted)]">
+            <p className="break-all font-mono font-sans! text-xs text-[var(--text-muted)]">
               <span>{t("view.inbox.source_label", "Quelle")}: </span>
               {item.path}
             </p>
@@ -147,7 +147,7 @@ export function FilePreviewPanel({
                   onClick={() => setMode(option)}
                   aria-pressed={effectiveMode === option}
                   className={cn(
-                    "rounded-[var(--radius-xs)] px-2 py-0.5 text-[10px] transition-colors cursor-pointer",
+                    "rounded-[var(--radius-xs)] px-2 py-0.5 text-xs transition-colors cursor-pointer",
                     effectiveMode === option
                       ? "bg-[var(--surface-card)] font-semibold text-[var(--text-primary)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -192,14 +192,14 @@ export function FilePreviewPanel({
         ) : body ? (
           <pre
             className={cn(
-              "select-text whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-[var(--text-primary)]",
+              "select-text whitespace-pre-wrap break-words font-mono font-sans! text-xs leading-relaxed text-[var(--text-primary)]",
               !structured && "font-sans text-xs",
             )}
           >
             {effectiveMode === "formatted" && structured ? prettyJson(body) : body}
           </pre>
         ) : (
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <FileCode2 className="h-3.5 w-3.5" />
             Kein Inhalt vorhanden.
           </div>

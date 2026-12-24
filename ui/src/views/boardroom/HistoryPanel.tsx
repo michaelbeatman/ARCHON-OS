@@ -74,7 +74,7 @@ function HistoryRow({
         <div className="flex items-start justify-between gap-2">
           <p
             className={cn(
-              "min-w-0 text-[11.5px] font-medium leading-snug",
+              "min-w-0 text-xs font-medium leading-snug",
               redacted
                 ? "italic text-[var(--text-muted)]"
                 : "text-[var(--text-primary)] line-clamp-2",
@@ -84,7 +84,7 @@ function HistoryRow({
           </p>
           <Badge tone={decisionTone(item.decision_status)}>{statusLabel(item)}</Badge>
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-mono text-[var(--text-muted)]">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono font-sans! text-[var(--text-muted)]">
           {item.date_display && <span>{item.date_display}</span>}
           {item.framework && <span className="truncate">· {item.framework}</span>}
           {typeof item.rounds === "number" && <span>· {item.rounds} Runden</span>}
@@ -154,10 +154,10 @@ function ProtocolReader({
           title={t("ui.boardroom.detail_task", "Aufgabenstellung & Kontext")}
           badge={<Badge tone={decisionTone(item.decision_status)}>{statusLabel(item)}</Badge>}
         />
-        <p className="text-[11.5px] leading-relaxed text-[var(--text-primary)] select-text">
+        <p className="text-xs leading-relaxed text-[var(--text-primary)] select-text">
           {task || t("view.boardroom.redacted_entry", "Redigierter Eintrag (Tombstone)")}
         </p>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-mono text-[var(--text-muted)]">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-mono font-sans! text-[var(--text-muted)]">
           {item.date_display && <span>{item.date_display}</span>}
           {item.framework && <span>Framework: {item.framework}</span>}
           {item.chairman && <span>Chair: {item.chairman}</span>}
@@ -181,7 +181,7 @@ function ProtocolReader({
         {synthesis ? (
           <MarkdownBody text={synthesis} />
         ) : (
-          <p className="text-[11px] italic text-[var(--text-muted)]">
+          <p className="text-xs italic text-[var(--text-muted)]">
             {t("view.boardroom.no_synthesis", "Der Lauf enthielt keine Synthese.")}
           </p>
         )}
@@ -222,7 +222,7 @@ export function HistoryPanel(props: HistoryPanelProps) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
         {isDetailLoading && (
-          <div className="mb-2 flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)]">
+          <div className="mb-2 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <Skeleton className="h-3 w-24" />
           </div>
         )}

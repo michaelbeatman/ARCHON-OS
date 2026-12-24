@@ -68,7 +68,7 @@ export function FinalVideo({
           </div>
         </div>
       ) : (
-        <p className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+        <p className="flex items-start gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-sm text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           {note || "Zu diesem Lauf gibt es noch kein fertiges Video."}
         </p>

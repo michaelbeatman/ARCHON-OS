@@ -303,7 +303,7 @@ export function SetupForm({
             readOnly
             rows={4}
             value={selectedFramework.prompt}
-            className="w-full resize-y bg-transparent font-mono text-[10.5px] leading-relaxed text-[var(--text-secondary)] focus:outline-none select-text"
+            className="w-full resize-y bg-transparent font-mono font-sans! text-xs leading-relaxed text-[var(--text-secondary)] focus:outline-none select-text"
             aria-label={t("ui.boardroom.framework_placeholder", "Methodik-Beschreibung & Leitlinien...")}
           />
         </div>
@@ -331,20 +331,20 @@ export function SetupForm({
               >
                 <span
                   className={cn(
-                    "block text-[11px] font-semibold",
+                    "block text-xs font-semibold",
                     active ? "text-[var(--accent-primary)]" : "text-[var(--text-primary)]",
                   )}
                 >
                   {t(preset.labelKey, preset.fallback)}
                 </span>
-                <span className="block text-[10px] leading-snug text-[var(--text-muted)]">
+                <span className="block text-xs leading-snug text-[var(--text-muted)]">
                   {t(preset.hintKey, preset.hintFallback)}
                 </span>
               </button>
             );
           })}
         </div>
-        <p className="mt-1 text-[10px] leading-snug text-[var(--text-muted)]">
+        <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
           {t(
             "view.boardroom.budget_gap_note",
             "Hinweis: Die Stufe setzt nur Runden und Reasoning — der Boardroom kennt kein eigenes Budget-Feld, die Modell-Tier prüft der Server.",
@@ -386,7 +386,7 @@ export function SetupForm({
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none">
+      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
         <input
           type="checkbox"
           checked={useMoa}
@@ -395,7 +395,7 @@ export function SetupForm({
           className="w-3.5 h-3.5 rounded accent-[var(--accent-primary)] cursor-pointer"
         />
         <span>{t("ui.boardroom.moa", "MoA")}</span>
-        <span className="text-[10px] text-[var(--text-muted)]">
+        <span className="text-xs text-[var(--text-muted)]">
           {t("ui.boardroom.strategy", "Multi-Subagent Strategy")}
         </span>
       </label>
@@ -471,7 +471,7 @@ export function SetupForm({
               </option>
             ))}
           </Select>
-          <p className="mt-1 text-[10px] leading-snug text-[var(--text-muted)]">
+          <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
             {t(
               "view.boardroom.chairman_hint",
               "Modell/Provider-Override läuft über die Slot-Felder der Teilnehmer (aktive Slots unten).",
@@ -490,7 +490,7 @@ export function SetupForm({
           </span>
         </FieldLabel>
         {participants.length === 0 ? (
-          <p className="text-[10.5px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t("view.boardroom.no_participants", "Keine Profile verfügbar — der Server wählt die Besetzung selbst.")}
           </p>
         ) : (
@@ -502,7 +502,7 @@ export function SetupForm({
                 <div key={person.id}>
                   <label
                     className={cn(
-                      "flex items-center gap-2 px-2 py-1.5 text-[11px] cursor-pointer transition",
+                      "flex items-center gap-2 px-2 py-1.5 text-xs cursor-pointer transition",
                       active ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-muted)]",
                     )}
                   >
@@ -515,7 +515,7 @@ export function SetupForm({
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-[var(--text-primary)]">{person.name}</span>
-                      <span className="block truncate text-[10px] text-[var(--text-muted)]">{person.role}</span>
+                      <span className="block truncate text-xs text-[var(--text-muted)]">{person.role}</span>
                     </span>
                   </label>
                   {active && (
@@ -577,7 +577,7 @@ export function SetupForm({
                 return (
                   <span
                     key={`${custom.role}-${index}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs text-[var(--text-secondary)]"
                   >
                     {custom.role} · {person?.name ?? custom.profileId}
                     <button
@@ -616,10 +616,10 @@ export function SetupForm({
           <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
             <Paperclip className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[11px] font-medium text-[var(--text-primary)]">
+              <div className="truncate text-xs font-medium text-[var(--text-primary)]">
                 {attachment.filename}
               </div>
-              <div className="text-[10px] text-[var(--text-muted)]">
+              <div className="text-xs text-[var(--text-muted)]">
                 {attachment.text.length.toLocaleString("de-DE")} Zeichen
                 {attachment.is_truncated ? " · serverseitig gekürzt" : ""}
               </div>
@@ -631,7 +631,7 @@ export function SetupForm({
         ) : (
           <label
             className={cn(
-              "flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed px-2 py-2 text-[11px] cursor-pointer transition",
+              "flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed px-2 py-2 text-xs cursor-pointer transition",
               "border-[var(--border-default)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
               isParsing && "opacity-60 pointer-events-none",
             )}
@@ -655,7 +655,7 @@ export function SetupForm({
           </label>
         )}
         {attachmentError && (
-          <p className="mt-1 text-[10.5px] text-[var(--status-danger)]">{attachmentError}</p>
+          <p className="mt-1 text-xs text-[var(--status-danger)]">{attachmentError}</p>
         )}
       </div>
 
@@ -688,15 +688,15 @@ export function SetupForm({
             "ui.boardroom.task_placeholder",
             "Gib hier deine strategische Fragestellung oder Aufgabe für das AI Mastermind Boardroom ein...",
           )}
-          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-2 text-[11.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-2 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
         {dictationError && (
-          <p className="mt-1 text-[10.5px] text-[var(--status-danger)]" role="alert">
+          <p className="mt-1 text-xs text-[var(--status-danger)]" role="alert">
             {dictationError}
           </p>
         )}
         {touched && tooShort && (
-          <p className="mt-1 text-[10.5px] text-[var(--status-danger)]">
+          <p className="mt-1 text-xs text-[var(--status-danger)]">
             {t("view.boardroom.task_too_short", "Bitte formuliere die Fragestellung (mindestens 10 Zeichen).")}
           </p>
         )}

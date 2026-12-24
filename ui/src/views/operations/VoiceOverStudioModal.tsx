@@ -371,12 +371,12 @@ export function VoiceOverStudioModal({
       size="xl"
       title={
         <div className="flex flex-wrap items-center gap-2 pr-6">
-          <Mic className="h-4 w-4 text-rose-500" />
+          <Mic className="h-4 w-4 text-[var(--ds-danger)]" />
           <span className="text-sm font-bold text-[var(--ds-text-primary)]">
             VoiceOver-Studio (3-Spur Mini-DAW)
           </span>
           {session && (
-            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="rounded-md bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-semibold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
               Auto-Save aktiv · {recordedCount}/{session.takes.length} Takes
             </span>
           )}
@@ -385,12 +385,12 @@ export function VoiceOverStudioModal({
     >
       <div className="max-h-[78vh] space-y-4 overflow-y-auto pr-1" data-testid="voiceover-studio-modal">
         {error && (
-          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+          <div className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
             {error}
           </div>
         )}
         {notice && (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="flex items-center gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-success)] dark:text-[var(--ds-success)]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -405,7 +405,7 @@ export function VoiceOverStudioModal({
             {/* Projekt-Kopf & Studio-Mastering */}
             <div className="grid gap-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3 md:grid-cols-3">
               <label className="space-y-1">
-                <span className="block font-mono text-[10px] font-bold uppercase text-[var(--ds-text-muted)]">
+                <span className="block font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-muted)]">
                   Projekt-Ordner (data/inbox/shorts/…)
                 </span>
                 <input
@@ -413,16 +413,16 @@ export function VoiceOverStudioModal({
                   value={session.project_slug}
                   onChange={(e) => setSession({ ...session, project_slug: e.target.value })}
                   onBlur={() => void persistMeta(session, true)}
-                  className="w-full rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--ds-text-primary)]"
+                  className="w-full rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--ds-text-primary)]"
                 />
               </label>
 
               <div className="space-y-1 md:col-span-2">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-[var(--ds-text-muted)]">
+                  <span className="inline-flex items-center gap-1 font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-muted)]">
                     <Sliders className="h-3 w-3" /> Studio-Mastering (ffmpeg)
                   </span>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-[var(--ds-text-primary)]">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--ds-text-primary)]">
                     <input
                       type="checkbox"
                       checked={session.mastering.enabled}
@@ -436,10 +436,10 @@ export function VoiceOverStudioModal({
                     Entrauschen + EQ + Kompressor + -14 LUFS
                   </label>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-[11px]">
+                <div className="grid grid-cols-3 gap-2 text-xs">
                   <label className="flex items-center justify-between rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1">
                     <span className="text-[var(--ds-text-muted)]">Highpass</span>
-                    <span className="font-mono font-semibold">{session.mastering.highpass_hz} Hz</span>
+                    <span className="font-mono font-sans! font-semibold">{session.mastering.highpass_hz} Hz</span>
                   </label>
                   <label className="flex items-center justify-between rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1">
                     <span className="text-[var(--ds-text-muted)]">Rauschfilter</span>
@@ -455,12 +455,12 @@ export function VoiceOverStudioModal({
                         })
                       }
                       onBlur={() => void persistMeta(session, true)}
-                      className="w-12 bg-transparent text-right font-mono font-semibold outline-none"
+                      className="w-12 bg-transparent text-right font-mono font-sans! font-semibold outline-none"
                     />
                   </label>
                   <label className="flex items-center justify-between rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1">
                     <span className="text-[var(--ds-text-muted)]">Ziel-LUFS</span>
-                    <span className="font-mono font-semibold">{session.mastering.normalize_lufs}</span>
+                    <span className="font-mono font-sans! font-semibold">{session.mastering.normalize_lufs}</span>
                   </label>
                 </div>
               </div>
@@ -469,13 +469,13 @@ export function VoiceOverStudioModal({
             {/* SPUR 1: STIMME (TELEPROMPTER & TAKES) */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h4 className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
-                  <Mic className="h-3.5 w-3.5 text-rose-500" /> Spur 1 — Stimme (Take-für-Take Teleprompter)
+                <h4 className="flex items-center gap-1.5 font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
+                  <Mic className="h-3.5 w-3.5 text-[var(--ds-danger)]" /> Spur 1 — Stimme (Take-für-Take Teleprompter)
                 </h4>
                 <button
                   type="button"
                   onClick={addTake}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ds-text-primary)] hover:bg-[var(--ds-bg-subtle)]"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ds-text-primary)] hover:bg-[var(--ds-bg-subtle)]"
                 >
                   <Plus className="h-3 w-3" /> Take hinzufügen
                 </button>
@@ -490,14 +490,14 @@ export function VoiceOverStudioModal({
                       key={take.id}
                       className={`rounded-xl border p-3 transition ${
                         isRec
-                          ? "border-rose-500 bg-rose-500/5"
+                          ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]"
                           : hasAudio
-                            ? "border-emerald-500/40 bg-[var(--ds-bg-surface)]"
+                            ? "border-[var(--ds-border)] bg-[var(--ds-bg-surface)]"
                             : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)]"
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <span className="rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--ds-text-secondary)]">
+                        <span className="rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-text-secondary)]">
                           Take #{idx + 1} {hasAudio ? `· ${take.duration_sec.toFixed(1)}s` : "· offen"}
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -525,7 +525,7 @@ export function VoiceOverStudioModal({
                               disabled={busy}
                               onClick={() => void deleteItem("take", take.id)}
                               title="Aufnahme löschen (Text bleibt erhalten)"
-                              className="inline-flex cursor-pointer items-center rounded-lg border border-rose-300 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                              className="inline-flex cursor-pointer items-center rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-1.5 text-[var(--ds-danger)] hover:bg-[var(--ds-bg-subtle)]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -573,7 +573,7 @@ export function VoiceOverStudioModal({
                               className="h-8 w-full"
                             />
                           </div>
-                          <label className="flex items-center gap-1 text-[11px] md:col-span-2">
+                          <label className="flex items-center gap-1 text-xs md:col-span-2">
                             <span className="text-[var(--ds-text-muted)]">Start:</span>
                             <input
                               type="number"
@@ -588,11 +588,11 @@ export function VoiceOverStudioModal({
                                 setSession({ ...session, takes });
                               }}
                               onBlur={() => void persistMeta(session, true)}
-                              className="w-16 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 font-mono text-[11px]"
+                              className="w-16 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 font-mono font-sans! text-xs"
                             />
                             <span className="text-[var(--ds-text-muted)]">s</span>
                           </label>
-                          <label className="flex items-center gap-1 text-[11px] md:col-span-2">
+                          <label className="flex items-center gap-1 text-xs md:col-span-2">
                             <span className="text-[var(--ds-text-muted)]">Ende:</span>
                             <input
                               type="number"
@@ -607,11 +607,11 @@ export function VoiceOverStudioModal({
                                 setSession({ ...session, takes });
                               }}
                               onBlur={() => void persistMeta(session, true)}
-                              className="w-16 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 font-mono text-[11px]"
+                              className="w-16 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 font-mono font-sans! text-xs"
                             />
                             <span className="text-[var(--ds-text-muted)]">s</span>
                           </label>
-                          <label className="flex items-center gap-1 text-[11px] md:col-span-3">
+                          <label className="flex items-center gap-1 text-xs md:col-span-3">
                             <span className="text-[var(--ds-text-muted)]">Pause danach:</span>
                             <input
                               type="number"
@@ -626,7 +626,7 @@ export function VoiceOverStudioModal({
                                 setSession({ ...session, takes });
                               }}
                               onBlur={() => void persistMeta(session, true)}
-                              className="w-16 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 font-mono text-[11px]"
+                              className="w-16 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 font-mono font-sans! text-xs"
                             />
                             <span className="text-[var(--ds-text-muted)]">ms</span>
                           </label>
@@ -642,10 +642,10 @@ export function VoiceOverStudioModal({
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 p-3">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-[var(--ds-text-primary)]">
-                    <Music className="h-3.5 w-3.5 text-sky-500" /> Spur 2 — Hintergrundmusik (optional)
+                  <span className="inline-flex items-center gap-1.5 font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-primary)]">
+                    <Music className="h-3.5 w-3.5 text-[var(--ds-text-secondary)]" /> Spur 2 — Hintergrundmusik (optional)
                   </span>
-                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1 text-[11px] font-semibold hover:bg-[var(--ds-bg-subtle)]">
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--ds-bg-subtle)]">
                     <Upload className="h-3 w-3" /> MP3/WAV wählen
                     <input
                       type="file"
@@ -663,11 +663,11 @@ export function VoiceOverStudioModal({
                 {session.music ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="truncate font-mono font-semibold">{session.music.filename}</span>
+                      <span className="truncate font-mono font-sans! font-semibold">{session.music.filename}</span>
                       <button
                         type="button"
                         onClick={() => void deleteItem("music", "music")}
-                        className="cursor-pointer text-rose-600 hover:underline"
+                        className="cursor-pointer text-[var(--ds-danger)] hover:underline"
                       >
                         Entfernen
                       </button>
@@ -678,7 +678,7 @@ export function VoiceOverStudioModal({
                       src={fileUrl(session.session_id, session.music.file, audioBust)}
                       className="h-8 w-full"
                     />
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <label className="flex items-center gap-2">
                         <span>Pegel: {session.music.volume_db} dB</span>
                         <input
@@ -712,7 +712,7 @@ export function VoiceOverStudioModal({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-[var(--ds-text-muted)]">
+                  <p className="text-xs text-[var(--ds-text-muted)]">
                     Noch keine Musik geladen (z. B. dein Google-Flow-Music-Track).
                   </p>
                 )}
@@ -720,14 +720,14 @@ export function VoiceOverStudioModal({
 
               <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-[var(--ds-text-primary)]">
-                    <Volume2 className="h-3.5 w-3.5 text-amber-500" /> Spur 3 — Soundeffekte (SFX)
+                  <span className="inline-flex items-center gap-1.5 font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-primary)]">
+                    <Volume2 className="h-3.5 w-3.5 text-[var(--ds-warning)]" /> Spur 3 — Soundeffekte (SFX)
                   </span>
                   <div className="flex items-center gap-1.5">
                     <select
                       value={sfxTargetTake}
                       onChange={(e) => setSfxTargetTake(Number(e.target.value))}
-                      className="rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-1 font-mono text-[10px]"
+                      className="rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-1 font-mono font-sans! text-xs"
                     >
                       {session.takes.map((_, i) => (
                         <option key={i + 1} value={i + 1}>
@@ -735,7 +735,7 @@ export function VoiceOverStudioModal({
                         </option>
                       ))}
                     </select>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1 text-[11px] font-semibold hover:bg-[var(--ds-bg-subtle)]">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--ds-bg-subtle)]">
                       <Upload className="h-3 w-3" /> SFX
                       <input
                         type="file"
@@ -752,7 +752,7 @@ export function VoiceOverStudioModal({
                 </div>
 
                 {session.sfx.length === 0 ? (
-                  <p className="text-[11px] text-[var(--ds-text-muted)]">
+                  <p className="text-xs text-[var(--ds-text-muted)]">
                     Optional kurze Effekte (Whoosh, Rascheln, Pling) an einzelne Takes hängen.
                   </p>
                 ) : (
@@ -760,17 +760,17 @@ export function VoiceOverStudioModal({
                     {session.sfx.map((s) => (
                       <div
                         key={s.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-[11px]"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs"
                       >
-                        <span className="truncate font-mono font-semibold">{s.filename}</span>
+                        <span className="truncate font-mono font-sans! font-semibold">{s.filename}</span>
                         <div className="flex items-center gap-2">
-                          <span className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono text-[10px]">
+                          <span className="rounded bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono font-sans! text-xs">
                             Take #{s.at_take_index} · {s.volume_db} dB
                           </span>
                           <button
                             type="button"
                             onClick={() => void deleteItem("sfx", s.id)}
-                            className="cursor-pointer text-rose-600 hover:underline"
+                            className="cursor-pointer text-[var(--ds-danger)] hover:underline"
                           >
                             ×
                           </button>
@@ -785,7 +785,7 @@ export function VoiceOverStudioModal({
             {/* VORHER / NACHHER & EXPORT */}
             <div className="space-y-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-bold uppercase text-[var(--ds-text-primary)]">
+                <span className="font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-primary)]">
                   Mastering-Vorschau &amp; Projekt-Export
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -820,7 +820,7 @@ export function VoiceOverStudioModal({
                 <div className="grid gap-2 md:grid-cols-3">
                   {session.exports.voice_raw && (
                     <div className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2">
-                      <div className="mb-1 font-mono text-[10px] font-bold text-[var(--ds-text-muted)]">
+                      <div className="mb-1 font-mono font-sans! text-xs font-bold text-[var(--ds-text-muted)]">
                         VORHER (Roh-Stimme)
                       </div>
                       <audio
@@ -832,8 +832,8 @@ export function VoiceOverStudioModal({
                     </div>
                   )}
                   {session.exports.voice_master && (
-                    <div className="rounded-lg border border-indigo-400/40 bg-[var(--ds-bg-surface)] p-2">
-                      <div className="mb-1 font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                    <div className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2">
+                      <div className="mb-1 font-mono font-sans! text-xs font-bold text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]">
                         NACHHER (Studio-Stimme -14 LUFS)
                       </div>
                       <audio
@@ -844,8 +844,8 @@ export function VoiceOverStudioModal({
                       />
                     </div>
                   )}
-                  <div className="rounded-lg border border-emerald-400/50 bg-[var(--ds-bg-surface)] p-2">
-                    <div className="mb-1 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-2">
+                    <div className="mb-1 font-mono font-sans! text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                       KOMPLETT-MIX (Stimme + Musik + SFX)
                     </div>
                     <audio

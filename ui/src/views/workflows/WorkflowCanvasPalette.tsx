@@ -99,7 +99,7 @@ export function WorkflowCanvasPalette({
                 key={c.id}
                 type="button"
                 onClick={() => setCat(c.id)}
-                className={`px-2.5 py-1.5 rounded-t-lg text-[11px] whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer border border-b-0 ${
+                className={`px-2.5 py-1.5 rounded-t-lg text-xs whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer border border-b-0 ${
                   active
                     ? "bg-[var(--surface-base)] border-[var(--border-subtle)] border-b-2 border-b-[var(--ds-accent)] text-[var(--text-primary)] font-semibold"
                     : "bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
@@ -111,14 +111,14 @@ export function WorkflowCanvasPalette({
             );
           })}
         </div>
-        <span className="text-[9.5px] font-mono text-[var(--text-muted)] whitespace-nowrap pb-1 hidden lg:inline">
+        <span className="text-xs font-mono font-sans! text-[var(--text-muted)] whitespace-nowrap pb-1 hidden lg:inline">
           Baustein auf Matrix ziehen oder klicken
         </span>
       </div>
 
       <div className="p-2.5 bg-[var(--surface-base)] flex items-stretch gap-2 overflow-x-auto">
         {items.length === 0 ? (
-          <div className="text-[11px] font-mono text-[var(--text-muted)] px-3 py-2">
+          <div className="text-xs font-mono font-sans! text-[var(--text-muted)] px-3 py-2">
             Keine Plugins in dieser Kategorie registriert.
           </div>
         ) : (
@@ -139,12 +139,12 @@ export function WorkflowCanvasPalette({
                   {it.icon} {it.label}
                 </span>
                 {it.adapter && (
-                  <span className="text-[9px] font-mono px-1 rounded bg-[var(--surface-muted)] text-[var(--text-muted)]">
+                  <span className="text-xs font-mono font-sans! px-1 rounded bg-[var(--surface-muted)] text-[var(--text-muted)]">
                     {it.adapter}
                   </span>
                 )}
               </div>
-              <p className="text-[10px] text-[var(--text-muted)] line-clamp-2 leading-snug">{it.desc}</p>
+              <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-snug">{it.desc}</p>
             </div>
           ))
         )}

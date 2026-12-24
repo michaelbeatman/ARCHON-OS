@@ -93,25 +93,25 @@ export function RunsTab({ state, lang }: { state: RunsState; lang: string }) {
         title="Resume-Pfade"
         description="Drei Endpunkte, drei Bedeutungen — die Ansicht verwechselt sie nicht."
       >
-        <ul className="space-y-1.5 text-[11px] leading-snug text-[var(--text-secondary)]">
+        <ul className="space-y-1.5 text-xs leading-snug text-[var(--text-secondary)]">
           <li className="flex flex-wrap items-center gap-2">
             <StatusPill status="resume_scheduled" />
             <span>
-              <code className="font-mono text-[10.5px]">dag/runs/{"{id}"}/resume</code> — plant einen Task ein.
+              <code className="font-mono font-sans! text-xs">dag/runs/{"{id}"}/resume</code> — plant einen Task ein.
               Der Lauf schreitet im Hintergrund fort; die Antwort ist kein Ergebnis.
             </span>
           </li>
           <li className="flex flex-wrap items-center gap-2">
             <StatusPill status="suspended" />
             <span>
-              <code className="font-mono text-[10.5px]">runs/{"{id}"}/resume-suspended</code> — der echte Executor.
+              <code className="font-mono font-sans! text-xs">runs/{"{id}"}/resume-suspended</code> — der echte Executor.
               Abgeschlossene Knoten werden über den Fingerprint-Cache übersprungen, nicht neu ausgeführt.
             </span>
           </li>
           <li className="flex flex-wrap items-center gap-2">
             <StatusPill status="resumed" />
             <span>
-              <code className="font-mono text-[10.5px]">checkpoints/{"{id}"}/resume</code> — setzt nur ein Flag.
+              <code className="font-mono font-sans! text-xs">checkpoints/{"{id}"}/resume</code> — setzt nur ein Flag.
               Reaktiviert den Snapshot, startet aber keinen Lauf.
             </span>
           </li>

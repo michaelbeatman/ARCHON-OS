@@ -46,7 +46,7 @@ export function BulkActionBar({
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4">
       <div className="pointer-events-auto flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-2 shadow-[var(--shadow-lg)]">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-[var(--radius-xs)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--accent-primary)]">
+          <span className="rounded-[var(--radius-xs)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-xs font-bold text-[var(--accent-primary)]">
             {count} {t("ui.operations_kanban.tasks", "Aufgaben")}
           </span>
 
@@ -113,7 +113,7 @@ export function BulkActionBar({
 
         {panel === "move" && (
           <div className="flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-1.5">
-            <span className="text-[10px] text-[var(--text-muted)]">
+            <span className="text-xs text-[var(--text-muted)]">
               {t("view.operations.menu_target_column", "Ziel-Spalte")}
             </span>
             {COLUMNS.map((column) => (
@@ -145,7 +145,7 @@ export function BulkActionBar({
                 setPanel("none");
               }}
               aria-label={t("ui.operations_kanban.assign_agent", "Agent zuweisen")}
-              className="h-7 w-[14rem] text-[11px]"
+              className="h-7 w-[14rem] text-xs"
             >
               <option value="">{t("ui.operations_kanban.assign_agent", "Agent zuweisen")}</option>
               {profiles.map((profile) => (
@@ -174,7 +174,7 @@ export function BulkActionBar({
               value={tag}
               onChange={(event) => setTag(event.target.value)}
               placeholder={t("view.operations.ph_tag", "z.B. Sprint-1, P1")}
-              className="h-7 w-[14rem] text-[11px]"
+              className="h-7 w-[14rem] text-xs"
               aria-label={t("view.operations.menu_add_tag", "Tag hinzufügen")}
             />
             <Button type="submit" variant="primary" size="xs" disabled={busy || !tag.trim()}>
@@ -206,7 +206,7 @@ export function UndoBanner({ label, count, t, busy, onUndo, onDismiss }: UndoBan
     <div
       role="status"
       className={cn(
-        "fixed bottom-5 right-5 z-50 flex max-w-lg items-center gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-[11.5px] shadow-xl",
+        "fixed bottom-5 right-5 z-50 flex max-w-lg items-center gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-xs shadow-xl",
         "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]",
       )}
     >

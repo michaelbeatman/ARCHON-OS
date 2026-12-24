@@ -45,9 +45,9 @@ const EMPTY_CONFIG: MrConfig = {
 };
 
 const inputCls =
-  "rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[11px] font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
+  "rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-xs font-mono font-sans! text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[11px] font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-xs font-mono font-sans! text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 export function ModelRoutingPanel() {
   const { t } = useI18n();
@@ -157,7 +157,7 @@ export function ModelRoutingPanel() {
         "Du entscheidest, welches Modell eine Aufgabe bekommt — nicht der Orchestrator. Gilt für Operations und Orchestrator, sobald aktiv.",
       )}
       actions={
-        <label className="flex items-center gap-2 text-[11px]">
+        <label className="flex items-center gap-2 text-xs">
           <input
             type="checkbox"
             className="accent-sky-600"
@@ -171,12 +171,12 @@ export function ModelRoutingPanel() {
     >
       {error && <ErrorBanner error={error} t={t} />}
       {isLoading ? (
-        <p className="py-4 text-center font-mono text-[11px] text-[var(--text-muted)]">
+        <p className="py-4 text-center font-mono font-sans! text-xs text-[var(--text-muted)]">
           {t("settings.routing.loading", "Lade Modell-Routing…")}
         </p>
       ) : (
         <div className="space-y-3">
-          <div className="grid grid-cols-12 gap-2 px-1 font-mono text-[9px] uppercase text-[var(--text-muted)]">
+          <div className="grid grid-cols-12 gap-2 px-1 font-mono font-sans! text-xs uppercase text-[var(--text-muted)]">
             <span className="col-span-3">{t("settings.routing.col_task", "Aufgabe")}</span>
             <span className="col-span-2">{t("settings.routing.col_key", "Key")}</span>
             <span className="col-span-2">{t("settings.routing.col_provider", "Anbieter")}</span>
@@ -217,7 +217,7 @@ export function ModelRoutingPanel() {
                 />
                 <button
                   type="button"
-                  className="col-span-1 cursor-pointer text-[var(--text-muted)] hover:text-rose-500"
+                  className="col-span-1 cursor-pointer text-[var(--text-muted)] hover:text-[var(--ds-danger)]"
                   title={t("settings.routing.remove", "Entfernen")}
                   onClick={() => removeRow(i)}
                 >
@@ -234,7 +234,7 @@ export function ModelRoutingPanel() {
             <Button size="sm" variant="primary" onClick={() => void save()} disabled={isSaving}>
               <Busy pending={isSaving}>{t("common.save", "Speichern")}</Busy>
             </Button>
-            {status && <span className="text-[10px] text-[var(--text-muted)]">{status}</span>}
+            {status && <span className="text-xs text-[var(--text-muted)]">{status}</span>}
           </div>
           <div className="grid grid-cols-1 gap-3 border-t border-[var(--border-subtle)] pt-3 sm:grid-cols-3">
             <Field label={t("settings.routing.ops_autonomy", "Operations-Autonomie")} htmlFor="mr-autonomy-operations">

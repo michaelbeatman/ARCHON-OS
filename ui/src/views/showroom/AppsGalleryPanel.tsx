@@ -50,10 +50,10 @@ export function AppsGalleryPanel({
         <div className="flex shrink-0 items-center justify-between gap-1">
           <div className="flex items-center gap-1.5">
             <AppWindow className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h2 className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
               {t("view.showroom.tab_apps", "Micro-Apps")}
             </h2>
-            <Badge tone="neutral" className="font-mono text-[9px]">
+            <Badge tone="neutral" className="font-mono font-sans! text-xs">
               {filtered.length}
             </Badge>
           </div>
@@ -73,7 +73,7 @@ export function AppsGalleryPanel({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Apps filtern…"
           aria-label="Apps filtern"
-          className="h-7 shrink-0 text-[11px]"
+          className="h-7 shrink-0 text-xs"
         />
 
         <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5">
@@ -86,7 +86,7 @@ export function AppsGalleryPanel({
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <p className="px-1.5 py-3 text-center font-mono text-[10px] leading-relaxed text-[var(--text-muted)]">
+            <p className="px-1.5 py-3 text-center font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
               Keine Micro-Apps gefunden (Ordner builds/apps ist leer).
             </p>
           ) : (
@@ -106,10 +106,10 @@ export function AppsGalleryPanel({
       <div className="flex min-h-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-3">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
           <div className="min-w-0">
-            <p className="truncate font-mono text-xs font-bold text-[var(--text-primary)]">
+            <p className="truncate font-mono font-sans! text-xs font-bold text-[var(--text-primary)]">
               {active ? (active.name ?? active.id) : "Keine App gewählt"}
             </p>
-            <p className="truncate font-mono text-[9.5px] text-[var(--text-muted)]">
+            <p className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
               {active
                 ? `${active.id} · ${active.date ?? "—"}${active.folder ? ` · ${active.folder}` : ""}`
                 : "Isolierte Vorschau in einer Sandbox-iframe"}
@@ -117,7 +117,7 @@ export function AppsGalleryPanel({
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <span
-              className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--status-success)]"
+              className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-1.5 py-0.5 font-mono font-sans! text-xs text-[var(--status-success)]"
               title="iframe sandbox ohne allow-same-origin"
             >
               <ShieldCheck className="h-3 w-3" />
@@ -129,7 +129,7 @@ export function AppsGalleryPanel({
                   href={previewUrl(active.id)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 font-mono text-[10px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                  className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 font-mono font-sans! text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                 >
                   <ExternalLink className="h-3 w-3" />
                   In neuem Tab öffnen
@@ -200,10 +200,10 @@ function AppRow({
     >
       <AppWindow className="h-3.5 w-3.5 shrink-0" />
       <span className="min-w-0">
-        <span className="block truncate font-mono text-[11px]">
+        <span className="block truncate font-mono font-sans! text-xs">
           {truncate(app.name ?? app.id, 34)}
         </span>
-        <span className="block truncate font-mono text-[9px] text-[var(--text-muted)]">
+        <span className="block truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
           {app.date ?? "—"}
         </span>
       </span>

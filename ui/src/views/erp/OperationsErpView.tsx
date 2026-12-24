@@ -18,6 +18,7 @@
  * GET /api/erp/entities?company_id= (Builder + Pipeline)
  */
 
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { FileSpreadsheet, Landmark, Plus, Upload, X } from "lucide-react";
@@ -49,8 +50,8 @@ type SubTab = (typeof SUBTABS)[number]["id"];
 
 const DOC_BADGE: Record<string, string> = {
   offer: "bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)]",
-  order: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
-  invoice: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+  order: "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)] border-[var(--ds-border)]",
+  invoice: "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)] border-[var(--ds-border)]",
 };
 
 function renderStars(rating: unknown): string {
@@ -301,8 +302,8 @@ export function OperationsErpView() {
 
   const txBadge = (status: unknown): string => {
     const s = str(status);
-    if (s === "paid_applied") return "bg-emerald-500/15 text-emerald-600";
-    if (s === "matched") return "bg-amber-500/15 text-amber-600";
+    if (s === "paid_applied") return "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)]";
+    if (s === "matched") return "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]";
     return "bg-[var(--ds-bg-subtle)] text-[var(--muted-foreground)]";
   };
 
@@ -312,7 +313,7 @@ export function OperationsErpView() {
       SUBTABS.map((tab) => ({
         id: tab.id,
         label: t(tab.labelKey, tab.fallback),
-        icon: <img src={tab.icon} alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src={tab.icon} alt="" className="h-10 w-10 object-contain" />,
       })),
     [t],
   );
@@ -330,7 +331,7 @@ export function OperationsErpView() {
           onHelp={() => openContextHelp("operations_erp")}
           helpTitle={t("view.operations_erp.title_help", "Hilfe zu Vorgänge & Verträge")}
           badge={
-            <span className="shrink-0 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-600 dark:text-amber-400">
+            <span className="shrink-0 rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
               {t("view.operations_erp.volume_badge", "Angebotsvolumen: {vol} EUR netto", { vol: offersVolume.toFixed(2) })}
             </span>
           }
@@ -343,8 +344,8 @@ export function OperationsErpView() {
               aria-label="Sync"
               className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
             >
-              <img src="/static/img/sync_icon.png" alt="Sync" className="h-10 w-10 object-contain" />
-              <span className="text-[9px] font-bold tracking-wider uppercase text-[var(--ds-danger)]">
+              <LineIcon src="/static/img/sync_icon.png" alt="Sync" className="h-10 w-10 object-contain" />
+              <span className="text-xs font-bold tracking-wider uppercase text-[var(--ds-danger)]">
                 Sync
               </span>
             </button>
@@ -381,7 +382,7 @@ export function OperationsErpView() {
                     onClick={() => setBankOpen(true)}
                     className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--card)]"
                   >
-                    <Landmark className="h-4 w-4 text-sky-500" />
+                    <Landmark className="h-4 w-4 text-[var(--ds-text-secondary)]" />
                     <span>{t("view.operations_erp.action_bank_import", "Bank-Import & OPOS")}</span>
                   </button>
                   <button
@@ -389,7 +390,7 @@ export function OperationsErpView() {
                     onClick={() => window.open(`/api/erp/export/datev.csv?company_id=${encodeURIComponent(COMPANY_ID)}`, "_blank", "noopener,noreferrer")}
                     className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--card)]"
                   >
-                    <FileSpreadsheet className="h-4 w-4 text-emerald-500" />
+                    <FileSpreadsheet className="h-4 w-4 text-[var(--ds-success)]" />
                     <span>{t("view.operations_erp.action_export_datev", "DATEV EXTF")}</span>
                   </button>
                   <button
@@ -419,13 +420,13 @@ export function OperationsErpView() {
                       <div key={docId || str(d.doc_number)} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30 p-3">
                         <div className="min-w-0 flex-1 basis-48">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${DOC_BADGE[dtype] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
+                            <span className={`rounded border px-2 py-0.5 font-mono font-sans! text-xs font-bold ${DOC_BADGE[dtype] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                               {str(d.doc_number) || "—"}
                             </span>
                             <span className="text-xs font-bold text-[var(--foreground)]">{entityName(d.entity_id)}</span>
-                            <span className="rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono text-[10px] uppercase">{str(d.status)}</span>
+                            <span className="rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono font-sans! text-xs uppercase">{str(d.status)}</span>
                           </div>
-                          <div className="mt-0.5 break-words text-[11px] text-[var(--muted-foreground)]">
+                          <div className="mt-0.5 break-words text-xs text-[var(--muted-foreground)]">
                             {t("view.operations_erp.doc_meta", "Datum: {date} · {count} Position(en) · Netto: {net} €", {
                               date: fmtDate(d.created_at || d.date),
                               count: lineCount,
@@ -435,15 +436,15 @@ export function OperationsErpView() {
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <div className="shrink-0 text-right">
-                            <div className="font-mono text-xs font-black text-[var(--foreground)]">{num(d.amount_gross).toFixed(2)} EUR</div>
-                            <div className="text-[10px] text-[var(--muted-foreground)]">{t("view.operations_erp.incl_vat", "inkl. USt.")}</div>
+                            <div className="font-mono font-sans! text-xs font-black text-[var(--foreground)]">{num(d.amount_gross).toFixed(2)} EUR</div>
+                            <div className="text-xs text-[var(--muted-foreground)]">{t("view.operations_erp.incl_vat", "inkl. USt.")}</div>
                           </div>
                           {!isInvoice && (
                             <button
                               type="button"
                               disabled={convertingId === docId}
                               onClick={() => void convertToInvoice(d)}
-                              className="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-emerald-500 disabled:opacity-60"
+                              className="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-500 disabled:opacity-60"
                             >
                               {convertingId === docId ? t("view.operations_erp.converting", "Wird umgewandelt…") : t("view.operations_erp.convert_btn", "1-Klick → Rechnung")}
                             </button>
@@ -451,7 +452,7 @@ export function OperationsErpView() {
                           <button
                             type="button"
                             onClick={() => window.open(`/api/erp/documents/${encodeURIComponent(docId)}/zugferd.pdf?company_id=${encodeURIComponent(COMPANY_ID)}`, "_blank", "noopener,noreferrer")}
-                            className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-[11px] font-semibold"
+                            className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-semibold"
                           >
                             {t("view.operations_erp.preview_btn", "Beleg-PDF / Druck")}
                           </button>
@@ -470,21 +471,21 @@ export function OperationsErpView() {
                                 }),
                               );
                             }}
-                            className="cursor-pointer rounded-lg border border-[color-mix(in_srgb,var(--ds-accent)_30%,transparent)] bg-[var(--ds-text-primary)]/15 px-2.5 py-1.5 text-[11px] font-bold text-[var(--ds-accent)] transition hover:bg-[var(--ds-text-primary)]/25 dark:text-[var(--ds-accent)]"
+                            className="cursor-pointer rounded-lg border border-[color-mix(in_srgb,var(--ds-accent)_30%,transparent)] bg-[var(--ds-text-primary)]/15 px-2.5 py-1.5 text-xs font-bold text-[var(--ds-accent)] transition hover:bg-[var(--ds-text-primary)]/25 dark:text-[var(--ds-accent)]"
                           >
                             {t("view.operations_erp.editor_btn", "Beleg-Editor")}
                           </button>
                           <button
                             type="button"
                             onClick={() => window.open(`/api/erp/documents/${encodeURIComponent(docId)}/xrechnung.xml?company_id=${encodeURIComponent(COMPANY_ID)}`, "_blank", "noopener,noreferrer")}
-                            className="cursor-pointer rounded-lg bg-sky-600/15 px-2.5 py-1.5 text-[11px] font-bold text-sky-600 transition hover:bg-sky-600/25 dark:text-sky-400"
+                            className="cursor-pointer rounded-lg bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs font-bold text-[var(--ds-text-secondary)] transition hover:bg-[var(--ds-bg-subtle)] dark:text-[var(--ds-text-secondary)]"
                           >
                             {t("view.operations_erp.xrechnung_btn", "XRechnung XML")}
                           </button>
                           <button
                             type="button"
                             onClick={() => window.open(`/api/erp/documents/${encodeURIComponent(docId)}/zugferd.pdf?company_id=${encodeURIComponent(COMPANY_ID)}`, "_blank", "noopener,noreferrer")}
-                            className="cursor-pointer rounded-lg bg-[var(--ds-text-primary)]/15 px-2.5 py-1.5 text-[11px] font-bold text-[var(--ds-accent)] transition hover:bg-[var(--ds-text-primary)]/25 dark:text-[var(--ds-accent)]"
+                            className="cursor-pointer rounded-lg bg-[var(--ds-text-primary)]/15 px-2.5 py-1.5 text-xs font-bold text-[var(--ds-accent)] transition hover:bg-[var(--ds-text-primary)]/25 dark:text-[var(--ds-accent)]"
                           >
                             {t("view.operations_erp.zugferd_btn", "ZUGFeRD PDF")}
                           </button>
@@ -500,7 +501,7 @@ export function OperationsErpView() {
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
                 <div>
                   <h3 className="text-sm font-black text-[var(--foreground)]">{t("view.operations_erp.builder_title", "Vorgang / Angebot erstellen")}</h3>
-                  <p className="text-[11px] text-[var(--muted-foreground)]">{t("view.operations_erp.builder_sub", "Kunde & Artikel aus dem Stamm wählen")}</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">{t("view.operations_erp.builder_sub", "Kunde & Artikel aus dem Stamm wählen")}</p>
                 </div>
                 <Button size="sm" variant="primary" onClick={() => void submitDocument()} disabled={isSavingDoc}>
                   <Busy pending={isSavingDoc}>{t("view.operations_erp.action_save_doc", "Beleg speichern")}</Busy>
@@ -526,12 +527,12 @@ export function OperationsErpView() {
                 </Field>
                 <div className="col-span-2 border-t border-[var(--border)] pt-2">
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[var(--foreground)]">
+                    <span className="font-mono font-sans! text-xs font-bold uppercase text-[var(--foreground)]">
                       {t("view.operations_erp.label_positions", "Belegpositionen (aus Artikelstamm)")}
                     </span>
                     <button
                       type="button"
-                      className="cursor-pointer rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-[11px] font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]"
+                      className="cursor-pointer rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]"
                       onClick={() => setLines((prev) => [...prev, { itemId: items.length ? str(items[0]?.id) : "", qty: "1" }])}
                     >
                       {t("view.operations_erp.action_add_position", "+ Position")}
@@ -562,12 +563,12 @@ export function OperationsErpView() {
                           disabled={isSavingDoc}
                           placeholder={t("view.operations_erp.qty_placeholder", "Menge")}
                           aria-label={t("view.operations_erp.qty_placeholder", "Menge")}
-                          className="col-span-3 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 font-mono text-xs"
+                          className="col-span-3 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 font-mono font-sans! text-xs"
                           onChange={(e) => setLines((prev) => prev.map((l, j) => (j === i ? { ...l, qty: e.target.value } : l)))}
                         />
                         <button
                           type="button"
-                          className="col-span-2 cursor-pointer rounded-lg bg-rose-500/10 px-2 py-1 text-xs font-bold text-rose-600"
+                          className="col-span-2 cursor-pointer rounded-lg bg-[var(--ds-bg-subtle)] px-2 py-1 text-xs font-bold text-[var(--ds-danger)]"
                           title={t("view.operations_erp.remove", "Entfernen")}
                           onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))}
                         >
@@ -589,7 +590,7 @@ export function OperationsErpView() {
                   />
                 </Field>
               </div>
-              {builderStatus && <p className="text-[11px] text-[var(--muted-foreground)]">{builderStatus}</p>}
+              {builderStatus && <p className="text-xs text-[var(--muted-foreground)]">{builderStatus}</p>}
             </div>
           </div>
         )}
@@ -598,24 +599,24 @@ export function OperationsErpView() {
           <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto p-1">
             <div className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-4">
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs">
-                <div className="font-mono text-[10px] uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_lead_title", "Lead & Discovery (10–25%)")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_lead_title", "Lead & Discovery (10–25%)")}</div>
                 <div className="mt-1 text-lg font-black text-[var(--foreground)]">{t("view.operations_erp.pipe_lead_value", "Qualifizierung")}</div>
                 <div className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_lead_sub", "LinkedIn-Leads & Erstgespräche")}</div>
               </div>
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs">
-                <div className="font-mono text-[10px] uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_proposal_title", "Proposal / Angebot (50%)")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_proposal_title", "Proposal / Angebot (50%)")}</div>
                 <div className="mt-1 text-lg font-black text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                   {t("view.operations_erp.pipe_offers_count", "{count} aktive Angebote", { count: offersCount })}
                 </div>
                 <div className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_proposal_sub", "Automatisch aus ANG-Belegen")}</div>
               </div>
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs">
-                <div className="font-mono text-[10px] uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_won_title", "Closed Won / Gebucht (100%)")}</div>
-                <div className="mt-1 text-lg font-black text-emerald-600 dark:text-emerald-400">{wonVolume.toFixed(2)} EUR brutto</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_won_title", "Closed Won / Gebucht (100%)")}</div>
+                <div className="mt-1 text-lg font-black text-[var(--ds-success)] dark:text-[var(--ds-success)]">{wonVolume.toFixed(2)} EUR brutto</div>
                 <div className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_won_sub", "Realisierter Rechnungsumsatz")}</div>
               </div>
               <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-xs">
-                <div className="font-mono text-[10px] uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_quick_title", "Schnell-Aktion")}</div>
+                <div className="font-mono font-sans! text-xs uppercase text-[var(--muted-foreground)]">{t("view.operations_erp.pipe_quick_title", "Schnell-Aktion")}</div>
                 <button
                   type="button"
                   onClick={() => setSubtab("offers")}
@@ -646,21 +647,21 @@ export function OperationsErpView() {
                       <div>
                         <div className="font-bold text-[var(--foreground)]">
                           {str(ent.display_name || ent.name || ent.id)}{" "}
-                          <span className="font-mono text-[10px] text-amber-500">{renderStars(ent.rating)}</span>
+                          <span className="font-mono font-sans! text-xs text-[var(--ds-warning)]">{renderStars(ent.rating)}</span>
                         </div>
-                        <div className="text-[11px] text-[var(--muted-foreground)]">
+                        <div className="text-xs text-[var(--muted-foreground)]">
                           {stage} · {str(ent.city) || "DE"} · {t("ui.erp_studio.docs_count_label", "{count} Beleg(e)", { count: entDocs.length })}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-[var(--foreground)]">{totalGross.toFixed(2)} EUR</span>
+                        <span className="font-mono font-sans! font-bold text-[var(--foreground)]">{totalGross.toFixed(2)} EUR</span>
                         <button
                           type="button"
                           onClick={() => {
                             setEntityId(str(ent.id));
                             setSubtab("offers");
                           }}
-                          className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-[11px] font-semibold"
+                          className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold"
                         >
                           {t("ui.erp_studio.open_record_btn", "Akte öffnen")}
                         </button>
@@ -711,7 +712,7 @@ export function OperationsErpView() {
                   <span className="text-xs font-bold text-[var(--foreground)]">
                     {t("view.operations_erp.contract_1_title", "Archon Enterprise Rahmenvertrag (SLA)")}
                   </span>
-                  <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-600">
+                  <span className="rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)]">
                     {t("view.operations_erp.contract_status_active", "AKTIV")}
                   </span>
                 </div>
@@ -724,7 +725,7 @@ export function OperationsErpView() {
                   <span className="text-xs font-bold text-[var(--foreground)]">
                     {t("view.operations_erp.contract_2_title", "Dedicated Server & GPU Cluster Hosting")}
                   </span>
-                  <span className="rounded bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-600">
+                  <span className="rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-text-secondary)]">
                     {t("view.operations_erp.contract_supplier", "LIEFERANT")}
                   </span>
                 </div>
@@ -733,7 +734,7 @@ export function OperationsErpView() {
                 </div>
               </div>
             </div>
-            <p className="text-[11px] text-[var(--muted-foreground)] italic">
+            <p className="text-xs text-[var(--muted-foreground)] italic">
               {t("view.operations_erp.contracts_static_hint", "Hinweis: Vertragsinhalte sind derzeit statische Informationen ohne Backend-Anbindung (Backlog).")}
             </p>
           </div>
@@ -745,7 +746,7 @@ export function OperationsErpView() {
           <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <Landmark className="h-4 w-4 text-sky-500" />
+                <Landmark className="h-4 w-4 text-[var(--ds-text-secondary)]" />
                 <h3 id="erp-bank-import-modal-heading" className="text-sm font-bold text-[var(--foreground)]">
                   {t("view.operations_erp.bank_modal_title", "Bankkonten-Import & OPOS-Zahlungsabgleich")}
                 </h3>
@@ -756,11 +757,11 @@ export function OperationsErpView() {
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] text-[var(--muted-foreground)]">
+                <p className="text-xs text-[var(--muted-foreground)]">
                   {t("view.operations_erp.bank_modal_desc", "Importiert ISO 20022 CAMT.053 (.xml), SWIFT MT940 (.sta) oder Bank-CSV und gleicht automatisch mit offenen Ausgangsrechnungen ab.")}
                 </p>
                 <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs font-bold hover:bg-[var(--card)]">
-                  <Upload className="h-4 w-4 text-sky-500" />
+                  <Upload className="h-4 w-4 text-[var(--ds-text-secondary)]" />
                   <span>{t("view.operations_erp.bank_select_file", "Datei laden (.xml / .sta / .csv)")}</span>
                   <input
                     type="file"
@@ -773,7 +774,7 @@ export function OperationsErpView() {
               <textarea
                 rows={5}
                 placeholder={t("view.operations_erp.bank_ph_content", "CAMT.053 XML, MT940 (:61:/:86:) oder CSV-Umsätze hier einfügen...")}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 font-mono text-[11px] text-[var(--foreground)]"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 font-mono font-sans! text-xs text-[var(--foreground)]"
                 value={bankRaw}
                 onChange={(e) => setBankRaw(e.target.value)}
               />
@@ -787,15 +788,15 @@ export function OperationsErpView() {
                 </Button>
               </div>
               {bankSummary && (
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 font-mono text-[11px]">{bankSummary}</div>
+                <div className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 font-mono font-sans! text-xs">{bankSummary}</div>
               )}
               <div className="border-t border-[var(--border)] pt-3">
-                <div className="mb-2 font-mono text-[11px] font-bold uppercase text-[var(--muted-foreground)]">
+                <div className="mb-2 font-mono font-sans! text-xs font-bold uppercase text-[var(--muted-foreground)]">
                   {t("view.operations_erp.bank_tx_heading", "Importierte Bankumsätze & OPOS-Zuordnung")}
                 </div>
                 <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
                   {txs.length === 0 ? (
-                    <p className="py-3 text-center text-[11px] text-[var(--muted-foreground)]">
+                    <p className="py-3 text-center text-xs text-[var(--muted-foreground)]">
                       {t("view.operations_erp.bank_no_tx", "Noch keine Bankumsätze importiert.")}
                     </p>
                   ) : (
@@ -803,16 +804,16 @@ export function OperationsErpView() {
                       <div key={str(tx.id) || i} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30 p-2.5">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono font-bold">{str(tx.booking_date)}</span>
+                            <span className="font-mono font-sans! font-bold">{str(tx.booking_date)}</span>
                             <span className="truncate font-bold">{str(tx.counterparty_name) || "-"}</span>
-                            <span className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${txBadge(tx.match_status)}`}>
+                            <span className={`rounded px-1.5 py-0.5 font-mono font-sans! text-xs font-bold ${txBadge(tx.match_status)}`}>
                               {str(tx.match_status)}
                               {str(tx.matched_doc_number) ? ` · ${str(tx.matched_doc_number)}` : ""}
                             </span>
                           </div>
-                          <div className="truncate text-[10.5px] text-[var(--muted-foreground)]">{str(tx.remittance_info)}</div>
+                          <div className="truncate text-xs text-[var(--muted-foreground)]">{str(tx.remittance_info)}</div>
                         </div>
-                        <div className="shrink-0 font-mono font-black">
+                        <div className="shrink-0 font-mono font-sans! font-black">
                           {num(tx.amount).toFixed(2)} {str(tx.currency) || "EUR"}
                         </div>
                       </div>

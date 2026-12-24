@@ -67,7 +67,7 @@ export function UsecaseCatalogView() {
             >
               <Database className="w-3.5 h-3.5" />
               {t("view.usecase_catalog.action_sources", "Quellen")}
-              <span className="text-[10px] font-mono text-[var(--text-muted)]">{catalog.sources.length}</span>
+              <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">{catalog.sources.length}</span>
             </Button>
             <Button
               size="sm"

@@ -8,8 +8,8 @@ import { errorText } from "./errorText";
 type Action = "start" | "park" | "discard";
 
 const CHANCE: Record<TopicSuggestion["chance"], { label: string; tone: string }> = {
-  hoch: { label: "Chance hoch", tone: "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200" },
-  mittel: { label: "Chance mittel", tone: "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200" },
+  hoch: { label: "Chance hoch", tone: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]" },
+  mittel: { label: "Chance mittel", tone: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)]" },
   niedrig: { label: "Chance niedrig", tone: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)]" },
 };
 
@@ -167,17 +167,17 @@ export function TopicList({
         </Button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-rose-800 dark:text-rose-200">
+        <p role="alert" className="text-sm text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
           {error}
         </p>
       )}
       {topics.status === "failed" && topics.message && (
-        <p role="alert" className="text-sm text-rose-800 dark:text-rose-200">
+        <p role="alert" className="text-sm text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
           {topics.message}
         </p>
       )}
       {!running && topics.warnings.map((text) => (
-        <p key={text} className="text-sm text-amber-900 dark:text-amber-200">
+        <p key={text} className="text-sm text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
           {text}
         </p>
       ))}

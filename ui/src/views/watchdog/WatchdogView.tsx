@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { RefreshCw, ShoppingBag } from "lucide-react";
@@ -379,14 +380,14 @@ export function WatchdogView() {
         id: "radar",
         label: t("view.watchdog.tab_radar", "Radar"),
         title: t("view.watchdog.title_tab_radar", "Web-Radar & Funde-Triage"),
-        icon: <img src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-10 w-10 object-contain" />,
         badge: findings.length || undefined,
       },
       {
         id: "freetier",
         label: t("view.watchdog.ft_tab_label", "Free-Tier"),
         title: t("view.watchdog.ft_title_tab", "Free-Tier-Radar (Stealth-Promos & 0-$-Modelle)"),
-        icon: <img src="/static/img/cadre_icons/live.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/live.png" alt="" className="h-10 w-10 object-contain" />,
         badge:
           (counts.fresh_drop ?? 0) +
             (counts.curated_promo ?? 0) +
@@ -397,33 +398,33 @@ export function WatchdogView() {
         id: "youtube",
         label: t("view.watchdog.tab_youtube", "YouTube"),
         title: t("view.watchdog.title_tab_youtube", "YouTube-Trend-Radar & Kanal-Watchlist"),
-        icon: <img src="/static/img/cadre_icons/endprodukte.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/endprodukte.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "market",
         label: t("view.watchdog.tab_market", "Markt (M143)"),
         title: t("view.watchdog.title_tab_market", "Read-Only Markt-Radar & Trading-Desk-Feed"),
-        icon: <img src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
       },
       {
         id: "basket",
         label: t("view.watchdog.tab_basket", "Korb"),
         title: t("view.watchdog.title_tab_basket", "Sammelkorb & Content-Synthese"),
-        icon: <img src="/static/img/cadre_icons/watchdog_basket.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/watchdog_basket.png" alt="" className="h-10 w-10 object-contain" />,
         badge: basket.length || undefined,
       },
       {
         id: "sources",
         label: t("view.watchdog.tab_sources", "Quellen"),
         title: t("view.watchdog.title_tab_sources", "Radar-Quellen & RSS-Feeds"),
-        icon: <img src="/static/img/cadre_icons/watchdog_sources.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/watchdog_sources.png" alt="" className="h-10 w-10 object-contain" />,
         badge: targets.length || undefined,
       },
       {
         id: "options",
         label: t("view.watchdog.tab_options", "Optionen"),
         title: t("view.watchdog.title_tab_options", "Taktung, Alarm-Keywords & Kanäle"),
-        icon: <img src="/static/img/cadre_icons/watchdog_settings.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src="/static/img/cadre_icons/watchdog_settings.png" alt="" className="h-10 w-10 object-contain" />,
       },
     ],
     [t, findings.length, counts, basket.length, targets.length],
@@ -463,7 +464,7 @@ export function WatchdogView() {
                 disabled={!config || saving}
                 title={t("view.watchdog.title_toggle", "Global an-/ausschalten")}
                 className={cn(
-                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[9.5px] font-mono font-bold transition-colors cursor-pointer disabled:opacity-50",
+                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-xs font-mono font-sans! font-bold transition-colors cursor-pointer disabled:opacity-50",
                   headerEnabled
                     ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
                     : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]",
@@ -479,14 +480,14 @@ export function WatchdogView() {
                   ? t("ui.watchdog_controller.status_active", "Aktiv")
                   : t("ui.watchdog_controller.status_paused", "Pausiert")}
               </button>
-              <Badge tone="neutral" className="px-1.5 text-[9.5px]">
+              <Badge tone="neutral" className="px-1.5 text-xs">
                 {t("ui.watchdog_controller.findings_total", "{count} Funde", { count: findings.length })}
               </Badge>
               <button
                 type="button"
                 onClick={() => setSubTab("basket")}
                 title={t("view.watchdog.title_basket_widget", "Sammelkorb öffnen")}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-bold bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)] hover:opacity-80 transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-mono font-sans! font-bold bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)] hover:opacity-80 transition cursor-pointer"
               >
                 <ShoppingBag className="h-2.5 w-2.5" />
                 {t("view.watchdog.basket_label", "Korb:")} {basket.length}/{threshold}
@@ -495,7 +496,7 @@ export function WatchdogView() {
           }
           actions={
             <div className="flex items-center gap-2.5">
-              <span className="hidden font-mono text-[10px] text-[var(--ds-text-muted)] xl:inline">
+              <span className="hidden font-mono font-sans! text-xs text-[var(--ds-text-muted)] xl:inline">
                 {config?.last_run
                   ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
                       time: formatClock(config.last_run, lang),

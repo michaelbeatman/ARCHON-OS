@@ -25,8 +25,8 @@ export function FeedbackBanner({
 }: FeedbackBannerProps) {
   return (
     <DsBanner tone={tone} title={title} action={action} className={className}>
-      {message && <p className="mt-0.5 font-mono text-[11px] leading-snug break-words opacity-90">{message}</p>}
-      {hint && <p className="text-[10.5px] leading-snug opacity-80">{hint}</p>}
+      {message && <p className="mt-0.5 font-mono font-sans! text-xs leading-snug break-words opacity-90">{message}</p>}
+      {hint && <p className="text-xs leading-snug opacity-80">{hint}</p>}
     </DsBanner>
   );
 }

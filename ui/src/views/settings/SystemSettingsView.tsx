@@ -83,7 +83,7 @@ export function SystemSettingsView() {
           <h1 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
             {t("settings.title", "System-Einstellungen")}
           </h1>
-          <p className="mt-0.5 text-[10.5px] leading-snug text-[var(--text-muted)]">
+          <p className="mt-0.5 text-xs leading-snug text-[var(--text-muted)]">
             {t(
               "view.settings.subtitle",
               "Zentrale Konfiguration von Gateway, Zugriffen und Mail-Versand. Schreibende Routen verlangen eine Admin-Session.",

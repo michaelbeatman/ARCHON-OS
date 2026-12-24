@@ -137,7 +137,7 @@ export function SectionHeading({
     <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--border-subtle)]">
       <div className="flex items-center gap-1.5 min-w-0">
         {icon}
-        <h3 className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
+        <h3 className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
           {title}
         </h3>
       </div>
@@ -164,7 +164,7 @@ export function FilterChip({
       title={title}
       aria-pressed={active}
       className={cn(
-        "px-2 py-0.5 rounded-[var(--radius-xs)] border text-[10px] font-mono cursor-pointer transition-colors",
+        "px-2 py-0.5 rounded-[var(--radius-xs)] border text-xs font-mono font-sans! cursor-pointer transition-colors",
         active
           ? "bg-[var(--surface-subtle)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold"
           : "bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)]",
@@ -188,7 +188,7 @@ export function CheckboxRow({
 }) {
   return (
     <label
-      className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none"
+      className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none"
       title={title}
     >
       <input

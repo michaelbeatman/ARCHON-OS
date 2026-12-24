@@ -187,15 +187,15 @@ export function PrivacySettingsDialog() {
 
   const testBox = (result: TestResult | null, busyText: string) => {
     if (busyText) {
-      return <div className="p-2 rounded-lg text-[11px] font-mono bg-[var(--ds-bg-subtle)] text-[var(--muted-foreground)]">{busyText}</div>;
+      return <div className="p-2 rounded-lg text-xs font-mono font-sans! bg-[var(--ds-bg-subtle)] text-[var(--muted-foreground)]">{busyText}</div>;
     }
     if (!result) return null;
     return (
       <div
-        className={`p-2 rounded-lg text-[11px] font-mono ${
+        className={`p-2 rounded-lg text-xs font-mono font-sans! ${
           result.available
-            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-            : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+            ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)] border border-[var(--ds-border)]"
+            : "bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)] dark:text-[var(--ds-danger)] border border-[var(--ds-border)]"
         }`}
         role="status"
       >
@@ -213,14 +213,14 @@ export function PrivacySettingsDialog() {
       size="lg"
       title={
         <span className="inline-flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-500" aria-hidden />
+          <ShieldCheck className="w-4 h-4 text-[var(--ds-success)]" aria-hidden />
           Datenschutz &amp; Lokales LLM (OmniRoute)
         </span>
       }
       subtitle="Sensibles On-Premise Routing &amp; EU-DSGVO-Konformität"
       footer={
         <>
-          <span className="mr-auto text-[11px] font-mono text-[var(--muted-foreground)]" role="status">
+          <span className="mr-auto text-xs font-mono font-sans! text-[var(--muted-foreground)]" role="status">
             {status}
           </span>
           <Button variant="secondary" onClick={closeDialog}>
@@ -232,16 +232,16 @@ export function PrivacySettingsDialog() {
         </>
       }
     >
-      <div id="privacy-settings-modal" className="space-y-4 text-xs font-mono">
+      <div id="privacy-settings-modal" className="space-y-4 text-xs font-mono font-sans!">
         <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-3 shadow-2xs">
           <div>
             <div className="font-bold text-[var(--foreground)] text-xs flex items-center gap-2">
               Sensibles Routing aktivieren
-              <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 rounded bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)] text-xs font-bold">
                 Zero Egress
               </span>
             </div>
-            <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
               Finanz-, Vertrags- und CRM-Daten verlassen das lokale System nicht, wenn ein lokales LLM bereitsteht.
             </p>
           </div>
@@ -249,19 +249,19 @@ export function PrivacySettingsDialog() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-3 rounded-xl border border-rose-500/25 bg-[var(--background)] flex items-center justify-between gap-2">
+          <div className="p-3 rounded-xl border border-[var(--ds-border)] bg-[var(--background)] flex items-center justify-between gap-2">
             <div>
-              <div className="font-bold text-[var(--foreground)] text-[11px]">Hard-Block bei Offline-Lokalmodell</div>
-              <p className="text-[10px] text-[var(--muted-foreground)] mt-0.5">
+              <div className="font-bold text-[var(--foreground)] text-xs">Hard-Block bei Offline-Lokalmodell</div>
+              <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
                 Erzwingt harten Stopp für Finanzen, Verträge &amp; CRM statt Cloud-Fallback.
               </p>
             </div>
             {toggle(hardBlockOffline, setHardBlockOffline, "peer-checked:bg-rose-600")}
           </div>
-          <div className="p-3 rounded-xl border border-amber-500/25 bg-[var(--background)] flex items-center justify-between gap-2">
+          <div className="p-3 rounded-xl border border-[var(--ds-border)] bg-[var(--background)] flex items-center justify-between gap-2">
             <div>
-              <div className="font-bold text-[var(--foreground)] text-[11px]">Strict Zero-Egress (Gesamtsystem)</div>
-              <p className="text-[10px] text-[var(--muted-foreground)] mt-0.5">
+              <div className="font-bold text-[var(--foreground)] text-xs">Strict Zero-Egress (Gesamtsystem)</div>
+              <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
                 Blockiert ausnahmslos alle Cloud-Modelle &amp; externe LLM-Endpunkte.
               </p>
             </div>
@@ -271,13 +271,13 @@ export function PrivacySettingsDialog() {
 
         <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-[11px] text-[var(--foreground)]">Geschützte Kategorien (Hard-Block)</span>
-            <label className="flex items-center gap-1.5 cursor-pointer text-[10px]">
+            <span className="font-bold text-xs text-[var(--foreground)]">Geschützte Kategorien (Hard-Block)</span>
+            <label className="flex items-center gap-1.5 cursor-pointer text-xs">
               <input
                 type="checkbox"
                 checked={blockPrefetch}
                 onChange={(e) => setBlockPrefetch(e.target.checked)}
-                className="rounded text-emerald-600"
+                className="rounded text-[var(--ds-success)]"
               />
               CRM/ERP-Prefetch in Cloud sperren
             </label>
@@ -288,14 +288,14 @@ export function PrivacySettingsDialog() {
             aria-label="Geschützte Kategorien"
             className="bg-[var(--card)]"
           />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--muted-foreground)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
             <span>
               Worker-Docker-Netz:{" "}
-              <code className="text-emerald-600 dark:text-emerald-400">archon-worker-zero-egress_net (Internal=true)</code>
+              <code className="text-[var(--ds-success)] dark:text-[var(--ds-success)]">archon-worker-zero-egress_net (Internal=true)</code>
             </span>
             <span>
               SHA-256 Dispatch-Kette:{" "}
-              <strong className="text-teal-600 dark:text-teal-400">Pflicht-Aktiv</strong>
+              <strong className="text-[var(--ds-success)] dark:text-[var(--ds-success)]">Pflicht-Aktiv</strong>
             </span>
           </div>
         </div>
@@ -320,7 +320,7 @@ export function PrivacySettingsDialog() {
           {testBox(localTest, testingLocal ? "Verbinde mit lokalem Endpunkt …" : "")}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] uppercase text-[var(--muted-foreground)] mb-1 font-bold" htmlFor="privacy-local-url">
+              <label className="block text-xs uppercase text-[var(--muted-foreground)] mb-1 font-bold" htmlFor="privacy-local-url">
                 Endpunkt-URL:
               </label>
               <Input
@@ -332,7 +332,7 @@ export function PrivacySettingsDialog() {
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase text-[var(--muted-foreground)] mb-1 font-bold" htmlFor="privacy-local-model">
+              <label className="block text-xs uppercase text-[var(--muted-foreground)] mb-1 font-bold" htmlFor="privacy-local-model">
                 Lokales Modell:
               </label>
               <Input
@@ -351,7 +351,7 @@ export function PrivacySettingsDialog() {
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
               <span className="font-bold text-[var(--foreground)] uppercase text-xs">Mistral AI (EU / Paris, DSGVO-konform)</span>
-              <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold border border-emerald-500/20">
+              <span className="px-1.5 py-0.2 rounded bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)] text-xs font-bold border border-[var(--ds-border)]">
                 EU-DSGVO
               </span>
             </div>
@@ -368,7 +368,7 @@ export function PrivacySettingsDialog() {
           </div>
           {testBox(mistralTest, testingMistral ? "Prüfe Mistral AI API …" : "")}
           <div>
-            <label className="block text-[10px] uppercase text-[var(--muted-foreground)] mb-1 font-bold" htmlFor="privacy-mistral-key">
+            <label className="block text-xs uppercase text-[var(--muted-foreground)] mb-1 font-bold" htmlFor="privacy-mistral-key">
               Mistral API-Key:
             </label>
             <Input
@@ -383,7 +383,7 @@ export function PrivacySettingsDialog() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] uppercase text-[var(--muted-foreground)] mb-1 font-bold" htmlFor="privacy-mistral-model">
+              <label className="block text-xs uppercase text-[var(--muted-foreground)] mb-1 font-bold" htmlFor="privacy-mistral-model">
                 EU-Modell:
               </label>
               <Input
@@ -400,9 +400,9 @@ export function PrivacySettingsDialog() {
                   type="checkbox"
                   checked={fallbackEu}
                   onChange={(e) => setFallbackEu(e.target.checked)}
-                  className="rounded border-[var(--border)] text-emerald-600 focus:ring-0"
+                  className="rounded border-[var(--border)] text-[var(--ds-success)] focus:ring-0"
                 />
-                <span className="text-[11px] text-[var(--foreground)]">Fallback auf Mistral, falls Lokal offline</span>
+                <span className="text-xs text-[var(--foreground)]">Fallback auf Mistral, falls Lokal offline</span>
               </label>
             </div>
           </div>

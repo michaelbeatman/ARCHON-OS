@@ -22,7 +22,7 @@ export interface BannerProps {
 export function Banner({ tone, title, message, hint, onDismiss, className, children }: BannerProps) {
   return (
     <DsBanner tone={tone} title={title} onDismiss={onDismiss} className={className}>
-      {message && <p className="mt-0.5 text-xs leading-snug break-words opacity-90">{message}</p>}
+      {message && <p className="font-mono font-sans! mt-0.5 text-xs leading-snug break-words opacity-90">{message}</p>}
       {hint && <p className="text-xs leading-snug opacity-80">{hint}</p>}
       {children}
     </DsBanner>
@@ -128,7 +128,7 @@ export function GateBanner({
       onDismiss={onDismiss}
     >
       {gate.gateId && (
-        <p className="mt-1 inline-flex items-center gap-1.5 rounded-[var(--ds-radius-sm)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 text-xs font-semibold text-[var(--ds-text-secondary)] border border-[var(--ds-border)]">
+        <p className="font-mono font-sans! mt-1 inline-flex items-center gap-1.5 rounded-[var(--ds-radius-sm)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 text-xs font-semibold text-[var(--ds-text-secondary)] border border-[var(--ds-border)]">
           <Lock className="w-2.5 h-2.5" />
           gate_id: {gate.gateId}
         </p>

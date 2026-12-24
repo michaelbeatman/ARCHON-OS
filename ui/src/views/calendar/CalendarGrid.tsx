@@ -44,7 +44,7 @@ export function MonthGrid({ cursor, eventsByDay, selectedDay, onSelectDay }: Mon
         {WEEKDAY_KEYS.map((key, index) => (
           <div
             key={key}
-            className="px-2 py-1.5 text-[10px] font-mono uppercase tracking-wide text-[var(--text-muted)] text-center"
+            className="px-2 py-1.5 text-xs font-mono font-sans! uppercase tracking-wide text-[var(--text-muted)] text-center"
           >
             {t(`view.calendar.wd_${key}`, WEEKDAY_FALLBACKS[index])}
           </div>
@@ -79,7 +79,7 @@ export function MonthGrid({ cursor, eventsByDay, selectedDay, onSelectDay }: Mon
               <div className="flex items-center justify-between gap-1 mb-1">
                 <span
                   className={cn(
-                    "inline-flex items-center justify-center w-5 h-5 rounded-[var(--radius-full)] text-[11px] font-mono",
+                    "inline-flex items-center justify-center w-5 h-5 rounded-[var(--radius-full)] text-xs font-mono font-sans!",
                     isToday
                       ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] font-bold"
                       : "text-[var(--text-secondary)]",
@@ -88,7 +88,7 @@ export function MonthGrid({ cursor, eventsByDay, selectedDay, onSelectDay }: Mon
                   {day.getDate()}
                 </span>
                 {items.length > 0 && (
-                  <span className="text-[9px] font-mono text-[var(--text-muted)]">{items.length}</span>
+                  <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">{items.length}</span>
                 )}
               </div>
 
@@ -99,14 +99,14 @@ export function MonthGrid({ cursor, eventsByDay, selectedDay, onSelectDay }: Mon
                     className="flex items-center gap-1 min-w-0 rounded-[var(--radius-xs)] px-1 py-0.5 bg-[var(--surface-elevated)]"
                   >
                     <EventDot event={event} />
-                    <span className="text-[10px] text-[var(--text-secondary)] truncate">
+                    <span className="text-xs text-[var(--text-secondary)] truncate">
                       {event.all_day ? "" : `${eventTime(event)} `}
                       {event.title ?? ""}
                     </span>
                   </div>
                 ))}
                 {overflow > 0 && (
-                  <div className="text-[9px] font-mono text-[var(--text-muted)] pl-1">
+                  <div className="text-xs font-mono font-sans! text-[var(--text-muted)] pl-1">
                     {t("view.calendar.more_items", "+{count} weitere", { count: overflow })}
                   </div>
                 )}
@@ -154,10 +154,10 @@ export function EventListView({ events, onSelectEvent }: EventListViewProps) {
             className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] overflow-hidden"
           >
             <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--surface-muted)] border-b border-[var(--border-subtle)]">
-              <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
                 {formatShortDay(iso, locale)}
               </span>
-              <span className="text-[10px] font-mono text-[var(--text-muted)]">{iso}</span>
+              <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">{iso}</span>
             </div>
             <ul className="divide-y divide-[var(--border-subtle)]">
               {items.map((event, index) => (
@@ -168,7 +168,7 @@ export function EventListView({ events, onSelectEvent }: EventListViewProps) {
                     className="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-[var(--surface-muted)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)] focus-visible:ring-inset"
                   >
                     <EventDot event={event} />
-                    <span className="w-24 shrink-0 text-[11px] font-mono text-[var(--text-muted)]">
+                    <span className="w-24 shrink-0 text-xs font-mono font-sans! text-[var(--text-muted)]">
                       {event.all_day
                         ? t("view.calendar.all_day", "Ganztägig")
                         : eventTime(event) || "—"}
@@ -178,7 +178,7 @@ export function EventListView({ events, onSelectEvent }: EventListViewProps) {
                         {event.title ?? ""}
                       </span>
                       {(event.location || event.resource) && (
-                        <span className="block text-[10px] text-[var(--text-muted)] truncate">
+                        <span className="block text-xs text-[var(--text-muted)] truncate">
                           {[event.location, event.resource].filter(Boolean).join(" · ")}
                         </span>
                       )}
@@ -222,19 +222,19 @@ export function DayDetail({ day, events, onSelectEvent, onCreate }: DayDetailPro
           <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
             {formatShortDay(day, locale)}
           </div>
-          <div className="text-[10px] font-mono text-[var(--text-muted)]">{day}</div>
+          <div className="text-xs font-mono font-sans! text-[var(--text-muted)]">{day}</div>
         </div>
         <button
           type="button"
           onClick={onCreate}
-          className="shrink-0 text-[11px] font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
+          className="shrink-0 text-xs font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
         >
           {t("view.calendar.new_on_day", "+ Termin an diesem Tag")}
         </button>
       </div>
 
       {sorted.length === 0 ? (
-        <div className="px-3 py-4 text-[11px] text-[var(--text-muted)]">
+        <div className="px-3 py-4 text-xs text-[var(--text-muted)]">
           {t("view.calendar.day_empty", "Keine Termine an diesem Tag.")}
         </div>
       ) : (
@@ -248,7 +248,7 @@ export function DayDetail({ day, events, onSelectEvent, onCreate }: DayDetailPro
               >
                 <div className="flex items-baseline gap-2">
                   <EventDot event={event} />
-                  <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                  <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
                     {event.all_day ? t("view.calendar.all_day", "Ganztägig") : eventTime(event) || "—"}
                   </span>
                   <span className="text-xs font-medium text-[var(--text-primary)] truncate">
@@ -256,7 +256,7 @@ export function DayDetail({ day, events, onSelectEvent, onCreate }: DayDetailPro
                   </span>
                 </div>
                 {event.notes && (
-                  <p className="mt-1 text-[11px] text-[var(--text-secondary)] whitespace-pre-wrap select-text line-clamp-3">
+                  <p className="mt-1 text-xs text-[var(--text-secondary)] whitespace-pre-wrap select-text line-clamp-3">
                     {event.notes}
                   </p>
                 )}

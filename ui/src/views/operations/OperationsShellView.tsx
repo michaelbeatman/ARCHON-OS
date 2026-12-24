@@ -20,6 +20,7 @@
  *  - Event `archon:inbox-to-chat` → Shell schaltet auf Chat um
  *    (die Engine sendet die Nachricht selbst).
  */
+import { LineIcon } from "@/components/ui/LineIcon";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserRound } from "lucide-react";
 import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
@@ -70,7 +71,7 @@ function ForYouIcon({ count }: { count: number }) {
       {count > 0 && (
         <span
           aria-label={`${count} offen`}
-          className="absolute -right-1.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--ds-accent)] px-1 text-[11px] font-bold text-[var(--ds-on-accent)]"
+          className="absolute -right-1.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--ds-accent)] px-1 text-xs font-bold text-[var(--ds-on-accent)]"
         >
           {count}
         </span>
@@ -80,7 +81,7 @@ function ForYouIcon({ count }: { count: number }) {
 }
 
 function PanelFallback() {
-  return <div className="p-6 font-mono text-xs text-[var(--text-muted)]">Lade Bereich …</div>;
+  return <div className="p-6 font-mono font-sans! text-xs text-[var(--text-muted)]">Lade Bereich …</div>;
 }
 
 export function OperationsShellView() {
@@ -161,16 +162,16 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(() => {
     const base: Array<TabItem<OpsShellTab>> = [
       { id: "foryou", label: t("ui.ops.tab_human", "Human Interaction"), icon: <ForYouIcon count={forYouCount} /> },
-      { id: "projects", label: t("ui.ops.tab_operations", "Operations"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
-      { id: "chat", label: t("ui.ops.tab_chat", "Master Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-10 w-10 object-contain" /> },
-      { id: "kanban", label: t("ui.ops.tab_kanban", "KANBAN"), icon: <img src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
-      { id: "org", label: t("ui.ops.tab_organisation", "Organisation"), icon: <img src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
-      { id: "workflows", label: t("ui.ops.tab_workflows", "Workflows"), icon: <img src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "projects", label: t("ui.ops.tab_operations", "Operations"), icon: <LineIcon src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "chat", label: t("ui.ops.tab_chat", "Master Chat"), icon: <LineIcon src="/static/img/cadre_icons/chat.png" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "kanban", label: t("ui.ops.tab_kanban", "KANBAN"), icon: <LineIcon src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "org", label: t("ui.ops.tab_organisation", "Organisation"), icon: <LineIcon src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "workflows", label: t("ui.ops.tab_workflows", "Workflows"), icon: <LineIcon src="/static/img/cadre_icons/workflows.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
       ...(n8nVisible
-        ? [{ id: "automation" as const, label: n8nSurface?.label || t("ui.ops.tab_n8n", "n8n-Automation"), icon: <img src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> }]
+        ? [{ id: "automation" as const, label: n8nSurface?.label || t("ui.ops.tab_n8n", "n8n-Automation"), icon: <LineIcon src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> }]
         : []),
-      { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <img src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
-      { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <LineIcon src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <LineIcon src="/static/img/cadre_icons/skills.png" alt="" className="h-10 w-10 object-contain" /> },
     ];
     for (const s of customOpsSurfaces) {
       base.push({

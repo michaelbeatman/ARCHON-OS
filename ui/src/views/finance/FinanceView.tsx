@@ -19,6 +19,7 @@
  * per alert (lokale Fehleranzeige).
  */
 
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
@@ -52,22 +53,22 @@ const CATEGORIES = ["Bewirtung", "Tanken", "Reisekosten", "Software", "IT-Hardwa
 
 const inputCls =
   "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
-const labelCls = "mt-0.5 block font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase";
+const labelCls = "mt-0.5 block font-mono font-sans! text-xs font-bold text-[var(--text-muted)] uppercase";
 
 function receiptStatusBadge(status: string): { text: string; cls: string } {
   if (status === "approved")
-    return { text: "Freigegeben", cls: "border-emerald-500/20 bg-emerald-500/10 text-emerald-500" };
-  if (status === "rejected") return { text: "Abgelehnt", cls: "border-rose-500/20 bg-rose-500/10 text-rose-500" };
-  return { text: "Offen", cls: "border-amber-500/20 bg-amber-500/10 text-amber-500" };
+    return { text: "Freigegeben", cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)]" };
+  if (status === "rejected") return { text: "Abgelehnt", cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)]" };
+  return { text: "Offen", cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]" };
 }
 
 function dunningBadge(inv: Rec): { text: string; cls: string } {
   const status = sStr(inv, "status");
-  if (status === "paid") return { text: "Bezahlt", cls: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600" };
-  if (status === "dunning_1") return { text: "Erinnerung (1)", cls: "border-amber-500/30 bg-amber-500/15 text-amber-500" };
-  if (status === "dunning_2") return { text: "Mahnung (2)", cls: "border-orange-500/30 bg-orange-500/15 text-orange-500" };
-  if (status === "dunning_3") return { text: "Letzte Mahnung (3)", cls: "border-rose-500/30 bg-rose-500/15 text-rose-500" };
-  if (inv.is_overdue === true) return { text: `${sNum(inv, "overdue_days")}d Überfällig`, cls: "bg-amber-500/20 font-bold text-amber-600" };
+  if (status === "paid") return { text: "Bezahlt", cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)]" };
+  if (status === "dunning_1") return { text: "Erinnerung (1)", cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]" };
+  if (status === "dunning_2") return { text: "Mahnung (2)", cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]" };
+  if (status === "dunning_3") return { text: "Letzte Mahnung (3)", cls: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)]" };
+  if (inv.is_overdue === true) return { text: `${sNum(inv, "overdue_days")}d Überfällig`, cls: "bg-[var(--ds-bg-subtle)] font-bold text-[var(--ds-warning)]" };
   return { text: "Offen", cls: "bg-slate-500/10 text-[var(--text-muted)]" };
 }
 
@@ -425,7 +426,7 @@ export function FinanceView() {
         id: tile.id,
         label: tile.label,
         title: tile.label,
-        icon: <img src={tile.icon} alt="" className="h-10 w-10 object-contain" />,
+        icon: <LineIcon src={tile.icon} alt="" className="h-10 w-10 object-contain" />,
       })),
     [],
   );
@@ -444,10 +445,10 @@ export function FinanceView() {
           helpTitle={t("view.finance.title_help", "Hilfe zu Finanzen & Belegen")}
           badge={
             <span className="flex flex-wrap items-center gap-1.5">
-              <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono text-[10px] font-bold">
+              <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 font-mono font-sans! text-xs font-bold">
                 {t("view.finance.receipts_count_badge", "{count} Belege", { count: receipts.length })}
               </span>
-              <span className="shrink-0 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="shrink-0 rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                 {totalGross.toFixed(2)} EUR
               </span>
             </span>
@@ -460,8 +461,8 @@ export function FinanceView() {
               aria-label="Sync"
               className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80"
             >
-              <img src="/static/img/sync_icon.png" alt="Sync" className="h-10 w-10 object-contain" />
-              <span className="text-[9px] font-bold tracking-wider text-[var(--ds-danger)] uppercase">Sync</span>
+              <LineIcon src="/static/img/sync_icon.png" alt="Sync" className="h-10 w-10 object-contain" />
+              <span className="text-xs font-bold tracking-wider text-[var(--ds-text-secondary)] uppercase">Sync</span>
             </button>
           }
           tabs={
@@ -548,7 +549,7 @@ export function FinanceView() {
                   <span>
                     {t("view.finance.receipts_count", "Erfasste Belege")} (<span id="finance-filtered-count">{filteredReceipts.length}</span>)
                   </span>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">{t("view.finance.receipts_hint", "Klick auf Zeile öffnet Beleg-Inspektor")}</span>
+                  <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">{t("view.finance.receipts_hint", "Klick auf Zeile öffnet Beleg-Inspektor")}</span>
                 </div>
                 {receiptsError && (
                   <div className="p-3">
@@ -557,7 +558,7 @@ export function FinanceView() {
                 )}
                 <div className="min-h-0 flex-1 overflow-y-auto">
                   <table className="w-full border-collapse text-left text-xs">
-                    <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--card)] font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+                    <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--card)] font-mono font-sans! text-xs tracking-wider text-[var(--text-muted)] uppercase">
                       <tr>
                         <th className="px-3 py-2">{t("view.finance.th_date", "Datum")}</th>
                         <th className="px-3 py-2">{t("view.finance.th_merchant", "Händler")}</th>
@@ -595,18 +596,18 @@ export function FinanceView() {
                             <tr
                               key={rid}
                               onClick={() => selectReceipt(r)}
-                              className={`cursor-pointer transition ${isSelected ? "bg-sky-500/10 font-medium" : "hover:bg-[var(--secondary)]/40"}`}
+                              className={`cursor-pointer transition ${isSelected ? "bg-[var(--ds-bg-subtle)] font-medium" : "hover:bg-[var(--secondary)]/40"}`}
                             >
-                              <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap text-[var(--text-muted)]">{sStr(r, "receipt_date") || "-"}</td>
+                              <td className="px-3 py-2.5 font-mono font-sans! text-xs whitespace-nowrap text-[var(--text-muted)]">{sStr(r, "receipt_date") || "-"}</td>
                               <td className="max-w-[160px] truncate px-3 py-2.5 font-semibold">{sStr(r, "merchant") || t("view.finance.unknown_merchant", "Unbekannter Händler")}</td>
                               <td className="px-3 py-2.5">
-                                <span className="rounded bg-[var(--secondary)] px-2 py-0.5 text-[10px] font-medium">{sStr(r, "category") || "Sonstiges"}</span>
+                                <span className="rounded bg-[var(--secondary)] px-2 py-0.5 text-xs font-medium">{sStr(r, "category") || "Sonstiges"}</span>
                               </td>
-                              <td className="px-3 py-2.5 text-right font-mono font-bold whitespace-nowrap">
+                              <td className="px-3 py-2.5 text-right font-mono font-sans! font-bold whitespace-nowrap">
                                 {sNum(r, "amount_gross").toFixed(2)} {sStr(r, "currency") || "EUR"}
                               </td>
                               <td className="px-3 py-2.5 whitespace-nowrap">
-                                <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${badge.cls}`}>{badgeText}</span>
+                                <span className={`rounded-full border px-2 py-0.5 font-mono font-sans! text-xs font-bold ${badge.cls}`}>{badgeText}</span>
                               </td>
                               <td className="px-3 py-2.5 text-center text-[var(--text-muted)]" title={`${t("view.finance.source_label", "Quelle:")} ${sStr(r, "source")}`}>
                                 {sStr(r, "source") === "telegram" ? <Send className="mx-auto h-3.5 w-3.5" /> : <Upload className="mx-auto h-3.5 w-3.5" />}
@@ -623,7 +624,7 @@ export function FinanceView() {
               <div id="finance-detail-panel" className="flex w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xs md:w-[420px] lg:w-[460px]">
                 <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--secondary)]/40 px-3 py-2">
                   <span className="text-xs font-bold">{t("view.finance.inspector", "Beleg-Inspektor")}</span>
-                  <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${detailBadge?.cls ?? "border-amber-500/20 bg-amber-500/10 text-amber-500"}`}>
+                  <span className={`rounded-full border px-2 py-0.5 font-mono font-sans! text-xs font-bold ${detailBadge?.cls ?? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]"}`}>
                     {detailBadgeText}
                   </span>
                 </div>
@@ -631,7 +632,7 @@ export function FinanceView() {
                   <div id="finance-detail-empty" className="flex flex-1 flex-col items-center justify-center p-6 text-center text-xs text-[var(--text-muted)]">
                     <p className="text-[28px] opacity-40">🧾</p>
                     <p className="font-semibold text-[var(--foreground)]">{t("view.finance.no_receipt", "Kein Beleg ausgewählt")}</p>
-                    <p className="mt-1 text-[11px]">{t("view.finance.no_receipt_hint", "Wählen Sie links eine Zeile aus, um die Belegvorschau und OCR-Daten zu prüfen.")}</p>
+                    <p className="mt-1 text-xs">{t("view.finance.no_receipt_hint", "Wählen Sie links eine Zeile aus, um die Belegvorschau und OCR-Daten zu prüfen.")}</p>
                   </div>
                 ) : (
                   <div id="finance-detail-content" className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
@@ -647,7 +648,7 @@ export function FinanceView() {
                         href={`/api/operations/receipts/${encodeURIComponent(sStr(selectedReceipt, "receipt_id"))}/image`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="absolute right-2 bottom-2 flex items-center gap-1 rounded bg-black/70 px-2 py-1 font-mono text-[10px] text-white opacity-0 transition group-hover:opacity-100"
+                        className="absolute right-2 bottom-2 flex items-center gap-1 rounded bg-black/70 px-2 py-1 font-mono font-sans! text-xs text-white opacity-0 transition group-hover:opacity-100"
                       >
                         <span>{t("view.finance.fullscreen", "Vollbild")}</span>
                       </a>
@@ -660,11 +661,11 @@ export function FinanceView() {
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className={labelCls} htmlFor="finance-edit-amount">{t("view.finance.field_gross", "Brutto (EUR)")}</label>
-                          <input id="finance-edit-amount" type="number" step="0.01" className={`${inputCls} font-mono font-bold`} value={editAmount} disabled={receiptBusy} onChange={(e) => setEditAmount(e.target.value)} />
+                          <input id="finance-edit-amount" type="number" step="0.01" className={`${inputCls} font-mono font-sans! font-bold`} value={editAmount} disabled={receiptBusy} onChange={(e) => setEditAmount(e.target.value)} />
                         </div>
                         <div>
                           <label className={labelCls} htmlFor="finance-edit-tax">{t("view.finance.field_vat", "MwSt (EUR)")}</label>
-                          <input id="finance-edit-tax" type="number" step="0.01" className={`${inputCls} font-mono`} value={editTax} disabled={receiptBusy} onChange={(e) => setEditTax(e.target.value)} />
+                          <input id="finance-edit-tax" type="number" step="0.01" className={`${inputCls} font-mono font-sans!`} value={editTax} disabled={receiptBusy} onChange={(e) => setEditTax(e.target.value)} />
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -686,7 +687,7 @@ export function FinanceView() {
                       </div>
                       <div>
                         <label className={labelCls} htmlFor="finance-edit-date">{t("view.finance.field_date", "Belegdatum")}</label>
-                        <input id="finance-edit-date" type="text" className={`${inputCls} font-mono`} value={editDate} disabled={receiptBusy} onChange={(e) => setEditDate(e.target.value)} />
+                        <input id="finance-edit-date" type="text" className={`${inputCls} font-mono font-sans!`} value={editDate} disabled={receiptBusy} onChange={(e) => setEditDate(e.target.value)} />
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
@@ -710,7 +711,7 @@ export function FinanceView() {
                         type="button"
                         onClick={() => void patchReceipt({ status: "rejected" })}
                         disabled={receiptBusy}
-                        className="cursor-pointer rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-500 transition hover:bg-rose-500/20 disabled:opacity-60"
+                        className="cursor-pointer rounded-xl bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-60"
                       >
                         {t("view.finance.reject", "Ablehnen")}
                       </button>
@@ -726,26 +727,26 @@ export function FinanceView() {
           <div id="finance-view-analytics" className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto p-1">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
-                <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("view.finance.kpi_total", "Gesamtausgaben (Erfasst)")}</span>
+                <span className="font-mono font-sans! text-xs font-bold text-[var(--text-muted)] uppercase">{t("view.finance.kpi_total", "Gesamtausgaben (Erfasst)")}</span>
                 <div className="mt-1 text-2xl font-black">{totalGross.toFixed(2)} EUR</div>
-                <span className="mt-1 flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+                <span className="mt-1 flex items-center gap-1 text-xs font-medium text-[var(--ds-success)]">
                   <span>↗</span> <span>{t("view.finance.kpi_total_hint", "Alle erfassten Belege")}</span>
                 </span>
               </div>
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
-                <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("view.finance.kpi_approved", "Freigegebene Summe")}</span>
-                <div className="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400">{approvedGross.toFixed(2)} EUR</div>
-                <span className="mt-1 block text-[11px] text-[var(--text-muted)]">{t("view.finance.kpi_approved_hint", "Bereit für Buchhaltungsexport")}</span>
+                <span className="font-mono font-sans! text-xs font-bold text-[var(--text-muted)] uppercase">{t("view.finance.kpi_approved", "Freigegebene Summe")}</span>
+                <div className="mt-1 text-2xl font-black text-[var(--ds-success)] dark:text-[var(--ds-success)]">{approvedGross.toFixed(2)} EUR</div>
+                <span className="mt-1 block text-xs text-[var(--text-muted)]">{t("view.finance.kpi_approved_hint", "Bereit für Buchhaltungsexport")}</span>
               </div>
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
-                <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("view.finance.kpi_pending", "Offene Belege")}</span>
-                <div className="mt-1 text-2xl font-black text-amber-500">{pendingCount}</div>
-                <span className="mt-1 block text-[11px] text-[var(--text-muted)]">{t("view.finance.kpi_pending_hint", "Warten auf Prüfung")}</span>
+                <span className="font-mono font-sans! text-xs font-bold text-[var(--text-muted)] uppercase">{t("view.finance.kpi_pending", "Offene Belege")}</span>
+                <div className="mt-1 text-2xl font-black text-[var(--ds-warning)]">{pendingCount}</div>
+                <span className="mt-1 block text-xs text-[var(--text-muted)]">{t("view.finance.kpi_pending_hint", "Warten auf Prüfung")}</span>
               </div>
             </div>
             <div className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-500">🥧</div>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)]">🥧</div>
                 <div>
                   <h3 className="text-sm font-bold">{t("view.finance.metabase_title", "Erweiterte Metabase BI Berichte")}</h3>
                   <p className="text-xs text-[var(--text-muted)]">{t("view.finance.metabase_desc", "Vollständige Klick-Dashboards, monatliche Kostenkurven und Deckungsbeiträge.")}</p>
@@ -773,7 +774,7 @@ export function FinanceView() {
             {contractsError && <ErrorBanner error={contractsError} t={t} />}
             <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xs">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--card)] font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+                <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--card)] font-mono font-sans! text-xs tracking-wider text-[var(--text-muted)] uppercase">
                   <tr>
                     <th className="px-3 py-2.5">{t("view.finance.th_title", "Titel")}</th>
                     <th className="px-3 py-2.5">{t("view.finance.th_signer", "Unterzeichner")}</th>
@@ -805,22 +806,22 @@ export function FinanceView() {
                         <tr key={sStr(c, "id") || i} className="transition hover:bg-[var(--secondary)]/40">
                           <td className="px-3 py-2.5 font-semibold">{sStr(c, "title") || t("view.finance.contract_fallback", "Vertrag")}</td>
                           <td className="px-3 py-2.5">{sStr(c, "signer_name") || "-"}</td>
-                          <td className="px-3 py-2.5 font-mono text-[11px] text-[var(--text-muted)]">{sStr(c, "signer_email") || "-"}</td>
+                          <td className="px-3 py-2.5 font-mono font-sans! text-xs text-[var(--text-muted)]">{sStr(c, "signer_email") || "-"}</td>
                           <td className="px-3 py-2.5 whitespace-nowrap">
                             {completed ? (
-                              <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-500">
+                              <span className="rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)]">
                                 {t("view.finance.contract_completed", "Unterzeichnet")}
                               </span>
                             ) : (
-                              <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-500">
+                              <span className="rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-warning)]">
                                 {t("view.finance.contract_pending", "Ausstehend")}
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap text-[var(--text-muted)]">{sStr(c, "created_at") || "-"}</td>
+                          <td className="px-3 py-2.5 font-mono font-sans! text-xs whitespace-nowrap text-[var(--text-muted)]">{sStr(c, "created_at") || "-"}</td>
                           <td className="px-3 py-2.5 text-right">
                             {safe ? (
-                              <a href={safe} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] text-sky-500 hover:underline">
+                              <a href={safe} target="_blank" rel="noopener noreferrer" className="font-mono font-sans! text-xs text-[var(--ds-text-secondary)] hover:underline">
                                 {t("view.finance.sign_link", "Signieren →")}
                               </a>
                             ) : (
@@ -896,7 +897,7 @@ export function FinanceView() {
                   <span>
                     {t("view.finance.dunning_count", "Ausgangsrechnungen")} (<span id="finance-dunning-count">{filteredInvoices.length}</span>)
                   </span>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">{t("view.finance.dunning_hint", "Klick zeigt Mahnentwurf")}</span>
+                  <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">{t("view.finance.dunning_hint", "Klick zeigt Mahnentwurf")}</span>
                 </div>
                 {dunningError && (
                   <div className="p-3">
@@ -905,7 +906,7 @@ export function FinanceView() {
                 )}
                 <div className="min-h-0 flex-1 overflow-y-auto">
                   <table className="w-full border-collapse text-left text-xs">
-                    <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--card)] font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+                    <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--card)] font-mono font-sans! text-xs tracking-wider text-[var(--text-muted)] uppercase">
                       <tr>
                         <th className="px-3 py-2">{t("view.finance.th_invoice", "Rechnung")}</th>
                         <th className="px-3 py-2">{t("view.finance.th_customer", "Kunde")}</th>
@@ -948,14 +949,14 @@ export function FinanceView() {
                             <tr
                               key={invId}
                               onClick={() => selectInvoice(inv)}
-                              className={`cursor-pointer transition ${selectedInvoiceId === invId ? "bg-amber-500/10 font-medium" : "hover:bg-[var(--secondary)]/40"}`}
+                              className={`cursor-pointer transition ${selectedInvoiceId === invId ? "bg-[var(--ds-bg-subtle)] font-medium" : "hover:bg-[var(--secondary)]/40"}`}
                             >
-                              <td className="px-3 py-2.5 font-mono font-bold whitespace-nowrap text-sky-500">{invId}</td>
+                              <td className="px-3 py-2.5 font-mono font-sans! font-bold whitespace-nowrap text-[var(--ds-text-secondary)]">{invId}</td>
                               <td className="max-w-[140px] truncate px-3 py-2.5 font-semibold">{sStr(inv, "customer_name")}</td>
-                              <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap text-[var(--text-muted)]">{sStr(inv, "due_date")}</td>
-                              <td className="px-3 py-2.5 text-right font-mono font-bold whitespace-nowrap">{sNum(inv, "amount_gross").toFixed(2)} EUR</td>
+                              <td className="px-3 py-2.5 font-mono font-sans! text-xs whitespace-nowrap text-[var(--text-muted)]">{sStr(inv, "due_date")}</td>
+                              <td className="px-3 py-2.5 text-right font-mono font-sans! font-bold whitespace-nowrap">{sNum(inv, "amount_gross").toFixed(2)} EUR</td>
                               <td className="px-3 py-2.5 whitespace-nowrap">
-                                <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${badge.cls.includes("border") ? `border ${badge.cls}` : badge.cls}`}>{badgeText}</span>
+                                <span className={`rounded-full px-2 py-0.5 font-mono font-sans! text-xs font-bold ${badge.cls.includes("border") ? `border ${badge.cls}` : badge.cls}`}>{badgeText}</span>
                               </td>
                               <td className="px-3 py-2.5 text-right">
                                 <button
@@ -964,7 +965,7 @@ export function FinanceView() {
                                     e.stopPropagation();
                                     selectInvoice(inv);
                                   }}
-                                  className="cursor-pointer rounded bg-[var(--secondary)] px-2 py-1 text-[10.5px] font-semibold transition hover:bg-[var(--border)]"
+                                  className="cursor-pointer rounded bg-[var(--secondary)] px-2 py-1 text-xs font-semibold transition hover:bg-[var(--border)]"
                                 >
                                   {t("view.finance.dunning_action", "Mahnung →")}
                                 </button>
@@ -981,7 +982,7 @@ export function FinanceView() {
               <div id="finance-dunning-panel" className="flex w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xs md:w-[420px] lg:w-[460px]">
                 <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--secondary)]/40 px-3 py-2">
                   <span className="truncate text-xs font-bold">{t("view.finance.dunning_panel", "Mahnungs-Entwurf & Freigabe")}</span>
-                  <span className="rounded-full border border-[var(--border)] bg-slate-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--text-muted)]">
+                  <span className="rounded-full border border-[var(--border)] bg-slate-500/10 px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--text-muted)]">
                     {selectedInvoice ? t("view.finance.dunning_stage_badge", "Status: {status}", { status: sStr(selectedInvoice, "status") }) : t("view.finance.dunning_no_selection_badge", "Keine Auswahl")}
                   </span>
                 </div>
@@ -989,24 +990,24 @@ export function FinanceView() {
                   <div id="finance-dunning-empty" className="flex flex-1 flex-col items-center justify-center p-6 text-center text-xs text-[var(--text-muted)]">
                     <p className="text-[28px] opacity-40">🕐</p>
                     <p className="font-semibold text-[var(--foreground)]">{t("view.finance.dunning_empty", "Keine Rechnung ausgewählt")}</p>
-                    <p className="mt-1 text-[11px]">{t("view.finance.dunning_empty_hint", "Wählen Sie links eine überfällige Rechnung, um eine Zahlungserinnerung oder Mahnung zu generieren.")}</p>
+                    <p className="mt-1 text-xs">{t("view.finance.dunning_empty_hint", "Wählen Sie links eine überfällige Rechnung, um eine Zahlungserinnerung oder Mahnung zu generieren.")}</p>
                   </div>
                 ) : (
                   <div id="finance-dunning-content" className="flex min-h-0 flex-1 flex-col space-y-3 overflow-y-auto p-3">
                     <div className="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30 p-2.5 text-xs">
-                      <div className="flex justify-between font-mono text-[11px]">
+                      <div className="flex justify-between font-mono font-sans! text-xs">
                         <span className="text-[var(--text-muted)]">{t("view.finance.dunning_invoice_no", "Rechnungsnummer:")}</span>
                         <span id="dunning-detail-invid" className="font-bold">{sStr(selectedInvoice, "invoice_id")}</span>
                       </div>
-                      <div className="flex justify-between font-mono text-[11px]">
+                      <div className="flex justify-between font-mono font-sans! text-xs">
                         <span className="text-[var(--text-muted)]">{t("view.finance.dunning_customer", "Kunde:")}</span>
                         <span id="dunning-detail-cust" className="font-bold">
                           {sStr(selectedInvoice, "customer_name")} ({sStr(selectedInvoice, "customer_email")})
                         </span>
                       </div>
-                      <div className="flex justify-between font-mono text-[11px]">
+                      <div className="flex justify-between font-mono font-sans! text-xs">
                         <span className="text-[var(--text-muted)]">{t("view.finance.dunning_overdue", "Verzug:")}</span>
-                        <span id="dunning-detail-overdue" className="font-bold text-rose-500">
+                        <span id="dunning-detail-overdue" className="font-bold text-[var(--ds-danger)]">
                           {selectedInvoice.is_overdue === true
                             ? t("view.finance.dunning_overdue_text", "{days} Tage über Fälligkeit", { days: sNum(selectedInvoice, "overdue_days") })
                             : t("view.finance.dunning_in_period", "In Zahlungsfrist")}
@@ -1023,14 +1024,14 @@ export function FinanceView() {
                             onClick={() => void generateDraft(level)}
                             disabled={draftBusy}
                             className={`cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 text-center text-xs font-semibold transition disabled:opacity-60 ${
-                              level === 1 ? "hover:border-amber-500 hover:text-amber-500" : level === 2 ? "hover:border-orange-500 hover:text-orange-500" : "hover:border-rose-500 hover:text-rose-500"
+                              level === 1 ? "hover:border-[var(--ds-border)] hover:text-[var(--ds-warning)]" : level === 2 ? "hover:border-[var(--ds-border)] hover:text-[var(--ds-warning)]" : "hover:border-[var(--ds-border)] hover:text-[var(--ds-danger)]"
                             }`}
                           >
                             <span>
                               {level === 1 ? t("view.finance.stage1", "Stufe 1") : level === 2 ? t("view.finance.stage2", "Stufe 2") : t("view.finance.stage3", "Stufe 3")}
                             </span>
                             <br />
-                            <span className="text-[9.5px] font-normal text-[var(--text-muted)]">
+                            <span className="text-xs font-normal text-[var(--text-muted)]">
                               {level === 1
                                 ? t("view.finance.stage1_hint", "Erinnerung (0€)")
                                 : level === 2
@@ -1049,7 +1050,7 @@ export function FinanceView() {
                         id="dunning-draft-textarea"
                         rows={9}
                         placeholder={t("view.finance.ph_draft", "Hier erscheint der generierte Mahnentwurf...")}
-                        className="w-full flex-1 rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 font-mono text-xs leading-relaxed focus:outline-none"
+                        className="w-full flex-1 rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 font-mono font-sans! text-xs leading-relaxed focus:outline-none"
                         value={draftText}
                         disabled={draftBusy}
                         onChange={(e) => setDraftText(e.target.value)}
@@ -1069,7 +1070,7 @@ export function FinanceView() {
                         type="button"
                         onClick={() => void markPaid()}
                         disabled={dunningBusy}
-                        className="cursor-pointer rounded-xl bg-emerald-600/10 px-3 py-2 text-xs font-bold text-emerald-600 transition hover:bg-emerald-600/20 disabled:opacity-60"
+                        className="cursor-pointer rounded-xl bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--ds-success)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-60"
                       >
                         {t("view.finance.mark_paid", "Als bezahlt markieren")}
                       </button>
@@ -1086,7 +1087,7 @@ export function FinanceView() {
             <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-xl">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <h3 id="modal-create-invoice-heading" className="flex items-center gap-2 text-sm font-bold">
-                  <span className="text-sky-500">🧾</span>
+                  <span className="text-[var(--ds-text-secondary)]">🧾</span>
                   <span>{t("view.finance.modal_title", "Neue Ausgangsrechnung")}</span>
                 </h3>
                 <button type="button" onClick={() => setInvoiceModalOpen(false)} aria-label={t("view.crm.close", "Schließen")} className="cursor-pointer rounded-lg p-1 transition hover:bg-[var(--secondary)]">
@@ -1105,11 +1106,11 @@ export function FinanceView() {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className={labelCls} htmlFor="new-inv-amount">{t("view.finance.field_net", "Nettobetrag (EUR)")}</label>
-                    <input id="new-inv-amount" type="number" step="0.01" placeholder="1000.00" className={`${inputCls} font-mono font-bold`} value={invAmount} disabled={invBusy} onChange={(e) => setInvAmount(e.target.value)} />
+                    <input id="new-inv-amount" type="number" step="0.01" placeholder="1000.00" className={`${inputCls} font-mono font-sans! font-bold`} value={invAmount} disabled={invBusy} onChange={(e) => setInvAmount(e.target.value)} />
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="new-inv-days">{t("view.finance.field_payment_terms", "Zahlungsziel (Tage)")}</label>
-                    <input id="new-inv-days" type="number" className={`${inputCls} font-mono`} value={invDays} disabled={invBusy} onChange={(e) => setInvDays(e.target.value)} />
+                    <input id="new-inv-days" type="number" className={`${inputCls} font-mono font-sans!`} value={invDays} disabled={invBusy} onChange={(e) => setInvDays(e.target.value)} />
                   </div>
                 </div>
               </div>

@@ -99,8 +99,8 @@ export function InboxItemsPanel({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ChannelTabs active={channel} counts={counts} total={total} onChange={setChannel} />
-        <div className="flex items-center gap-2 text-[10px] text-[var(--text-muted)]">
-          <span className="font-mono">
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <span className="font-mono font-sans!">
             {visibleTotal}/{total} sichtbar
           </span>
           {controller.lastLoaded && <span>zuletzt: {controller.lastLoaded}</span>}

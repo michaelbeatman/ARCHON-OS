@@ -37,10 +37,10 @@ export function ArchivePanel({ open, tasks, total, loading, t, onClose, onOpen }
     <section className="flex flex-col gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-card)] p-2">
       <header className="flex items-center gap-1.5">
         <Archive className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-        <h3 className="min-w-0 flex-1 truncate text-[11px] font-bold text-[var(--text-primary)]">
+        <h3 className="min-w-0 flex-1 truncate text-xs font-bold text-[var(--text-primary)]">
           {t("view.operations.archive_title", "🗂 Archivierte Tasks")}
         </h3>
-        <Badge tone="neutral" className="text-[9.5px] font-mono">
+        <Badge tone="neutral" className="text-xs font-mono font-sans!">
           {total || tasks.length}
         </Badge>
         <Button variant="ghost" size="xs" onClick={onClose} title={t("view.operations.action_close", "Schließen ✕")}>
@@ -49,7 +49,7 @@ export function ArchivePanel({ open, tasks, total, loading, t, onClose, onOpen }
       </header>
 
       {loading ? (
-        <p className="px-1 py-2 text-[10.5px] text-[var(--text-muted)]">
+        <p className="px-1 py-2 text-xs text-[var(--text-muted)]">
           {t("ui.operations_kanban.archive_loading", "Lade Archiv…")}
         </p>
       ) : tasks.length === 0 ? (
@@ -68,19 +68,19 @@ export function ArchivePanel({ open, tasks, total, loading, t, onClose, onOpen }
                 <button
                   type="button"
                   onClick={() => onOpen(task.id)}
-                  className="flex w-full items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--surface-subtle)] px-1.5 py-1 text-left text-[10.5px] transition-colors hover:bg-[var(--surface-muted)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
+                  className="flex w-full items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--surface-subtle)] px-1.5 py-1 text-left text-xs transition-colors hover:bg-[var(--surface-muted)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
                 >
-                  <Badge tone={priorityTone(priority)} className="text-[8.5px] font-mono">
+                  <Badge tone={priorityTone(priority)} className="text-xs font-mono font-sans!">
                     {priorityShort(priority)}
                   </Badge>
                   <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]">
                     {truncate(taskTitle(task), 64)}
                   </span>
-                  <span className="shrink-0 text-[9px] text-[var(--text-muted)]">
+                  <span className="shrink-0 text-xs text-[var(--text-muted)]">
                     {truncate(assigneeLabel(task, t), 18)}
                   </span>
-                  <span className="shrink-0 font-mono text-[8.5px] text-[var(--text-muted)]">{column}</span>
-                  <span className="shrink-0 font-mono text-[8.5px] text-[var(--text-muted)]">
+                  <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">{column}</span>
+                  <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
                     {formatRelative(task.completed_at ?? task.created_at)}
                   </span>
                 </button>

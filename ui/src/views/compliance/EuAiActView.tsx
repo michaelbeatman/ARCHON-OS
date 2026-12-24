@@ -56,7 +56,7 @@ export function EuAiActView() {
             <Scale className="h-4 w-4 text-[var(--accent-primary)]" />
             EU AI Act & GoBD Compliance Studio
           </h1>
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             Risikoklassifizierung (Annex III), Art.-4-Kompetenzregister, Art.-50-Transparenz & 1-Klick-Verfahrensdoku
           </p>
         </div>
@@ -104,7 +104,7 @@ export function EuAiActView() {
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-[var(--text-primary)]">{sys.name || sys.id}</div>
-                    {sys.purpose && <div className="text-[11px] text-[var(--text-muted)]">{sys.purpose}</div>}
+                    {sys.purpose && <div className="text-xs text-[var(--text-muted)]">{sys.purpose}</div>}
                   </div>
                   <div className="flex items-center gap-1.5">
                     {sys.art50_transparency && <Badge tone="info">Art. 50</Badge>}

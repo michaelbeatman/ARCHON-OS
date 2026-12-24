@@ -92,18 +92,18 @@ export function ResearchFormPanel({
             )}
             className={cn(
               "w-full resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-3 py-2",
-              "font-mono text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
+              "font-mono font-sans! text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
               "hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none select-text",
             )}
           />
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10.5px] text-[var(--text-muted)]">
+            <p className="text-xs text-[var(--text-muted)]">
               {t(
                 "ui.research_lab.query_hint",
                 "Formuliere eine konkrete Forschungsfrage inkl. gewünschtem Zeitraum, Region oder Vergleichsrahmen.",
               )}
             </p>
-            <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+            <span className="text-xs font-mono font-sans! text-[var(--text-muted)] tabular-nums">
               {draft.query.length}/4000
             </span>
           </div>
@@ -118,7 +118,7 @@ export function ResearchFormPanel({
         <CardContent className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
           <label className="block min-w-0 space-y-1">
-            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="text-xs font-mono font-sans! font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {t("view.research.field_agent", "Recherche-Agent / Rolle")}
             </span>
             <Select
@@ -157,7 +157,7 @@ export function ResearchFormPanel({
             />
           </div>
           </div>
-          <p className="text-[10px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t(
               "ui.research_lab.roles_hint",
               "Rollen kommen aus /api/roles, Modelle aus /api/models. Ohne Admin-Session bleibt der eingebaute Katalog wählbar.",
@@ -197,11 +197,11 @@ export function ResearchFormPanel({
                     >
                       {PROFILE_ICONS[profile.id]}
                     </span>
-                    <span className="text-[11.5px] font-semibold text-[var(--text-primary)] truncate">
+                    <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                       {t(profile.labelKey, profile.labelFallback)}
                     </span>
                   </span>
-                  <span className="block text-[10px] text-[var(--text-muted)] mt-0.5 leading-snug">
+                  <span className="block text-xs text-[var(--text-muted)] mt-0.5 leading-snug">
                     {t(profile.descKey, profile.descFallback)}
                   </span>
                 </button>
@@ -216,7 +216,7 @@ export function ResearchFormPanel({
       <Card>
         <CardHeader>
           <CardTitle>{t("view.research.card_rules", "Regeln & Zielablage")}</CardTitle>
-          <label className="flex items-center gap-1 text-[10.5px] font-mono text-[var(--text-muted)]">
+          <label className="flex items-center gap-1 text-xs font-mono font-sans! text-[var(--text-muted)]">
             {t("view.research.field_sources_per_engine", "Quellen/Engine:")}
             <Input
               type="number"
@@ -224,7 +224,7 @@ export function ResearchFormPanel({
               max={DEPTH_MAX}
               value={draft.depth}
               onChange={(event) => onChange({ depth: Number(event.target.value) })}
-              className="h-6 w-14 text-center font-mono font-bold tabular-nums"
+              className="h-6 w-14 text-center font-mono font-sans! font-bold tabular-nums"
             />
           </label>
         </CardHeader>
@@ -251,7 +251,7 @@ export function ResearchFormPanel({
             onToggle={() => onChange({ exportObsidian: !draft.exportObsidian })}
             label={t("view.research.check_obsidian", "Direkt in Obsidian Vault speichern (memories/research/)")}
           />
-          <p className="text-[10px] text-[var(--text-muted)] leading-snug pt-1">
+          <p className="text-xs text-[var(--text-muted)] leading-snug pt-1">
             {t(
               "ui.research_lab.depth_hint",
               "Quellen pro Engine (Tiefe 1–10). Die Reflexion kombiniert die Runden mit einem Volltext-Scraper und braucht deutlich länger.",
@@ -265,7 +265,7 @@ export function ResearchFormPanel({
         size="md"
         onClick={onStart}
         disabled={blocked}
-        className="w-full uppercase tracking-wider font-mono"
+        className="w-full uppercase tracking-wider font-mono font-sans!"
         title={
           queryEmpty
             ? t("ui.research_lab.alert_query_required", "Bitte gib eine Forschungsfrage oder ein Thema ein.")
@@ -281,7 +281,7 @@ export function ResearchFormPanel({
       </Button>
 
       {running && (
-        <p className="text-[10.5px] font-mono text-[var(--text-muted)] text-center leading-snug">
+        <p className="text-xs font-mono font-sans! text-[var(--text-muted)] text-center leading-snug">
           {draft.reflect
             ? t(
                 "ui.research_lab.status_reflect",
@@ -297,7 +297,7 @@ export function ResearchFormPanel({
       )}
 
       {!running && draft.agentRole !== DEFAULT_ROLE && (
-        <p className="text-[10px] text-[var(--text-muted)] text-center">
+        <p className="text-xs text-[var(--text-muted)] text-center">
           {t("ui.research_lab.role_active", "Aktive Rolle: {role}", { role: draft.agentRole })}
         </p>
       )}
@@ -317,7 +317,7 @@ function CheckRow({
   icon?: ReactNode;
 }) {
   return (
-    <label className="flex items-start gap-2 cursor-pointer text-[11.5px] text-[var(--text-primary)]">
+    <label className="flex items-start gap-2 cursor-pointer text-xs text-[var(--text-primary)]">
       <input
         type="checkbox"
         checked={checked}

@@ -98,7 +98,7 @@ export function CreateKeyModal({ t, scopes, onSubmit, onClose }: CreateKeyModalP
           <div className="space-y-1.5">
             <label
               htmlFor="create-key-name"
-              className="text-[11px] font-semibold text-[var(--text-secondary)]"
+              className="text-xs font-semibold text-[var(--text-secondary)]"
             >
               {t("view.api_credentials.field_name", "Name / Verwendungszweck")}
             </label>
@@ -122,7 +122,7 @@ export function CreateKeyModal({ t, scopes, onSubmit, onClose }: CreateKeyModalP
             <div className="space-y-1.5">
               <label
                 htmlFor="create-key-rpm"
-                className="text-[11px] font-semibold text-[var(--text-secondary)]"
+                className="text-xs font-semibold text-[var(--text-secondary)]"
               >
                 {t("view.api_credentials.field_rpm", "Rate-Limit / Minute")}
               </label>
@@ -137,14 +137,14 @@ export function CreateKeyModal({ t, scopes, onSubmit, onClose }: CreateKeyModalP
                   setProblem(null);
                 }}
               />
-              <p className="text-[10.5px] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 {t("view.api_credentials.field_rpm_hint", "0 = unbegrenzt (∞)")}
               </p>
             </div>
             <div className="space-y-1.5">
               <label
                 htmlFor="create-key-rpd"
-                className="text-[11px] font-semibold text-[var(--text-secondary)]"
+                className="text-xs font-semibold text-[var(--text-secondary)]"
               >
                 {t("view.api_credentials.field_rpd", "Rate-Limit / Tag")}
               </label>
@@ -159,7 +159,7 @@ export function CreateKeyModal({ t, scopes, onSubmit, onClose }: CreateKeyModalP
                   setProblem(null);
                 }}
               />
-              <p className="text-[10.5px] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 {t("view.api_credentials.field_rpd_hint", "0 = unbegrenzt (∞)")}
               </p>
             </div>
@@ -167,7 +167,7 @@ export function CreateKeyModal({ t, scopes, onSubmit, onClose }: CreateKeyModalP
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
                 {t("view.api_credentials.field_scopes", "Berechtigungen (Scopes)")}
               </span>
               <Badge tone={draft.scopes.length > 0 ? "accent" : "neutral"}>
@@ -194,11 +194,11 @@ export function CreateKeyModal({ t, scopes, onSubmit, onClose }: CreateKeyModalP
                       onChange={() => toggleScope(option.scope)}
                     />
                     <span className="min-w-0">
-                      <Badge tone={scopeTone(option.scope)} className="text-[10px] select-text">
+                      <Badge tone={scopeTone(option.scope)} className="text-xs select-text">
                         {option.scope}
                       </Badge>
                       {option.description && (
-                        <span className="block text-[10.5px] text-[var(--text-muted)] mt-1 leading-snug">
+                        <span className="block text-xs text-[var(--text-muted)] mt-1 leading-snug">
                           {option.description}
                         </span>
                       )}
@@ -210,7 +210,7 @@ export function CreateKeyModal({ t, scopes, onSubmit, onClose }: CreateKeyModalP
           </div>
 
           {problem && (
-            <p role="alert" className="text-[11px] font-medium text-[var(--status-danger)]">
+            <p role="alert" className="text-xs font-medium text-[var(--status-danger)]">
               {t(PROBLEM_KEYS[problem].key, PROBLEM_KEYS[problem].fallback)}
             </p>
           )}

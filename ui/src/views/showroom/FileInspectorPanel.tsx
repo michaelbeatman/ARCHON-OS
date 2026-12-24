@@ -83,24 +83,24 @@ export function FileInspectorPanel({
           <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="truncate font-mono text-xs font-bold text-[var(--text-primary)]">
+              <span className="truncate font-mono font-sans! text-xs font-bold text-[var(--text-primary)]">
                 {entry.name}
               </span>
               {badge && (
-                <Badge tone={badge.tone} className="font-mono text-[8.5px]">
+                <Badge tone={badge.tone} className="font-mono font-sans! text-xs">
                   {badge.label}
                 </Badge>
               )}
-              <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
+              <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                 {formatBytes(content?.size ?? entry.size)}
               </span>
               {(content?.mtime ?? entry.date) && (
-                <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
+                <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                   {content?.mtime ?? entry.date}
                 </span>
               )}
             </div>
-            <p className="truncate font-mono text-[9.5px] text-[var(--text-muted)]" title={entry.path}>
+            <p className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]" title={entry.path}>
               {entry.path}
             </p>
           </div>
@@ -116,7 +116,7 @@ export function FileInspectorPanel({
                   onClick={() => setMode(option)}
                   aria-pressed={effectiveMode === option}
                   className={cn(
-                    "cursor-pointer rounded-[var(--radius-xs)] px-2 py-0.5 font-mono text-[10px] transition-colors",
+                    "cursor-pointer rounded-[var(--radius-xs)] px-2 py-0.5 font-mono font-sans! text-xs transition-colors",
                     effectiveMode === option
                       ? "bg-[var(--surface-card)] font-bold text-[var(--text-primary)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -223,19 +223,19 @@ export function FileInspectorPanel({
               alt={content.name ?? entry.name}
               className="max-h-[65vh] max-w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] object-contain"
             />
-            <p className="font-mono text-[10px] text-[var(--text-muted)]">
+            <p className="font-mono font-sans! text-xs text-[var(--text-muted)]">
               {t("view.showroom.image_hint", "Tipp: Doppelklick für Großansicht")}
             </p>
           </div>
         ) : isPdf && content?.data_url ? (
           <div className="flex min-h-[60vh] flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-[var(--text-muted)]">PDF</span>
+              <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">PDF</span>
               <a
                 href={content.data_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--accent-primary)] underline"
+                className="inline-flex items-center gap-1 font-mono font-sans! text-xs text-[var(--accent-primary)] underline"
               >
                 <ExternalLink className="h-3 w-3" />
                 In neuem Tab öffnen
@@ -251,22 +251,22 @@ export function FileInspectorPanel({
         ) : isHtml ? (
           <div className="flex min-h-[60vh] flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                 {t("view.showroom.html_source_title", "HTML-Quelltext (wird nicht ausgeführt)")}
               </span>
-              <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
+              <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
                 Quelltextansicht — kein iframe, kein HTML-Injection
               </span>
             </div>
-            <pre className="select-text max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 font-mono text-[10.5px] leading-relaxed text-[var(--text-primary)]">
+            <pre className="select-text max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2 font-mono font-sans! text-xs leading-relaxed text-[var(--text-primary)]">
               {body || "—"}
             </pre>
-            <p className="font-mono text-[9.5px] leading-relaxed text-[var(--text-muted)]">
+            <p className="font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
               HTML wird hier bewusst als Quelltext gezeigt (kein HTML-Injection im React-UI).
             </p>
           </div>
         ) : (
-          <pre className="select-text whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+          <pre className="select-text whitespace-pre-wrap break-words font-mono font-sans! text-xs leading-relaxed text-[var(--text-primary)]">
             {body || "(Datei ist leer)"}
           </pre>
         )}
@@ -278,11 +278,11 @@ export function FileInspectorPanel({
           <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
             <div className="flex items-center gap-1.5">
               <Terminal className="h-3 w-3 text-[var(--text-muted)]" />
-              <span className="font-mono text-[10px] font-bold text-[var(--text-primary)]">
+              <span className="font-mono font-sans! text-xs font-bold text-[var(--text-primary)]">
                 {t("view.showroom.sandbox_output_title", "Sandbox Terminal Output")}
               </span>
               {controller.runResult?.duration_ms !== undefined && (
-                <Badge tone="neutral" className="font-mono text-[8.5px]">
+                <Badge tone="neutral" className="font-mono font-sans! text-xs">
                   {controller.runResult.duration_ms} ms
                 </Badge>
               )}
@@ -295,7 +295,7 @@ export function FileInspectorPanel({
                         ? "warning"
                         : "danger"
                   }
-                  className="font-mono text-[8.5px]"
+                  className="font-mono font-sans! text-xs"
                 >
                   {controller.runResult.status}
                 </Badge>
@@ -310,7 +310,7 @@ export function FileInspectorPanel({
               {controller.runError}
             </ShowroomBanner>
           ) : (
-            <pre className="select-text mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-[10.5px] leading-relaxed text-[var(--text-secondary)]">
+            <pre className="select-text mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono font-sans! text-xs leading-relaxed text-[var(--text-secondary)]">
               {formatRunOutput(controller)}
             </pre>
           )}

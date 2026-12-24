@@ -135,7 +135,7 @@ export function GuardianOverviewPanel({ t, stats, loading }: GuardianOverviewPan
               rows={models.map((model) => ({
                 key: model.model,
                 cells: [
-                  <span key="m" className="font-mono text-[10.5px] truncate block max-w-[240px]" title={model.model}>
+                  <span key="m" className="font-mono font-sans! text-xs truncate block max-w-[240px]" title={model.model}>
                     {model.model}
                   </span>,
                   formatInt(model.calls),
@@ -183,7 +183,7 @@ function DataTable({ columns, align, rows, empty }: DataTableProps) {
     <div className="overflow-x-auto archon-scroll">
       <table className="w-full border-collapse text-left select-text">
         <thead>
-          <tr className="text-[10px] uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+          <tr className="text-xs uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
             {columns.map((column, index) => (
               <th
                 key={column}
@@ -201,8 +201,8 @@ function DataTable({ columns, align, rows, empty }: DataTableProps) {
                 <td
                   key={index}
                   className={cn(
-                    "py-1.5 text-[11px] text-[var(--text-secondary)]",
-                    align[index] === "right" ? "text-right pl-2 font-mono tabular-nums" : "text-left pr-2",
+                    "py-1.5 text-xs text-[var(--text-secondary)]",
+                    align[index] === "right" ? "text-right pl-2 font-mono font-sans! tabular-nums" : "text-left pr-2",
                   )}
                 >
                   {cell}
@@ -228,7 +228,7 @@ function SessionTable({ t, sessions, empty }: { t: TFn; sessions: GuardianSessio
     <div className="overflow-x-auto archon-scroll">
       <table className="w-full border-collapse text-left select-text">
         <thead>
-          <tr className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+          <tr className="text-xs uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
             <th className="py-1.5 pr-2 font-semibold">{t("view.guardian.th_session_id", "Session ID")}</th>
             <th className="py-1.5 px-2 font-semibold">{t("view.guardian.th_profile", "Profil")}</th>
             <th className="py-1.5 px-2 font-semibold">{t("view.guardian.th_model", "Modell")}</th>
@@ -247,33 +247,33 @@ function SessionTable({ t, sessions, empty }: { t: TFn; sessions: GuardianSessio
               key={`${session.session_id}-${session.model}-${index}`}
               className="border-b border-[var(--border-subtle)] last:border-0"
             >
-              <td className="py-1.5 pr-2 font-mono text-[10px] text-[var(--text-primary)]" title={session.session_id}>
+              <td className="py-1.5 pr-2 font-mono font-sans! text-xs text-[var(--text-primary)]" title={session.session_id}>
                 {shortSessionId(session.session_id)}
               </td>
-              <td className="py-1.5 px-2 text-[10.5px] truncate max-w-[120px]" title={session.profile}>
+              <td className="py-1.5 px-2 text-xs truncate max-w-[120px]" title={session.profile}>
                 {session.profile}
               </td>
-              <td className="py-1.5 px-2 font-mono text-[9.5px] text-[var(--text-muted)] truncate max-w-[140px]" title={session.model}>
+              <td className="py-1.5 px-2 font-mono font-sans! text-xs text-[var(--text-muted)] truncate max-w-[140px]" title={session.model}>
                 {session.model}
               </td>
-              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px]">{formatInt(session.calls)}</td>
-              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px]">{formatInt(session.input_tokens)}</td>
-              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px]">{formatInt(session.output_tokens)}</td>
-              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px] text-[var(--status-info)]">
+              <td className="py-1.5 px-2 text-right font-mono font-sans! tabular-nums text-xs">{formatInt(session.calls)}</td>
+              <td className="py-1.5 px-2 text-right font-mono font-sans! tabular-nums text-xs">{formatInt(session.input_tokens)}</td>
+              <td className="py-1.5 px-2 text-right font-mono font-sans! tabular-nums text-xs">{formatInt(session.output_tokens)}</td>
+              <td className="py-1.5 px-2 text-right font-mono font-sans! tabular-nums text-xs text-[var(--status-info)]">
                 {formatInt(session.cache_tokens)}
               </td>
               <td
                 className={cn(
-                  "py-1.5 px-2 text-right font-mono tabular-nums font-bold text-[10.5px]",
+                  "py-1.5 px-2 text-right font-mono font-sans! tabular-nums font-bold text-xs",
                   session.total_tokens > 5_000_000 ? "text-[var(--status-danger)]" : "text-[var(--text-primary)]",
                 )}
               >
                 {formatInt(session.total_tokens)}
               </td>
-              <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[10.5px] text-[var(--status-success)]">
+              <td className="py-1.5 px-2 text-right font-mono font-sans! tabular-nums text-xs text-[var(--status-success)]">
                 {formatCost(session.cost, 4)}
               </td>
-              <td className="py-1.5 pl-2 text-right font-mono text-[9.5px] text-[var(--text-muted)] whitespace-nowrap">
+              <td className="py-1.5 pl-2 text-right font-mono font-sans! text-xs text-[var(--text-muted)] whitespace-nowrap">
                 {session.last_seen || "—"}
               </td>
             </tr>
@@ -359,7 +359,7 @@ function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null;
           <BarChart3 className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
           <CardTitle>{t("view.guardian.chart_title", "Token- & Kostenverlauf")}</CardTitle>
         </div>
-        <label className="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+        <label className="flex items-center gap-2 text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
           <span>Auflösung:</span>
           <input
             type="range"
@@ -399,13 +399,13 @@ function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null;
                       barHeightClass(point.tokens, maxTokens),
                     )}
                   />
-                  <span className="text-[8px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                  <span className="text-xs font-mono font-sans! text-[var(--text-muted)] whitespace-nowrap">
                     {point.label}
                   </span>
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-3 mt-2 text-[9.5px] font-mono text-[var(--text-muted)] flex-wrap">
+            <div className="flex items-center gap-3 mt-2 text-xs font-mono font-sans! text-[var(--text-muted)] flex-wrap">
               <span>
                 Peak ({resLabel}): {compactNumber(maxTokens)} Tokens
               </span>

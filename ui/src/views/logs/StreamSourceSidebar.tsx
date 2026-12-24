@@ -21,7 +21,7 @@ export function StreamSourceSidebar({ mode, stream }: StreamSourceSidebarProps) 
             onChange={(e) => stream.setContainerSearch(e.target.value)}
             placeholder={t("view.log_stream.ph_containers_search", "Container suchen...")}
             leadingIcon={<Search className="w-3.5 h-3.5" />}
-            className="font-mono"
+            className="font-mono font-sans!"
           />
         ) : (
           <>
@@ -30,7 +30,7 @@ export function StreamSourceSidebar({ mode, stream }: StreamSourceSidebarProps) 
               onChange={(e) => stream.setProfileSearch(e.target.value)}
               placeholder={t("view.log_stream.ph_profiles_search", "Agent / Rolle suchen...")}
               leadingIcon={<Search className="w-3.5 h-3.5" />}
-              className="font-mono"
+              className="font-mono font-sans!"
             />
             <Button
               size="icon"
@@ -62,10 +62,10 @@ export function StreamSourceSidebar({ mode, stream }: StreamSourceSidebarProps) 
                 )}
               >
                 <div className="min-w-0">
-                  <div className="font-mono text-xs font-semibold truncate text-[var(--text-primary)]">
+                  <div className="font-mono font-sans! text-xs font-semibold truncate text-[var(--text-primary)]">
                     {c.name}
                   </div>
-                  <div className="font-mono text-[10px] text-[var(--text-muted)] truncate">{c.desc}</div>
+                  <div className="font-mono font-sans! text-xs text-[var(--text-muted)] truncate">{c.desc}</div>
                 </div>
                 <Badge tone={exited ? "neutral" : "success"}>{exited ? "EXITED" : c.port}</Badge>
               </button>
@@ -126,10 +126,10 @@ export function StreamSourceSidebar({ mode, stream }: StreamSourceSidebarProps) 
                       <div className="text-xs font-semibold truncate text-[var(--text-primary)]">
                         {displayName}
                       </div>
-                      <div className="text-[10px] text-[var(--text-muted)] truncate">{role}</div>
+                      <div className="text-xs text-[var(--text-muted)] truncate">{role}</div>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)] truncate max-w-[68px]">
+                  <span className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate max-w-[68px]">
                     {p.id}
                   </span>
                 </button>

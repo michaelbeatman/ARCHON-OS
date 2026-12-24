@@ -15,7 +15,7 @@ export function AdminGateHint({ status, message }: { status: number; message: st
 
   return (
     <Banner tone="warning" title={`Zugriff eingeschränkt (HTTP ${status})`} description={reason}>
-      <p className="break-words font-mono text-[10px]">{message}</p>
+      <p className="break-words font-mono font-sans! text-xs">{message}</p>
     </Banner>
   );
 }

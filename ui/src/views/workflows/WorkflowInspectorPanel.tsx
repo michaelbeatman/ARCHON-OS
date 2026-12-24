@@ -71,19 +71,19 @@ export function WorkflowInspectorPanel({
   return (
     <aside className="w-[290px] shrink-0 border-l border-[var(--border-subtle)] bg-[var(--surface-card)] flex flex-col overflow-y-auto p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
           Ablaufplan
         </span>
         <button
           type="button"
           onClick={onClearWorkflow}
-          className="text-[11px] font-medium text-rose-500 hover:text-rose-600 cursor-pointer"
+          className="text-xs font-medium text-[var(--ds-danger)] hover:text-[var(--ds-danger)] cursor-pointer"
         >
           Löschen
         </button>
       </div>
 
-      <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
+      <p className="text-xs text-[var(--text-muted)] leading-snug">
         Name &amp; Beschreibung in der Kopfzeile bearbeitbar.
       </p>
 
@@ -99,21 +99,21 @@ export function WorkflowInspectorPanel({
       {selectedNode ? (
         <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase text-[var(--ds-accent)] font-bold">
+            <span className="text-xs font-mono font-sans! uppercase text-[var(--ds-accent)] font-bold">
               Station: {selectedNode.type}
             </span>
             <button
               type="button"
               onClick={() => onDeleteNode(selectedNode.id)}
               title="Station entfernen"
-              className="p-1 rounded hover:bg-rose-500/10 text-rose-500 cursor-pointer"
+              className="p-1 rounded hover:bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)] cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">Titel</span>
+            <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">Titel</span>
             <input
               type="text"
               value={selectedNode.title}
@@ -123,11 +123,11 @@ export function WorkflowInspectorPanel({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">Agent / Rolle</span>
+            <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">Agent / Rolle</span>
             <select
               value={selectedNode.agent_id}
               onChange={(e) => onUpdateNode(selectedNode.id, { agent_id: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] text-xs font-mono text-[var(--text-primary)]"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] text-xs font-mono font-sans! text-[var(--text-primary)]"
             >
               {AGENT_OPTIONS.map((a) => (
                 <option key={a} value={a}>
@@ -138,11 +138,11 @@ export function WorkflowInspectorPanel({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">Tool-Preset</span>
+            <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">Tool-Preset</span>
             <select
               value={selectedNode.tool_preset}
               onChange={(e) => onUpdateNode(selectedNode.id, { tool_preset: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] text-xs font-mono text-[var(--text-primary)]"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] text-xs font-mono font-sans! text-[var(--text-primary)]"
             >
               <option value="minimal">minimal (Nur Lesen)</option>
               <option value="research">research (Web + Lesen + Browser)</option>
@@ -152,7 +152,7 @@ export function WorkflowInspectorPanel({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">Prompt / Arbeitsauftrag</span>
+            <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">Prompt / Arbeitsauftrag</span>
             <textarea
               rows={5}
               value={selectedNode.prompt}
@@ -175,20 +175,20 @@ export function WorkflowInspectorPanel({
       ) : selectedEdge ? (
         <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase text-[var(--ds-accent)] font-bold">
+            <span className="text-xs font-mono font-sans! uppercase text-[var(--ds-accent)] font-bold">
               Verbindung: {selectedEdge.from} → {selectedEdge.to}
             </span>
             <button
               type="button"
               onClick={() => onDeleteEdge(selectedEdge.from, selectedEdge.to)}
               title="Verbindung entfernen"
-              className="p-1 rounded hover:bg-rose-500/10 text-rose-500 cursor-pointer"
+              className="p-1 rounded hover:bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)] cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
           <label className="block space-y-1">
-            <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">Bedingung</span>
+            <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)]">Bedingung</span>
             <select
               value={selectedEdge.condition}
               onChange={(e) =>
@@ -196,7 +196,7 @@ export function WorkflowInspectorPanel({
                   condition: e.target.value as MatrixEdge["condition"],
                 })
               }
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] text-xs font-mono text-[var(--text-primary)]"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] text-xs font-mono font-sans! text-[var(--text-primary)]"
             >
               <option value="on_success">bei Erfolg (on_success)</option>
               <option value="always">immer (always)</option>

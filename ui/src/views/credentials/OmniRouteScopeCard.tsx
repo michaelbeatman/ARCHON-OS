@@ -39,21 +39,21 @@ export function OmniRouteScopeCard({ t, entry, busy, onSave }: OmniRouteScopeCar
           <ShieldCheck className="w-4 h-4 text-[var(--status-warning)] shrink-0" />
           <CardTitle>{t("view.api_credentials.omni_scope_title", "OmniRoute-Routing-Scope")}</CardTitle>
         </div>
-        <span className="text-[10.5px] text-[var(--text-muted)]">
+        <span className="text-xs text-[var(--text-muted)]">
           {t("view.api_credentials.omni_scope_hint", "Kein Key-Material — nur Scope, Modell, Base-URL")}
         </span>
       </CardHeader>
 
       <div className="p-4 grid grid-cols-1 md:grid-cols-4 gap-2">
         <div className="space-y-1">
-          <label htmlFor="omni-scope" className="text-[10.5px] font-semibold text-[var(--text-secondary)]">
+          <label htmlFor="omni-scope" className="text-xs font-semibold text-[var(--text-secondary)]">
             {t("view.api_credentials.omni_scope", "Scope")}
           </label>
           <select
             id="omni-scope"
             value={draft.scope}
             onChange={(event) => setDraft((current) => ({ ...current, scope: event.target.value }))}
-            className="h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 text-xs font-mono text-[var(--text-primary)] cursor-pointer hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none"
+            className="h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 text-xs font-mono font-sans! text-[var(--text-primary)] cursor-pointer hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none"
           >
             {(entry.available_scopes ?? []).map((scope) => (
               <option key={scope} value={scope}>
@@ -64,27 +64,27 @@ export function OmniRouteScopeCard({ t, entry, busy, onSave }: OmniRouteScopeCar
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="omni-model" className="text-[10.5px] font-semibold text-[var(--text-secondary)]">
+          <label htmlFor="omni-model" className="text-xs font-semibold text-[var(--text-secondary)]">
             {t("view.api_credentials.omni_model", "Modell")}
           </label>
           <Input
             id="omni-model"
             value={draft.model}
             placeholder={t("view.api_credentials.ph_optional", "optional")}
-            className="font-mono"
+            className="font-mono font-sans!"
             onChange={(event) => setDraft((current) => ({ ...current, model: event.target.value }))}
           />
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="omni-base-url" className="text-[10.5px] font-semibold text-[var(--text-secondary)]">
+          <label htmlFor="omni-base-url" className="text-xs font-semibold text-[var(--text-secondary)]">
             {t("view.api_credentials.omni_base_url", "Base-URL")}
           </label>
           <Input
             id="omni-base-url"
             value={draft.baseUrl}
             placeholder="http(s)://…/v1"
-            className="font-mono"
+            className="font-mono font-sans!"
             onChange={(event) => setDraft((current) => ({ ...current, baseUrl: event.target.value }))}
           />
         </div>

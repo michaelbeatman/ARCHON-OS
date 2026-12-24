@@ -1248,7 +1248,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                   setElProp(prop, `${base}px`);
                 }
               }}
-              className="h-7 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1 text-[10px] text-[var(--ds-text-primary)]"
+              className="h-7 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1 text-xs text-[var(--ds-text-primary)]"
             >
               <option value="px">px</option>
               <option value="%">%</option>
@@ -1315,7 +1315,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                   setAllSides(prefix, `${base}px`);
                 }
               }}
-              className="h-7 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1 text-[10px] text-[var(--ds-text-primary)]"
+              className="h-7 rounded border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1 text-xs text-[var(--ds-text-primary)]"
             >
               <option value="px">px</option>
               <option value="%">%</option>
@@ -1460,7 +1460,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               }}
               className="text-right font-mono"
             />
-            <span className="text-[10px] text-[var(--ds-text-muted)]">px</span>
+            <span className="text-xs text-[var(--ds-text-muted)]">px</span>
           </div>
         </div>
       </FormField>
@@ -1511,8 +1511,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           onPointerDown={startDrag}
           className="flex shrink-0 cursor-move touch-none select-none items-center gap-2 border-b border-[var(--ds-border)] px-3 py-2"
         >
-          <strong className="text-[11px] font-bold uppercase tracking-wider">CSS-Live-Studio</strong>
-          <span className="hidden font-mono text-[10px] text-[var(--ds-text-muted)] sm:inline">Alt+S</span>
+          <strong className="text-xs font-bold uppercase tracking-wider">CSS-Live-Studio</strong>
+          <span className="hidden font-mono text-xs text-[var(--ds-text-muted)] sm:inline">Alt+S</span>
           <span className="flex-1" />
           <button
             type="button"
@@ -1600,7 +1600,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                 onChange={(e) => changeGridSize(Number(e.target.value))}
                 aria-label="Rastergröße"
                 title="Rastergröße in Pixeln"
-                className="h-6 rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 font-mono text-[11px] text-[var(--ds-text-primary)]"
+                className="h-6 rounded-[var(--ds-radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 font-mono text-xs text-[var(--ds-text-primary)]"
               >
                 {GRID_SIZES.map((sz) => (
                   <option key={sz} value={sz}>
@@ -1647,13 +1647,13 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
             <Tabs items={studioTabs} value={tab} onChange={setTab} aria-label="Studio-Bereiche" />
 
             {textMode && (
-              <p role="status" className="rounded-[var(--ds-radius-md)] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-[var(--ds-text-primary)]">
+              <p role="status" className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-text-primary)]">
                 Text-Modus aktiv: Klicke direkt auf einen Text auf der Seite und tippe die Änderung ein. Klicke oben erneut auf „Text-Modus aktiv“, um zu beenden.
               </p>
             )}
 
             {picker && (
-              <p role="status" className="rounded-[var(--ds-radius-md)] border border-[color-mix(in_srgb,var(--ds-accent)_45%,transparent)] bg-[var(--ds-accent-soft,rgba(239,35,60,0.10))] px-3 py-2 text-[11px] text-[var(--ds-text-secondary)]">
+              <p role="status" className="rounded-[var(--ds-radius-md)] border border-[color-mix(in_srgb,var(--ds-accent)_45%,transparent)] bg-[var(--ds-accent-soft,rgba(239,35,60,0.10))] px-3 py-2 text-xs text-[var(--ds-text-secondary)]">
                 Element auswählen: über die Seite fahren und klicken (Esc = Abbrechen).
               </p>
             )}
@@ -1661,7 +1661,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
             {picked && tab !== "element" && (
               <div className="shrink-0 space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">{picked.selector}</code>
+                  <code className="min-w-0 truncate font-mono text-xs font-semibold text-[var(--ds-text-primary)]">{picked.selector}</code>
                   <button
                     type="button"
                     onClick={() => setPicked(null)}
@@ -1681,7 +1681,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               {tab === "tokens" && (
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[11px] leading-snug text-[var(--ds-text-muted)]">
+                    <p className="text-xs leading-snug text-[var(--ds-text-muted)]">
                       Zentrale --ds-*-Tokens ({modifiedCount} überschrieben). Änderungen gelten sofort für alle
                       Bausteine und Views, werden lokal gespeichert und beim nächsten Start angewendet — bis zum
                       Zurücksetzen.
@@ -1693,7 +1693,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                   </div>
                   {groupedDefs.map(({ group, defs }) => (
                     <div key={group}>
-                      <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                      <h4 className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                         {group}
                       </h4>
                       <div className="grid gap-3 md:grid-cols-2">
@@ -1748,7 +1748,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                     aria-label="Erweitertes CSS (Live-Entwurf)"
                     className="min-h-[240px] resize-y"
                   />
-                  <p className="text-[11px] text-[var(--ds-text-muted)]">
+                  <p className="text-xs text-[var(--ds-text-muted)]">
                     Vorschau wird sofort angewendet (Entwurf bleibt lokal gespeichert).
                     {gespeichert && <span className="ml-2">Zuletzt gespeichert: {gespeichert}</span>}
                   </p>
@@ -1758,7 +1758,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               {tab === "element" && (
                 <div className="mb-2 space-y-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10.5px] text-[var(--ds-text-muted)]">Schnellwahl:</span>
+                    <span className="text-xs text-[var(--ds-text-muted)]">Schnellwahl:</span>
                     {[
                       { sel: "body", label: "body" },
                       { sel: ".os-btn", label: ".os-btn" },
@@ -1793,7 +1793,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                           key={`${a.label}-${idx}`}
                           type="button"
                           onClick={() => pickElement(a.el)}
-                          className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[10px] transition ${
+                          className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-xs transition ${
                             idx === ancestors.length - 1
                               ? "bg-[var(--ds-accent)] font-semibold text-[var(--ds-on-accent)]"
                               : "text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-surface)] hover:text-[var(--ds-text-primary)]"
@@ -1834,7 +1834,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       value={breakpoint}
                       onChange={(e) => setBreakpoint(e.target.value as BreakpointId)}
                       aria-label="Responsive Breakpoint"
-                      className="w-36 text-[11px]"
+                      className="w-36 text-xs"
                     >
                       <option value="all">Alle Größen</option>
                       <option value="desktop">Desktop (≥1024px)</option>
@@ -1848,7 +1848,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               {tab === "texts" && (
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[11px] text-[var(--ds-text-muted)]">
+                    <p className="text-xs text-[var(--ds-text-muted)]">
                       Texte direkt auf der Seite anklicken („Text ändern“) oder hier als Ersetzung anlegen.
                     </p>
                     <div className="flex items-center gap-1.5">
@@ -1912,7 +1912,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                   </div>
 
                   {Object.keys(textOverrides).length === 0 ? (
-                    <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center text-[11px] text-[var(--ds-text-muted)]">
+                    <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center text-xs text-[var(--ds-text-muted)]">
                       Noch keine Texte geändert. Aktiviere oben „Text ändern“ und klicke auf einen beliebigen Text auf der Seite.
                     </div>
                   ) : (
@@ -1921,9 +1921,9 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                         key={orig}
                         className="flex items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5"
                       >
-                        <div className="min-w-0 flex-1 font-mono text-[11px]">
+                        <div className="min-w-0 flex-1 font-mono text-xs">
                           <span className="block truncate text-[var(--ds-text-muted)] line-through">{orig}</span>
-                          <span className="block truncate font-semibold text-emerald-600 dark:text-emerald-400">
+                          <span className="block truncate font-semibold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                             → {val}
                           </span>
                         </div>
@@ -1952,7 +1952,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               {tab === "rules" && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] text-[var(--ds-text-muted)]">
+                    <p className="text-xs text-[var(--ds-text-muted)]">
                       Alle gespeicherten Element-Regeln ({Object.keys(elementRules).length}). Klicke „Bearbeiten“ zum direkten Weiterstylen.
                     </p>
                     {Object.keys(elementRules).length > 0 && (
@@ -1963,7 +1963,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                     )}
                   </div>
                   {Object.keys(elementRules).length === 0 ? (
-                    <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center text-[11px] text-[var(--ds-text-muted)]">
+                    <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center text-xs text-[var(--ds-text-muted)]">
                       Noch keine eigenen Element-Regeln gespeichert.
                     </div>
                   ) : (
@@ -1973,7 +1973,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   return (
                         <div key={sel} className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                            <code className="min-w-0 truncate font-mono text-xs font-semibold text-[var(--ds-text-primary)]">
                               {parsed.bp !== "all" ? `[${parsed.bp}] ` : ""}{parsed.selector}
                             </code>
                             <div className="flex shrink-0 items-center gap-1">
@@ -2005,7 +2005,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               </Button>
                             </div>
                           </div>
-                          <div className="font-mono text-[10px] text-[var(--ds-text-muted)]">
+                          <div className="font-mono text-xs text-[var(--ds-text-muted)]">
                             {entries.map(([k, v]) => `${k}: ${v}`).join("; ")}
                           </div>
                         </div>
@@ -2020,10 +2020,10 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                   <div className="space-y-2.5">
                     <div className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <code className="min-w-0 truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                        <code className="min-w-0 truncate font-mono text-xs font-semibold text-[var(--ds-text-primary)]">
                           {picked.selector}
                           {pseudoState && (
-                            <span className="ml-0.5 rounded bg-[var(--ds-accent)] px-1 py-0.5 text-[10px] text-[var(--ds-on-accent)]">
+                            <span className="ml-0.5 rounded bg-[var(--ds-accent)] px-1 py-0.5 text-xs text-[var(--ds-on-accent)]">
                               {pseudoState}
                             </span>
                           )}
@@ -2049,7 +2049,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                         </div>
                       </div>
                       {pickedActiveSuffix && pickedBaseSel && (
-                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--ds-text-primary)]">
+                        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--ds-text-primary)]">
                           <input
                             type="checkbox"
                             checked={onlyActive}
@@ -2068,7 +2068,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                         </label>
                       )}
                       {pickedOsClass && pickedBaseSel && (
-                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--ds-text-primary)]">
+                        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--ds-text-primary)]">
                           <input
                             type="checkbox"
                             checked={globalBaustein}
@@ -2094,23 +2094,23 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
 
                     {/* 1-Klick-Presets (ohne Zahlenmatrix) */}
                     <div className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
                         Schnell-Stile (1 Klick)
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="w-14 text-[10px] text-[var(--ds-text-muted)]">Breite:</span>
+                        <span className="w-14 text-xs text-[var(--ds-text-muted)]">Breite:</span>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ width: "100%", "max-width": "none", "flex-grow": "1" })}>Voll (100%)</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ width: "auto", "max-width": "", "flex-grow": "" })}>Auto</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ width: "fit-content", "max-width": "100%", "flex-grow": "0" })}>Kompakt</Button>
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="w-14 text-[10px] text-[var(--ds-text-muted)]">Abstand:</span>
+                        <span className="w-14 text-xs text-[var(--ds-text-muted)]">Abstand:</span>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "padding-top": "6px", "padding-right": "10px", "padding-bottom": "6px", "padding-left": "10px" })}>Eng</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "padding-top": "12px", "padding-right": "16px", "padding-bottom": "12px", "padding-left": "16px" })}>Normal</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "padding-top": "20px", "padding-right": "24px", "padding-bottom": "20px", "padding-left": "24px" })}>Luftig</Button>
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="w-14 text-[10px] text-[var(--ds-text-muted)]">Optik:</span>
+                        <span className="w-14 text-xs text-[var(--ds-text-muted)]">Optik:</span>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "0px", "box-shadow": "none", "border-radius": "6px" })}>Flach</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "border-width": "1px", "border-style": "solid", "border-color": "var(--ds-border)", "border-radius": "10px", "box-shadow": "0 1px 3px rgba(15,23,42,0.08)" })}>Karte</Button>
                         <Button size="xs" variant="secondary" onClick={() => applyQuickPreset({ "box-shadow": "0 10px 24px rgba(15,23,42,0.14)", "border-radius": "12px" })}>Schatten</Button>
@@ -2131,7 +2131,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => toggleAcc("typo")}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
                       >
                         <span>Typografie &amp; Schrift</span>
                         {openAcc.typo ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -2272,7 +2272,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => toggleAcc("bg")}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
                       >
                         <span>Hintergrund &amp; Deckkraft</span>
                         {openAcc.bg ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -2329,13 +2329,13 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                                 onChange={(e) => setElProp("opacity", String(Number(e.target.value) / 100))}
                                 className="min-w-0 flex-1 accent-[var(--ds-accent)]"
                               />
-                              <span className="w-12 text-right font-mono text-[11px]">
+                              <span className="w-12 text-right font-mono text-xs">
                                 {Math.round((parseFloat(elProps.opacity ?? "1") || 1) * 100)}%
                               </span>
                             </div>
                           </FormField>
                           <div className="space-y-1.5 border-t border-[var(--ds-border)] pt-2">
-                            <span className="block text-[11px] font-semibold text-[var(--ds-text-secondary)]">Linearer Verlauf (Gradient)</span>
+                            <span className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Linearer Verlauf (Gradient)</span>
                             <div className="flex flex-wrap items-center gap-2">
                               <input type="color" value={gradC1} onChange={(e) => setGradC1(e.target.value)} aria-label="Verlauf Farbe 1" className="h-7 w-9 cursor-pointer rounded border border-[var(--ds-border)]" />
                               <input type="color" value={gradC2} onChange={(e) => setGradC2(e.target.value)} aria-label="Verlauf Farbe 2" className="h-7 w-9 cursor-pointer rounded border border-[var(--ds-border)]" />
@@ -2348,7 +2348,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                                 aria-label="Winkel (deg)"
                                 className="w-16 text-right font-mono"
                               />
-                              <span className="text-[10px] text-[var(--ds-text-muted)]">°</span>
+                              <span className="text-xs text-[var(--ds-text-muted)]">°</span>
                               <Button
                                 variant="secondary"
                                 size="xs"
@@ -2379,7 +2379,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => toggleAcc("border")}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
                       >
                         <span>Rahmen &amp; Ecken (Border)</span>
                         {openAcc.border ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -2443,7 +2443,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => toggleAcc("spacing")}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
                       >
                         <span>Abstände (Innen &amp; Außen)</span>
                         {openAcc.spacing ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -2474,7 +2474,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => toggleAcc("shadow")}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
                       >
                         <span>Schatten &amp; Effekte</span>
                         {openAcc.shadow ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -2520,7 +2520,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                                 }}
                                 className="min-w-0 flex-1 accent-[var(--ds-accent)]"
                               />
-                              <span className="w-12 text-right font-mono text-[11px]">
+                              <span className="w-12 text-right font-mono text-xs">
                                 {(() => {
                                   const m = (elProps["backdrop-filter"] ?? "").match(/blur\((\d+)/);
                                   return m ? `${m[1]}px` : "0px";
@@ -2543,7 +2543,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                             </div>
                           </FormField>
                           <div className="space-y-2 border-t border-[var(--ds-border)] pt-2">
-                            <span className="block text-[11px] font-semibold text-[var(--ds-text-secondary)]">Transform (Skalieren / Drehen / Versatz)</span>
+                            <span className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Transform (Skalieren / Drehen / Versatz)</span>
                             <div className="grid grid-cols-3 gap-1.5">
                               <FormField label="Scale">
                                 <Input
@@ -2721,7 +2721,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => toggleAcc("flex")}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
                       >
                         <span>Flexbox &amp; Grid (Anordnung)</span>
                         {openAcc.flex ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -2848,7 +2848,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => toggleAcc("pos")}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
                       >
                         <span>Position &amp; Überlauf</span>
                         {openAcc.pos ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -2909,7 +2909,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => toggleAcc("size")}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]"
                       >
                         <span>Größe &amp; Layout</span>
                         {openAcc.size ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -2980,8 +2980,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               className="accent-[var(--ds-accent)]"
                               aria-label="Flex-Raum ausfüllen"
                             />
-                            <span className="text-[12px] font-semibold text-[var(--ds-text-primary)]">Flex-Raum ausfüllen</span>
-                            <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">flex-grow: 1</span>
+                            <span className="text-xs font-semibold text-[var(--ds-text-primary)]">Flex-Raum ausfüllen</span>
+                            <span className="font-mono text-xs text-[var(--ds-text-muted)]">flex-grow: 1</span>
                           </label>
                           <label className="flex cursor-pointer items-center gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2">
                             <input
@@ -2991,8 +2991,8 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                               className="accent-[var(--ds-accent)]"
                               aria-label="Element ausblenden"
                             />
-                            <span className="text-[12px] font-semibold text-[var(--ds-text-primary)]">Element ausblenden</span>
-                            <span className="font-mono text-[10px] text-[var(--ds-text-muted)]">display: none</span>
+                            <span className="text-xs font-semibold text-[var(--ds-text-primary)]">Element ausblenden</span>
+                            <span className="font-mono text-xs text-[var(--ds-text-muted)]">display: none</span>
                           </label>
                         </div>
                       )}
@@ -3000,7 +3000,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                   </div>
                 ) : (
                   <div className="space-y-3 rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] p-4 text-center">
-                    <p className="text-[11.5px] leading-snug text-[var(--ds-text-muted)]">
+                    <p className="text-xs leading-snug text-[var(--ds-text-muted)]">
                       Klicke auf „Element wählen“ und dann auf ein beliebiges Element auf der Seite (oder nutze oben eine Schnellwahl).
                     </p>
                   </div>
@@ -3011,7 +3011,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
             <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--ds-border)] pt-2">
               <span
                 role="status"
-                className={`min-w-0 truncate font-mono text-[11px] ${statusIsError ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-muted)]"}`}
+                className={`min-w-0 truncate font-mono text-xs ${statusIsError ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-muted)]"}`}
               >
                 {status ?? "ziehen zum Verschieben · Ecke zum Größenändern"}
               </span>
@@ -3058,7 +3058,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           <span
             ref={frameLabelRef}
             aria-hidden
-            className="absolute -bottom-6 left-0 rounded bg-[var(--ds-accent)] px-1.5 py-0.5 font-mono text-[9.5px] font-bold whitespace-nowrap text-white shadow"
+            className="absolute -bottom-6 left-0 rounded bg-[var(--ds-accent)] px-1.5 py-0.5 font-mono text-xs font-bold whitespace-nowrap text-white shadow"
           />
           <button
             type="button"

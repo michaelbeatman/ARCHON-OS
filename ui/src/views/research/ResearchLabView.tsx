@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useMemo, useState } from "react";
 import { Microscope } from "lucide-react";
 import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
@@ -52,7 +53,7 @@ export function ResearchLabView() {
         label: t(def.labelKey, def.labelFallback),
         title: t(def.titleKey, def.titleFallback),
         icon: (
-          <img
+          <LineIcon
             src={
               def.id === "dossiers"
                 ? "/static/img/cadre_icons/research_dossiers.png"
@@ -138,7 +139,7 @@ export function ResearchLabView() {
             <span className="flex flex-wrap items-center gap-1.5">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold",
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-mono font-sans! font-bold",
                   healthy
                     ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
                     : "bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)]",
@@ -149,11 +150,11 @@ export function ResearchLabView() {
                   ? t("ui.research_lab.engines_active", "{count} aktiv", { count: lab.providers.length })
                   : t("ui.research_lab.status_degraded", "Teilweise nicht erreichbar")}
               </span>
-              <Badge tone="neutral" className="text-[9.5px]">
+              <Badge tone="neutral" className="text-xs">
                 {t("view.research.archive_label", "Archiv:")} {lab.dossierHistory.length}
               </Badge>
               {lab.running && (
-                <Badge tone="info" className="text-[9.5px]">
+                <Badge tone="info" className="text-xs">
                   {t("ui.research_lab.start_running", "Recherche läuft…")}
                 </Badge>
               )}

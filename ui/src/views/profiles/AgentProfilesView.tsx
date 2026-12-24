@@ -197,7 +197,7 @@ export function AgentProfilesView() {
       padded={false}
       header={
         <PageHeader
-          className="relative z-20 overflow-visible border-b-0"
+          className="kader-kopf relative z-20 overflow-visible border-b-0"
           compactTitle
           title={t("view.agent_profiles.agentenkader", "Agentenkader")}
           subtitle={
@@ -304,7 +304,7 @@ export function AgentProfilesView() {
       <div className="flex min-h-0 flex-1 flex-row gap-3 overflow-hidden">
         <div className="flex w-[250px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-1.5">
-            <h2 className=" text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+            <h2 className="font-mono font-sans!  text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
               {t("view.agent_profiles.catalog", "Katalog")}
             </h2>
           </div>

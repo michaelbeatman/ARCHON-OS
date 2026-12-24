@@ -26,12 +26,12 @@ function IssueList({ issues }: { issues: DagSpecIssue[] }) {
           className="rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1.5"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <code className="font-mono text-[10.5px] font-semibold text-[var(--text-primary)]">
+            <code className="font-mono font-sans! text-xs font-semibold text-[var(--text-primary)]">
               {pointerLabel(issue.pointer)}
             </code>
             <Badge tone="danger">{issue.code}</Badge>
           </div>
-          <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-secondary)]">{issue.message}</p>
+          <p className="mt-0.5 text-xs leading-snug text-[var(--text-secondary)]">{issue.message}</p>
         </li>
       ))}
     </ul>
@@ -55,7 +55,7 @@ export function DagSpecPanel({ report }: { report: DagMermaidReport }) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono text-[var(--text-muted)]">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-sans! text-[var(--text-muted)]">
         <StatusPill status={report.valid ? "completed" : "failed"} />
         <span>
           {report.node_count} Knoten · {report.edge_count} Kanten
@@ -81,7 +81,7 @@ export function DagSpecPanel({ report }: { report: DagMermaidReport }) {
       {report.valid && mermaid && (
         <div>
           <div className="mb-1 flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Mermaid (flowchart TD)
             </span>
             <Button variant="secondary" size="xs" onClick={() => void copy()}>
@@ -89,7 +89,7 @@ export function DagSpecPanel({ report }: { report: DagMermaidReport }) {
               {copied ? "Kopiert" : "Kopieren"}
             </Button>
           </div>
-          <pre className="max-h-72 overflow-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2.5 font-mono text-[10.5px] leading-snug text-[var(--text-primary)]">
+          <pre className="max-h-72 overflow-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2.5 font-mono font-sans! text-xs leading-snug text-[var(--text-primary)]">
             {mermaid}
           </pre>
         </div>
@@ -104,7 +104,7 @@ export function DagSpecPanel({ report }: { report: DagMermaidReport }) {
       )}
 
       {!report.valid && (
-        <p className="flex items-start gap-2 text-[10.5px] leading-snug text-[var(--text-muted)]">
+        <p className="flex items-start gap-2 text-xs leading-snug text-[var(--text-muted)]">
           <TriangleAlert className="mt-0.5 w-3.5 h-3.5 shrink-0" />
           Ein Diagramm wird für abgelehnte Specs bewusst nicht erzeugt — ein halbes Bild wäre irreführender als
           keines.

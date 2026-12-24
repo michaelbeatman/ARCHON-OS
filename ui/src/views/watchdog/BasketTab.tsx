@@ -32,10 +32,10 @@ export function BasketTab({
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-[var(--text-primary)]">
+            <h3 className="text-sm font-bold uppercase tracking-wider font-mono font-sans! text-[var(--text-primary)]">
               {t("view.watchdog.basket_title", "CONTENT-SAMMELKORB (SYNTHESE)")}
             </h3>
-            <p className="text-xs text-[var(--text-muted)] font-mono truncate">
+            <p className="text-xs text-[var(--text-muted)] font-mono font-sans! truncate">
               {t(
                 "view.watchdog.basket_sub",
                 "Bündelung von Einzelfunden für zusammenhängende Dossiers & LinkedIn-Posts",
@@ -87,10 +87,10 @@ export function BasketTab({
                       {t("ui.watchdog_controller.basket_position", "Pos. {index}", { index: idx + 1 })}
                     </Badge>
                     <Badge tone="neutral">{finding.category ?? "Radar"}</Badge>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                    <span className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
                       {finding.target_name ?? t("ui.watchdog_controller.source_fallback", "Quelle")}
                     </span>
-                    <span className="hidden sm:inline text-[10px] font-mono text-[var(--text-muted)] ml-auto">
+                    <span className="hidden sm:inline text-xs font-mono font-sans! text-[var(--text-muted)] ml-auto">
                       {finding.detected_at ?? ""}
                     </span>
                   </div>
@@ -107,7 +107,7 @@ export function BasketTab({
                       href={finding.link}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[var(--text-primary)] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-mono font-sans! font-semibold text-[var(--text-primary)] hover:underline"
                     >
                       {t("ui.watchdog_controller.open_source", "Originalquelle öffnen ↗")}
                     </a>
@@ -141,7 +141,7 @@ export function BasketTab({
 
       {dispatched && (
         <Card className="px-3 py-2 shrink-0 flex items-center justify-between gap-3">
-          <span className="text-[11px] font-mono text-[var(--text-primary)] truncate">
+          <span className="text-xs font-mono font-sans! text-[var(--text-primary)] truncate">
             {dispatched.ok
               ? `${dispatched.title ?? "Synthese erstellt"} — Task ${dispatched.task_id ?? "?"}`
               : dispatched.error ?? "Übergabe fehlgeschlagen."}

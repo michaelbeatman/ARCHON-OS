@@ -108,7 +108,7 @@ export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, i
 
         <div className="flex flex-col gap-2.5 px-3 py-3">
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
               {t("view.operations.field_title", "Titel")}
             </span>
             <Input
@@ -119,12 +119,12 @@ export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, i
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) submit();
               }}
               placeholder={t("view.operations.ph_title", "Was ist zu tun?")}
-              className="h-8 text-[12px]"
+              className="h-8 text-xs"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
               {t("view.operations.field_body", "Beschreibung")}
             </span>
             <textarea
@@ -134,7 +134,7 @@ export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, i
               placeholder={t("view.operations.ph_body", "Kontext, Akzeptanzkriterien, Links…")}
               className={cn(
                 "w-full resize-y rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--surface-card)] px-2 py-1.5",
-                "text-[12px] leading-snug text-[var(--text-primary)] select-text",
+                "text-xs leading-snug text-[var(--text-primary)] select-text",
                 "placeholder:text-[var(--text-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
               )}
             />
@@ -142,13 +142,13 @@ export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, i
 
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                 {t("ui.operations_kanban.assign_agent", "Agent zuweisen")}
               </span>
               <Select
                 value={draft.assignee}
                 onChange={(event) => setDraft((prev) => ({ ...prev, assignee: event.target.value }))}
-                className="h-8 text-[11.5px]"
+                className="h-8 text-xs"
               >
                 <option value="">{t("ui.operations_kanban.auto_dispatch_lead", "(Nicht zugewiesen / Auto-Dispatch an Lead)")}</option>
                 {profiles.map((profile) => (
@@ -160,13 +160,13 @@ export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, i
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                 {t("view.operations.field_column", "Spalte")}
               </span>
               <Select
                 value={draft.column}
                 onChange={(event) => setDraft((prev) => ({ ...prev, column: event.target.value }))}
-                className="h-8 text-[11.5px]"
+                className="h-8 text-xs"
               >
                 {COLUMNS.map((column) => (
                   <option key={column.id} value={column.writeStatus}>
@@ -177,13 +177,13 @@ export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, i
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                 {t("view.operations.title_filter_prio", "Priorität filtern")}
               </span>
               <Select
                 value={draft.priority}
                 onChange={(event) => setDraft((prev) => ({ ...prev, priority: event.target.value }))}
-                className="h-8 text-[11.5px]"
+                className="h-8 text-xs"
               >
                 {PRIORITY_OPTIONS.map((option) => (
                   <option key={option.id} value={option.id}>
@@ -194,14 +194,14 @@ export function NewTaskModal({ open, initialColumn, initialTitle, initialBody, i
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                 {t("ui.operations_kanban.due_label", "Fällig")}
               </span>
               <Input
                 type="date"
                 value={draft.due_date}
                 onChange={(event) => setDraft((prev) => ({ ...prev, due_date: event.target.value }))}
-                className="h-8 text-[11.5px]"
+                className="h-8 text-xs"
               />
             </label>
           </div>

@@ -56,18 +56,18 @@ export function UploadSection({
             <h2 className="truncate text-xs font-bold text-[var(--text-primary)]">
               {t("view.library.upload_title", "PDF-Dokumente & Fachbücher erfassen")}
             </h2>
-            <p className="truncate text-[10px] text-[var(--text-muted)]">
+            <p className="truncate text-xs text-[var(--text-muted)]">
               {t("view.library.upload_hint", "Dateien hier ablegen oder durchsuchen.")}
             </p>
           </div>
-          <Badge tone="neutral" className="shrink-0 font-mono text-[9px]">
+          <Badge tone="neutral" className="shrink-0 font-mono font-sans! text-xs">
             {t("view.library.upload_badge", "Auto-OCR & Markdown")}
           </Badge>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <label
             htmlFor="library-upload-category"
-            className="font-mono text-[10px] text-[var(--text-muted)]"
+            className="font-mono font-sans! text-xs text-[var(--text-muted)]"
           >
             {t("view.library.upload_category", "Kategorie:")}
           </label>
@@ -76,7 +76,7 @@ export function UploadSection({
             value={uploadCategory}
             onChange={(event) => setUploadCategory(event.target.value)}
             disabled={busy}
-            className="h-7 text-[11px]"
+            className="h-7 text-xs"
           >
             {UPLOAD_CATEGORIES.map((option) => (
               <option key={option.value} value={option.value}>
@@ -128,7 +128,7 @@ export function UploadSection({
             "Klicke hier zum Auswählen oder ziehe Dateien direkt in diesen Bereich",
           )}
         </span>
-        <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
+        <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
           {t(
             "view.library.dropzone_formats",
             "Unterstützt: PDF (mit Auto-OCR), EPUB, DOCX, TXT, MD",
@@ -138,7 +138,7 @@ export function UploadSection({
 
       {queued.length > 0 && (
         <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-2">
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1 font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1 font-mono font-sans! text-xs text-[var(--text-muted)]">
             <span>{queued.length} Datei(en) ausgewählt</span>
             <button
               type="button"
@@ -153,7 +153,7 @@ export function UploadSection({
             {queued.map((file) => (
               <li
                 key={`${file.name}:${file.size}`}
-                className="flex items-center justify-between gap-2 font-mono text-[10px] text-[var(--text-secondary)]"
+                className="flex items-center justify-between gap-2 font-mono font-sans! text-xs text-[var(--text-secondary)]"
               >
                 <span className="truncate">{truncate(file.name, 60)}</span>
                 <span className="shrink-0 text-[var(--text-muted)]">{formatBytes(file.size)}</span>
@@ -175,7 +175,7 @@ export function UploadSection({
 
       {(controller.progress.active || controller.progress.lines.length > 0) && (
         <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] p-2.5">
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+          <div className="flex items-center justify-between gap-2 font-mono font-sans! text-xs">
             <span className="truncate font-semibold text-[var(--text-primary)]">
               {controller.progress.active
                 ? `Verarbeite [${controller.progress.index}/${controller.progress.total}]: ${truncate(controller.progress.filename, 40)}`
@@ -194,7 +194,7 @@ export function UploadSection({
               <li
                 key={index}
                 className={cn(
-                  "font-mono text-[10px] leading-relaxed",
+                  "font-mono font-sans! text-xs leading-relaxed",
                   line.tone === "success"
                     ? "text-[var(--status-success)]"
                     : line.tone === "danger"
@@ -225,7 +225,7 @@ export function UploadSection({
           <ScanText className={cn("h-3.5 w-3.5", controller.ingesting && "animate-pulse")} />
           Batch-Ingest starten
         </Button>
-        <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
+        <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
           Läuft serverseitig über die OCR-/Markdown-Pipeline (kann einige Minuten dauern).
         </span>
       </div>

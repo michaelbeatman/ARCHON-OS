@@ -126,7 +126,7 @@ export function Tabs<T extends string>({
             aria-selected={active}
             aria-controls={id ? tabPanelDomId(id, item.id) : undefined}
             tabIndex={active ? 0 : -1}
-            title={item.title}
+            title={item.title ?? (variant === "tiles" && typeof item.label === "string" ? item.label : undefined)}
             onClick={() => onChange(item.id)}
             className={cn(
               "os-tab transition-all cursor-pointer select-none whitespace-nowrap",
@@ -146,7 +146,7 @@ export function Tabs<T extends string>({
                     ]
                   : [
                       // V1: klassische Kader-Kachel — 40px Icons + roter aktiver Text wie in /legacy.
-                      "os-tab-tile inline-flex h-[68px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-tab-radius,var(--ds-radius-md))] border-2 py-1 text-xs font-bold tracking-tight [&>img]:h-10 [&>img]:w-10 [&>svg]:h-9 [&>svg]:w-9",
+                      "font-mono font-sans! os-tab-tile inline-flex h-[68px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-tab-radius,var(--ds-radius-md))] border-2 py-1 text-xs font-bold tracking-tight [&>img]:h-10 [&>img]:w-10 [&>svg]:h-6 [&>svg]:w-6",
                       tileSizeClass,
                       active
                         ? "is-active bg-[var(--ds-tab-active-bg,var(--ds-bg-surface))] text-[var(--ds-accent)] border-[var(--ds-text-primary)]"
@@ -159,7 +159,7 @@ export function Tabs<T extends string>({
             {item.badge !== undefined && (
               <span
                 className={cn(
-                  "px-1.5 py-0.2 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] text-xs",
+                  "font-mono font-sans! px-1.5 py-0.2 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] text-xs",
                   active
                     ? "bg-[var(--ds-accent-soft)] text-[var(--ds-accent)] font-bold"
                     : "bg-[var(--ds-bg-subtle)]/70 text-[var(--ds-text-muted)]",

@@ -72,7 +72,7 @@ export function PageHeader({
       }}
       {...props}
     >
-      <div className="flex h-full items-center gap-2">
+      <div className={cn("flex h-full items-center gap-2", compactTitle && "kader-zeile")}>
         <div className={compactTitle ? "w-[220px] shrink-0 overflow-hidden pr-2" : "min-w-[180px] flex-1 overflow-hidden pr-1"}>
           <div className="flex min-w-0 items-start gap-1.5">
             {dotClass ? (
@@ -113,9 +113,9 @@ export function PageHeader({
             </p>
           ) : null}
         </div>
-        {media ? <div className="flex shrink-0 items-center overflow-visible">{media}</div> : null}
+        {media ? <div className={cn("flex shrink-0 items-center overflow-visible", compactTitle && "kader-media")}>{media}</div> : null}
         {tabs ? (
-          <div className={cn("min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 [&_[role=tab]:not(.os-tab-tile)]:px-2.5", compactTitle && "ml-auto")}>
+          <div className={cn("min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 [&_[role=tab]:not(.os-tab-tile)]:px-2.5", compactTitle && "kader-tabs ml-auto")}>
             <div className="flex w-max items-center gap-1.5">{tabs}</div>
           </div>
         ) : null}

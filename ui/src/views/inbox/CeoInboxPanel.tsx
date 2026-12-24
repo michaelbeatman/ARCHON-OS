@@ -96,7 +96,7 @@ export function CeoInboxPanel({ controller, t }: { controller: InboxController; 
               rows={6}
               spellCheck={false}
               placeholder={'{\n  "aufgabe": "…"\n}'}
-              className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+              className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 font-mono font-sans! text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </Field>
 
@@ -105,7 +105,7 @@ export function CeoInboxPanel({ controller, t }: { controller: InboxController; 
               value={traceId}
               onChange={(event) => setTraceId(event.target.value)}
               placeholder="leer = automatisch"
-              className="h-8 font-mono text-[11px]"
+              className="h-8 font-mono font-sans! text-xs"
             />
           </Field>
 
@@ -132,7 +132,7 @@ export function CeoInboxPanel({ controller, t }: { controller: InboxController; 
             {controller.ceoSubmitting ? "Sende…" : t("view.inbox.ceo_send", "An CEO-Inbox senden")}
           </Button>
 
-          <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
+          <p className="text-xs leading-relaxed text-[var(--text-muted)]">
             Hinweis: Dieser Endpunkt erfordert Admin-Rechte (Antwort 503 ohne Admin-Session).
           </p>
         </CardContent>
@@ -193,11 +193,11 @@ function Field({
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+      <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
         {label}
       </span>
       {children}
-      {hint && <span className="block text-[10px] text-[var(--text-muted)]">{hint}</span>}
+      {hint && <span className="block text-xs text-[var(--text-muted)]">{hint}</span>}
     </label>
   );
 }
@@ -213,18 +213,18 @@ function CeoMessageRow({ message }: { message: CeoInboxMessage }) {
           {message.source || "(ohne Quelle)"}
         </span>
         {message.status && <Badge tone="success">{message.status}</Badge>}
-        <span className="ml-auto font-mono text-[10px] text-[var(--text-muted)]">
+        <span className="ml-auto font-mono font-sans! text-xs text-[var(--text-muted)]">
           {message.received_at ?? "—"}
         </span>
       </div>
-      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono font-sans! text-xs text-[var(--text-muted)]">
         <span>id: {message.id ?? "—"}</span>
         <span>trace: {message.trace_id || "—"}</span>
         {message.zustaendig && <span>zuständig: {message.zustaendig}</span>}
         {message.telegram_ack?.status && <span>tg: {message.telegram_ack.status}</span>}
       </div>
       {payloadKeys.length > 0 && (
-        <pre className="select-text mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-xs)] bg-[var(--surface-canvas)] p-1.5 font-mono text-[10px] text-[var(--text-secondary)]">
+        <pre className="select-text mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-xs)] bg-[var(--surface-canvas)] p-1.5 font-mono font-sans! text-xs text-[var(--text-secondary)]">
           {JSON.stringify(message.payload, null, 2)}
         </pre>
       )}

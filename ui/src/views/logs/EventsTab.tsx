@@ -211,14 +211,14 @@ export function EventsTab({ onCountChange }: { onCountChange?: (count: number) =
 
   const statusColor =
     ssePhase === "live"
-      ? "text-emerald-600 dark:text-emerald-400"
+      ? "text-[var(--ds-success)] dark:text-[var(--ds-success)]"
       : ssePhase === "down"
-        ? "text-rose-500 dark:text-rose-400"
+        ? "text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
         : "text-[var(--text-muted)]";
 
   return (
     <Card className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]" role="status">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" role="status">
         <span className={cn("font-bold", statusColor)}>
           {ssePhase === "live"
             ? "● Event-Bus verbunden"
@@ -237,7 +237,7 @@ export function EventsTab({ onCountChange }: { onCountChange?: (count: number) =
 
       <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-2">
         <section className="flex min-h-0 flex-col gap-2" aria-label={t("view.log_stream.tab_events", "Events")}>
-          <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
             <Activity className="h-3.5 w-3.5" aria-hidden />
             Live-Events (SSE)
             <Badge tone={ssePhase === "live" ? "success" : ssePhase === "down" ? "danger" : "neutral"}>
@@ -246,19 +246,19 @@ export function EventsTab({ onCountChange }: { onCountChange?: (count: number) =
           </h3>
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
             {ssePhase === "down" && liveEvents.length === 0 ? (
-              <p className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3 py-2 text-[11px] text-[var(--text-muted)]">
+              <p className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--text-muted)]">
                 Keine Live-Events — der Bus ist nicht verbunden (s. Status oben). Es werden keine Zeilen erfunden;
                 das Audit-Log findest du im Audit-Tab.
               </p>
             ) : liveEvents.length === 0 ? (
-              <p className="px-1 py-2 text-[11px] text-[var(--text-muted)]">Noch keine Live-Events empfangen …</p>
+              <p className="px-1 py-2 text-xs text-[var(--text-muted)]">Noch keine Live-Events empfangen …</p>
             ) : (
               liveEvents.map((e) => (
                 <div
                   key={e.key}
-                  className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-[11px]"
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs"
                 >
-                  <span className="font-mono text-[var(--text-muted)]">{e.at}</span>{" "}
+                  <span className="font-mono font-sans! text-[var(--text-muted)]">{e.at}</span>{" "}
                   <span className="font-bold text-[var(--text-primary)]">{e.type}</span>{" "}
                   <span className="text-[var(--text-muted)]">· {e.source}</span>
                   {e.text && <span className="block truncate text-[var(--text-secondary)]">{e.text}</span>}
@@ -269,7 +269,7 @@ export function EventsTab({ onCountChange }: { onCountChange?: (count: number) =
         </section>
 
         <section className="flex min-h-0 flex-col gap-2" aria-label="Protokollierte Workflow-Events">
-          <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
             <Workflow className="h-3.5 w-3.5" aria-hidden />
             Workflow-Events (protokolliert)
             <Badge tone="neutral">{workflowEvents?.length ?? "–"}</Badge>
@@ -277,24 +277,24 @@ export function EventsTab({ onCountChange }: { onCountChange?: (count: number) =
           {eventError ? (
             <div
               role="alert"
-              className="rounded-[var(--radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-mono text-rose-600 dark:text-rose-400"
+              className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs font-mono font-sans! text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
             >
               {eventError} <span className="text-[var(--text-muted)]">({EVENTS_API})</span>
             </div>
           ) : workflowEvents === null ? (
-            <p className="px-1 py-2 text-[11px] text-[var(--text-muted)]">Lade Event-Log …</p>
+            <p className="px-1 py-2 text-xs text-[var(--text-muted)]">Lade Event-Log …</p>
           ) : workflowEvents.length === 0 ? (
-            <p className="px-1 py-2 text-[11px] text-[var(--text-muted)]">Keine protokollierten Workflow-Events vorhanden.</p>
+            <p className="px-1 py-2 text-xs text-[var(--text-muted)]">Keine protokollierten Workflow-Events vorhanden.</p>
           ) : (
             <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
               {workflowEvents.map((e, i) => (
                 <div
                   key={String(e.id ?? `${e.created_at ?? ""}-${i}`)}
-                  className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-[11px]"
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs"
                 >
-                  <span className="font-mono text-[var(--text-muted)]">{e.created_at ?? "—"}</span>{" "}
+                  <span className="font-mono font-sans! text-[var(--text-muted)]">{e.created_at ?? "—"}</span>{" "}
                   <span className="font-bold text-[var(--text-primary)]">{e.title || e.event_type || "Event"}</span>
-                  {e.status && <Badge tone="neutral" className="ml-1.5 font-mono text-[9px]">{e.status}</Badge>}
+                  {e.status && <Badge tone="neutral" className="ml-1.5 font-mono font-sans! text-xs">{e.status}</Badge>}
                   <span className="block truncate text-[var(--text-muted)]">
                     {[e.source, e.event_type, e.summary].filter(Boolean).join(" · ")}
                   </span>

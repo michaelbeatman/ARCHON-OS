@@ -177,7 +177,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
         {error && (
           <div
             role="alert"
-            className="rounded-[var(--ds-radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-[11px] text-rose-600 dark:text-rose-400"
+            className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
           >
             {error}
           </div>
@@ -186,20 +186,20 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
         {/* Basis & Adapter */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-secondary)]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-secondary)]">
               Basis &amp; Adapter
             </h3>
-            <Badge tone="neutral" className="font-mono text-[10px]">
+            <Badge tone="neutral" className="font-mono font-sans! text-xs">
               aex:{manifest.id} · {adapterType}
             </Badge>
           </div>
           <div className="grid gap-2.5 md:grid-cols-2">
             <div className="space-y-1">
-              <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">Anzeigename</label>
+              <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Anzeigename</label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">Trust-Tier &amp; Timeout (Sek.)</label>
+              <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Trust-Tier &amp; Timeout (Sek.)</label>
               <div className="flex gap-2">
                 <select
                   value={trustTier}
@@ -215,13 +215,13 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                   max={3600}
                   value={timeoutSec}
                   onChange={(e) => setTimeoutSec(Number(e.target.value))}
-                  className="w-24 font-mono text-xs"
+                  className="w-24 font-mono font-sans! text-xs"
                 />
               </div>
             </div>
           </div>
           <div className="space-y-1">
-            <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">
+            <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">
               {adapterType === "http"
                 ? "Endpoint-URL"
                 : adapterType === "python_module"
@@ -231,15 +231,15 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
             <Input
               value={adapterTarget}
               onChange={(e) => setAdapterTarget(e.target.value)}
-              className="font-mono text-[11px]"
+              className="font-mono font-sans! text-xs"
               data-testid="aex-config-adapter-target"
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-[10px] font-semibold text-[var(--ds-text-secondary)]">Beschreibung</label>
+            <label className="block text-xs font-semibold text-[var(--ds-text-secondary)]">Beschreibung</label>
             <Input value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--ds-text-secondary)]">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--ds-text-secondary)]">
             <label className="inline-flex cursor-pointer items-center gap-1.5">
               <input type="checkbox" checked={exposeWorkflow} onChange={(e) => setExposeWorkflow(e.target.checked)} />
               Workflow-Baustein
@@ -258,7 +258,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
         {/* Baustein-spezifische Einstellungen */}
         <div className="space-y-2 border-t border-[var(--ds-border)] pt-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-secondary)]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-secondary)]">
               Baustein-Einstellungen ({settingRows.length})
             </h3>
             <Button
@@ -272,7 +272,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
             </Button>
           </div>
           {settingRows.length === 0 ? (
-            <p className="text-[11px] text-[var(--ds-text-muted)]">Keine globalen Einstellungen hinterlegt.</p>
+            <p className="text-xs text-[var(--ds-text-muted)]">Keine globalen Einstellungen hinterlegt.</p>
           ) : (
             <div className="space-y-1.5">
               {settingRows.map((row, idx) => (
@@ -283,7 +283,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                       setSettingRows((prev) => prev.map((r, i) => (i === idx ? { ...r, key: e.target.value } : r)))
                     }
                     placeholder="Schlüssel (z. B. crf)"
-                    className="w-44 font-mono text-[11px]"
+                    className="w-44 font-mono font-sans! text-xs"
                   />
                   {row.kind === "boolean" ? (
                     <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs text-[var(--ds-text-primary)]">
@@ -305,7 +305,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                         setSettingRows((prev) => prev.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r)))
                       }
                       placeholder="Wert"
-                      className="flex-1 font-mono text-[11px]"
+                      className="flex-1 font-mono font-sans! text-xs"
                     />
                   )}
                   <Button
@@ -314,7 +314,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                     aria-label="Einstellung entfernen"
                     onClick={() => setSettingRows((prev) => prev.filter((_, i) => i !== idx))}
                   >
-                    <Trash2 className="h-3 w-3 text-rose-500" aria-hidden />
+                    <Trash2 className="h-3 w-3 text-[var(--ds-danger)]" aria-hidden />
                   </Button>
                 </div>
               ))}
@@ -325,7 +325,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
         {/* Übergabeparameter (Inputs & Default-Werte) */}
         <div className="space-y-2 border-t border-[var(--ds-border)] pt-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ds-text-secondary)]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-secondary)]">
               Übergabeparameter / Inputs ({inputRows.length})
             </h3>
             <Button
@@ -344,7 +344,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
             </Button>
           </div>
           {inputRows.length === 0 ? (
-            <p className="text-[11px] text-[var(--ds-text-muted)]">Keine Übergabeparameter definiert.</p>
+            <p className="text-xs text-[var(--ds-text-muted)]">Keine Übergabeparameter definiert.</p>
           ) : (
             <div className="space-y-2">
               {inputRows.map((row, idx) => (
@@ -358,7 +358,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                       setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, key: e.target.value } : r)))
                     }
                     placeholder="param_name"
-                    className="font-mono text-[11px] md:col-span-3"
+                    className="font-mono font-sans! text-xs md:col-span-3"
                   />
                   <select
                     value={row.type}
@@ -367,7 +367,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                         prev.map((r, i) => (i === idx ? { ...r, type: e.target.value as InputRow["type"] } : r)),
                       )
                     }
-                    className="os-input rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1 text-[11px] text-[var(--ds-text-primary)] md:col-span-2"
+                    className="os-input rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1 text-xs text-[var(--ds-text-primary)] md:col-span-2"
                   >
                     <option value="text">text</option>
                     <option value="json">json</option>
@@ -382,7 +382,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                       setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, defaultVal: e.target.value } : r)))
                     }
                     placeholder="Standardwert"
-                    className="font-mono text-[11px] md:col-span-3"
+                    className="font-mono font-sans! text-xs md:col-span-3"
                   />
                   <Input
                     value={row.description}
@@ -392,10 +392,10 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                       )
                     }
                     placeholder="Beschreibung"
-                    className="text-[11px] md:col-span-3"
+                    className="text-xs md:col-span-3"
                   />
                   <div className="flex items-center justify-end gap-1.5 md:col-span-1">
-                    <label title="Pflichtfeld" className="inline-flex cursor-pointer items-center text-[10px]">
+                    <label title="Pflichtfeld" className="inline-flex cursor-pointer items-center text-xs">
                       <input
                         type="checkbox"
                         checked={row.required}
@@ -412,7 +412,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                       aria-label="Parameter entfernen"
                       onClick={() => setInputRows((prev) => prev.filter((_, i) => i !== idx))}
                     >
-                      <Trash2 className="h-3 w-3 text-rose-500" aria-hidden />
+                      <Trash2 className="h-3 w-3 text-[var(--ds-danger)]" aria-hidden />
                     </Button>
                   </div>
                 </div>

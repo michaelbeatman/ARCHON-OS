@@ -77,7 +77,7 @@ export function ProjectCard({ project, t, lang, active, onOpen }: ProjectCardPro
               >
                 {project.title}
               </p>
-              <p className="truncate text-[10px] font-mono text-[var(--text-muted)]">
+              <p className="truncate text-xs font-mono font-sans! text-[var(--text-muted)]">
                 {taskNumber} · {formatDate(project.created_at, lang)}
               </p>
             </div>
@@ -86,7 +86,7 @@ export function ProjectCard({ project, t, lang, active, onOpen }: ProjectCardPro
 
           <div className="flex items-center gap-1.5 min-w-0">
             <Users className="w-3 h-3 shrink-0 text-[var(--text-muted)]" />
-            <p className="truncate text-[10.5px] text-[var(--text-secondary)]" title={lead}>
+            <p className="truncate text-xs text-[var(--text-secondary)]" title={lead}>
               {t("ui.org.project_lead", "Lead")}: {lead}
             </p>
           </div>
@@ -108,7 +108,7 @@ export function ProjectCard({ project, t, lang, active, onOpen }: ProjectCardPro
                 )}
               />
             </span>
-            <span className="text-[10px] font-mono text-[var(--text-muted)]">
+            <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
               {formatInt(progress, lang)} %
             </span>
           </div>
@@ -128,7 +128,7 @@ export function ProjectCard({ project, t, lang, active, onOpen }: ProjectCardPro
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1">
               <ListChecks className="w-3 h-3" />
               {formatInt(project.tasks_completed, lang)}/{formatInt(project.tasks_total, lang)}
@@ -137,7 +137,7 @@ export function ProjectCard({ project, t, lang, active, onOpen }: ProjectCardPro
               <FolderOpen className="w-3 h-3" />
               {t("ui.org.project_files_count", "{count} Dateien", { count: files })}
             </span>
-            <span className="inline-flex items-center gap-1 font-mono">
+            <span className="inline-flex items-center gap-1 font-mono font-sans!">
               {formatTokens(project.total_tokens, lang)}
             </span>
             {project.primary_document && (
@@ -156,14 +156,14 @@ export function ProjectCard({ project, t, lang, active, onOpen }: ProjectCardPro
           </div>
 
           {project.description && (
-            <p className="line-clamp-2 text-[10.5px] leading-snug text-[var(--text-muted)] select-text">
+            <p className="line-clamp-2 text-xs leading-snug text-[var(--text-muted)] select-text">
               {project.description}
             </p>
           )}
 
-          <div className="flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
             <MessageSquare className="w-3 h-3" />
-            <span className="truncate font-mono" title={project.folder}>
+            <span className="truncate font-mono font-sans!" title={project.folder}>
               {project.folder || project.id}
             </span>
           </div>

@@ -141,7 +141,7 @@ export function HeaderAvatarOverlay({
           )}
         >
           <ProfileAvatar profile={effectiveProfile} size="xl" className="border-0 bg-transparent" />
-          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center text-white text-xs font-bold">
+          <div className="font-mono font-sans! absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center text-white text-xs font-bold">
             <Upload className="w-4 h-4 mb-0.5" aria-hidden />
             <span>{t("view.agent_profiles.aendern", "Ändern")}</span>
           </div>
@@ -201,7 +201,7 @@ export function HeaderAvatarOverlay({
         </button>
       </div>
 
-      <div className="min-w-0 max-w-[165px] hidden lg:block">
+      <div className="kader-name min-w-0 hidden lg:block">
         <div className="truncate text-base font-black tracking-tight text-[var(--ds-text-primary)] leading-tight">
           {displayName}
         </div>

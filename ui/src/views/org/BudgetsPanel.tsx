@@ -262,7 +262,7 @@ export function BudgetsPanel({
                   value={draft.monthly_cost_limit_eur}
                   onChange={(value) => setDraft({ ...draft, monthly_cost_limit_eur: value })}
                 />
-                <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+                <p className="text-xs leading-snug text-[var(--text-muted)]">
                   {t(
                     "ui.org.hard_cap_hint",
                     "Der harte Cap bleibt aktiv. Ein Abschalten ist nur über ARCHON_ALLOW_HARD_CAP_OFF=1 (Test-ENV) möglich und wird hier nicht angeboten.",
@@ -330,7 +330,7 @@ export function BudgetsPanel({
                     <Badge tone="accent">{maxTasks}</Badge>
                   </div>
 
-                  <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+                  <p className="text-xs leading-snug text-[var(--text-muted)]">
                     {t(
                       "ui.org.concurrency_hint",
                       "Erlaubt sind {min}–{max} gleichzeitige LLM-Tasks. Laufende Tasks behalten ihren Slot; eine Reduktion greift beim nächsten Start.",

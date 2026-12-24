@@ -127,7 +127,7 @@ export function InboxItemRow({
             />
           )}
           {item.badge && (
-            <Badge tone="neutral" className="shrink-0 font-mono text-[9px]">
+            <Badge tone="neutral" className="shrink-0 font-mono font-sans! text-xs">
               {truncate(item.badge, 10)}
             </Badge>
           )}
@@ -139,15 +139,15 @@ export function InboxItemRow({
       </div>
 
       {item.sender && (
-        <p className="mt-0.5 truncate text-[10px] text-[var(--text-muted)]">Von: {item.sender}</p>
+        <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">Von: {item.sender}</p>
       )}
 
-      <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-[var(--text-secondary)]">
+      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
         {truncate(itemBody(item).replace(/\s+/g, " "), 160)}
       </p>
 
       <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-1.5">
-        <span className="font-mono text-[9px] text-[var(--text-muted)]">{formatWhen(item)}</span>
+        <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">{formatWhen(item)}</span>
         <MarkerDots active={marker} onToggle={onToggleColor} compact />
       </div>
     </div>

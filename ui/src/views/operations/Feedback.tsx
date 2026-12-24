@@ -48,7 +48,7 @@ export function ErrorBanner({ error, t, onDismiss }: ErrorBannerProps) {
     <Banner tone={tone} title={copy.title} onDismiss={onDismiss}>
       <p>{copy.hint}</p>
       {error.message && (
-        <p className="mt-0.5 select-text font-mono text-[10px] opacity-75">{error.message}</p>
+        <p className="mt-0.5 select-text font-mono font-sans! text-xs opacity-75">{error.message}</p>
       )}
     </Banner>
   );
@@ -63,7 +63,7 @@ export interface AssigneeAvatarProps {
 /** Avatar mit Initialen-Fallback (kein Bild-Fehler-Layout). */
 export function AssigneeAvatar({ name, avatar, size = "xs" }: AssigneeAvatarProps) {
   const url = assigneeAvatarUrl(avatar);
-  const box = size === "sm" ? "h-5 w-5 text-[8px]" : "h-4 w-4 text-[7.5px]";
+  const box = size === "sm" ? "h-5 w-5 text-xs" : "h-4 w-4 text-[7.5px]";
   if (url) {
     return (
       <img

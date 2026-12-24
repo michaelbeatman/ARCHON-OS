@@ -49,10 +49,10 @@ function ProviderRow({
       }
     >
       <span className="min-w-0">
-        <span className="block truncate text-[11.5px] font-semibold text-[var(--text-primary)]">
+        <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
           {provider.name}
         </span>
-        <span className="block truncate font-mono text-[10px] text-[var(--text-muted)]">
+        <span className="block truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
           {provider.id} · {provider.model_count} Modelle
         </span>
       </span>
@@ -128,7 +128,7 @@ export function LlmProviderListPanel({ state, t }: { state: UseLlmProviders; t: 
                 list="llm-model-options"
                 autoComplete="off"
                 spellCheck={false}
-                className="font-mono"
+                className="font-mono font-sans!"
                 placeholder={t("view.settings.llm_model_ph", "z. B. auto/best-coding")}
                 onChange={(e) => state.patchDraft({ model: e.target.value })}
               />
@@ -162,7 +162,7 @@ export function LlmProviderListPanel({ state, t }: { state: UseLlmProviders; t: 
                   value={state.draft.baseUrl}
                   autoComplete="off"
                   spellCheck={false}
-                  className="font-mono"
+                  className="font-mono font-sans!"
                   onChange={(e) => state.patchDraft({ baseUrl: e.target.value })}
                 />
               </Field>
@@ -212,12 +212,12 @@ export function LlmProviderListPanel({ state, t }: { state: UseLlmProviders; t: 
       </div>
 
       <div className="space-y-2 border-t border-[var(--border-subtle)] pt-2">
-        <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <p className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
           {t("view.settings.llm_keys_label", "Ausgehende Keys")}
         </p>
 
         {state.keyEntries.length === 0 ? (
-          <p className="text-[10.5px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t(
               "view.settings.llm_keys_unavailable",
               "Key-Übersicht nicht verfügbar — sie ist Administratoren vorbehalten (503 ohne Admin-Session).",
@@ -231,7 +231,7 @@ export function LlmProviderListPanel({ state, t }: { state: UseLlmProviders; t: 
                 className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 py-1"
               >
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-[var(--text-primary)]">{key.name}</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">{key.name}</span>
                   <Badge tone={key.has_key ? "success" : "neutral"}>
                     {key.has_key
                       ? key.key_masked || t("view.settings.llm_key_present", "Key")

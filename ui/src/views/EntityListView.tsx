@@ -112,7 +112,7 @@ export function EntityListView({ endpoint, columns, arrayKey, emptyText }: Entit
               background: "#fff",
             }}
           />
-          <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "#94a3b8" }}>
+          <span style={{ fontSize: "var(--fs-xs)", fontFamily: "var(--font-mono font-sans!)", color: "#94a3b8" }}>
             {shown ? `${shown.length} Einträge` : "wird geladen …"}
           </span>
         </div>
@@ -134,8 +134,8 @@ export function EntityListView({ endpoint, columns, arrayKey, emptyText }: Entit
                         background: "#f8fafc",
                         textAlign: "left",
                         padding: "6px 10px",
-                        fontSize: 9.5,
-                        fontFamily: "var(--font-mono)",
+                        fontSize: "var(--fs-xs)",
+                        fontFamily: "var(--font-mono font-sans!)",
                         fontWeight: 700,
                         letterSpacing: "0.475px",
                         textTransform: "uppercase",

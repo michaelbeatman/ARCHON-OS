@@ -32,7 +32,7 @@ export function QuickAddBar({ busy, onSubmit }: QuickAddBarProps) {
 
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2">
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-secondary)] shrink-0">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] shrink-0">
         <Wand2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
         {t("view.calendar.quickadd_label", "Quick-Add")}
       </span>
@@ -58,7 +58,7 @@ export function QuickAddBar({ busy, onSubmit }: QuickAddBarProps) {
         <Sparkles className="w-3.5 h-3.5" />
         {t("view.calendar.quickadd_submit", "Anlegen")}
       </Button>
-      <p className="w-full text-[10px] text-[var(--text-muted)]">
+      <p className="w-full text-xs text-[var(--text-muted)]">
         {t(
           "view.calendar.quickadd_hint",
           "Freitext: Datum, Uhrzeit, Dauer und Titel werden automatisch erkannt.",
@@ -96,7 +96,7 @@ export function FocusSlotsPanel({ slots, duration, days, onSelectSlot }: FocusSl
       </CardHeader>
       <CardContent>
         {slots.length === 0 ? (
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t(
               "view.calendar.focus_empty",
               "Kein freies Fenster im gewählten Horizont — Zeitraum verlängern oder Dauer reduzieren.",
@@ -112,12 +112,12 @@ export function FocusSlotsPanel({ slots, duration, days, onSelectSlot }: FocusSl
                   className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] hover:border-[var(--status-success-border)] hover:bg-[var(--status-success-bg)] transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]"
                 >
                   <span className="min-w-0">
-                    <span className="block text-[11px] font-medium text-[var(--text-primary)] truncate">
+                    <span className="block text-xs font-medium text-[var(--text-primary)] truncate">
                       {formatShortDay(slot.date, locale)}
                     </span>
-                    <span className="block text-[10px] font-mono text-[var(--text-muted)]">{slot.label}</span>
+                    <span className="block text-xs font-mono font-sans! text-[var(--text-muted)]">{slot.label}</span>
                   </span>
-                  <span className="shrink-0 text-[10px] font-semibold text-[var(--status-success)]">
+                  <span className="shrink-0 text-xs font-semibold text-[var(--status-success)]">
                     {t("view.calendar.focus_take", "Übernehmen")}
                   </span>
                 </button>

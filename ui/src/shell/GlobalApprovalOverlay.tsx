@@ -84,7 +84,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
 
   if (items.length === 0 && toastMsg) {
     return (
-      <div className="fixed bottom-6 right-0 z-50 rounded-l-xl border border-r-0 border-emerald-500/45 bg-[var(--ds-bg-surface)] px-4 py-3 text-[12px] font-semibold text-emerald-700 shadow-2xl dark:text-emerald-300">
+      <div className="fixed bottom-6 right-0 z-50 rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--ds-success)] shadow-2xl dark:text-[var(--ds-success)]">
         {toastMsg}
       </div>
     );
@@ -97,7 +97,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="fixed bottom-6 right-0 z-50 flex h-[52px] min-w-[164px] cursor-pointer items-center gap-2.5 rounded-l-xl border border-r-0 border-amber-500/70 bg-[var(--ds-bg-surface)] pl-3.5 pr-3 text-left shadow-2xl transition hover:border-amber-500 hover:bg-amber-50/70 dark:hover:bg-amber-950/30"
+        className="fixed bottom-6 right-0 z-50 flex h-[52px] min-w-[164px] cursor-pointer items-center gap-2.5 rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] pl-3.5 pr-3 text-left shadow-2xl transition hover:border-[var(--ds-border)] hover:bg-[var(--ds-bg-subtle)] dark:hover:bg-[var(--ds-bg-subtle)]"
         title="Offene Freigaben prüfen (bleibt aktiv bis geklickt)"
         aria-label={`${items.length} offene Freigabe(n) prüfen`}
       >
@@ -106,14 +106,14 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
           <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block text-[12px] font-bold text-[var(--ds-text-primary)]">
+          <span className="block text-xs font-bold text-[var(--ds-text-primary)]">
             {items.length} Freigabe{items.length > 1 ? "n" : ""}
           </span>
-          <span className="block text-[10px] font-medium text-amber-600 dark:text-amber-400">
+          <span className="block text-xs font-medium text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
             Jetzt prüfen ›
           </span>
         </span>
-        <ShieldAlert className="h-4 w-4 shrink-0 text-amber-500" />
+        <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--ds-warning)]" />
       </button>
     );
   }
@@ -124,12 +124,12 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
   return (
     <aside
       aria-label="Offene Freigaben"
-      className="fixed bottom-6 right-0 z-50 w-[370px] max-w-[calc(100vw-1rem)] rounded-l-xl border border-r-0 border-amber-500/60 bg-[var(--ds-bg-surface)] p-3.5 shadow-2xl"
+      className="fixed bottom-6 right-0 z-50 w-[370px] max-w-[calc(100vw-1rem)] rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3.5 shadow-2xl"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-500" />
-          <span className="text-[12px] font-bold text-[var(--ds-text-primary)]">
+          <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--ds-warning)]" />
+          <span className="text-xs font-bold text-[var(--ds-text-primary)]">
             Freigabe erforderlich
           </span>
           <Badge tone="warning">{items.length}</Badge>
@@ -149,7 +149,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
         <div className="flex items-center justify-between gap-2">
           <Badge tone="neutral">{top.domain}</Badge>
           {top.reference_id && (
-            <span className="truncate font-mono text-[10px] text-[var(--ds-text-muted)]">{top.reference_id}</span>
+            <span className="truncate font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{top.reference_id}</span>
           )}
         </div>
         <p className="text-[12.5px] font-semibold leading-snug text-[var(--ds-text-primary)]">
@@ -158,7 +158,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
       </div>
 
       {toastMsg && (
-        <p className="mt-1.5 text-[11px] font-medium text-[var(--ds-accent)]">{toastMsg}</p>
+        <p className="mt-1.5 text-xs font-medium text-[var(--ds-accent)]">{toastMsg}</p>
       )}
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -183,7 +183,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
         <Button
           size="sm"
           variant="ghost"
-          className="ml-auto text-[11px]"
+          className="ml-auto text-xs"
           onClick={() => {
             setExpanded(false);
             onOpenApprovals();

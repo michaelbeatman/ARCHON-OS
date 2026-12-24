@@ -140,7 +140,7 @@ export function AuditLogTab() {
                   {auditVerifyState.text}
                 </Badge>
               </div>
-              <p className="text-[11px] text-[var(--text-muted)] truncate">
+              <p className="text-xs text-[var(--text-muted)] truncate">
                 {t(
                   "view.log_stream.audit_subtitle",
                   "Lückenlose SHA-256 Hash-Kette für System-, Rollen-, API-Key- & Finanzaktionen",
@@ -238,7 +238,7 @@ export function AuditLogTab() {
             <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] overflow-hidden">
               <table className="w-full text-left font-mono text-xs border-collapse">
                 <thead>
-                  <tr className="bg-[var(--surface-muted)] border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-[11px]">
+                  <tr className="bg-[var(--surface-muted)] border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-xs">
                     <th className="py-2.5 px-3 font-semibold"># ID</th>
                     <th className="py-2.5 px-3 font-semibold">
                       {t("view.log_stream.audit_col_timestamp", "Zeitstempel")}
@@ -270,7 +270,7 @@ export function AuditLogTab() {
                         className="hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
                       >
                         <td className="py-2.5 px-3 font-bold text-[var(--text-primary)]">#{entry.id}</td>
-                        <td className="py-2.5 px-3 text-[11px] text-[var(--text-muted)] whitespace-nowrap">{ts}</td>
+                        <td className="py-2.5 px-3 text-xs text-[var(--text-muted)] whitespace-nowrap">{ts}</td>
                         <td className="py-2.5 px-3">
                           <Badge tone={classifyAuditTone(entry.category)}>
                             {(entry.category || "system").toUpperCase()}
@@ -280,14 +280,14 @@ export function AuditLogTab() {
                           {entry.agent_id || "system"}
                         </td>
                         <td className="py-2.5 px-3 text-[var(--text-primary)]">
-                          <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-[var(--surface-muted)] font-bold text-[10px] mr-1.5">
+                          <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-[var(--surface-muted)] font-bold text-xs mr-1.5">
                             {entry.action || entry.event_type || "--"}
                           </span>
-                          <span className="text-[11px] text-[var(--text-muted)]">
+                          <span className="text-xs text-[var(--text-muted)]">
                             {formatAuditPayloadSummary(entry)}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-[11px] font-semibold text-[var(--status-success)] whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-xs font-semibold text-[var(--status-success)] whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
                             {hashShort}

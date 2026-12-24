@@ -231,6 +231,29 @@ function buildExactSelector(el: HTMLElement): string {
   return hits.length === 1 && hits[0] === el ? selector : "";
 }
 
+type StyleScope = "element" | "page" | "all";
+
+/** Bindet einen Selektor an die Seite, auf der das Element liegt. Außerhalb der
+ *  Hauptfläche (Menü, Fenster) gibt es keine Seite, dort bleibt er unverändert. */
+function pageScope(selector: string, el: HTMLElement | null): string {
+  const path = el?.closest<HTMLElement>("main[data-archon-path]")?.dataset.archonPath;
+  if (!path || selector.includes("data-archon-path")) return selector;
+  const main = `main[data-archon-path="${CSS.escape(path)}"]`;
+  // Führt der Selektor schon über <main>, ersetzt die gebundene Form alles bis dorthin.
+  const viaMain = /^(?:.*?[\s>])?main(?![\w-])/;
+  return viaMain.test(selector) ? selector.replace(viaMain, main) : `${main} ${selector}`;
+}
+
+/** Selektor für die gewählte Reichweite: nur dieses Element, alle dieser Art auf der
+ *  Seite oder alle dieser Art in der ganzen App. */
+function scopedSelector(scope: StyleScope, el: HTMLElement | null, base: string, osClass: string): string {
+  const kind = osClass ? `.${osClass}` : base;
+  if (scope === "all") return kind;
+  if (scope === "page") return pageScope(kind, el);
+  const target = (osClass && el?.closest<HTMLElement>(`.${osClass}`)) || el;
+  return (target && buildExactSelector(target)) || pageScope(base, el);
+}
+
 interface PickedInfo {
   selector: string;
   color: string;
@@ -302,7 +325,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   const [pickedActiveSuffix, setPickedActiveSuffix] = useState("");
   const [onlyActive, setOnlyActive] = useState(false);
   const [pickedOsClass, setPickedOsClass] = useState("");
-  const [globalBaustein, setGlobalBaustein] = useState(false);
+  const [styleScope, setStyleScope] = useState<StyleScope>("element");
   const [gradC1, setGradC1] = useState("#ef233c");
   const [gradC2, setGradC2] = useState("#09090b");
   const [gradDeg, setGradDeg] = useState(135);
@@ -606,16 +629,14 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     const baseSel = buildSelector(el);
     const suffix = detectActiveSuffix(el);
     const osClass = detectOsBausteinClass(el);
-    // Modulares Baustein-System: Sobald ein Element eine .os-*-Klasse trägt (z. B. .os-card,
-    // .os-list, .os-modal, .os-btn), gilt "Baustein global" standardmäßig überall in der App
-    // (nicht nur im Katalog). Einzel-Element lässt sich weiterhin bewusst abwählen.
-    const useGlobal = Boolean(osClass);
     setPickedBaseSel(baseSel);
     setPickedActiveSuffix(suffix);
     setOnlyActive(Boolean(suffix));
     setPickedOsClass(osClass);
-    setGlobalBaustein(useGlobal);
-    const rootSel = useGlobal ? `.${osClass}` : baseSel;
+    // Voreinstellung ist immer nur das angeklickte Element; weiter wirkt eine Regel
+    // erst, wenn man Seite oder alle Seiten bewusst wählt.
+    setStyleScope("element");
+    const rootSel = scopedSelector("element", el, baseSel, osClass);
     const info: PickedInfo = {
       selector: suffix ? `${rootSel}${suffix}` : rootSel,
       color: cs.color,
@@ -2056,7 +2077,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                             onChange={(e) => {
                               const nextOnly = e.target.checked;
                               setOnlyActive(nextOnly);
-                              const rootSel = globalBaustein && pickedOsClass ? `.${pickedOsClass}` : pickedBaseSel;
+                              const rootSel = scopedSelector(styleScope, pickedElRef.current, pickedBaseSel, pickedOsClass);
                               const nextSel = nextOnly ? `${rootSel}${pickedActiveSuffix}` : rootSel;
                               setPicked({ ...picked, selector: nextSel });
                               const rk = makeRuleKey(nextSel, breakpoint, pseudoState);
@@ -2067,27 +2088,27 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                           <span>Nur aktiver Zustand ({pickedActiveSuffix}) — schützt inaktive Elemente</span>
                         </label>
                       )}
-                      {pickedOsClass && pickedBaseSel && (
-                        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--ds-text-primary)]">
-                          <input
-                            type="checkbox"
-                            checked={globalBaustein}
+                      {pickedBaseSel && (
+                        <label className="flex items-center gap-1.5 text-xs text-[var(--ds-text-primary)]">
+                          <span className="shrink-0">Gilt für</span>
+                          <select
+                            aria-label="Gilt für"
+                            value={styleScope}
                             onChange={(e) => {
-                              const nextGlobal = e.target.checked;
-                              setGlobalBaustein(nextGlobal);
-                              const el = pickedElRef.current?.closest<HTMLElement>("button, a, [role='button']") ?? pickedElRef.current;
-                              const single = (el && buildExactSelector(el)) || pickedBaseSel;
-                              const rootSel = nextGlobal ? `.${pickedOsClass}` : single;
+                              const next = e.target.value as StyleScope;
+                              setStyleScope(next);
+                              const rootSel = scopedSelector(next, pickedElRef.current, pickedBaseSel, pickedOsClass);
                               const nextSel = onlyActive && pickedActiveSuffix ? `${rootSel}${pickedActiveSuffix}` : rootSel;
                               setPicked({ ...picked, selector: nextSel });
                               const rk = makeRuleKey(nextSel, breakpoint, pseudoState);
                               setElProps(elementRules[rk] ? { ...elementRules[rk] } : {});
                             }}
-                            className="accent-[var(--ds-accent)]"
-                          />
-                          <span>
-                            Baustein global (<code>.{pickedOsClass}</code>) — ändert alle Elemente dieses Typs
-                          </span>
+                            className="min-w-0 flex-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-1.5 py-1"
+                          >
+                            <option value="element">Nur dieses Element</option>
+                            <option value="page">Alle dieser Art auf dieser Seite</option>
+                            <option value="all">Alle dieser Art auf allen Seiten</option>
+                          </select>
                         </label>
                       )}
                     </div>

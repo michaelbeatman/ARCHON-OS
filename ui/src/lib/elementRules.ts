@@ -193,6 +193,54 @@ export function applyElementRules(rules: ElementRules): void {
 }
 
 /** Boot-Apply in main.tsx (vor dem ersten Render, wie Token-Overrides). */
+/* Einmalige Bereinigung (24.12.2026): Zwei Höhen aus dem Studio haben Inhalte verdeckt.
+   Jede Karte war so hoch wie ihre Spalte, und im Agentenkader füllte das Suchfeld die
+   Liste aus. Nur diese Höhen fallen weg, der alte Stand bleibt als Sicherung liegen.
+   Gegenstück für den Server: _drop_hiding_heights in archon/routers/theme.py. */
+const HIDING_HEIGHTS = [
+  ".os-card",
+  "div.flex.min-h-0 > div.flex-1.min-h-0 > div.min-h-0.flex-1 > div.min-w-0",
+];
+const HEIGHT_FIX_DONE = "archon:studio-fix-hoehen";
+const HEIGHT_FIX_BACKUP = "archon:studio-sicherung-hoehen";
+
+export function dropHidingHeights(rules: Record<string, Record<string, string>>): boolean {
+  let changed = false;
+  for (const [key, props] of Object.entries(rules)) {
+    if (!HIDING_HEIGHTS.includes(parseRuleKey(key).selector) || !props || !("height" in props)) continue;
+    delete props.height;
+    if (Object.keys(props).length === 0) delete rules[key];
+    changed = true;
+  }
+  return changed;
+}
+
+export function cleanStoredHeights(): void {
+  try {
+    const store = window.localStorage;
+    if (store.getItem(HEIGHT_FIX_DONE)) return;
+    const backup: Record<string, string> = {};
+    for (const key of [ELEMENT_RULES_KEY, "archon_theme_live_overrides"]) {
+      const raw = store.getItem(key);
+      if (!raw) continue;
+      try {
+        const data = JSON.parse(raw);
+        const rules = key === ELEMENT_RULES_KEY ? data : data?.rules;
+        if (!rules || !dropHidingHeights(rules)) continue;
+        backup[key] = raw;
+        store.setItem(HEIGHT_FIX_BACKUP, JSON.stringify(backup));
+        store.setItem(key, JSON.stringify(data));
+      } catch {
+        /* unlesbarer Eintrag bleibt, wie er ist */
+      }
+    }
+    store.setItem(HEIGHT_FIX_DONE, "1");
+  } catch {
+    /* ohne localStorage gibt es nichts zu bereinigen */
+  }
+}
+
 export function applyStoredElementRules(): void {
+  cleanStoredHeights();
   applyElementRules(loadElementRules());
 }

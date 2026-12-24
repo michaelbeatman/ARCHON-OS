@@ -1,7 +1,7 @@
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { RefreshCw, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import {
   ApiError,
   apiFetch,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { Badge, Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { Badge, PageHeader, SyncHeaderButton, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { BasketTab } from "@/views/watchdog/BasketTab";
 import { FreeTierTab } from "@/views/watchdog/FreeTierTab";
 import { MarketRadarTab } from "@/views/watchdog/MarketRadarTab";
@@ -433,7 +433,7 @@ export function WatchdogView() {
   const headerEnabled = config?.enabled !== false;
   const headerTitleSuffix =
     subTab === "freetier"
-      ? t("view.watchdog.title_suffix_freetier", "Free-Tier-Radar")
+      ? t("view.watchdog.tab_freetier", "Free-Tier")
       : subTab === "basket"
         ? t("view.watchdog.title_suffix_basket", "Sammelkorb")
         : subTab === "sources"
@@ -483,6 +483,13 @@ export function WatchdogView() {
               <Badge tone="neutral" className="px-1.5 text-xs">
                 {t("ui.watchdog_controller.findings_total", "{count} Funde", { count: findings.length })}
               </Badge>
+              <span className="hidden whitespace-nowrap px-1 text-xs text-[var(--ds-text-muted)] xl:inline">
+                {config?.last_run
+                  ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
+                      time: formatClock(config.last_run, lang),
+                    })
+                  : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: --:--")}
+              </span>
               <button
                 type="button"
                 onClick={() => setSubTab("basket")}
@@ -495,31 +502,14 @@ export function WatchdogView() {
             </span>
           }
           actions={
-            <div className="flex items-center gap-2.5">
-              <span className="hidden font-mono font-sans! text-xs text-[var(--ds-text-muted)] xl:inline">
-                {config?.last_run
-                  ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
-                      time: formatClock(config.last_run, lang),
-                    })
-                  : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: --:--")}
-              </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={scanning || freeTierScanning}
-                onClick={() => void handleRunNow()}
-                title={
-                  subTab === "freetier"
-                    ? t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")
-                    : t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")
-                }
-              >
-                <RefreshCw className={cn("w-3.5 h-3.5", (scanning || freeTierScanning) && "animate-spin")} />
-                {subTab === "freetier"
-                  ? t("view.watchdog.ft_live_scan", "Live-Scan")
-                  : t("view.watchdog.scan_btn", "Scan")}
-              </Button>
-            </div>
+            <SyncHeaderButton
+              onClick={() => {
+                void fetchConfig();
+                void fetchFreeTier();
+              }}
+              disabled={configLoading || freeTierLoading}
+              spinning={configLoading || freeTierLoading}
+            />
           }
           tabs={
             <Tabs
@@ -570,6 +560,7 @@ export function WatchdogView() {
           onDispatch={handleDispatch}
           onClearDispatched={handleClearDispatched}
           onRunNow={handleRunNow}
+          scanning={scanning}
           onReloadConfig={fetchConfig}
         />
       )}

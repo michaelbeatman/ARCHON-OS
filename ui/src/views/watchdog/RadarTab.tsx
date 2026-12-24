@@ -68,6 +68,7 @@ export interface RadarTabProps {
   onDispatch: (actionType: string, findings: WatchdogFinding[], targetProfile?: string) => Promise<void>;
   onClearDispatched: () => void;
   onRunNow: () => Promise<void>;
+  scanning: boolean;
   onReloadConfig: () => Promise<void>;
 }
 
@@ -489,6 +490,16 @@ export function RadarTab(props: RadarTabProps) {
             >
               <Sparkles className="w-3.5 h-3.5" />
               {t("view.watchdog.act_synthesis", "Synthese starten")}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={props.scanning}
+              title={t("view.watchdog.title_scan", "Alle aktiven Quellen sofort abfragen")}
+              onClick={() => void props.onRunNow()}
+            >
+              <RefreshCw className={cn("w-3.5 h-3.5", props.scanning && "animate-spin")} />
+              {t("view.watchdog.scan_btn", "Scan")}
             </Button>
           </div>
         </Card>

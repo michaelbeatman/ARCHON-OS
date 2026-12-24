@@ -235,9 +235,43 @@ def api_save_theme(theme_data: PassthroughBody = Body(...)):
     return {"status": "success"}
 
 
+# Einmalige Bereinigung (24.12.2026): Diese zwei Höhen aus dem CSS-Studio haben Inhalte
+# verdeckt (Gegenstück: cleanStoredHeights in ui/src/lib/elementRules.ts).
+_HIDING_HEIGHTS = (
+    ".os-card",
+    "div.flex.min-h-0 > div.flex-1.min-h-0 > div.min-h-0.flex-1 > div.min-w-0",
+)
+_HEIGHT_FIX_MARK = "fix_hoehen_20261224"
+
+
+def _drop_hiding_heights(path: str, data: Any) -> Any:
+    rules = data.get("rules") if isinstance(data, dict) else None
+    if not isinstance(rules, dict) or data.get(_HEIGHT_FIX_MARK):
+        return data
+    hits = [
+        key
+        for key, props in rules.items()
+        if re.sub(r"^@(desktop|tablet|mobile)\|", "", key.strip()) in _HIDING_HEIGHTS
+        and isinstance(props, dict)
+        and "height" in props
+    ]
+    if not hits:
+        return data
+    shutil.copyfile(path, path + ".vor-hoehen-fix.json")
+    for key in hits:
+        del rules[key]["height"]
+        if not rules[key]:
+            del rules[key]
+    data[_HEIGHT_FIX_MARK] = True
+    _save_json_delegate(path, data)
+    return data
+
+
 @router.get("/api/theme/live-overrides")
 def api_get_theme_live_overrides():
-    return _load_json_delegate(_get_theme_live_file(), {"rules": {}, "rawCss": "", "textOverrides": {}, "htmlOverrides": {}})
+    path = _get_theme_live_file()
+    data = _load_json_delegate(path, {"rules": {}, "rawCss": "", "textOverrides": {}, "htmlOverrides": {}})
+    return _drop_hiding_heights(path, data)
 
 
 @router.post("/api/theme/live-overrides", dependencies=[_ArchonDepends(_check_admin)])

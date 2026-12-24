@@ -193,15 +193,19 @@ export function ProfileEditorFields({
       <Field
         label={t("view.agent_profiles.beschreibung", "Kurzbeschreibung")}
         htmlFor="prof-description"
-        className="flex flex-1 flex-col gap-0.5 space-y-0"
+        className="flex min-h-0 flex-1 flex-col gap-0.5 space-y-0"
       >
-        <textarea
-          id="prof-description"
-          value={draft.description}
-          onChange={(event) => onChange({ description: event.target.value })}
-          rows={4}
-          className="min-h-24 w-full flex-1 resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
-        />
+        {/* Die Box nimmt den Restplatz. Das Feld liegt darin und drückt die Spalte nie über den
+            Rand; eine Höhe aus dem CSS-Studio gilt trotzdem (höchstens bis zur Unterkante). */}
+        <div className="relative min-h-16 flex-1">
+          <textarea
+            id="prof-description"
+            value={draft.description}
+            onChange={(event) => onChange({ description: event.target.value })}
+            rows={4}
+            className="absolute inset-x-0 top-0 h-full max-h-full w-full resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
+          />
+        </div>
       </Field>
     </div>
   );

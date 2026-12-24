@@ -197,7 +197,7 @@ export function AgentProfilesView() {
       padded={false}
       header={
         <PageHeader
-          className="relative z-20 overflow-visible"
+          className="relative z-20 overflow-visible border-b-0"
           compactTitle
           title={t("view.agent_profiles.agentenkader", "Agentenkader")}
           subtitle={

@@ -276,3 +276,27 @@
   --secondary: #27272a;
   --muted-foreground: #a1a1aa;
 }
+
+/* Seitenleiste und Auswahlrahmen (Auswahl in Listen sieht aus wie der aktive Menüpunkt). */
+:root {
+  --nav-bg: #ffffff;
+  --nav-line: #e4e4e7;
+  --nav-text: #09090b;
+  --nav-link: #0f172a;
+  --nav-icon: #000000;
+  --nav-hover: #f4f4f5;
+  --nav-active-bg: rgba(255, 255, 255, 0.65);
+  --nav-active-line: #000000;
+}
+
+:root[data-theme="dark"],
+.dark {
+  --nav-bg: #0b0f17;
+  --nav-line: #27272a;
+  --nav-text: #fafafa;
+  --nav-link: #f1f5f9;
+  --nav-icon: #e2e8f0;
+  --nav-hover: #1e293b;
+  --nav-active-bg: #182234;
+  --nav-active-line: #e2e8f0;
+}

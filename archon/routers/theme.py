@@ -282,6 +282,62 @@ def _scope_outside_studio(selector: str) -> str:
     return ", ".join(re.sub(r"(::[a-zA-Z-]+)?$", lambda m: _OUTSIDE_STUDIO + m.group(0), p.strip(), count=1) for p in parts)
 
 
+# Grau, Weiß und Schwarz aus dem Studio sind Anpassungen der hellen Ansicht
+# (Gegenstück: studioRuleCss in ui/src/lib/elementRules.ts). Die Datei selbst
+# bleibt unverändert, nur die Auslieferung trennt hell und dunkel.
+_LIGHT_ONLY = ":where(:root:not(.dark), :root:not(.dark) *)"
+_COLOR_PROP = re.compile(r"(color|fill|stroke|background(-color|-image)?|(border|outline)(-(top|right|bottom|left))?(-color)?)")
+_COLOR_VALUE = re.compile(r"#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b(?:white|black)\b", re.I)
+
+
+def _is_neutral_color(value: str) -> bool:
+    colors = _COLOR_VALUE.findall(value)
+    for color in colors:
+        low = color.lower()
+        if low in ("white", "black"):
+            continue
+        if low.startswith("#"):
+            hex_part = "".join(c * 2 for c in low[1:4]) if len(low) < 7 else low[1:7]
+            parts = [int(hex_part[i:i + 2], 16) for i in (0, 2, 4)]
+        else:
+            nums = [float(n) for n in re.findall(r"[\d.]+", low)]
+            if len(nums) < 3 or (len(nums) > 3 and nums[3] == 0):
+                return False
+            parts = nums[:3]
+        if max(parts) - min(parts) > 32:
+            return False
+    return bool(colors)
+
+
+def _light_only_neutrals(css: str) -> str:
+    def split(match):
+        selector = match.group(1).strip()
+        keep, light = [], []
+        for decl in match.group(2).split(";"):
+            if not decl.strip():
+                continue
+            prop, _, value = decl.partition(":")
+            is_light = _COLOR_PROP.fullmatch(prop.strip()) and _is_neutral_color(value)
+            (light if is_light else keep).append(decl.strip())
+        if not light:
+            return match.group(0)
+        light_selector = ", ".join(
+            re.sub(r"(::[a-zA-Z-]+)?$", lambda m: _LIGHT_ONLY + m.group(0), p.strip(), count=1)
+            for p in re.split(r",(?![^()]*\))", selector)
+        )
+        blocks = [f"{sel} {{ {'; '.join(d)}; }}" for sel, d in ((selector, keep), (light_selector, light)) if d]
+        return "\n" + "\n".join(blocks)
+
+    return re.sub(r"([^{}]+)\{([^{}]+)\}", split, re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+
+
+def _studio_css_response(path: str):
+    from fastapi.responses import Response
+    with open(path, "r", encoding="utf-8") as handle:
+        css = _light_only_neutrals(handle.read())
+    return Response(content=css, media_type="text/css", headers={"Cache-Control": "no-cache"})
+
+
 @router.post("/api/theme/bake-into-main-design", dependencies=[_ArchonDepends(_check_admin)])
 def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
     body = as_payload(payload)
@@ -402,14 +458,14 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
 
 @router.get("/static/css/custom_studio.css")
 def api_get_baked_custom_studio_css():
-    from fastapi.responses import FileResponse, Response
+    from fastapi.responses import Response
     data_css = os.path.join(os.path.dirname(_get_theme_live_file()), "custom_studio.css")
     if os.path.isfile(data_css):
-        return FileResponse(data_css, media_type="text/css")
+        return _studio_css_response(data_css)
     root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     static_css = os.path.join(root_dir, "static", "custom_studio.css")
     if os.path.isfile(static_css):
-        return FileResponse(static_css, media_type="text/css")
+        return _studio_css_response(static_css)
     return Response(content="", media_type="text/css")
 
 

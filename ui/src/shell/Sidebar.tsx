@@ -377,25 +377,25 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             gap: "10px",
             padding: "2px 24px 2px 8px",
             borderRadius: 6,
-            border: active ? "2px solid #000000" : "1px solid transparent",
-            background: active ? "rgba(255,255,255,0.65)" : "transparent",
+            border: active ? "2px solid var(--nav-active-line)" : "1px solid transparent",
+            background: active ? "var(--nav-active-bg)" : "transparent",
             boxShadow: active
               ? "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)"
               : "none",
-            color: "#0f172a",
+            color: "var(--nav-link)",
             textAlign: "left",
             textDecoration: "none",
             cursor: "pointer",
             transition: "background-color 150ms, color 150ms",
           }}
           onMouseEnter={(e) => {
-            if (!active) e.currentTarget.style.background = "#f4f4f5";
+            if (!active) e.currentTarget.style.background = "var(--nav-hover)";
           }}
           onMouseLeave={(e) => {
             if (!active) e.currentTarget.style.background = "transparent";
           }}
         >
-          <Icon size={16} strokeWidth={2} style={{ flexShrink: 0, color: "#000" }} />
+          <Icon size={16} strokeWidth={2} style={{ flexShrink: 0, color: "var(--nav-icon)" }} />
           <span style={{ minWidth: 0, flex: 1 }}>
             <span
               style={{
@@ -403,7 +403,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                 fontSize: "11.662px",
                 fontWeight: 600,
                 lineHeight: "14px",
-                color: "#09090b",
+                color: "var(--nav-text)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -453,8 +453,8 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
-        background: "#ffffff",
-        borderRight: "1px solid #e4e4e7",
+        background: "var(--nav-bg)",
+        borderRight: "1px solid var(--nav-line)",
         flexShrink: 0,
       }}
     >
@@ -469,14 +469,14 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          borderBottom: "1px solid var(--ds-border, #e4e4e7)",
+          borderBottom: "1px solid var(--nav-line)",
           cursor: "pointer",
           overflow: "hidden",
         }}
       >
         <img
           id="sidebar-logo-img"
-          src="/static/archon_os_logo.png?v=2026120401"
+          src={dark ? "/static/archon_os_logo_dark.png" : "/static/archon_os_logo.png?v=2026120401"}
           alt="Archon OS"
           style={{ width: "100%", height: "100%", objectFit: "contain" }}
         />

@@ -59,7 +59,7 @@ export function ProfileActionBar({
       id="agent-action-bar"
       role="toolbar"
       aria-label={t("view.agent_profiles.action_bar", "Profil-Aktionen und Kennzahlen")}
-      className="@container shrink-0 border-t border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-4 py-2"
+      className="@container shrink-0 bg-[var(--ds-bg-surface)] px-4 py-2"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 @3xl:flex-nowrap">
         <div className="flex shrink-0 items-center gap-1.5">

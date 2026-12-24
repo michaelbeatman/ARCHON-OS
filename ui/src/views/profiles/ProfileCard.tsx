@@ -62,10 +62,10 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onActivate }: 
       }}
       title={`${name} · ${profile.id}`}
       className={cn(
-        "group relative flex w-full items-center gap-2 rounded-[var(--radius-md)] border p-2 text-left transition-colors cursor-pointer",
+        "agent-card group relative flex w-full items-center gap-2 rounded-[var(--radius-md)] border p-2 text-left transition-colors cursor-pointer",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
         active
-          ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
+          ? "border-[var(--nav-active-line)] bg-[var(--nav-active-bg)]"
           : "border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]",
       )}
     >

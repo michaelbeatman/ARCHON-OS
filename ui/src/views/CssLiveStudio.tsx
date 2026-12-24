@@ -2075,7 +2075,9 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                             onChange={(e) => {
                               const nextGlobal = e.target.checked;
                               setGlobalBaustein(nextGlobal);
-                              const rootSel = nextGlobal ? `.${pickedOsClass}` : pickedBaseSel;
+                              const el = pickedElRef.current?.closest<HTMLElement>("button, a, [role='button']") ?? pickedElRef.current;
+                              const single = (el && buildExactSelector(el)) || pickedBaseSel;
+                              const rootSel = nextGlobal ? `.${pickedOsClass}` : single;
                               const nextSel = onlyActive && pickedActiveSuffix ? `${rootSel}${pickedActiveSuffix}` : rootSel;
                               setPicked({ ...picked, selector: nextSel });
                               const rk = makeRuleKey(nextSel, breakpoint, pseudoState);

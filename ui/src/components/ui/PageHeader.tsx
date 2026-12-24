@@ -73,7 +73,7 @@ export function PageHeader({
       {...props}
     >
       <div className="flex h-full items-center gap-2">
-        <div className={compactTitle ? "w-[220px] shrink-0 overflow-hidden pr-2 border-r border-[var(--ds-border)]" : "min-w-[180px] flex-1 overflow-hidden pr-1"}>
+        <div className={compactTitle ? "w-[220px] shrink-0 overflow-hidden pr-2" : "min-w-[180px] flex-1 overflow-hidden pr-1"}>
           <div className="flex min-w-0 items-start gap-1.5">
             {dotClass ? (
               <span aria-hidden className={cn("mt-[11px] h-2.5 w-2.5 shrink-0 rounded-full", dotClass)} />

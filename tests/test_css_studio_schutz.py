@@ -19,3 +19,14 @@ def test_bake_schont_studio_und_behaelt_alle_regeln(tmp_path, monkeypatch):
     assert f".os-tab{theme._OUTSIDE_STUDIO} {{" in second
     assert ".os-btn" not in second
     assert f"input{theme._OUTSIDE_STUDIO}::placeholder {{" in second
+
+
+def test_grau_und_weiss_gelten_nur_hell(tmp_path):
+    from archon.routers import theme
+
+    css = tmp_path / "custom_studio.css"
+    css.write_text(".os-card {\n  background-color: #ffffff !important;\n  color: #ef233c !important;\n  gap: 8px !important;\n}\n", encoding="utf-8")
+    body = theme._studio_css_response(str(css)).body.decode()
+    assert f".os-card{theme._LIGHT_ONLY} {{ background-color: #ffffff !important; }}" in body
+    assert ".os-card { color: #ef233c !important; gap: 8px !important; }" in body
+    assert css.read_text(encoding="utf-8").startswith(".os-card {")

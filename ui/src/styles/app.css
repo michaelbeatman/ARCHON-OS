@@ -165,3 +165,11 @@ body {
 #inbox-search-input {
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.2), inset 0 1px 2px rgba(0, 0, 0, 0.15) !important;
 }
+
+/* Ausgewähltes Profil wie der aktive Menüpunkt. Die ID im Selektor hält die Auswahl
+   auch gegen allgemeine Kartenrahmen aus dem CSS-Studio sichtbar. */
+#root .agent-card[aria-pressed="true"] {
+  border: 2px solid var(--nav-active-line) !important;
+  background-color: var(--nav-active-bg) !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1) !important;
+}

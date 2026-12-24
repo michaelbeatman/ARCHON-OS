@@ -63,6 +63,44 @@ export function scopeOutsideStudio(selector: string): string {
     .join(", ");
 }
 
+/** Grau, Weiß und Schwarz aus dem Studio sind Anpassungen der hellen Ansicht; im Dunkeln
+ *  gelten dafür die Theme-Farben. Bunte Farben gelten in beiden Ansichten.
+ *  (Gegenstück: _light_only_neutrals in archon/routers/theme.py.) */
+const LIGHT_ONLY = ":where(:root:not(.dark), :root:not(.dark) *)";
+const COLOR_PROP = /^(color|fill|stroke|background(-color|-image)?|(border|outline)(-(top|right|bottom|left))?(-color)?)$/;
+
+function isNeutralColor(value: string): boolean {
+  const colors = value.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b(white|black)\b/gi);
+  if (!colors) return false;
+  return colors.every((c) => {
+    const low = c.toLowerCase();
+    if (low === "white" || low === "black") return true;
+    let parts: number[];
+    if (low.startsWith("#")) {
+      const hex = low.length < 7 ? [...low.slice(1, 4)].map((x) => x + x) : (low.slice(1, 7).match(/../g) ?? []);
+      parts = hex.map((x) => parseInt(x, 16));
+    } else {
+      const nums = (low.match(/[\d.]+/g) ?? []).map(Number);
+      if (nums[3] === 0) return false;
+      parts = nums.slice(0, 3);
+    }
+    return Math.max(...parts) - Math.min(...parts) <= 32;
+  });
+}
+
+/** Baut die CSS-Blöcke einer Regel; `decls` sind Paare aus Eigenschaft und Wert. */
+export function studioRuleCss(selector: string, decls: Array<[string, string]>): string {
+  const scoped = scopeOutsideStudio(selector);
+  const block = (sel: string, list: Array<[string, string]>) =>
+    list.length ? `${sel} { ${list.map(([p, v]) => `${p}: ${v};`).join(" ")} }` : "";
+  const light = decls.filter(([p, v]) => COLOR_PROP.test(p) && isNeutralColor(v));
+  const lightSel = scoped
+    .split(/,(?![^()]*\))/)
+    .map((part) => part.trim().replace(/(::[a-zA-Z-]+)?$/, (pseudo) => `${LIGHT_ONLY}${pseudo}`))
+    .join(", ");
+  return [block(scoped, decls.filter((d) => !light.includes(d))), block(lightSel, light)].filter(Boolean).join("\n");
+}
+
 export function loadElementRules(): ElementRules {
   try {
     const raw = window.localStorage.getItem(ELEMENT_RULES_KEY);
@@ -124,10 +162,9 @@ export function rulesToCssText(rules: ElementRules): string {
       if (!isSafeSelector(selector)) return "";
       const decls = Object.entries(props)
         .filter(([prop, v]) => /^[a-zA-Z-]{1,64}$/.test(prop) && cleanValue(v))
-        .map(([prop, v]) => `${prop}: ${cleanValue(v)} !important;`)
-        .join(" ");
-      if (!decls) return "";
-      const block = `${scopeOutsideStudio(selector)} { ${decls} }`;
+        .map(([prop, v]): [string, string] => [prop, `${cleanValue(v)} !important`]);
+      const block = studioRuleCss(selector, decls);
+      if (!block) return "";
       return bp === "all" ? block : `${MEDIA_QUERIES[bp]} { ${block} }`;
     })
     .filter(Boolean)

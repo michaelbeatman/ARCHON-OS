@@ -20,6 +20,7 @@ nicht als stale gewertet (Rueckwaertskompatibilitaet).
 """
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import time
@@ -86,6 +87,10 @@ def sla_contract() -> dict:
 # keine Dokumentation. Ohne konfigurierte URL (z. B. in Unit-Tests) ist der
 # Status "nicht konfiguriert" und es wird nicht ins Netz gegangen.
 DRAIN_STATUS_URL = os.environ.get("AUTOHEAL_DRAIN_STATUS_URL", "").strip()
+
+ALERTMANAGER_URL = os.environ.get("AUTOHEAL_ALERTMANAGER_URL", "http://alertmanager:9093").strip().rstrip("/")
+# Laufende Alarme mit Beginn, damit die Entwarnung denselben Alarm trifft.
+_ACTIVE_ALERTS: dict[str, datetime.datetime] = {}
 
 _DOCKER_HOST = os.environ.get("DOCKER_HOST", "tcp://docker-socket-proxy:2375")
 _DOCKER_BASE = "http://" + _DOCKER_HOST.replace("tcp://", "").replace("http://", "").rstrip("/")
@@ -227,17 +232,39 @@ def _do_restart() -> bool:
 
 
 def _report_critical(alert_type: str, message: str, *, active: bool = True) -> None:
-    """N07-F04: Fehlschläge in die gemeinsame Dedup-Kette (CRITICAL)."""
-    try:
-        from backend.metrics_collector import report_external_alert
+    """N07-F04: meldet Fehlschläge dem Alertmanager, der sie per Telegram zustellt.
 
-        report_external_alert(
-            alert_type, "CRITICAL", "archon-os", message,
-            active=active, title=alert_type.replace("_", " ").title(),
-        )
+    Archon selbst scheidet als Weg aus: es laeuft in einem anderen Container und
+    steht in genau diesem Moment. Entwarnung gibt es nur nach einem Alarm.
+    """
+    started = _ACTIVE_ALERTS.get(alert_type)
+    if not active and started is None:
+        return
+    now = datetime.datetime.now(datetime.timezone.utc)
+    started = started or now
+    if active:
+        _ACTIVE_ALERTS[alert_type] = started
+        log(f"CRITICAL {alert_type}: {message}")
+    # Ohne endsAt gaebe der Alertmanager nach 5 Minuten von selbst Entwarnung.
+    ends = now + datetime.timedelta(days=1) if active else now
+    alert = {
+        "labels": {"alertname": alert_type, "severity": "critical", "service": "archon-os"},
+        "annotations": {"summary": alert_type.replace("_", " ").title(), "description": message},
+        "startsAt": started.isoformat(),
+        "endsAt": ends.isoformat(),
+    }
+    request = urllib.request.Request(
+        ALERTMANAGER_URL + "/api/v2/alerts", data=json.dumps([alert]).encode("utf-8"),
+        method="POST", headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=PROBE_TIMEOUT):
+            pass
     except Exception as exc:
         # Der Alarm darf nicht erneut still verschwinden.
-        log(f"CRITICAL-Alarm {alert_type} nicht einspeisbar: {type(exc).__name__}")
+        log(f"Alarm {alert_type} nicht zugestellt, Alertmanager nicht erreichbar: {type(exc).__name__}")
+    if not active:
+        _ACTIVE_ALERTS.pop(alert_type, None)
 
 
 def _verify_running() -> bool:
@@ -286,7 +313,8 @@ def main() -> None:
             if consecutive:
                 log("wieder gesund — Fehlerzaehler zurueckgesetzt")
             consecutive = 0
-            _report_critical("autoheal_restart_failed", "", active=False)
+            for alert_type in ("autoheal_restart_failed", "autoheal_inspect_failed"):
+                _report_critical(alert_type, "", active=False)
             time.sleep(INTERVAL)
             continue
 

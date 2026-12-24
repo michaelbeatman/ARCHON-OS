@@ -130,7 +130,7 @@ def test_n07f04_startfehler_alarmiert_und_rettet_container(monkeypatch):
 
     monkeypatch.setattr(autoheal, "docker_request", _request)
     monkeypatch.setattr(
-        metrics, "report_external_alert",
+        autoheal, "_report_critical",
         lambda *a, **k: alerts.append((a, k)),
     )
 

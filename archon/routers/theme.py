@@ -244,34 +244,47 @@ _HIDING_HEIGHTS = (
 _HEIGHT_FIX_MARK = "fix_hoehen_20261224"
 
 
-def _drop_hiding_heights(path: str, data: Any) -> Any:
+def _drop_rule_prop(path: str, data: Any, selectors, prop: str, prefix: str, mark: str, suffix: str) -> Any:
+    """Entfernt einmalig eine Eigenschaft (mit diesem Anfang) aus den genannten Regeln."""
     rules = data.get("rules") if isinstance(data, dict) else None
-    if not isinstance(rules, dict) or data.get(_HEIGHT_FIX_MARK):
+    if not isinstance(rules, dict) or data.get(mark):
         return data
     hits = [
         key
         for key, props in rules.items()
-        if re.sub(r"^@(desktop|tablet|mobile)\|", "", key.strip()) in _HIDING_HEIGHTS
+        if re.sub(r"^@(desktop|tablet|mobile)\|", "", key.strip()) in selectors
         and isinstance(props, dict)
-        and "height" in props
+        and prop in props
+        and str(props[prop]).startswith(prefix)
     ]
     if not hits:
         return data
-    shutil.copyfile(path, path + ".vor-hoehen-fix.json")
+    shutil.copyfile(path, path + suffix)
     for key in hits:
-        del rules[key]["height"]
+        del rules[key][prop]
         if not rules[key]:
             del rules[key]
-    data[_HEIGHT_FIX_MARK] = True
+    data[mark] = True
     _save_json_delegate(path, data)
     return data
+
+
+def _drop_hiding_heights(path: str, data: Any) -> Any:
+    return _drop_rule_prop(path, data, _HIDING_HEIGHTS, "height", "", _HEIGHT_FIX_MARK, ".vor-hoehen-fix.json")
+
+
+# Zweite Bereinigung (24.12.2026, von Michael bestätigt): 30 % Breite auf jeder Karte.
+def _drop_card_width(path: str, data: Any) -> Any:
+    return _drop_rule_prop(
+        path, data, (".os-card",), "width", "30%", "fix_kartenbreite_20261224", ".vor-breiten-fix.json"
+    )
 
 
 @router.get("/api/theme/live-overrides")
 def api_get_theme_live_overrides():
     path = _get_theme_live_file()
     data = _load_json_delegate(path, {"rules": {}, "rawCss": "", "textOverrides": {}, "htmlOverrides": {}})
-    return _drop_hiding_heights(path, data)
+    return _drop_card_width(path, _drop_hiding_heights(path, data))
 
 
 @router.post("/api/theme/live-overrides", dependencies=[_ArchonDepends(_check_admin)])

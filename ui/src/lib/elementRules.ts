@@ -216,9 +216,17 @@ export function dropHidingHeights(rules: Record<string, Record<string, string>>)
 }
 
 export function cleanStoredHeights(): void {
+  cleanStoredRules(dropHidingHeights, HEIGHT_FIX_DONE, HEIGHT_FIX_BACKUP);
+}
+
+function cleanStoredRules(
+  drop: (rules: Record<string, Record<string, string>>) => boolean,
+  doneKey: string,
+  backupKey: string,
+): void {
   try {
     const store = window.localStorage;
-    if (store.getItem(HEIGHT_FIX_DONE)) return;
+    if (store.getItem(doneKey)) return;
     const backup: Record<string, string> = {};
     for (const key of [ELEMENT_RULES_KEY, "archon_theme_live_overrides"]) {
       const raw = store.getItem(key);
@@ -226,21 +234,38 @@ export function cleanStoredHeights(): void {
       try {
         const data = JSON.parse(raw);
         const rules = key === ELEMENT_RULES_KEY ? data : data?.rules;
-        if (!rules || !dropHidingHeights(rules)) continue;
+        if (!rules || !drop(rules)) continue;
         backup[key] = raw;
-        store.setItem(HEIGHT_FIX_BACKUP, JSON.stringify(backup));
+        store.setItem(backupKey, JSON.stringify(backup));
         store.setItem(key, JSON.stringify(data));
       } catch {
         /* unlesbarer Eintrag bleibt, wie er ist */
       }
     }
-    store.setItem(HEIGHT_FIX_DONE, "1");
+    store.setItem(doneKey, "1");
   } catch {
     /* ohne localStorage gibt es nichts zu bereinigen */
   }
 }
 
+/* Zweite einmalige Bereinigung (24.12.2026, von Michael bestätigt): 30 % Breite auf
+   jeder Karte haben Ansichten zusammengedrückt. Andere Breiten bleiben. */
+const WIDTH_FIX_DONE = "archon:studio-fix-kartenbreite";
+const WIDTH_FIX_BACKUP = "archon:studio-sicherung-kartenbreite";
+
+export function dropCardWidth(rules: Record<string, Record<string, string>>): boolean {
+  let changed = false;
+  for (const [key, props] of Object.entries(rules)) {
+    if (parseRuleKey(key).selector !== ".os-card" || !String(props?.width ?? "").startsWith("30%")) continue;
+    delete props.width;
+    if (Object.keys(props).length === 0) delete rules[key];
+    changed = true;
+  }
+  return changed;
+}
+
 export function applyStoredElementRules(): void {
   cleanStoredHeights();
+  cleanStoredRules(dropCardWidth, WIDTH_FIX_DONE, WIDTH_FIX_BACKUP);
   applyElementRules(loadElementRules());
 }

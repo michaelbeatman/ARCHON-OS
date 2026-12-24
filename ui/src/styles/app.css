@@ -228,3 +228,16 @@ body {
     clip-path: inset(50%);
   }
 }
+
+/* Dunkel: Die großen Flächen hinter den Karten bleiben dunkel, auch wenn irgendwo noch
+   eine helle Regel wirkt. Die ID geht den Selektoren aus dem CSS-Studio vor. */
+.dark #root main,
+.dark #root #view-mission-control .shell-inner,
+.dark #root .os-page-shell,
+.dark #root .os-page-shell > div:not(.os-card):not(.os-banner),
+.dark #root .os-page-shell > div > div.flex:not(.os-card):not(.os-banner):not([class*="bg-"]) {
+  background-color: var(--ds-bg-page) !important;
+}
+.dark #root .agent-card[aria-pressed="false"] {
+  border-color: var(--border-subtle) !important;
+}

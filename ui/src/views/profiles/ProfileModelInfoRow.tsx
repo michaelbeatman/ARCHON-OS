@@ -104,7 +104,7 @@ export function ProfileModelInfoRow({
     if (runsLocally(providerKey, model) || ownStatus?.is_local) return { tone: "info" as const, label: "Lokal" };
     if (configured === undefined) return null;
     return configured
-      ? { tone: "success" as const, label: "Key aktiv" }
+      ? { tone: "neutral" as const, label: "Key aktiv" }
       : { tone: "warning" as const, label: "Key fehlt" };
   })();
 
@@ -121,7 +121,7 @@ export function ProfileModelInfoRow({
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ds-text-muted)]">
         {badge && (
           <Badge tone={badge.tone} data-testid="profiles.m146.provider-status">
-            {badge.label === "Key fehlt" ? <AlertTriangle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+            {badge.label === "Key fehlt" ? <AlertTriangle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3 text-[var(--ds-success)]" />}
             {badge.label}
           </Badge>
         )}

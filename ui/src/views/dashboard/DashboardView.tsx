@@ -25,9 +25,9 @@ const css = `
   :scope{
     --papier:var(--ds-bg-subtle); --karte:var(--ds-bg-surface); --tinte:var(--ds-text-primary); --muted:var(--ds-text-muted);
     --linie:var(--ds-border); --moos:#18181B; --moos-dunkel:#09090B;
-    --sand:#F4F4F5; --sandkopf:#E4E4E7; --gelb:#EED65B; --gelb-text:#5F520E;
+    --sand:var(--ds-bg-subtle); --sandkopf:var(--ds-bg-subtle); --gelb:#EED65B; --gelb-text:#5F520E;
     --gruen:#DDE7D8; --gruen-text:#314A35; --rot:#B45046; --rot-bg:#F3DCD7;
-    --petrol:#47687E; --petrol-bg:#DCE6EC; --mulde:#F4F4F5;
+    --petrol:#47687E; --petrol-bg:#DCE6EC; --mulde:var(--ds-bg-subtle);
     --radius:12px;
     display:flex; flex-direction:column; height:100%; min-height:0;
     background:var(--papier); color:var(--tinte);

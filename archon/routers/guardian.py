@@ -260,6 +260,7 @@ def api_get_guardian_stats(timeframe: str = "all"):
     last_activity_str = datetime.datetime.fromtimestamp(max_overall_ts).strftime('%d.%m.%Y %H:%M') if max_overall_ts > 0 else "Keine Aktivität"
     checked_at_str = datetime.datetime.now().strftime('%H:%M:%S')
     
+    history = sorted_trend if timeframe == "all" else api_get_guardian_stats("all")["history"]
     result = {
         "status": "success",
         "timeframe": timeframe,
@@ -276,7 +277,10 @@ def api_get_guardian_stats(timeframe: str = "all"):
         "profiles": profiles_stats,
         "models": models_list,
         "sessions": all_sessions_list,
-        "trend": sorted_trend
+        "trend": sorted_trend,
+        # Fuer Wochen/Monate/Jahre: volle Aufzeichnung, unabhaengig vom Zeitraumfilter.
+        "history": history,
+        "data_since": next((p["date"] for p in history), None),
     }
     # D-21: Cache-Groesse bleibt begrenzt (nur definierte Timeframes).
     _GUARDIAN_STATS_CACHE[timeframe] = {"ts": now_ts, "data": result}

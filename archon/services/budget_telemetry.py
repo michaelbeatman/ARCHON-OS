@@ -13,6 +13,10 @@ import os
 import sqlite3
 from typing import Any, Dict, List, Optional, Tuple
 
+# Nur die Sitzungsliste ist begrenzt. Summen und Tageswerte zaehlen alle Zeilen,
+# sonst fehlten in Monats- und Jahresansicht stillschweigend die aeltesten Aufrufe.
+_MAX_LISTED_RESERVATIONS = 2000
+
 
 def _parse_iso_ts(raw: Any) -> float:
     if not raw:
@@ -94,7 +98,6 @@ def _fetch_settled_reservations(memory_dir: str) -> List[Tuple[str, str, str, st
             FROM budget_reservations
             WHERE status = 'settled'
             ORDER BY COALESCE(settled_at, created_at) DESC
-            LIMIT 2000
             """
         ).fetchall()
         out: List[Tuple[str, str, str, str, int, float, float, float]] = []
@@ -147,22 +150,23 @@ def merge_archon_guardian_usage(
         f_str = datetime.datetime.fromtimestamp(f_ts).strftime("%d.%m.%Y %H:%M") if f_ts else "-"
         l_str = datetime.datetime.fromtimestamp(l_ts).strftime("%d.%m.%Y %H:%M") if l_ts else "-"
         sess_label = task_id or node_id or res_id
-        all_sessions_list.append(
-            {
-                "session_id": sess_label,
-                "profile": agent_id,
-                "model": model_name,
-                "calls": 1,
-                "input_tokens": tokens,
-                "output_tokens": 0,
-                "cache_tokens": 0.0,
-                "total_tokens": tokens,
-                "cost": round(cost, 4),
-                "first_seen": f_str,
-                "last_seen": l_str,
-                "last_seen_ts": ts,
-            }
-        )
+        if added_calls <= _MAX_LISTED_RESERVATIONS:
+            all_sessions_list.append(
+                {
+                    "session_id": sess_label,
+                    "profile": agent_id,
+                    "model": model_name,
+                    "calls": 1,
+                    "input_tokens": tokens,
+                    "output_tokens": 0,
+                    "cache_tokens": 0.0,
+                    "total_tokens": tokens,
+                    "cost": round(cost, 4),
+                    "first_seen": f_str,
+                    "last_seen": l_str,
+                    "last_seen_ts": ts,
+                }
+            )
 
         d_str = datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d") if ts else "Unbekannt"
         bucket = daily_trend.setdefault(d_str, {"tokens": 0, "cost": 0.0, "calls": 0})

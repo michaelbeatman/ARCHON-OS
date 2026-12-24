@@ -3,12 +3,12 @@ import { Activity, BarChart3, Search } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { GuardianSessionUsage, GuardianStats } from "@/lib/api";
+import { buildTokenBuckets, formatDataSince, TOKEN_RESOLUTION_MAX, type TokenResolution } from "@/lib/tokenBuckets";
 import {
   barHeightClass,
   compactNumber,
   formatCost,
   formatInt,
-  shortDate,
   shortSessionId,
   type TFn,
 } from "@/views/guardian/shared";
@@ -288,69 +288,40 @@ function SessionTable({ t, sessions, empty }: { t: TFn; sessions: GuardianSessio
 /* Trend (CSS bars — no chart library is a dependency of ui/)                  */
 /* -------------------------------------------------------------------------- */
 
-type TrendResolution = 0 | 1 | 2; // 0 = 10 Min, 1 = Stündlich, 2 = Täglich
-
 function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null; loading: boolean }) {
-  const [resolution, setResolution] = useState<TrendResolution>(1);
+  const [resolution, setResolution] = useState<TokenResolution>(1);
 
-  const bars = useMemo(() => {
-    const sessions = stats?.sessions ?? [];
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (resolution === 0) {
-      // 12 x 10-Minuten-Buckets (letzte 2 Stunden)
-      const list = Array.from({ length: 12 }, (_, i) => {
-        const slotTs = (Math.floor(nowSec / 600) - (11 - i)) * 600;
-        const d = new Date(slotTs * 1000);
-        const label = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        return { key: `m10-${i}`, label, full: label, tokens: 0, cost: 0, calls: 0 };
-      });
-      for (const s of sessions) {
-        const age = nowSec - (s.last_seen_ts || 0);
-        if (age >= 0 && age < 7200) {
-          const slot = list[11 - Math.min(11, Math.floor(age / 600))];
-          if (slot) {
-            slot.tokens += s.total_tokens || 0;
-            slot.cost += s.cost || 0;
-            slot.calls += s.calls || 0;
-          }
-        }
-      }
-      return list;
-    }
-    if (resolution === 1) {
-      // 24 x 1-Stunden-Buckets (letzte 24 Stunden)
-      const list = Array.from({ length: 24 }, (_, i) => {
-        const slotTs = (Math.floor(nowSec / 3600) - (23 - i)) * 3600;
-        const d = new Date(slotTs * 1000);
-        const label = `${String(d.getHours()).padStart(2, "0")}h`;
-        const full = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:00`;
-        return { key: `h1-${i}`, label, full, tokens: 0, cost: 0, calls: 0 };
-      });
-      for (const s of sessions) {
-        const age = nowSec - (s.last_seen_ts || 0);
-        if (age >= 0 && age < 86400) {
-          const slot = list[23 - Math.min(23, Math.floor(age / 3600))];
-          if (slot) {
-            slot.tokens += s.total_tokens || 0;
-            slot.cost += s.cost || 0;
-            slot.calls += s.calls || 0;
-          }
-        }
-      }
-      return list;
-    }
-    return (stats?.trend ?? []).slice(-30).map((point) => ({
-      key: point.date,
-      label: shortDate(point.date),
-      full: point.date,
-      tokens: point.tokens,
-      cost: point.cost,
-      calls: point.calls,
-    }));
-  }, [stats, resolution]);
+  // Unabhängig vom Zeitraumfilter der Seite: `history` reicht bis zum Beginn der Aufzeichnung.
+  const dataSince = stats?.data_since ?? stats?.trend?.[0]?.date;
+  const bars = useMemo(
+    () =>
+      stats
+        ? buildTokenBuckets({
+            resolution,
+            sessions: (stats.sessions ?? []).map((s) => ({
+              ts: s.last_seen_ts || 0,
+              tokens: s.total_tokens,
+              cost: s.cost,
+              calls: s.calls,
+            })),
+            history: stats.history ?? stats.trend ?? [],
+            dataSince,
+          })
+        : [],
+    [stats, resolution, dataSince],
+  );
 
   const maxTokens = bars.reduce((max, point) => Math.max(max, point.tokens), 0);
-  const resLabel = resolution === 0 ? "10 Min (2h)" : resolution === 1 ? "Stündlich (24h)" : "Täglich";
+  const visibleCost = bars.reduce((sum, point) => sum + point.cost, 0);
+  const hasMissing = bars.some((point) => point.missing);
+  const resLabel = [
+    t("ui.guardian.res_10min", "10 Min (2 Std.)"),
+    t("ui.guardian.res_hour", "Stunden (24 Std.)"),
+    t("ui.guardian.res_day", "Tage (30 Tage)"),
+    t("ui.guardian.res_week", "Wochen (12 Wochen)"),
+    t("ui.guardian.res_month", "Monate (12 Monate)"),
+    t("ui.guardian.res_year", "Jahre (5 Jahre)"),
+  ][resolution];
 
   return (
     <Card>
@@ -364,14 +335,14 @@ function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null;
           <input
             type="range"
             min={0}
-            max={2}
+            max={TOKEN_RESOLUTION_MAX}
             step={1}
             value={resolution}
-            onChange={(e) => setResolution(Number(e.target.value) as TrendResolution)}
+            onChange={(e) => setResolution(Number(e.target.value) as TokenResolution)}
             className="w-20 accent-[var(--accent-primary)] cursor-pointer"
             aria-label="Zeitreihen-Auflösung"
           />
-          <span className="font-semibold text-[var(--text-primary)] min-w-[78px]">{resLabel}</span>
+          <span className="font-semibold text-[var(--text-primary)] min-w-[124px]">{resLabel}</span>
         </label>
       </CardHeader>
       <CardContent>
@@ -387,20 +358,28 @@ function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null;
         {bars.length > 0 && (
           <>
             <div className="flex items-end gap-1 h-28 select-text">
-              {bars.map((point) => (
+              {bars.map((point, index) => (
                 <div
                   key={point.key}
                   className="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1"
-                  title={`${point.full} · ${formatInt(point.tokens)} Tokens · ${formatCost(point.cost, 4)} · ${formatInt(point.calls)} Calls`}
+                  title={point.missing ? `${point.full} · ${t("ui.guardian.chart_not_recorded", "keine Daten aufgezeichnet")}` : `${point.full} · ${formatInt(point.tokens)} Tokens · ${formatCost(point.cost, 4)} · ${formatInt(point.calls)} Calls`}
                 >
-                  <div
-                    className={cn(
-                      "w-full rounded-t-[var(--radius-xs)] bg-[var(--accent-primary)] opacity-80",
-                      barHeightClass(point.tokens, maxTokens),
-                    )}
-                  />
+                  {point.missing ? (
+                    <div
+                      className="w-full flex-1 min-h-0 rounded-[var(--radius-xs)] opacity-50"
+                      style={{ backgroundImage: "repeating-linear-gradient(45deg, var(--text-muted) 0 1px, transparent 1px 6px)" }}
+                    />
+                  ) : (
+                    <div
+                      className={cn(
+                        "w-full rounded-t-[var(--radius-xs)] bg-[var(--accent-primary)] opacity-80",
+                        barHeightClass(point.tokens, maxTokens),
+                      )}
+                    />
+                  )}
                   <span className="text-xs font-mono font-sans! text-[var(--text-muted)] whitespace-nowrap">
-                    {point.label}
+                    {/* Bei vielen Balken nur jede fünfte Beschriftung, sonst überlappen sie. */}
+                    {bars.length <= 24 || (bars.length - 1 - index) % 5 === 0 ? point.label : "\u00a0"}
                   </span>
                 </div>
               ))}
@@ -410,8 +389,15 @@ function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null;
                 Peak ({resLabel}): {compactNumber(maxTokens)} Tokens
               </span>
               <span>
-                {t("ui.guardian.chart_cost_label", "Kosten ($ USD)")}: {formatCost(stats?.grand_total_cost, 4)}
+                {t("ui.guardian.chart_cost_label", "Kosten ($ USD)")}: {formatCost(visibleCost, 4)}
               </span>
+              {hasMissing && (
+                <span>
+                  {dataSince
+                    ? t("ui.guardian.chart_data_since", "Schraffiert: keine Daten, Aufzeichnung ab {date}", { date: formatDataSince(dataSince) })
+                    : t("ui.guardian.chart_no_records", "Schraffiert: noch keine Daten aufgezeichnet")}
+                </span>
+              )}
             </div>
           </>
         )}

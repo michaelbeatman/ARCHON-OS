@@ -75,6 +75,10 @@ export interface GuardianStats {
   models?: GuardianModelUsage[];
   sessions?: GuardianSessionUsage[];
   trend?: GuardianTrendPoint[];
+  /** Tageswerte der gesamten Aufzeichnung, unabhängig von `timeframe`. */
+  history?: GuardianTrendPoint[];
+  /** Erster Tag mit Aufzeichnung (`YYYY-MM-DD`), `null` ohne Daten. */
+  data_since?: string | null;
 }
 
 

@@ -14,6 +14,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { buildTokenBuckets, formatDataSince, TOKEN_RESOLUTION_MAX, type TokenResolution } from "@/lib/tokenBuckets";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { useI18n } from "@/lib/i18n";
 import { HumanInteractionTile } from "@/views/foryou/HumanInteractionTile";
@@ -114,6 +115,7 @@ const css = `
   .token-res input[type="range"]{width:84px;accent-color:var(--moos);cursor:pointer}
   .token-res b{color:var(--tinte);font-weight:700;min-width:52px}
   .band{width:100%;height:48px;display:block}
+  .token-hinweis{margin:6px 0 0;color:var(--muted);font-size:12px}
   .grid12{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;flex:1;min-height:280px;align-items:stretch}
   .kanban{grid-column:span 8;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
   .audit{grid-column:span 4;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;min-height:280px}
@@ -202,7 +204,8 @@ export function DashboardView() {
   const [spark, setSpark] = useState<number[]>([]);
   const [sparkSessions, setSparkSessions] = useState<Array<{ ts: number; tokens: number }>>([]);
   const [sparkTrend, setSparkTrend] = useState<Array<{ date: string; tokens: number }>>([]);
-  const [sparkRes, setSparkRes] = useState<0 | 1 | 2>(0); // 0=10 Min, 1=Stunden, 2=Tage
+  const [sparkSince, setSparkSince] = useState<string | undefined>(undefined);
+  const [sparkRes, setSparkRes] = useState<TokenResolution>(0);
   const [sparkResManual, setSparkResManual] = useState(false);
   const [sys, setSys] = useState({ daemon: "", slots: "", slotsSub: "", tokens: "", puffer: "", tpm: "", peak: "" });
   const [eingeklappt, setEingeklappt] = useState(false);
@@ -373,7 +376,8 @@ export function DashboardView() {
         .map((s) => ({ ts: sNum(s, "last_seen_ts"), tokens: sNum(s, "total_tokens") }))
         .filter((s) => s.ts > 0 && s.tokens > 0);
       setSparkSessions(parsedSess);
-      const gTrend: Rec[] = Array.isArray(g.trend) ? (g.trend as Rec[]) : [];
+      const gTrend: Rec[] = Array.isArray(g.history) ? (g.history as Rec[]) : Array.isArray(g.trend) ? (g.trend as Rec[]) : [];
+      setSparkSince(sStr(g, "data_since") || (gTrend[0] ? sStr(gTrend[0], "date") : undefined));
       setSparkTrend(gTrend.map((pt) => ({ date: sStr(pt, "date"), tokens: sNum(pt, "tokens") })));
 
       if (!sparkResManual) {
@@ -428,46 +432,31 @@ export function DashboardView() {
     }
   };
 
-  const sparkSeries = (() => {
-    const nowSec = Date.now() / 1000;
-    if (sparkRes === 0) {
-      // 12 x 10-Minuten-Buckets (letzte 2 Stunden) in kTokens
-      const buckets = new Array<number>(12).fill(0);
-      for (const s of sparkSessions) {
-        const age = nowSec - s.ts;
-        if (age >= 0 && age < 7200) {
-          const idx = 11 - Math.min(11, Math.floor(age / 600));
-          buckets[idx] = (buckets[idx] ?? 0) + s.tokens / 1000;
-        }
-      }
-      return buckets.some((v) => v > 0) ? buckets : spark;
-    }
-    if (sparkRes === 1) {
-      // 24 x 1-Stunden-Buckets (letzte 24 Stunden) in kTokens
-      const buckets = new Array<number>(24).fill(0);
-      for (const s of sparkSessions) {
-        const age = nowSec - s.ts;
-        if (age >= 0 && age < 86400) {
-          const idx = 23 - Math.min(23, Math.floor(age / 3600));
-          buckets[idx] = (buckets[idx] ?? 0) + s.tokens / 1000;
-        }
-      }
-      return buckets;
-    }
-    // Tage aus Guardian-Trend in kTokens
-    return sparkTrend.length > 0 ? sparkTrend.slice(-14).map((pt) => pt.tokens / 1000) : spark;
-  })();
+  const sparkBuckets = buildTokenBuckets({ resolution: sparkRes, sessions: sparkSessions, history: sparkTrend, dataSince: sparkSince, days: 14 });
+  // Ohne Sitzungen in den letzten 2 Stunden zeigt die 10-Minuten-Ansicht die Kurve aus Mission Control.
+  const sparkFallback = sparkRes === 0 && spark.length > 0 && !sparkBuckets.some((b) => b.tokens > 0);
+  const sparkMissing = sparkFallback ? 0 : sparkBuckets.filter((b) => b.missing).length;
+  const sparkSeries = sparkFallback ? spark : sparkBuckets.slice(sparkMissing).map((b) => b.tokens / 1000);
 
-  const sparkResMeta = sparkRes === 0 ? { label: "10 Min", unit: "k/10m" } : sparkRes === 1 ? { label: "Stunden", unit: "k/Std" } : { label: "Tage", unit: "k/Tag" };
+  const sparkResMeta = [
+    { label: t("dashboard.token_res_10min", "10 Min"), unit: "k/10m" },
+    { label: t("dashboard.token_res_hours", "Stunden"), unit: "k/Std" },
+    { label: t("dashboard.token_res_days", "Tage"), unit: "k/Tag" },
+    { label: t("dashboard.token_res_weeks", "Wochen"), unit: "k/Woche" },
+    { label: t("dashboard.token_res_months", "Monate"), unit: "k/Monat" },
+    { label: t("dashboard.token_res_years", "Jahre"), unit: "k/Jahr" },
+  ][sparkRes] ?? { label: "", unit: "k" };
   const sparkMax = Math.max(...sparkSeries, 0);
   const sparkPeak = sparkMax.toFixed(1);
   const sparkAvg = sparkSeries.length ? (sparkSeries.reduce((a, b) => a + b, 0) / sparkSeries.length).toFixed(1) : "0.0";
+  // Jeder Abschnitt hat gleich viel Platz; Abschnitte ohne Aufzeichnung bleiben links schraffiert.
+  const sparkStep = 300 / Math.max(1, sparkMissing + sparkSeries.length);
+  const sparkStart = sparkMissing * sparkStep;
   const sparkLine = (() => {
-    const pts = sparkSeries.length > 1 ? sparkSeries : [0, sparkSeries[0] ?? 0];
-    const step = 300 / Math.max(1, pts.length - 1);
-    return pts
-      .map((v, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${sparkMax > 0 ? (48 - (v / sparkMax) * 44).toFixed(1) : 48}`)
-      .join(" ");
+    if (sparkSeries.length === 0) return "";
+    const y = (v: number) => (sparkMax > 0 ? (48 - (v / sparkMax) * 44).toFixed(1) : "48");
+    const mid = sparkSeries.map((v, i) => `L${(sparkStart + (i + 0.5) * sparkStep).toFixed(1)},${y(v)}`);
+    return `M${sparkStart.toFixed(1)},${y(sparkSeries[0] ?? 0)} ${mid.join(" ")} L300,${y(sparkSeries[sparkSeries.length - 1] ?? 0)}`;
   })();
 
   const showZones = segment === "cockpit";
@@ -675,16 +664,16 @@ export function DashboardView() {
             <div className="token" aria-label={t("dashboard.token_label", "Token-Aktivität")}>
               <div className="token-kopf">
                 <strong>{t("dashboard.token_title", "Token-Aktivität (Guardian)")}</strong>
-                <label className="token-res" title={t("dashboard.token_res_title", "Auflösung der Zeitreihe: 10 Min / Stunden / Tage")}>
+                <label className="token-res" title={t("dashboard.token_res_title", "Auflösung der Zeitreihe: 10 Min / Stunden / Tage / Wochen / Monate / Jahre")}>
                   <span>{t("dashboard.token_res_label", "Auflösung")}</span>
                   <input
                     type="range"
                     min={0}
-                    max={2}
+                    max={TOKEN_RESOLUTION_MAX}
                     step={1}
                     value={sparkRes}
                     onChange={(e) => {
-                      setSparkRes(Number(e.target.value) as 0 | 1 | 2);
+                      setSparkRes(Number(e.target.value) as TokenResolution);
                       setSparkResManual(true);
                     }}
                     aria-label={t("dashboard.token_res_label", "Auflösung")}
@@ -698,9 +687,22 @@ export function DashboardView() {
                 </span>
               </div>
               <svg className="band" viewBox="0 0 300 48" preserveAspectRatio="none" aria-hidden="true">
-                <path d={`${sparkLine} L300,48 L0,48 Z`} fill="#5F7A5E" opacity=".18" />
-                <path d={sparkLine} fill="none" stroke="#3E5340" strokeWidth={2} strokeLinecap="round" />
+                <defs>
+                  <pattern id="token-luecke" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted)" strokeWidth={1} />
+                  </pattern>
+                </defs>
+                {sparkMissing > 0 && <rect x={0} y={0} width={sparkStart} height={48} fill="url(#token-luecke)" opacity=".5" />}
+                {sparkLine && <path d={`${sparkLine} L300,48 L${sparkStart.toFixed(1)},48 Z`} fill="#5F7A5E" opacity=".18" />}
+                {sparkLine && <path d={sparkLine} fill="none" stroke="#3E5340" strokeWidth={2} strokeLinecap="round" />}
               </svg>
+              {live && sparkMissing > 0 && (
+                <p className="token-hinweis">
+                  {sparkSince
+                    ? t("dashboard.token_data_since", "Schraffiert: keine Daten, Aufzeichnung ab {date}", { date: formatDataSince(sparkSince) })
+                    : t("dashboard.token_no_records", "Schraffiert: noch keine Daten aufgezeichnet")}
+                </p>
+              )}
             </div>
           )}
 

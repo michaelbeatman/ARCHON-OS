@@ -474,6 +474,7 @@ def get_settings(*, db_path: Optional[Path] = None) -> Dict[str, Any]:
             "has_key": bool(api_key()),
             "last_auto": _setting(conn, "auto_done"),
             "last_error": _setting(conn, "auto_error"),
+            "last_note": _setting(conn, "auto_note"),
         }
 
 
@@ -507,17 +508,19 @@ def run_auto_scan(now: Optional[datetime] = None, *, db_path: Optional[Path] = N
     with _connect(db_path) as conn:
         tries = [t for t in json.loads(_setting(conn, "auto_tries", "[]")) if str(t).startswith(day)]
         _put_setting(conn, "auto_tries", json.dumps([*tries, current.isoformat()]))
-    error = ""
+    error = note = ""
     try:
         result = scan_and_save_trends(region="DE", db_path=db_path)
+        note = " ".join(result["warnings"])
         if not result["ok"]:
-            error = " ".join(result["warnings"])
+            error, note = note, ""
     except Exception as exc:
         from backend.youtube_api import YouTubeApiError
 
         error = str(exc) if isinstance(exc, YouTubeApiError) else f"Die Suche ist fehlgeschlagen ({type(exc).__name__})."
     with _connect(db_path) as conn:
         _put_setting(conn, "auto_error", error)
+        _put_setting(conn, "auto_note", note)
         if not error:
             _put_setting(conn, "auto_done", day)
     return True

@@ -200,6 +200,9 @@ export function YouTubeRadarTab() {
       {!noKey && settings?.auto_scan && settings.last_error && (
         <Banner tone="warning" title="Die letzte automatische Suche hat nicht geklappt" description={settings.last_error} />
       )}
+      {!noKey && settings?.auto_scan && !settings.last_error && settings.last_note && (
+        <p className="px-1 text-xs text-[var(--text-secondary)]">Letzte automatische Suche: {settings.last_note}</p>
+      )}
       {error && <Banner tone="danger" description={error} onDismiss={() => setError("")} />}
       {notice && <Banner tone="success" description={notice} onDismiss={() => setNotice("")} />}
 

@@ -52,6 +52,7 @@ export interface YouTubeSettings {
   has_key: boolean;
   last_auto: string;
   last_error: string;
+  last_note: string;
 }
 
 const videoBody = (video: YouTubeVideo) => ({

@@ -5,7 +5,8 @@ Der Schluessel kommt nur aus ``YOUTUBE_API_KEY`` und wird als Kopfzeile gesendet
 damit er nie in einer Adresse, einem Protokoll oder einer Fehlermeldung steht.
 
 Kontingent pro Tag (kostenlos): 100 Suchen (``search.list``) und 10.000 sonstige
-Abfragen. Ein Trend-Lauf braucht eine Suche je Kategorie.
+Abfragen. Ein Trend-Lauf braucht eine Suche je Kategorie und eine zweite mit
+deutschen Suchwoertern, wo die erste zu wenig Deutsches liefert (hoechstens 28).
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ import os
 import re
 import urllib.error
 import urllib.parse
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
@@ -38,6 +40,27 @@ CATEGORIES: Dict[str, str] = {
 REGION_LANGUAGE = {"DE": "de", "AT": "de", "CH": "de", "US": "en", "GB": "en", "FR": "fr", "ES": "es", "IT": "it"}
 RECENT_DAYS = 3
 PER_CATEGORY = 25
+# Die 50 meistgesehenen Videos weltweit sind oft alle fremdsprachig. Bleiben weniger als
+# ENOUGH deutsche uebrig, wird mit diesen Woertern ueber SECOND_DAYS Tage nachgesucht.
+# Bewusst kurz und ohne Oder-Zeichen: YouTube beschreibt solche Verknuepfungen nicht.
+ENOUGH = 10
+SECOND_DAYS = 7
+GERMAN_WORDS: Dict[str, str] = {
+    "25": "Politik Deutschland",
+    "24": "Unterhaltung deutsch",
+    "22": "Alltag deutsch",
+    "28": "Technik deutsch",
+    "27": "einfach erklärt",
+    "26": "Rezept",
+    "17": "Bundesliga",
+    "23": "Comedy deutsch",
+    "20": "Gaming deutsch",
+    "10": "Musik deutsch",
+    "1": "Trailer deutsch",
+    "2": "Auto deutsch",
+    "19": "Urlaub",
+    "15": "Tiere deutsch",
+}
 _GERMAN = re.compile(
     r"[äöüß]|\b(der|die|das|und|ist|nicht|ein|eine|mit|für|auf|von|wir|ich|im|zum|zur|wie|was|warum|so|deutsch\w*)\b",
     re.IGNORECASE,
@@ -188,31 +211,54 @@ def official_chart(region: str) -> List[Dict[str, Any]]:
     return [_video(item) for item in data.get("items") or []]
 
 
+def _search_categories(region: str, categories: List[str], *, german: bool, spend_search: Callable[[], None],
+                       failed: Dict[str, str]) -> List[str]:
+    """Eine Suche je Kategorie. Fehler landen in ``failed`` (Kategorie zu Fehlertext)."""
+    ids: List[str] = []
+    errors = 0
+    for category in categories:
+        try:
+            spend_search()
+            ids += (search_ids(region, category=category, query=GERMAN_WORDS[category], days=SECOND_DAYS)
+                    if german else search_ids(region, category=category))
+        except YouTubeApiError as exc:
+            failed[category] = str(exc)
+            errors += 1
+            if errors >= 3:  # Schluessel gesperrt oder Kontingent leer: nicht weiter anklopfen.
+                break
+    return ids
+
+
 def trends(region: str, *, spend_search: Callable[[], None],
            warnings: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """Die meistgesehenen neuen Videos aller Kategorien, dazu die offizielle Hitliste."""
     notes = warnings if warnings is not None else []
-    ids: List[str] = []
-    failed: List[str] = []
-    last_error = ""
-    for category, name in CATEGORIES.items():
-        try:
-            spend_search()
-            ids += search_ids(region, category=category)
-        except YouTubeApiError as exc:
-            failed.append(name)
-            last_error = str(exc)
-            if len(failed) >= 3:  # Schluessel gesperrt oder Kontingent leer: nicht weiter anklopfen.
-                break
-    if not ids:
-        raise YouTubeApiError(last_error or "YouTube hat keine Videos geliefert.")
-    if failed:
-        notes.append(f"Nicht alle Kategorien wurden durchsucht. {last_error}")
+    failed: Dict[str, str] = {}
+    ids = _search_categories(region, list(CATEGORIES), german=False, spend_search=spend_search, failed=failed)
+    if not ids and failed:
+        raise YouTubeApiError(list(failed.values())[-1])
     found = [v for v in details(ids) if language_fits(v, region)]
+    if REGION_LANGUAGE.get(region) == "de" and len(failed) < 3:
+        count = Counter(v["category"] for v in found)
+        thin = [category for category, name in CATEGORIES.items() if count[name] < ENOUGH]
+        try:
+            more = _search_categories(region, thin, german=True, spend_search=spend_search, failed=failed)
+            seen = set(ids)
+            found += [v for v in details([vid for vid in more if vid not in seen]) if language_fits(v, region)]
+        except YouTubeApiError as exc:  # Die erste Runde bleibt erhalten.
+            notes.append(f"Die Nachsuche ist fehlgeschlagen. {exc}")
+    if failed:
+        names = ", ".join(CATEGORIES[category] for category in failed)
+        notes.append(f"Nicht alle Kategorien wurden vollständig durchsucht ({names}). {list(failed.values())[-1]}")
     result: List[Dict[str, Any]] = []
+    empty: List[str] = []
     for name in [*CATEGORIES.values(), "Sonstiges"]:
         group = sorted((v for v in found if v["category"] == name), key=lambda v: int(v["views"]), reverse=True)
+        if not group and name != "Sonstiges":
+            empty.append(name)
         result += [{**v, "origin": "kategorie"} for v in group[:PER_CATEGORY]]
+    if empty:
+        notes.append(f"Ohne passende Videos: {', '.join(empty)}.")
     known = {v["video_id"] for v in result}
     try:
         chart = [v for v in official_chart(region) if v["video_id"] not in known]
@@ -220,6 +266,8 @@ def trends(region: str, *, spend_search: Callable[[], None],
         result += [{**v, "origin": "hitliste"} for v in chart]
     except YouTubeApiError as exc:
         notes.append(f"Die offizielle Hitliste fehlt. {exc}")
+    if not result:
+        raise YouTubeApiError("YouTube hat keine Videos geliefert.")
     result.sort(key=lambda v: int(v["views"]), reverse=True)
     for rank, video in enumerate(result, start=1):
         video["rank"] = rank

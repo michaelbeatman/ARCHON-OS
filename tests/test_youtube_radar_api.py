@@ -71,7 +71,7 @@ def api(monkeypatch, tmp_path):
 def test_scan_covers_every_category_and_keeps_the_key_out_of_addresses(api):
     result = youtube_radar.scan_and_save_trends(region="DE")
     assert result["ok"] and result["saved"] == 3
-    searched = [p["videoCategoryId"] for m, p, _h, _u in api if m == "search"]
+    searched = [p["videoCategoryId"] for m, p, _h, _u in api if m == "search" and "q" not in p]
     assert searched == list(youtube_api.CATEGORIES) and "25" in searched
     assert all(KEY not in url and headers["X-Goog-Api-Key"] == KEY for _m, _p, headers, url in api)
 
@@ -80,6 +80,38 @@ def test_scan_covers_every_category_and_keeps_the_key_out_of_addresses(api):
     politics = items["politik00001"]
     assert politics["category"] == "Nachrichten & Politik" and politics["duration_sec"] == 3723
     assert politics["reach"] == 5.0 and politics["engagement"] == 1.0 and politics["views_per_hour"] > 0
+
+
+def test_thin_categories_get_a_second_german_search(api, monkeypatch):
+    monkeypatch.setitem(VIDEOS, "sport0000001", _item("sport0000001", "Bundesliga: alle Tore", category="17"))
+    monkeypatch.setitem(VIDEOS, "sportenglish", _item("sportenglish", "All goals", category="17", language="en"))
+    monkeypatch.setattr(youtube_api, "ENOUGH", 1)
+    real = youtube_api.search_ids
+
+    def search(region, *, query="", category="", days=3):
+        found = real(region, query=query, category=category, days=days)
+        if category == "17":
+            return ["sportenglish", "sport0000001"] if "Bundesliga" in query else ["sportenglish"]
+        return found
+
+    monkeypatch.setattr(youtube_api, "search_ids", search)
+    notes = youtube_radar.scan_and_save_trends()["warnings"]
+    items = {i["video_id"]: i for i in youtube_radar.list_trends(limit=600)["items"]}
+    assert items["sport0000001"]["category"] == "Sport" and "sportenglish" not in items
+    second = [p["videoCategoryId"] for m, p, _h, _u in api if m == "search" and "q" in p]
+    assert "17" in second and "25" not in second and len(second) <= 13  # Politik hatte schon genug
+    assert any(n.startswith("Ohne passende Videos:") and "Tiere" in n and "Sport" not in n for n in notes)
+
+
+def test_every_category_has_german_words_and_three_scans_fit_the_daily_quota():
+    assert set(youtube_api.GERMAN_WORDS) == set(youtube_api.CATEGORIES)
+    assert 3 * 2 * len(youtube_api.CATEGORIES) <= youtube_radar.SEARCHES_PER_DAY
+
+
+def test_automatic_scan_keeps_its_hints(api):
+    assert youtube_radar.run_auto_scan(datetime(2026, 12, 24, 7, tzinfo=CET)) is True
+    settings = youtube_radar.get_settings()
+    assert settings["last_error"] == "" and "Ohne passende Videos" in settings["last_note"]
 
 
 def test_missing_key_is_said_plainly(api, monkeypatch):

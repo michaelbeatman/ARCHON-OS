@@ -22,8 +22,8 @@ export interface BannerProps {
 export function Banner({ tone, title, message, hint, onDismiss, className, children }: BannerProps) {
   return (
     <DsBanner tone={tone} title={title} onDismiss={onDismiss} className={className}>
-      {message && <p className="mt-0.5 font-mono text-[11px] leading-snug break-words opacity-90">{message}</p>}
-      {hint && <p className="text-[10.5px] leading-snug opacity-80">{hint}</p>}
+      {message && <p className="mt-0.5 text-xs leading-snug break-words opacity-90">{message}</p>}
+      {hint && <p className="text-xs leading-snug opacity-80">{hint}</p>}
       {children}
     </DsBanner>
   );
@@ -128,7 +128,7 @@ export function GateBanner({
       onDismiss={onDismiss}
     >
       {gate.gateId && (
-        <p className="mt-1 inline-flex items-center gap-1.5 rounded-[var(--ds-radius-sm)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--ds-text-secondary)] border border-[var(--ds-border)]">
+        <p className="mt-1 inline-flex items-center gap-1.5 rounded-[var(--ds-radius-sm)] bg-[var(--ds-bg-surface)] px-1.5 py-0.5 text-xs font-semibold text-[var(--ds-text-secondary)] border border-[var(--ds-border)]">
           <Lock className="w-2.5 h-2.5" />
           gate_id: {gate.gateId}
         </p>
@@ -212,9 +212,9 @@ export function ConfirmDialog({
       }
     >
       <div className="space-y-3">
-        <p className="text-[11.5px] leading-snug text-[var(--ds-text-secondary)] select-text">{description}</p>
+        <p className="text-xs leading-snug text-[var(--ds-text-secondary)] select-text">{description}</p>
         {warning && (
-          <p className="rounded-[var(--ds-radius-sm)] border border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)] bg-[var(--ds-warning-soft)] px-2 py-1.5 text-[10.5px] leading-snug text-[var(--ds-warning)] select-text">
+          <p className="rounded-[var(--ds-radius-sm)] border border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)] bg-[var(--ds-warning-soft)] px-2 py-1.5 text-xs leading-snug text-[var(--ds-warning)] select-text">
             {warning}
           </p>
         )}
@@ -226,7 +226,7 @@ export function ConfirmDialog({
               onChange={(event) => setAcknowledged(event.target.checked)}
               className="mt-0.5 h-3.5 w-3.5 accent-[var(--ds-accent)] cursor-pointer"
             />
-            <span className="text-[11px] leading-snug text-[var(--ds-text-secondary)]">
+            <span className="text-xs leading-snug text-[var(--ds-text-secondary)]">
               {acknowledgeLabel ?? "Ich habe verstanden, dass dieser Schritt nicht rückgängig gemacht werden kann."}
             </span>
           </label>

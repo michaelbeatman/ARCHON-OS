@@ -48,7 +48,7 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
 
   if (error) {
     return (
-      <p id="agent-scorecard-light" role="alert" className="truncate text-[10.5px] text-rose-600 dark:text-rose-400">
+      <p id="agent-scorecard-light" role="alert" className="truncate text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
         {t("view.agent_profiles.sc_error", "Scorecard nicht erreichbar")}: {error}
       </p>
     );
@@ -68,11 +68,11 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
             title={kpi.hint}
             className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-1.5 py-0.5"
           >
-            <p className="truncate text-[10px] text-[var(--text-muted)]">{kpi.label}</p>
+            <p className="truncate text-xs text-[var(--text-muted)]">{kpi.label}</p>
             <p
               className={cn(
-                "truncate text-[11px]",
-                kpi.value === undefined ? "text-[var(--text-muted)]" : "font-mono font-bold text-[var(--text-primary)]",
+                "truncate text-xs",
+                kpi.value === undefined ? "text-[var(--text-muted)]" : " font-bold text-[var(--text-primary)]",
               )}
             >
               {kpi.value ?? (scorecard ? t("view.agent_profiles.sc_no_data", "keine Daten") : "…")}

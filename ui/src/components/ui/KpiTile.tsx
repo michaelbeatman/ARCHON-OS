@@ -18,14 +18,14 @@ export function KpiTile({ label, value, hint, icon, className }: KpiTileProps) {
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono uppercase tracking-wider text-[var(--ds-text-muted)]">
+      <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-wider text-[var(--ds-text-muted)]">
         <span className="truncate">{label}</span>
         {icon ? <span className="shrink-0 opacity-75">{icon}</span> : null}
       </div>
-      <div className="text-xl font-extrabold font-mono text-[var(--ds-text-primary)] leading-tight truncate">
+      <div className="text-xl font-extrabold text-[var(--ds-text-primary)] leading-tight truncate">
         {value}
       </div>
-      {hint ? <div className="text-[10.5px] font-mono text-[var(--ds-text-muted)] truncate">{hint}</div> : null}
+      {hint ? <div className="text-xs text-[var(--ds-text-muted)] truncate">{hint}</div> : null}
     </div>
   );
 }

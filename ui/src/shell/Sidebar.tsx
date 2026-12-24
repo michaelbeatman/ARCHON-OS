@@ -18,8 +18,7 @@ const SystemSettingsModal = lazy(() =>
 const COLLAPSE_KEY = "archon_sidebar_collapsed";
 const HIDDEN_KEY = "archon_sidebar_hidden";
 const WIRTSCHAFT_VISIBLE_KEY = "archon_sidebar_wirtschaft_visible_v3";
-const MONO =
-  '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+const MONO = "var(--ds-font-sans)";
 
 function readSet(key: string, defaultValues: readonly string[] = []): Set<string> {
   try {
@@ -91,7 +90,7 @@ const footerLink: React.CSSProperties = {
   alignItems: "center",
   gap: 4,
   padding: "2px 0",
-  fontSize: 10,
+  fontSize: "var(--fs-xs)",
   fontFamily: MONO,
   color: "var(--muted-foreground)",
   background: "transparent",
@@ -109,9 +108,9 @@ interface SidebarProps {
  * Gemessene Referenz (1600x1000):
  *   Breite 240px · Logo-Header 80px · Rahmen rechts 1px #e4e4e7
  *   Nav-Padding 8.75px 7px 2px
- *   Saeulen-Titel 9.5px JetBrains Mono / 700 / ls .475px / uppercase / .8 / #94a3b8
+ *   Saeulen-Titel 9.5px JetBrains Mono / 700 / ls .475px / uppercase / .8 / #a1a1aa
  *   Eintrag 30px · padding 1px 7px · gap 8.75px · radius 6px · mb 1px
- *   Titel 11.662px / 600 / 14px / #09090b · Untertitel 9.5px mono / 11.875px / #94a3b8
+ *   Titel 11.662px / 600 / 14px / #09090b · Untertitel 9.5px mono / 11.875px / #a1a1aa
  *   Icon 14px / stroke 2 / #000
  *   Aktiv: bg #EEF2FF · #ef233c · Rahmen 1px #C7D2FE · Gewicht 600
  */
@@ -400,9 +399,9 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             <span
               style={{
                 display: "block",
-                fontSize: "11.662px",
+                fontSize: "var(--fs-sm)",
                 fontWeight: 600,
-                lineHeight: "14px",
+                lineHeight: "17px",
                 color: "var(--nav-text)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
@@ -414,11 +413,11 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             <span
               style={{
                 display: "block",
-                fontSize: "9.5px",
+                fontSize: "var(--fs-xs)",
                 fontFamily:
-                  '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-                lineHeight: "11.875px",
-                color: "#94a3b8",
+                  "var(--ds-font-sans)",
+                lineHeight: "16px",
+                color: "#a1a1aa",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -434,7 +433,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           rel="noopener noreferrer"
           title={`${item.title} in neuem Tab / Fenster öffnen`}
           aria-label={`${item.title} in neuem Tab öffnen`}
-          className="absolute right-1.5 rounded px-1 py-0.5 text-[10px] font-bold text-zinc-400 opacity-0 transition hover:bg-zinc-200 hover:text-zinc-900 group-hover:opacity-100"
+          className="absolute right-1.5 rounded px-1 py-0.5 text-xs font-bold text-zinc-400 opacity-0 transition hover:bg-zinc-200 hover:text-zinc-900 group-hover:opacity-100"
           style={{ textDecoration: "none" }}
         >
           ↗
@@ -512,9 +511,9 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
               >
                 <span
                   style={{
-                    fontSize: 8,
+                    fontSize: "var(--fs-xs)",
                     lineHeight: "9px",
-                    color: "#94a3b8",
+                    color: "#a1a1aa",
                     transform: open ? "rotate(0deg)" : "rotate(-90deg)",
                     transition: "transform 120ms",
                     display: "inline-block",
@@ -525,12 +524,12 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                 </span>
                 <span
                   style={{
-                    fontSize: "9.5px",
+                    fontSize: "var(--fs-xs)",
                     fontFamily: MONO,
                     fontWeight: 700,
-                    letterSpacing: "0.475px",
+                    letterSpacing: "0",
                     textTransform: "uppercase",
-                    color: "#94a3b8",
+                    color: "#a1a1aa",
                     opacity: 0.8,
                     userSelect: "none",
                   }}
@@ -544,7 +543,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                       marginLeft: 4,
                       padding: "1.5px 5px",
                       borderRadius: 4,
-                      fontSize: "8px",
+                      fontSize: "var(--fs-xs)",
                       fontFamily: MONO,
                       fontWeight: 700,
                       letterSpacing: "0.4px",
@@ -588,7 +587,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             }}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, color: "#fb7185", minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xs)", fontWeight: 700, color: "#fb7185", minWidth: 0 }}>
                 <span style={{ width: 8, height: 8, borderRadius: 999, background: "#f43f5e", flexShrink: 0 }} />
                 <span style={{ fontFamily: MONO, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   KILL-SWITCH AKTIV
@@ -597,19 +596,19 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
               <button
                 type="button"
                 onClick={() => setShowSettings(true)}
-                style={{ padding: "2px 8px", borderRadius: 4, background: "#e11d48", color: "#fff", fontFamily: MONO, fontSize: 10, fontWeight: 700, border: 0, cursor: "pointer", flexShrink: 0 }}
+                style={{ padding: "2px 8px", borderRadius: 4, background: "#e11d48", color: "#fff", fontFamily: MONO, fontSize: "var(--fs-xs)", fontWeight: 700, border: 0, cursor: "pointer", flexShrink: 0 }}
               >
                 Prüfen
               </button>
             </div>
-            <div style={{ fontSize: 9.5, color: "rgba(253,164,175,0.8)", fontFamily: MONO, marginTop: 2 }}>
+            <div style={{ fontSize: "var(--fs-xs)", color: "rgba(253,164,175,0.8)", fontFamily: MONO, marginTop: 2 }}>
               {killswitch}
             </div>
           </div>
         ) : null}
 
         {/* Mini-Statusleiste: Sync, Lokal, DSGVO */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px", marginBottom: 3, fontSize: 10, fontFamily: MONO, color: "var(--muted-foreground)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px", marginBottom: 3, fontSize: "var(--fs-xs)", fontFamily: MONO, color: "var(--muted-foreground)" }}>
           <button type="button" id="btn-sidebar-sync" onClick={refreshHealth} title="Live-Status synchronisieren & Telemetrie" style={footerLink}>
             <span id="health-status-dot" style={dotStyle(healthStatus === "ok" ? "#22c55e" : healthStatus === "error" ? "#ef4444" : "#a1a1aa")} />
             <span>Sync</span>
@@ -647,7 +646,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         </div>
 
         {/* Update-LEDs: Archon & Core mit Versionsnummer */}
-        <div id="sidebar-update-leds-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "0 4px", marginBottom: 3, fontSize: 10, fontFamily: MONO, color: "var(--muted-foreground)" }}>
+        <div id="sidebar-update-leds-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "0 4px", marginBottom: 3, fontSize: "var(--fs-xs)", fontFamily: MONO, color: "var(--muted-foreground)" }}>
           <button
             type="button"
             id="sidebar-archon-version-row"
@@ -709,7 +708,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
                   borderRadius: 999,
                   background: "#10b981",
                   color: "#ffffff",
-                  fontSize: 8.5,
+                  fontSize: "var(--fs-xs)",
                   fontFamily: MONO,
                   fontWeight: 700,
                   lineHeight: "12px",
@@ -757,7 +756,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         </div>
 
         {/* Rechtliches + Sektionen */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 11, paddingTop: 0, fontSize: 9.5, lineHeight: 1, color: "var(--muted-foreground)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 11, paddingTop: 0, fontSize: "var(--fs-xs)", lineHeight: 1, color: "var(--muted-foreground)" }}>
           <a href="/api/legal/impressum" target="_blank" rel="noopener" className="hover:text-[var(--foreground)] transition" style={{ color: "inherit" }}>
             Impressum
           </a>
@@ -766,7 +765,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             Datenschutz
           </a>
           <span>·</span>
-          <button type="button" id="btn-sidebar-sections" onClick={() => setShowSections(true)} style={{ ...footerLink, fontSize: 9.5, padding: 0, lineHeight: 1 }} title="Sektionen ein-/ausblenden">
+          <button type="button" id="btn-sidebar-sections" onClick={() => setShowSections(true)} style={{ ...footerLink, fontSize: "var(--fs-xs)", padding: 0, lineHeight: 1 }} title="Sektionen ein-/ausblenden">
             Sektionen
           </button>
         </div>
@@ -781,26 +780,26 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             onClick={(e) => e.stopPropagation()}
             style={{ width: 420, maxWidth: "90vw", maxHeight: "80vh", overflow: "auto", background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)", borderRadius: 12, boxShadow: "0 20px 40px rgba(0,0,0,0.2)", padding: 16 }}
           >
-            <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Sektionen ein-/ausblenden</div>
-            <div style={{ fontSize: 11, fontFamily: MONO, color: "var(--muted-foreground)", marginBottom: 12 }}>
+            <div style={{ fontSize: "var(--fs-md)", fontWeight: 600, marginBottom: 4 }}>Sektionen ein-/ausblenden</div>
+            <div style={{ fontSize: "var(--fs-xs)", fontFamily: MONO, color: "var(--muted-foreground)", marginBottom: 12 }}>
               Das Grundsystem bleibt vollständig. Ausgeblendete Sektionen verschwinden nur aus der Navigation. „Wirtschaft &amp; ERP" ruht dann ganz, die Daten bleiben erhalten.
             </div>
             {NAV_PILLARS.map((p) => (
-              <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 4px", fontSize: 12, cursor: "pointer" }}>
+              <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 4px", fontSize: "var(--fs-xs)", cursor: "pointer" }}>
                 <input
                   type="checkbox"
                   checked={isPillarVisible(p)}
                   onChange={() => togglePillar(p)}
                 />
                 <span style={{ flex: 1 }}>{p.title}</span>
-                <span style={{ fontSize: 9.5, fontFamily: MONO, color: "var(--muted-foreground)" }}>{p.items.length} Punkte</span>
+                <span style={{ fontSize: "var(--fs-xs)", fontFamily: MONO, color: "var(--muted-foreground)" }}>{p.items.length} Punkte</span>
               </label>
             ))}
             {sectionError ? (
-              <div role="alert" style={{ fontSize: 11, color: "#ef233c", marginTop: 8 }}>{sectionError}</div>
+              <div role="alert" style={{ fontSize: "var(--fs-xs)", color: "#ef233c", marginTop: 8 }}>{sectionError}</div>
             ) : null}
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
-              <button type="button" onClick={() => setShowSections(false)} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--secondary)", color: "inherit", fontSize: 12, cursor: "pointer" }}>
+              <button type="button" onClick={() => setShowSections(false)} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--secondary)", color: "inherit", fontSize: "var(--fs-xs)", cursor: "pointer" }}>
                 Schließen
               </button>
             </div>

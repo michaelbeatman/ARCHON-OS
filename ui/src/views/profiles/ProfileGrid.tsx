@@ -75,7 +75,7 @@ export function ProfileGrid({
           onChange={(event) => onFilterChange({ query: event.target.value })}
           placeholder={t("view.agent_profiles.suche_placeholder", "Suchen…")}
           aria-label={t("view.agent_profiles.suche_placeholder", "Agent, Person oder Domäne suchen…")}
-          className="text-[11.5px]"
+          className="text-xs"
           leadingIcon={<Search className="w-3.5 h-3.5" />}
         />
         {filter.query && (
@@ -96,7 +96,7 @@ export function ProfileGrid({
           value={filter.domain}
           onChange={(e) => onFilterChange({ domain: e.target.value })}
           aria-label={t("view.agent_profiles.alle_domaenen", "Alle Domänen")}
-          className="text-[11px]"
+          className="text-xs"
         >
           <option value="all">{t("view.agent_profiles.alle_domaenen", "Alle Domänen")}</option>
           {domains.map((domain) => (
@@ -108,7 +108,7 @@ export function ProfileGrid({
       )}
 
       {/* Kompakte 3er-Leiste wie Legacy: Aktiv (1) | Favoriten | Alle (73) */}
-      <div className="flex items-center justify-between gap-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-0.5 text-[10.5px]">
+      <div className="flex items-center justify-between gap-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-0.5 text-xs">
         <button
           type="button"
           onClick={() => onFilterChange({ status: "work", favoritesOnly: false })}
@@ -143,7 +143,7 @@ export function ProfileGrid({
           aria-pressed={filter.status === "inactive"}
           title={t("ui.agent_profiles.status_inactive", "Inaktive Profile (Schlafmodus)")}
           className={cn(
-            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-mono font-bold transition-colors cursor-pointer whitespace-nowrap",
+            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-bold transition-colors cursor-pointer whitespace-nowrap",
             filter.status === "inactive"
               ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
@@ -159,7 +159,7 @@ export function ProfileGrid({
       )}
 
       {/* Ergebniszahl */}
-      <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
+      <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
         <span className="select-text">
           {t("view.agent_profiles.ergebnisse", "{shown} von {total} Profilen", {
             shown: visible.length,
@@ -209,7 +209,7 @@ export function ProfileGrid({
       </div>
 
       {filter.favoritesOnly && visible.length > 0 && (
-        <Badge tone="warning" className="self-start text-[9px]">
+        <Badge tone="warning" className="self-start text-xs">
           <Star className="w-2.5 h-2.5 fill-current" />
           {t("view.agent_profiles.kpi_favorites", "Favoriten")}
         </Badge>

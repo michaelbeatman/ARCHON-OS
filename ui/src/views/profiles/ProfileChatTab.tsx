@@ -74,14 +74,14 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
     <div className="shrink-0 space-y-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-[11.5px] font-semibold text-[var(--text-primary)]">
+          <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
             {displayName(profile)}
           </p>
-          <p className="truncate text-[10px] text-[var(--text-muted)]">{roleName(profile)}</p>
+          <p className="truncate text-xs text-[var(--text-muted)]">{roleName(profile)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {profile.model && (
-            <Badge tone="neutral" className="text-[9px]">
+            <Badge tone="neutral" className="text-xs">
               {profile.model}
             </Badge>
           )}
@@ -154,7 +154,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
                 if (e.key === "Escape") setRenaming(false);
               }}
               aria-label={t("view.agent_profiles.chat_rename_label", "Neuer Sitzungstitel")}
-              className="h-6 w-44 text-[11px]"
+              className="h-6 w-44 text-xs"
               autoFocus
             />
             <Button size="xs" variant="primary" onClick={() => void commitRename()}>
@@ -171,7 +171,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
               disabled={chat.pending}
               onClick={() => chat.setMode(m)}
               className={cn(
-                "cursor-pointer rounded-[var(--radius-sm)] border px-2 py-0.5 text-[10px] font-bold transition",
+                "cursor-pointer rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-bold transition",
                 chat.mode === m
                   ? m === "mission"
                     ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]"
@@ -239,10 +239,10 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
         >
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-warning)]" />
           <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="text-[11px] font-semibold leading-tight text-[var(--status-warning)]">
+            <p className="text-xs font-semibold leading-tight text-[var(--status-warning)]">
               {t("view.agent_profiles.chat_notice_title", "Hinweis zur regulierten Domäne")}
             </p>
-            <p className="text-[10.5px] leading-snug text-[var(--text-secondary)]">
+            <p className="text-xs leading-snug text-[var(--text-secondary)]">
               {t(
                 "view.agent_profiles.chat_notice_body",
                 "Dieses Profil berät in einem regulierten Fachbereich (Recht, Steuern, Finanzen, Bau oder Medizin/Chemie). Antworten sind Assistenz, keine Rechts-, Steuer-, Finanz- oder medizinische Beratung — verbindliche Entscheidungen bitte durch eine zugelassene Fachperson prüfen lassen.",

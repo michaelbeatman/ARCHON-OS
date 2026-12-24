@@ -136,17 +136,17 @@ function formatPrice(m: CatalogModelEntry): string {
 function ProviderHint({ provider, model, configured }: { provider: string; model: string; configured: boolean }) {
   let label = configured ? "Key OK" : "Kein Key";
   let tone = configured
-    ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
-    : "bg-amber-500/15 text-amber-600 dark:text-amber-400";
+    ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]"
+    : "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)]";
   if (provider === "omniroute" || provider === "ollama") {
     const local = runsLocally(provider, model);
     label = local ? "Lokal" : provider === "omniroute" ? "Vermittler" : "Cloud-Modell";
     tone = local
-      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+      ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]"
       : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)]";
   }
   return (
-    <span className={cn("inline-flex items-center rounded-full px-1.5 py-0.2 font-mono text-[9px] font-semibold", tone)}>
+    <span className={cn("inline-flex items-center rounded-full px-1.5 py-0.2 font-mono text-xs font-semibold", tone)}>
       {label}
     </span>
   );
@@ -229,8 +229,8 @@ export function ProviderModelPicker({
   const labelClass = cn(
     "uppercase",
     showMeta
-      ? "font-mono text-[9.5px] font-bold tracking-wider text-[var(--ds-text-muted)]"
-      : "text-[10px] font-semibold tracking-wide text-[var(--text-muted)]",
+      ? "font-mono text-xs font-bold tracking-wider text-[var(--ds-text-muted)]"
+      : "text-xs font-semibold tracking-wide text-[var(--text-muted)]",
   );
   const customQuery = query.trim();
   const hasExact = customQuery && models.some((m) => m.id.toLowerCase() === customQuery.toLowerCase());
@@ -261,7 +261,7 @@ export function ProviderModelPicker({
             disabled={disabled}
             onChange={(e) => handleProviderChange(e.target.value)}
             className={cn(
-              "os-input w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-[11.5px] text-[var(--ds-text-primary)] outline-none focus:border-[var(--ds-accent)] focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)]",
+              "os-input w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-xs text-[var(--ds-text-primary)] outline-none focus:border-[var(--ds-accent)] focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)]",
               compact ? "h-8" : "h-9",
             )}
           >
@@ -286,7 +286,7 @@ export function ProviderModelPicker({
             Modell
           </label>
           {showMeta && selectedMeta && (
-            <span className="font-mono text-[9.5px] text-[var(--ds-text-muted)]">
+            <span className="font-mono text-xs text-[var(--ds-text-muted)]">
               {formatPrice(selectedMeta)}
               {selectedMeta.context_length > 0 && ` · ${formatContext(selectedMeta.context_length)}`}
             </span>
@@ -299,13 +299,13 @@ export function ProviderModelPicker({
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           className={cn(
-            "os-input flex w-full items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-left text-[11.5px] text-[var(--ds-text-primary)] transition hover:border-[var(--ds-border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
+            "os-input flex w-full items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-left text-xs text-[var(--ds-text-primary)] transition hover:border-[var(--ds-border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
             compact ? "h-8" : "h-9",
           )}
         >
           <span className="flex min-w-0 items-center gap-1.5 truncate">
             <Cpu className="h-3.5 w-3.5 shrink-0 text-[var(--ds-text-muted)]" />
-            <span className="truncate font-mono text-[11px]">
+            <span className="truncate font-mono text-xs">
               {model || (loading ? "Lade Modelle…" : "Modell wählen…")}
             </span>
           </span>
@@ -327,7 +327,7 @@ export function ProviderModelPicker({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`${normProvider}-Modelle suchen oder ID eingeben…`}
-                className="w-full bg-transparent text-[11.5px] text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] focus:outline-none"
+                className="w-full bg-transparent text-xs text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] focus:outline-none"
               />
             </div>
 
@@ -345,7 +345,7 @@ export function ProviderModelPicker({
                   type="button"
                   onClick={() => setChip(id)}
                   className={cn(
-                    "cursor-pointer rounded-full px-2 py-0.5 font-mono text-[9.5px] font-semibold transition",
+                    "cursor-pointer rounded-full px-2 py-0.5 font-mono text-xs font-semibold transition",
                     chip === id
                       ? "bg-[var(--ds-accent)] text-white"
                       : "bg-[var(--ds-bg-surface)] text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
@@ -377,29 +377,29 @@ export function ProviderModelPicker({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         {active && <Check className="h-3 w-3 shrink-0 text-[var(--ds-accent)]" />}
-                        <span className="truncate font-mono text-[11px] font-semibold text-[var(--ds-text-primary)]">
+                        <span className="truncate font-mono text-xs font-semibold text-[var(--ds-text-primary)]">
                           {entry.id}
                         </span>
                       </div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1">
                         {entry.free && (
-                          <span className="rounded bg-emerald-500/15 px-1 py-0.2 font-mono text-[8.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="rounded bg-[var(--ds-bg-subtle)] px-1 py-0.2 font-mono text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                             FREE
                           </span>
                         )}
                         {entry.reasoning && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-indigo-500/15 px-1 py-0.2 font-mono text-[8.5px] font-bold text-indigo-600 dark:text-indigo-400">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-[var(--ds-bg-subtle)] px-1 py-0.2 font-mono text-xs font-bold text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]">
                             <Sparkles className="h-2.5 w-2.5" /> REASONING
                           </span>
                         )}
                         {entry.context_length > 0 && (
-                          <span className="rounded bg-[var(--ds-bg-subtle)] px-1 py-0.2 font-mono text-[8.5px] text-[var(--ds-text-muted)]">
+                          <span className="rounded bg-[var(--ds-bg-subtle)] px-1 py-0.2 font-mono text-xs text-[var(--ds-text-muted)]">
                             {formatContext(entry.context_length)}
                           </span>
                         )}
                       </div>
                     </div>
-                    <span className="shrink-0 font-mono text-[9.5px] text-[var(--ds-text-muted)]">
+                    <span className="shrink-0 font-mono text-xs text-[var(--ds-text-muted)]">
                       {formatPrice(entry)}
                     </span>
                   </button>
@@ -413,15 +413,15 @@ export function ProviderModelPicker({
                     onChange({ provider: normProvider, model: customQuery });
                     setOpen(false);
                   }}
-                  className="mt-1 flex w-full cursor-pointer items-center justify-between rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] px-2 py-1.5 text-left text-[11px] text-[var(--ds-accent)] hover:bg-[var(--ds-bg-subtle)]"
+                  className="mt-1 flex w-full cursor-pointer items-center justify-between rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] px-2 py-1.5 text-left text-xs text-[var(--ds-accent)] hover:bg-[var(--ds-bg-subtle)]"
                 >
                   <span className="font-mono">Übernehmen: &quot;{customQuery}&quot;</span>
-                  <span className="font-mono text-[9.5px]">Benutzerdefiniert</span>
+                  <span className="font-mono text-xs">Benutzerdefiniert</span>
                 </button>
               )}
 
               {filtered.length === 0 && !customQuery && (
-                <p className="px-2 py-3 text-center text-[11px] text-[var(--ds-text-muted)]">
+                <p className="px-2 py-3 text-center text-xs text-[var(--ds-text-muted)]">
                   {loading ? "Lade Modellkatalog…" : "Keine passenden Modelle gefunden."}
                 </p>
               )}

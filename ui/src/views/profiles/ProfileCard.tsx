@@ -78,11 +78,11 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onActivate }: 
             title={t(STATUS_LABEL_KEY[status].key, STATUS_LABEL_KEY[status].fallback)}
             className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT[status])}
           />
-          <span className="min-w-0 truncate text-[11.5px] font-bold leading-tight text-[var(--text-primary)]">
+          <span className="min-w-0 truncate text-xs font-bold leading-tight text-[var(--text-primary)]">
             {name}
           </span>
         </p>
-        <p className="mt-0.5 truncate text-[10px] leading-tight text-[var(--text-muted)]">
+        <p className="mt-0.5 truncate text-xs leading-tight text-[var(--text-muted)]">
           <span className="text-[var(--text-secondary)]">{role}</span>
           {" · "}
           <span className="font-mono">{handle}</span>
@@ -100,7 +100,7 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onActivate }: 
           title="Inaktiv (Zzz) — klicken zum Aktivieren"
           aria-label="Inaktiv (Zzz) — klicken zum Aktivieren"
           className={cn(
-            "shrink-0 rounded-[var(--radius-xs)] px-1.5 py-0.5 font-mono text-[10px] font-black tracking-tighter text-[var(--text-muted)] transition-colors cursor-pointer hover:bg-[var(--surface-elevated)] hover:text-[var(--accent-primary)]",
+            "shrink-0 rounded-[var(--radius-xs)] px-1.5 py-0.5 font-mono text-xs font-black tracking-tighter text-[var(--text-muted)] transition-colors cursor-pointer hover:bg-[var(--surface-elevated)] hover:text-[var(--accent-primary)]",
             busy && "opacity-40 cursor-not-allowed",
           )}
         >

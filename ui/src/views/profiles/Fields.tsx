@@ -21,13 +21,13 @@ export function Field({
     <div className={cn("space-y-0.5 min-w-0", className)}>
       <label
         htmlFor={htmlFor}
-        className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+        className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
       >
         {label}
         {required && <span className="text-[var(--status-danger)]">*</span>}
       </label>
       {children}
-      {hint && <p className="text-[9.5px] leading-snug text-[var(--text-muted)]">{hint}</p>}
+      {hint && <p className="text-xs leading-snug text-[var(--text-muted)]">{hint}</p>}
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function FieldSelect({
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
       className={cn(
-        "h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-[11.5px] text-[var(--text-primary)] transition-colors cursor-pointer",
+        "h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--text-primary)] transition-colors cursor-pointer",
         "hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none",
         disabled && "opacity-60 cursor-not-allowed",
       )}
@@ -79,7 +79,7 @@ export function ChipList({
   tone?: "neutral" | "accent";
 }) {
   if (items.length === 0) {
-    return <p className="text-[10px] italic text-[var(--text-muted)] py-0.5">{emptyLabel}</p>;
+    return <p className="text-xs italic text-[var(--text-muted)] py-0.5">{emptyLabel}</p>;
   }
   const shown = items.slice(0, limit);
   const rest = items.length - shown.length;
@@ -89,7 +89,7 @@ export function ChipList({
         <span
           key={item}
           className={cn(
-            "rounded-[var(--radius-xs)] border px-1.5 py-0.5 text-[9.5px] font-mono select-text",
+            "rounded-[var(--radius-xs)] border px-1.5 py-0.5 text-xs select-text",
             tone === "accent"
               ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
               : "border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--text-secondary)]",
@@ -99,7 +99,7 @@ export function ChipList({
         </span>
       ))}
       {rest > 0 && (
-        <span className="rounded-[var(--radius-xs)] border border-dashed border-[var(--border-default)] px-1.5 py-0.5 text-[9.5px] font-mono text-[var(--text-muted)]">
+        <span className="rounded-[var(--radius-xs)] border border-dashed border-[var(--border-default)] px-1.5 py-0.5 text-xs text-[var(--text-muted)]">
           +{rest}
         </span>
       )}
@@ -110,7 +110,7 @@ export function ChipList({
 /** Abschnittstrenner im Editor. */
 export function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="border-b border-[var(--border-subtle)] pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+    <p className="border-b border-[var(--border-subtle)] pb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
       {children}
     </p>
   );

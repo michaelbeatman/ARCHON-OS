@@ -154,7 +154,7 @@ function AppShell() {
         height: "100%",
         overflow: "hidden",
         background: "var(--page-bg, #f8fafc)",
-        fontFamily: "'Outfit', sans-serif",
+        fontFamily: "var(--ds-font-sans)",
       }}
     >
       <Sidebar activePath={isDashboard ? DASHBOARD.path : path} onNavigate={navigate} />

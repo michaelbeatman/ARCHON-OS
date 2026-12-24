@@ -17,36 +17,36 @@ export function ProfileActivityPanel({ profileId, t }: { profileId: string | nul
     <section id="agent-activity-log" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)]" aria-label={t("view.agent_profiles.activity_title", "Aktivität")}>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] px-3 py-1.5">
         <Activity className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden />
-        <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+        <span className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
           {t("view.agent_profiles.activity_title", "Aktivität")}
         </span>
         {data?.live && !data.placeholder && <Badge tone="success">Live</Badge>}
         {data?.placeholder && (
           <Badge tone="warning">{t("view.agent_profiles.activity_placeholder", "Standby (Platzhalter)")}</Badge>
         )}
-        {data?.logSource && <span className="truncate font-mono text-[9.5px] text-[var(--text-muted)]">{data.logSource}</span>}
+        {data?.logSource && <span className="truncate font-mono text-xs text-[var(--text-muted)]">{data.logSource}</span>}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
         {error ? (
-          <p className="font-mono text-[10.5px] text-rose-600 dark:text-rose-400" role="alert">
+          <p className="font-mono text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
             {error.message}
           </p>
         ) : loading && !data ? (
-          <p className="font-mono text-[10.5px] text-[var(--text-muted)]">…</p>
+          <p className="font-mono text-xs text-[var(--text-muted)]">…</p>
         ) : data && !data.placeholder && data.logs.length > 0 ? (
-          <pre className="whitespace-pre-wrap break-words font-mono text-[10px] leading-relaxed text-[var(--text-secondary)] select-text">
+          <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-[var(--text-secondary)] select-text">
             {data.logs.join("\n")}
           </pre>
         ) : data && data.recentTurns.length > 0 ? (
           <ul className="space-y-1">
             {data.recentTurns.slice(0, 8).map((turn, i) => (
-              <li key={i} className="truncate font-mono text-[10px] text-[var(--text-secondary)]" title={turn}>
+              <li key={i} className="truncate font-mono text-xs text-[var(--text-secondary)]" title={turn}>
                 {turn}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[10.5px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {data?.placeholder
               ? t("view.agent_profiles.activity_placeholder_hint", "Backend liefert aktuell nur einen Standby-Platzhalter — kein Live-Log.")
               : t("view.agent_profiles.activity_empty", "Keine Aktivitätszeilen für dieses Profil.")}

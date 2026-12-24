@@ -138,7 +138,7 @@ export function ProfileMarketplaceTab({
                 setSelected(null);
               }}
               className={cn(
-                "cursor-pointer rounded-[var(--radius-md)] border px-2.5 py-1 text-[11px] font-semibold transition",
+                "cursor-pointer rounded-[var(--radius-md)] border px-2.5 py-1 text-xs font-semibold transition",
                 mode === m
                   ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                   : "border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
@@ -169,7 +169,7 @@ export function ProfileMarketplaceTab({
       </div>
 
       {market.notConfigured && (
-        <div role="alert" className="rounded-[var(--radius-md)] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-mono text-amber-700 dark:text-amber-300">
+        <div role="alert" className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
           {t("view.agent_profiles.mp_not_configured", "Marktplatz-Backend nicht konfiguriert (503 not_configured) — repo_sync/skill_marketplace nicht importierbar.")}
         </div>
       )}
@@ -177,7 +177,7 @@ export function ProfileMarketplaceTab({
         <ErrorBanner error={market.error} t={t} title={t("view.agent_profiles.mp_error", "Marktplatz nicht erreichbar")} onDismiss={market.clearError} />
       )}
       {recruitError && (
-        <p className="rounded-[var(--radius-md)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-mono text-rose-600 dark:text-rose-400" role="alert">
+        <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
           {recruitError}
         </p>
       )}
@@ -212,7 +212,7 @@ export function ProfileMarketplaceTab({
                 >
                   <span className="min-w-0">
                     <span className="flex items-center gap-1.5">
-                      <span className="truncate text-[11.5px] font-semibold text-[var(--text-primary)]">{item.name || item.id}</span>
+                      <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{item.name || item.id}</span>
                       {assigned && (
                         <Badge tone="success">
                           <Check className="mr-0.5 h-2.5 w-2.5" />
@@ -220,11 +220,11 @@ export function ProfileMarketplaceTab({
                         </Badge>
                       )}
                     </span>
-                    <span className="block truncate font-mono text-[9.5px] text-[var(--text-muted)]">
+                    <span className="block truncate text-xs text-[var(--text-muted)]">
                       {item.id}
                       {item.category ? ` · ${item.category}` : ""}
                     </span>
-                    {item.description && <span className="mt-0.5 line-clamp-2 block text-[10.5px] text-[var(--text-secondary)]">{item.description}</span>}
+                    {item.description && <span className="mt-0.5 line-clamp-2 block text-xs text-[var(--text-secondary)]">{item.description}</span>}
                   </span>
                 </button>
               );
@@ -234,30 +234,30 @@ export function ProfileMarketplaceTab({
 
         <div className="min-h-0 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
           {!selected ? (
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-xs text-[var(--text-muted)]">
               {t("view.agent_profiles.mp_detail_hint", "Eintrag links anklicken, um Details zu sehen.")}
             </p>
           ) : (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[12px] font-bold text-[var(--text-primary)]">{selected.name || selected.id}</span>
+                <span className="text-xs font-bold text-[var(--text-primary)]">{selected.name || selected.id}</span>
                 {selected.category && <Badge tone="neutral">{selected.category}</Badge>}
               </div>
-              <p className="font-mono text-[9.5px] text-[var(--text-muted)]">{selected.id}</p>
-              {selected.description && <p className="text-[11px] leading-snug text-[var(--text-secondary)]">{selected.description}</p>}
+              <p className=" text-xs text-[var(--text-muted)]">{selected.id}</p>
+              {selected.description && <p className="text-xs leading-snug text-[var(--text-secondary)]">{selected.description}</p>}
               {mode === "templates" && selected.systemPrompt && (
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 font-mono text-[10px] leading-relaxed text-[var(--text-secondary)] select-text">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
                   {selected.systemPrompt}
                 </pre>
               )}
               {mode === "skills" && selected.codePreview && (
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 font-mono text-[10px] leading-relaxed text-[var(--text-secondary)] select-text">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
                   {selected.codePreview}
                 </pre>
               )}
               {mode === "templates" ? (
                 <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
-                  <label className="block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                  <label className="block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
                     {t("view.agent_profiles.mp_recruit_name", "Profilname (optional)")}
                   </label>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -267,7 +267,7 @@ export function ProfileMarketplaceTab({
                       {t("view.agent_profiles.mp_recruit_btn", "Profil rekrutieren")}
                     </Button>
                   </div>
-                  <p className="text-[10px] leading-snug text-[var(--text-muted)]">
+                  <p className="text-xs leading-snug text-[var(--text-muted)]">
                     {t(
                       "view.agent_profiles.mp_recruit_hint",
                       "Backend-Guard: neue Profile scheitern aktuell an negative_scope_required (422) — Rekrutieren gelingt nur auf Bestandsprofile. Der Guard bleibt unverändert.",
@@ -289,7 +289,7 @@ export function ProfileMarketplaceTab({
                       : t("view.agent_profiles.mp_assign_btn", "Diesem Agenten zuweisen")}
                   </Button>
                   {!profileId && (
-                    <p className="text-[10.5px] text-[var(--text-muted)]">{t("view.agent_profiles.mp_assign_blocked", "Kein Profil gewählt — Zuweisung blockiert.")}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{t("view.agent_profiles.mp_assign_blocked", "Kein Profil gewählt — Zuweisung blockiert.")}</p>
                   )}
                 </div>
               )}

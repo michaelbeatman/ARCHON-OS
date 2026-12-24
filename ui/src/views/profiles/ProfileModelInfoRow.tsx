@@ -15,7 +15,7 @@ interface TestState {
 }
 
 const LINK_CLASS =
-  "inline-flex min-w-0 cursor-pointer items-center gap-1 text-[10.5px] font-medium text-[var(--ds-text-muted)] underline-offset-2 hover:text-[var(--ds-text-primary)] hover:underline disabled:opacity-50";
+  "inline-flex min-w-0 cursor-pointer items-center gap-1 text-xs font-medium text-[var(--ds-text-muted)] underline-offset-2 hover:text-[var(--ds-text-primary)] hover:underline disabled:opacity-50";
 
 function formatDollar(value: number): string {
   const digits = value > 0 && value < 0.01 ? 4 : 2;
@@ -118,7 +118,7 @@ export function ProfileModelInfoRow({
       data-testid="profiles.model-info"
       className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-[var(--ds-text-muted)]">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ds-text-muted)]">
         {badge && (
           <Badge tone={badge.tone} data-testid="profiles.m146.provider-status">
             {badge.label === "Key fehlt" ? <AlertTriangle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}

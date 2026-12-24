@@ -82,17 +82,17 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden p-3">
       {/* Zugewiesene Skills */}
       <section className="shrink-0 max-h-[88px] space-y-1.5 overflow-y-auto pr-1" aria-label={t("view.agent_profiles.skills_assigned", "Zugewiesene Skills")}>
-        <h3 className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+        <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
           {t("view.agent_profiles.skills_assigned", "Zugewiesene Skills")} ({assignedSkills.length})
         </h3>
         {assignedSkills.length === 0 ? (
-          <p className="text-[11px] text-[var(--text-muted)]">{t("ui.agent_profiles.skills_none", "Keine Fach-Skills zugeteilt.")}</p>
+          <p className="text-xs text-[var(--text-muted)]">{t("ui.agent_profiles.skills_none", "Keine Fach-Skills zugeteilt.")}</p>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {assignedSkills.map((skillId) => (
               <span
                 key={skillId}
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-primary)]"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]"
               >
                 {skillId}
                 <button
@@ -127,7 +127,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
             {catalog.loading ? (
               <Skeleton className="h-24 w-full" />
             ) : catalog.error ? (
-              <p className="rounded-[var(--radius-md)] border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-[11px] font-mono text-rose-600 dark:text-rose-400" role="alert">
+              <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-2 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
                 {catalog.error.message}
               </p>
             ) : visibleSkills.length === 0 ? (
@@ -155,15 +155,15 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
                   >
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate text-[11.5px] font-semibold text-[var(--text-primary)]">{skill.name || skill.id}</span>
+                        <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{skill.name || skill.id}</span>
                         {assigned && (
                           <Badge tone="success">
                             <Check className="mr-0.5 h-2.5 w-2.5" /> {t("view.agent_profiles.skills_assigned_badge", "zugewiesen")}
                           </Badge>
                         )}
                       </span>
-                      <span className="block truncate font-mono text-[9.5px] text-[var(--text-muted)]">{skill.id}{skill.category ? ` · ${skill.category}` : ""}</span>
-                      {skill.description && <span className="mt-0.5 line-clamp-2 block text-[10.5px] text-[var(--text-secondary)]">{skill.description}</span>}
+                      <span className="block truncate text-xs text-[var(--text-muted)]">{skill.id}{skill.category ? ` · ${skill.category}` : ""}</span>
+                      {skill.description && <span className="mt-0.5 line-clamp-2 block text-xs text-[var(--text-secondary)]">{skill.description}</span>}
                     </span>
                   </button>
                 );
@@ -177,11 +177,11 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
             <Skeleton className="h-32 w-full" />
           ) : catalog.detailNotWired ? (
             <div className="space-y-1.5" role="alert">
-              <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--status-warning)]">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--status-warning)]">
                 <Ban className="h-3.5 w-3.5" />
                 {t("view.agent_profiles.skill_not_wired", "Skill nicht verdrahtet (404)")}
               </p>
-              <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
+              <p className="text-xs leading-snug text-[var(--text-secondary)]">
                 {t(
                   "view.agent_profiles.skill_not_wired_hint",
                   "Dieser Skill ist deklariert, hat aber keine SKILL.md — es wird keine Ersatz-Spezifikation erfunden. Zuweisung über den Assign-Endpunkt würde mit 422 skills_unresolved abgelehnt.",
@@ -189,17 +189,17 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
               </p>
             </div>
           ) : catalog.detailError ? (
-            <p className="text-[11px] font-mono text-rose-600 dark:text-rose-400" role="alert">
+            <p className="text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
               {catalog.detailError.message}
             </p>
           ) : detail ? (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[12px] font-bold text-[var(--text-primary)]">{detail.name || detail.id}</span>
+                <span className="text-xs font-bold text-[var(--text-primary)]">{detail.name || detail.id}</span>
                 {detail.category && <Badge tone="neutral">{detail.category}</Badge>}
                 {assignedSkills.includes(detail.id) && <Badge tone="success">{t("view.agent_profiles.skills_assigned_badge", "zugewiesen")}</Badge>}
               </div>
-              <p className="font-mono text-[9.5px] text-[var(--text-muted)]">{detail.id}{detail.filePath ? ` · ${detail.filePath}` : ""}</p>
+              <p className=" text-xs text-[var(--text-muted)]">{detail.id}{detail.filePath ? ` · ${detail.filePath}` : ""}</p>
               {!!detail.tags?.length && (
                 <div className="flex flex-wrap gap-1">
                   {detail.tags.map((tag) => (
@@ -207,9 +207,9 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
                   ))}
                 </div>
               )}
-              {detail.description && <p className="text-[11px] leading-snug text-[var(--text-secondary)]">{detail.description}</p>}
+              {detail.description && <p className="text-xs leading-snug text-[var(--text-secondary)]">{detail.description}</p>}
               {detail.content && (
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 font-mono text-[10px] leading-relaxed text-[var(--text-secondary)] select-text">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
                   {detail.content}
                 </pre>
               )}
@@ -227,7 +227,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
               </Button>
             </div>
           ) : (
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-xs text-[var(--text-muted)]">
               {t("view.agent_profiles.skills_inspector_hint", "Skill links anklicken, um Details und Zuweisung zu sehen.")}
             </p>
           )}
@@ -237,7 +237,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
       {/* Tools */}
       <section className="flex min-h-[175px] max-h-[36%] shrink-0 flex-col gap-2 overflow-hidden border-t border-[var(--border-subtle)] pt-3" aria-label={t("view.agent_profiles.tools_title", "Tools")}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
             <Wrench className="h-3 w-3" />
             {t("view.agent_profiles.tools_title", "Tools")} ({assignedTools.length}/{TOOL_CATALOG.length})
           </h3>
@@ -260,7 +260,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
               <span
                 key={tool.id}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium",
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
                   has
                     ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
                     : "border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)]",
@@ -268,7 +268,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
                 )}
               >
                 {has ? <Check className="h-3 w-3" aria-hidden /> : null}
-                <span className="font-mono">{tool.id}</span>
+                <span className="">{tool.id}</span>
                 {tool.unavailable && <Badge tone="warning">{t("view.agent_profiles.tool_unavailable", "nicht verfügbar")}</Badge>}
                 <button
                   type="button"
@@ -284,7 +284,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
           })}
           </div>
         </div>
-        <p className="shrink-0 text-[10px] text-[var(--text-muted)]">
+        <p className="shrink-0 text-xs text-[var(--text-muted)]">
           {t("view.agent_profiles.tools_gate_hint", "Neue Tool-Zuweisung löst serverseitig das Owner-Gate aus (Banner statt stiller Erfolg).")}
         </p>
       </section>

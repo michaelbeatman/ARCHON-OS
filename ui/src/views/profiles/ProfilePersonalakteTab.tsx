@@ -25,7 +25,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
 
   if (!profileId) {
     return (
-      <div className="flex h-full items-center justify-center p-4 text-center text-[11px] text-[var(--text-muted)]">
+      <div className="flex h-full items-center justify-center p-4 text-center text-xs text-[var(--text-muted)]">
         {t("view.agent_profiles.pa_no_profile", "Kein Profil ausgewählt — Personalakte wird nicht geladen.")}
       </div>
     );
@@ -44,7 +44,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
           <Badge tone="success">{t("view.agent_profiles.pa_loaded", "Akte geladen")}</Badge>
         )}
         {ctrl.filePath && (
-          <span className="min-w-0 truncate font-mono text-[10px] text-[var(--text-muted)]" title={ctrl.filePath}>
+          <span className="min-w-0 truncate text-xs text-[var(--text-muted)]" title={ctrl.filePath}>
             {ctrl.filePath}
           </span>
         )}
@@ -56,7 +56,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                "cursor-pointer rounded-[var(--radius-md)] border px-2.5 py-1 text-[10.5px] font-semibold transition-colors",
+                "cursor-pointer rounded-[var(--radius-md)] border px-2.5 py-1 text-xs font-semibold transition-colors",
                 view === v
                   ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                   : "border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
@@ -85,7 +85,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
           {ctrl.draft.trim() ? (
             <MarkdownView blocks={blocks} />
           ) : (
-            <p className="text-[11px] text-[var(--text-muted)]">{t("view.agent_profiles.pa_empty_hint", "Noch kein Inhalt — im Raw-Modus schreiben.")}</p>
+            <p className="text-xs text-[var(--text-muted)]">{t("view.agent_profiles.pa_empty_hint", "Noch kein Inhalt — im Raw-Modus schreiben.")}</p>
           )}
         </div>
       ) : (
@@ -96,7 +96,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
           rows={14}
           spellCheck={false}
           aria-label={t("view.agent_profiles.pa_editor", "Personalakte bearbeiten (Markdown)")}
-          className="min-h-0 w-full flex-1 resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
+          className="min-h-0 w-full flex-1 resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
         />
       )}
 
@@ -115,14 +115,14 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
           <Copy className="h-3.5 w-3.5" />
           {t("ui.common.copy", "Kopieren")}
         </Button>
-        <span className="text-[10px] text-[var(--text-muted)]">
+        <span className="text-xs text-[var(--text-muted)]">
           {formatCount(ctrl.draft.length)} {t("view.agent_profiles.pa_chars", "Zeichen")}
         </span>
       </div>
 
       {/* Scorecard */}
       <section className="space-y-2" aria-label={t("view.agent_profiles.sc_title", "Scorecard")}>
-        <h3 className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+        <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
           {t("view.agent_profiles.sc_title", "Scorecard")}
         </h3>
         {ctrl.scorecardError && (
@@ -135,8 +135,8 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {kpis.map((kpi) => (
                 <div key={kpi.id} title={kpi.hint} className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
-                  <p className="text-[9px] uppercase tracking-wide text-[var(--text-muted)]">{kpi.label}</p>
-                  <p className="font-mono text-[12px] font-bold text-[var(--text-primary)]">{kpi.value ?? "–"}</p>
+                  <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{kpi.label}</p>
+                  <p className=" text-xs font-bold text-[var(--text-primary)]">{kpi.value ?? "–"}</p>
                 </div>
               ))}
             </div>
@@ -150,7 +150,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
             {!!sc?.recentTasks?.length && (
               <ul className="space-y-1">
                 {sc.recentTasks.slice(0, 6).map((task, i) => (
-                  <li key={i} className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] px-2 py-1 text-[10.5px]">
+                  <li key={i} className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] px-2 py-1 text-xs">
                     <span className="truncate text-[var(--text-secondary)]">{task.title ?? "—"}</span>
                     {task.status && <Badge tone="neutral">{task.status}</Badge>}
                   </li>
@@ -170,7 +170,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
 
       {/* Operator-Notes */}
       <section className="space-y-1.5" aria-label={t("view.agent_profiles.notes_title", "Operator-Notizen")}>
-        <h3 className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+        <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
           {t("view.agent_profiles.notes_title", "Operator-Notizen")}
         </h3>
         {ctrl.notesError && (
@@ -184,7 +184,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
           rows={3}
           aria-label={t("view.agent_profiles.notes_label", "Operator-Notizen")}
           placeholder={t("view.agent_profiles.notes_ph", "Interne Beobachtungen zu diesem Profil …")}
-          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-[11px] leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
+          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
         />
         <Button size="sm" variant="secondary" disabled={ctrl.notesSaving} onClick={() => void ctrl.saveNotes()}>
           <Save className="h-3.5 w-3.5" />

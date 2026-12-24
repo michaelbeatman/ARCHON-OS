@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, X } from "lucide-react";
+import { CheckCircle2, Fingerprint, IdCard, LayoutDashboard, MessageSquare, Monitor, RefreshCw, Store, Workflow, Wrench, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -167,14 +167,14 @@ export function AgentProfilesView() {
 
   const tabs = useMemo<ReadonlyArray<TabItem<ShellTab>>>(
     () => [
-      { id: "overview", label: t("view.agent_profiles.tab_overview", "Übersicht"), icon: <img src="/static/img/cadre_icons/overview.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "personalakte", label: t("view.agent_profiles.tab_personalakte", "Personalakte"), icon: <img src="/static/img/cadre_icons/personalakte.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "soul", label: t("view.agent_profiles.tab_soul", "SOUL"), icon: <img src="/static/img/cadre_icons/soul.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "skills", label: t("view.agent_profiles.tab_skills", "Fähigkeiten"), icon: <img src="/static/img/cadre_icons/skills.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "chat", label: t("view.agent_profiles.tab_chat", "Chat"), icon: <img src="/static/img/cadre_icons/chat.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "botscreen", label: t("view.agent_profiles.tab_botscreen", "BotScreen"), icon: <img src="/static/img/cadre_icons/live.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "marketplace", label: t("view.agent_profiles.tab_marketplace", "Marktplatz"), icon: <img src="/static/img/cadre_icons/marketplace.png" alt="" className="h-8 w-8 object-contain" /> },
-      { id: "operations", label: t("view.agent_profiles.tab_operations", "Operations"), icon: <img src="/static/img/cadre_icons/operations.png?v=3" alt="" className="h-8 w-8 object-contain" /> },
+      { id: "overview", label: t("view.agent_profiles.tab_overview", "Übersicht"), icon: <LayoutDashboard className="h-6 w-6" strokeWidth={1.75} aria-hidden /> },
+      { id: "personalakte", label: t("view.agent_profiles.tab_personalakte", "Personalakte"), icon: <IdCard className="h-6 w-6" strokeWidth={1.75} aria-hidden /> },
+      { id: "soul", label: t("view.agent_profiles.tab_soul", "SOUL"), icon: <Fingerprint className="h-6 w-6" strokeWidth={1.75} aria-hidden /> },
+      { id: "skills", label: t("view.agent_profiles.tab_skills", "Fähigkeiten"), icon: <Wrench className="h-6 w-6" strokeWidth={1.75} aria-hidden /> },
+      { id: "chat", label: t("view.agent_profiles.tab_chat", "Chat"), icon: <MessageSquare className="h-6 w-6" strokeWidth={1.75} aria-hidden /> },
+      { id: "botscreen", label: t("view.agent_profiles.tab_botscreen", "BotScreen"), icon: <Monitor className="h-6 w-6" strokeWidth={1.75} aria-hidden /> },
+      { id: "marketplace", label: t("view.agent_profiles.tab_marketplace", "Marktplatz"), icon: <Store className="h-6 w-6" strokeWidth={1.75} aria-hidden /> },
+      { id: "operations", label: t("view.agent_profiles.tab_operations", "Operations"), icon: <Workflow className="h-6 w-6" strokeWidth={1.75} aria-hidden /> },
     ],
     [t],
   );
@@ -250,12 +250,8 @@ export function AgentProfilesView() {
               aria-label="Sync"
               className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80 disabled:opacity-50"
             >
-              <img
-                src="/static/img/sync_icon.png"
-                alt="Sync"
-                className={cn("h-7 w-7 object-contain", controller.refreshing && "animate-spin")}
-              />
-              <span className="text-[9px] font-bold tracking-wider text-[var(--ds-danger)] uppercase">
+              <RefreshCw className={cn("h-6 w-6", controller.refreshing && "animate-spin")} strokeWidth={1.75} aria-hidden />
+              <span className="text-xs font-bold tracking-wider text-[var(--ds-text-secondary)] uppercase">
                 SYNC
               </span>
             </button>
@@ -308,7 +304,7 @@ export function AgentProfilesView() {
       <div className="flex min-h-0 flex-1 flex-row gap-3 overflow-hidden">
         <div className="flex w-[250px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-1.5">
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+            <h2 className=" text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
               {t("view.agent_profiles.catalog", "Katalog")}
             </h2>
           </div>

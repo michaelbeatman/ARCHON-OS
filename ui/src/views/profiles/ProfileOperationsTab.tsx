@@ -110,8 +110,8 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
           },
         ].map((card) => (
           <div key={card.label} className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-2">
-            <p className="text-[9px] uppercase tracking-wide text-[var(--text-muted)]">{card.label}</p>
-            <p className="truncate font-mono text-[12px] font-bold text-[var(--text-primary)]" title={card.value}>
+            <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{card.label}</p>
+            <p className="truncate text-xs font-bold text-[var(--text-primary)]" title={card.value}>
               {card.value}
             </p>
           </div>
@@ -127,7 +127,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
       {/* Zugewiesene Aufgaben */}
       <section className="space-y-1.5" aria-label={t("view.agent_profiles.ops_tasks_title", "Zugewiesene Aufgaben")}>
         <div className="flex items-center gap-1.5">
-          <h3 className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
             {t("view.agent_profiles.ops_tasks_title", "Zugewiesene Aufgaben")} ({tasks.length})
           </h3>
           <span className="ml-auto flex items-center gap-1.5">
@@ -152,14 +152,14 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
           </span>
         </div>
         {tasksError && (
-          <p className="rounded-[var(--radius-md)] border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-mono text-[11px] text-rose-600 dark:text-rose-400" role="alert">
+          <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
             {tasksError.message}
           </p>
         )}
         {tasksLoading ? (
           <Skeleton className="h-24 w-full" />
         ) : tasks.length === 0 ? (
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t("view.agent_profiles.ops_tasks_empty", "Keine zugewiesenen Aufgaben für dieses Profil.")}
           </p>
         ) : (
@@ -172,8 +172,8 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
                   className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-[11.5px] font-semibold text-[var(--text-primary)]">{task.title || task.id}</span>
-                    <span className="block truncate font-mono text-[9.5px] text-[var(--text-muted)]">
+                    <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">{task.title || task.id}</span>
+                    <span className="block truncate text-xs text-[var(--text-muted)]">
                       {priorityLabel(Number(task.priority ?? 2)).fallback}
                       {task.due_date ? ` · ${String(task.due_date)}` : ""}
                     </span>
@@ -186,13 +186,13 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
         )}
         {!!scorecard?.recentTasks?.length && (
           <div className="space-y-1 pt-1">
-            <p className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">
+            <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">
               {t("view.agent_profiles.ops_recent_scorecard", "Zuletzt (Scorecard)")}
               {typeof scorecard.successRate === "number" ? ` · ${successLabel(scorecard.successBasis, t)} ${scorecard.successRate.toFixed(1).replace(".", ",")} %` : ""}
             </p>
             <ul className="flex flex-wrap gap-1">
               {scorecard.recentTasks.slice(0, 5).map((task, i) => (
-                <li key={i} className="rounded-full border border-[var(--border-default)] bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)]">
+                <li key={i} className="rounded-full border border-[var(--border-default)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
                   {task.title ?? "—"}
                   {task.status ? ` · ${task.status}` : ""}
                 </li>
@@ -205,7 +205,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
       {/* Gateway-Lifecycle */}
       <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label="Gateway">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold text-[var(--text-primary)]">Gateway</span>
+          <span className="text-xs font-bold text-[var(--text-primary)]">Gateway</span>
           <span className="ml-auto flex items-center gap-1.5">
             <Button size="xs" variant="ghost" disabled={gateway.loading || gateway.busy} onClick={() => void gateway.load()}>
               <RefreshCw className="h-3 w-3" />
@@ -232,14 +232,14 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
               return (
                 <li key={gp.id} className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] px-2.5 py-1.5">
                   <span className="min-w-0">
-                    <span className="block truncate font-mono text-[11px] font-semibold text-[var(--text-primary)]">{gp.id}</span>
-                    <span className="block text-[9.5px] text-[var(--text-muted)]">
+                    <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">{gp.id}</span>
+                    <span className="block text-xs text-[var(--text-muted)]">
                       {running ? "Running" : "Stopped"}
                       {gp.lastUsed ? ` · ${gp.lastUsed}` : ""}
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
-                    <label className="flex cursor-pointer items-center gap-1 text-[10px] text-[var(--text-secondary)]">
+                    <label className="flex cursor-pointer items-center gap-1 text-xs text-[var(--text-secondary)]">
                       <input
                         type="checkbox"
                         checked={gp.autostart || isDefault}
@@ -251,7 +251,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
                       Autostart
                     </label>
                     {isDefault ? (
-                      <span className="text-[10px] italic text-[var(--text-muted)]">immer aktiv</span>
+                      <span className="text-xs italic text-[var(--text-muted)]">immer aktiv</span>
                     ) : running ? (
                       <Button size="xs" variant="secondary" disabled={gateway.busy} onClick={() => void gateway.stop(gp.id)}>
                         Stop
@@ -269,7 +269,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
         )}
         <div className="flex flex-wrap items-end gap-1.5 border-t border-[var(--border-subtle)] pt-2">
           <label>
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
               {t("view.agent_profiles.ops_idle_timeout", "Auto-Stop nach Inaktivität (Minuten)")}
             </span>
             <Input
@@ -278,7 +278,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
               max={480}
               value={idleInput}
               onChange={(e) => setIdleInput(e.target.value)}
-              className="w-28 text-center font-mono"
+              className="w-28 text-center"
               aria-label={t("view.agent_profiles.ops_idle_timeout", "Auto-Stop nach Inaktivität (Minuten)")}
             />
           </label>

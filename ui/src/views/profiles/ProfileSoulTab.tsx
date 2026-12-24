@@ -24,7 +24,7 @@ export function SoulModePills({ soul, t }: { soul: SoulController; t: TFn }) {
   const modes: SoulMode[] = ["compact", "pro", "full"];
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+      <span className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
         {t("view.agent_profiles.soul_mode_per_profile", "SOUL-Modus (pro Profil)")}
       </span>
       {modes.map((m) => {
@@ -38,7 +38,7 @@ export function SoulModePills({ soul, t }: { soul: SoulController; t: TFn }) {
             aria-pressed={active}
             onClick={() => void soul.switchMode(m, false)}
             className={cn(
-              "inline-flex items-center gap-1 rounded-[var(--radius-md)] border px-2 py-1 text-[10.5px] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-[var(--radius-md)] border px-2 py-1 text-xs font-semibold transition-colors",
               active
                 ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                 : "border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
@@ -51,7 +51,7 @@ export function SoulModePills({ soul, t }: { soul: SoulController; t: TFn }) {
         );
       })}
       {soul.pinStatus && (
-        <span className="text-[10px] font-mono text-[var(--text-muted)]" role="status">
+        <span className="text-xs font-mono text-[var(--text-muted)]" role="status">
           {soul.pinStatus}
         </span>
       )}
@@ -80,7 +80,7 @@ export function SoulModePills({ soul, t }: { soul: SoulController; t: TFn }) {
 export function ProfileSoulTab({ profileId, soul, t }: { profileId: string | null; soul: SoulController; t: TFn }) {
   if (!profileId) {
     return (
-      <div className="flex h-full items-center justify-center p-4 text-center text-[11px] text-[var(--text-muted)]">
+      <div className="flex h-full items-center justify-center p-4 text-center text-xs text-[var(--text-muted)]">
         {t("view.agent_profiles.soul_no_profile", "Kein Profil ausgewählt — SOUL-Datei wird nicht geladen.")}
       </div>
     );
@@ -105,7 +105,7 @@ export function ProfileSoulTab({ profileId, soul, t }: { profileId: string | nul
         )}
       </div>
       {meta?.filePath && (
-        <p className="truncate font-mono text-[10px] text-[var(--text-muted)]" title={meta.filePath}>
+        <p className="truncate font-mono text-xs text-[var(--text-muted)]" title={meta.filePath}>
           {meta.filePath}
         </p>
       )}
@@ -132,7 +132,7 @@ export function ProfileSoulTab({ profileId, soul, t }: { profileId: string | nul
         placeholder={soul.loading ? "…" : ""}
         className={cn(
           "min-h-0 w-full flex-1 resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)]",
-          "p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-primary)] select-text",
+          "p-2.5 font-mono text-xs leading-relaxed text-[var(--text-primary)] select-text",
           "focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60",
         )}
       />
@@ -146,7 +146,7 @@ export function ProfileSoulTab({ profileId, soul, t }: { profileId: string | nul
           <Copy className="h-3.5 w-3.5" />
           {t("ui.common.copy", "Kopieren")}
         </Button>
-        <span className="text-[10px] text-[var(--text-muted)]">
+        <span className="text-xs text-[var(--text-muted)]">
           {t(
             "view.agent_profiles.soul_save_hint",
             "Save ist fail-closed: Negative-Scope-Zeile muss enthalten sein, danach wird der EU-AI-Act-Pin refreshed (mit Rollback bei Fehler).",

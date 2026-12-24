@@ -58,7 +58,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
       {/* Statuskarte */}
       <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label="BotScreen-Status">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold text-[var(--text-primary)]">
+          <span className="text-xs font-bold text-[var(--text-primary)]">
             {t("view.agent_profiles.bs_title", "BotScreen (virtueller Desktop)")}
           </span>
           {unavailable ? (
@@ -74,32 +74,32 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
           </Button>
         </div>
         {state ? (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
             <div>
-              <dt className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_reason", "Grund")}</dt>
-              <dd className="font-mono text-[var(--text-secondary)]">{state.reason ?? "—"}</dd>
+              <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_reason", "Grund")}</dt>
+              <dd className=" text-[var(--text-secondary)]">{state.reason ?? "—"}</dd>
             </div>
             <div>
-              <dt className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_agent", "Agent")}</dt>
+              <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_agent", "Agent")}</dt>
               <dd className="truncate text-[var(--text-secondary)]">{state.agentName ?? "—"}</dd>
             </div>
             <div>
-              <dt className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_url", "URL")}</dt>
-              <dd className="truncate font-mono text-[var(--text-secondary)]">{state.currentUrl ?? "—"}</dd>
+              <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_url", "URL")}</dt>
+              <dd className="truncate text-[var(--text-secondary)]">{state.currentUrl ?? "—"}</dd>
             </div>
             <div className="col-span-full">
-              <dt className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_reason_detail", "Detail")}</dt>
+              <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_reason_detail", "Detail")}</dt>
               <dd className="text-[var(--text-secondary)]">{state.reasonDetail ?? t("view.agent_profiles.bs_no_runtime", "Keine CUA-Runtime angebunden — der Desktop ist nicht verfügbar.")}</dd>
             </div>
             {state.takeoverReason && (
               <div className="col-span-full">
-                <dt className="text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_takeover_reason", "Übernahme-Grund")}</dt>
+                <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_takeover_reason", "Übernahme-Grund")}</dt>
                 <dd className="text-[var(--text-secondary)]">{state.takeoverReason}</dd>
               </div>
             )}
           </dl>
         ) : bot.loading ? (
-          <p className="font-mono text-[11px] text-[var(--text-muted)]">…</p>
+          <p className=" text-xs text-[var(--text-muted)]">…</p>
         ) : null}
         {bot.error && (
           <ErrorBanner error={bot.error} t={t} title={t("view.agent_profiles.bs_error", "BotScreen-Aktion fehlgeschlagen")} onDismiss={bot.clearError} />
@@ -120,10 +120,10 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
             className="cursor-pointer px-3 py-2 text-center disabled:opacity-50"
             title={t("view.agent_profiles.bs_surface_hint", "Klick wird als simulierte Interaktion an das Backend geschickt")}
           >
-            <span className="block text-[12px] font-bold text-[var(--text-primary)]">
+            <span className="block text-xs font-bold text-[var(--text-primary)]">
               {t("view.agent_profiles.bs_surface_title", "Simulierte Fläche")}
             </span>
-            <span className="mt-0.5 block text-[10.5px] text-[var(--text-muted)]">
+            <span className="mt-0.5 block text-xs text-[var(--text-muted)]">
               {authorized
                 ? t("view.agent_profiles.bs_surface_hint2", "Klick senden — Antwort kommt als 'simulated' zurück (keine echte Steuerung).")
                 : t("view.agent_profiles.bs_local_blocked", "Lokal blockiert: Autorisierung ist aus (nur UI-Gate, kein Backend-Toggle).")}
@@ -134,7 +134,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
             Fullscreen
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
           <label className="flex cursor-pointer items-center gap-1.5">
             <input
               type="checkbox"
@@ -159,7 +159,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
               onChange={(e) => setKeyText(e.target.value)}
               placeholder={t("view.agent_profiles.bs_key_ph", "Taste/Text …")}
               aria-label={t("view.agent_profiles.bs_key_ph", "Taste/Text …")}
-              className="h-7 w-40 text-[11px]"
+              className="h-7 w-40 text-xs"
               disabled={!authorized}
             />
             <Button size="xs" variant="secondary" disabled={!authorized || bot.busy || !keyText.trim()} onClick={() => void doInteract({ action: "key", text: keyText.trim() })}>
@@ -173,13 +173,13 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
       <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label={t("view.agent_profiles.bs_takeover_title", "Übernahme")}>
         <div className="flex flex-wrap items-end gap-1.5">
           <label className="min-w-[180px] flex-1">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
               {t("view.agent_profiles.bs_takeover_reason_label", "Grund (Pflicht)")}
             </span>
             <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("view.agent_profiles.bs_takeover_reason_ph", "z. B. Captcha erkannt")} disabled={bot.busy} />
           </label>
           <label className="min-w-[160px] flex-1">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">URL (optional)</span>
+            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">URL (optional)</span>
             <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" disabled={bot.busy} />
           </label>
           <Button
@@ -203,19 +203,19 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
 
       {/* Anweisung als Task */}
       <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label={t("view.agent_profiles.bs_instruction_title", "Anweisung ausführen")}>
-        <p className="text-[11px] font-bold text-[var(--text-primary)]">
+        <p className="text-xs font-bold text-[var(--text-primary)]">
           {t("view.agent_profiles.bs_instruction_title", "Anweisung ausführen")}
           <span className="ml-2 font-normal text-[var(--text-muted)]">
             {t("view.agent_profiles.bs_instruction_hint", "Erzeugt einen echten Task (Status 'review' — Freigabe im Operations-Kanban nötig).")}
           </span>
         </p>
         {bot.taskError && (
-          <p className="rounded-[var(--radius-md)] border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-mono text-[11px] text-rose-600 dark:text-rose-400" role="alert">
+          <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
             {bot.taskError}
           </p>
         )}
         {bot.taskNotice && (
-          <p className="rounded-[var(--radius-md)] border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-700 dark:text-emerald-300" role="status">
+          <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--ds-success)] dark:text-[var(--ds-success)]" role="status">
             {bot.taskNotice}
           </p>
         )}
@@ -226,15 +226,15 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
           aria-label={t("view.agent_profiles.bs_instruction_label", "Anweisung")}
           placeholder={t("view.agent_profiles.bs_instruction_ph", "Anweisung an den Agenten …")}
           disabled={bot.busy}
-          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-[11.5px] leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
+          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
         />
         <div className="flex flex-wrap items-end gap-1.5">
           <label className="min-w-[180px] flex-1">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_task_title", "Titel (optional)")}</span>
+            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_task_title", "Titel (optional)")}</span>
             <Input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} disabled={bot.busy} />
           </label>
           <label>
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_priority", "Priorität")}</span>
+            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_priority", "Priorität")}</span>
             <Select value={priority} onChange={(e) => setPriority(e.target.value)} disabled={bot.busy} className="w-36">
               {PRIORITY_OPTIONS.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -256,7 +256,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
             <Send className="h-3.5 w-3.5" />
             {t("view.agent_profiles.bs_instruction_btn", "Anweisung senden")}
           </Button>
-          {!profileId && <span className="text-[10.5px] text-[var(--text-muted)]">{t("view.agent_profiles.bs_no_profile", "Kein Profil gewählt.")}</span>}
+          {!profileId && <span className="text-xs text-[var(--text-muted)]">{t("view.agent_profiles.bs_no_profile", "Kein Profil gewählt.")}</span>}
         </div>
       </section>
 

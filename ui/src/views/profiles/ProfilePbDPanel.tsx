@@ -24,7 +24,7 @@ export function ProfilePbDPanel({ profileId, t }: { profileId: string | null; t:
   return (
     <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label="PbD">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-bold text-[var(--text-primary)]">
+        <span className="text-xs font-bold text-[var(--text-primary)]">
           {t("view.agent_profiles.pbd_title", "PbD — Programming by Demonstration")}
         </span>
         {pbd.isRecording ? (
@@ -35,7 +35,7 @@ export function ProfilePbDPanel({ profileId, t }: { profileId: string | null; t:
         ) : (
           <Badge tone="neutral">{t("view.agent_profiles.pbd_idle", "Bereit")}</Badge>
         )}
-        {pbd.session?.sessionId && <span className="font-mono text-[9.5px] text-[var(--text-muted)]">{pbd.session.sessionId}</span>}
+        {pbd.session?.sessionId && <span className=" text-xs text-[var(--text-muted)]">{pbd.session.sessionId}</span>}
         {typeof pbd.session?.stepsCount === "number" && (
           <Badge tone="neutral">
             {pbd.session.stepsCount} {t("view.agent_profiles.pbd_steps", "Schritte")}
@@ -54,13 +54,13 @@ export function ProfilePbDPanel({ profileId, t }: { profileId: string | null; t:
       {!pbd.isRecording ? (
         <div className="flex flex-wrap items-end gap-1.5">
           <label className="min-w-[180px] flex-1">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
               {t("view.agent_profiles.pbd_session_title", "Titel")}
             </span>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("view.agent_profiles.pbd_title_ph", "z. B. Rechnung im Portal suchen")} disabled={pbd.busy} />
           </label>
           <label className="min-w-[160px] flex-1">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
               {t("view.agent_profiles.pbd_target_url", "Ziel-URL (optional)")}
             </span>
             <Input value={targetUrl} onChange={(e) => setTargetUrl(e.target.value)} placeholder="https://…" disabled={pbd.busy} />
@@ -79,7 +79,7 @@ export function ProfilePbDPanel({ profileId, t }: { profileId: string | null; t:
         <div className="space-y-2">
           <div className="flex flex-wrap items-end gap-1.5">
             <label className="min-w-[200px] flex-1">
-              <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+              <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("view.agent_profiles.pbd_comment", "Kommentar zum Schritt")}
               </span>
               <Input
@@ -111,7 +111,7 @@ export function ProfilePbDPanel({ profileId, t }: { profileId: string | null; t:
           </div>
           <div className="flex flex-wrap items-end gap-1.5">
             <label className="min-w-[180px] flex-1">
-              <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+              <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("view.agent_profiles.pbd_slug", "Skill-Slug (optional)")}
               </span>
               <Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="z. B. rechnung-suchen" disabled={pbd.busy} />
@@ -131,22 +131,22 @@ export function ProfilePbDPanel({ profileId, t }: { profileId: string | null; t:
 
       {pbd.result && (
         <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3 py-2" role="status">
-          <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
+          <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
             {t("view.agent_profiles.pbd_result_title", "Demo-Skill synthetisiert")}
             <Badge tone="warning">{t("view.agent_profiles.pbd_demo_badge", "Demo — nicht ausführbar")}</Badge>
           </p>
-          {pbd.result.skillPath && <p className="truncate font-mono text-[10px] text-[var(--text-secondary)]">SKILL.md: {pbd.result.skillPath}</p>}
-          {pbd.result.scriptPath && <p className="truncate font-mono text-[10px] text-[var(--text-secondary)]">Script: {pbd.result.scriptPath}</p>}
-          {pbd.result.tracePath && <p className="truncate font-mono text-[10px] text-[var(--text-secondary)]">Trace: {pbd.result.tracePath}</p>}
+          {pbd.result.skillPath && <p className="truncate text-xs text-[var(--text-secondary)]">SKILL.md: {pbd.result.skillPath}</p>}
+          {pbd.result.scriptPath && <p className="truncate text-xs text-[var(--text-secondary)]">Script: {pbd.result.scriptPath}</p>}
+          {pbd.result.tracePath && <p className="truncate text-xs text-[var(--text-secondary)]">Trace: {pbd.result.tracePath}</p>}
           {typeof pbd.result.stepsCount === "number" && (
-            <p className="text-[10.5px] text-[var(--text-muted)]">
+            <p className="text-xs text-[var(--text-muted)]">
               {pbd.result.stepsCount} {t("view.agent_profiles.pbd_steps", "Schritte")} · executable: {String(pbd.result.executable)}
             </p>
           )}
           <button
             type="button"
             onClick={pbd.clearResult}
-            className="cursor-pointer text-[10px] font-semibold text-[var(--text-muted)] underline hover:text-[var(--text-primary)]"
+            className="cursor-pointer text-xs font-semibold text-[var(--text-muted)] underline hover:text-[var(--text-primary)]"
           >
             {t("ui.common.close", "Schließen")}
           </button>

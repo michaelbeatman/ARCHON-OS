@@ -37,7 +37,7 @@ export interface ProfileEditorFieldsProps {
 }
 
 const INPUT_CLASS =
-  "os-input h-8 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-2 text-[11.5px] text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none";
+  "os-input h-8 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-2 text-xs text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none";
 
 /**
  * Reines Formular des Profil-Editors — ohne eigenen State.
@@ -113,7 +113,7 @@ export function ProfileEditorFields({
             id="prof-hermes-id"
             value={profileId ?? ""}
             readOnly
-            className={`${INPUT_CLASS} font-mono text-[11px] opacity-80 select-all`}
+            className={`${INPUT_CLASS} font-mono text-xs opacity-80 select-all`}
             title="Eindeutige Profil-ID unter Hermes Agent"
           />
         </Field>
@@ -184,7 +184,7 @@ export function ProfileEditorFields({
         </Field>
       </div>
       {statusLabel && (
-        <p className="text-[9.5px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {t("view.agent_profiles.status_hint", "Statuswechsel wird beim Speichern mitgeschrieben.")}
         </p>
       )}
@@ -200,7 +200,7 @@ export function ProfileEditorFields({
           value={draft.description}
           onChange={(event) => onChange({ description: event.target.value })}
           rows={4}
-          className="min-h-24 w-full flex-1 resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-[11px] leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
+          className="min-h-24 w-full flex-1 resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </Field>
     </div>

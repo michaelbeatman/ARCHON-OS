@@ -183,17 +183,17 @@ export function ProfileEditorPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pl-14 pr-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {locked && (
-            <Badge tone="info" className="text-[9px]">
+            <Badge tone="info" className="text-xs">
               {t("view.agent_profiles.system_badge", "System")}
             </Badge>
           )}
           <Badge
             tone={draft.status === "active" ? "success" : draft.status === "standby" ? "warning" : "neutral"}
-            className="text-[9px]"
+            className="text-xs"
           >
             {statusLabel ? t(statusLabel.labelKey, statusLabel.labelFallback) : draft.status}
           </Badge>
-          <Badge tone="neutral" className="text-[9px]">
+          <Badge tone="neutral" className="text-xs">
             <Cpu className="w-2.5 h-2.5" />
             {draft.model || t("view.agent_profiles.no_model", "kein Modell")}
           </Badge>
@@ -204,7 +204,7 @@ export function ProfileEditorPanel({
           damit ungespeicherte Eingaben Tab-Wechsel ueberleben (§3.3). */}
       <div className="flex min-h-0 flex-1 flex-col">
         {externalAvatarError && (
-          <p className="shrink-0 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1 text-[10.5px] text-[var(--status-warning)]">
+          <p className="shrink-0 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1 text-xs text-[var(--status-warning)]">
             {externalAvatarError}
           </p>
         )}
@@ -212,7 +212,7 @@ export function ProfileEditorPanel({
         <div className="flex-1 min-h-0 overflow-y-auto">
           {profileLocked ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 font-mono text-sm font-black text-[var(--text-muted)]">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 text-sm font-black text-[var(--text-muted)]">
                 Zzz
               </span>
               <div className="max-w-sm space-y-1">

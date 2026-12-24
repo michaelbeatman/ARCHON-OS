@@ -40,11 +40,11 @@ export function KeyValueList({ items, className, ...props }: KeyValueListProps) 
             key={index}
             className="flex items-baseline gap-3 border-b border-[var(--ds-border)] py-1.5 last:border-b-0"
           >
-            <span className="w-40 shrink-0 truncate text-[11px] font-medium text-[var(--ds-text-muted)]">{item.label}</span>
+            <span className="w-40 shrink-0 truncate text-xs font-medium text-[var(--ds-text-muted)]">{item.label}</span>
             <span
               className={cn(
                 "min-w-0 flex-1 break-words text-xs text-[var(--ds-text-primary)]",
-                item.mono && "font-mono text-[11px]",
+                item.mono && "font-mono text-xs",
               )}
             >
               {item.value}

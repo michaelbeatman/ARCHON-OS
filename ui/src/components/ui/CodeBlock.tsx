@@ -34,7 +34,7 @@ export function CodeBlock({ code, language, title, className, ...props }: CodeBl
     >
       {(title || language) && (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--ds-border)] px-3 py-1.5">
-          <span className="min-w-0 truncate font-mono text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">
+          <span className="min-w-0 truncate font-mono text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">
             {title ?? language}
             {title && language ? <span className="ml-2 font-normal normal-case">· {language}</span> : null}
           </span>
@@ -54,7 +54,7 @@ export function CodeBlock({ code, language, title, className, ...props }: CodeBl
         </div>
       )}
       <div className="flex items-start justify-between gap-2">
-        <pre className="min-w-0 flex-1 overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-[var(--ds-text-secondary)] select-text">
+        <pre className="min-w-0 flex-1 overflow-x-auto p-3 font-mono text-xs leading-relaxed text-[var(--ds-text-secondary)] select-text">
           {code}
         </pre>
         {!title && !language ? (

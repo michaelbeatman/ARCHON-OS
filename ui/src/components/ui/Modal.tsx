@@ -70,7 +70,7 @@ export function Modal({
               {title}
             </h3>
             {subtitle ? (
-              <div className="text-[11px] font-mono text-[var(--ds-text-muted)] mt-0.5 truncate">{subtitle}</div>
+              <div className="text-xs text-[var(--ds-text-muted)] mt-0.5 truncate">{subtitle}</div>
             ) : null}
           </div>
           <button

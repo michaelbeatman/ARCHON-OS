@@ -22,7 +22,7 @@ export function FormField({ label, htmlFor, hint, error, required, className, ch
         <label
           htmlFor={htmlFor}
           className={cn(
-            "block text-[11px] font-semibold leading-tight",
+            "block text-xs font-semibold leading-tight",
             error ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-secondary)]",
           )}
         >
@@ -32,11 +32,11 @@ export function FormField({ label, htmlFor, hint, error, required, className, ch
       ) : null}
       {children}
       {error ? (
-        <p role="alert" className="text-[11px] leading-snug text-[var(--ds-danger)]">
+        <p role="alert" className="text-xs leading-snug text-[var(--ds-danger)]">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-[10.5px] leading-snug text-[var(--ds-text-muted)]">{hint}</p>
+        <p className="text-xs leading-snug text-[var(--ds-text-muted)]">{hint}</p>
       ) : null}
     </div>
   );

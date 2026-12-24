@@ -53,7 +53,7 @@ export function Drawer({ open, onClose, title, subtitle, headerActions, footer, 
           <div className="flex items-start justify-between gap-3 border-b border-[var(--ds-border)] px-4 py-3 shrink-0">
             <div className="min-w-0">
               {title ? <h3 className="truncate text-sm font-bold tracking-tight">{title}</h3> : null}
-              {subtitle ? <p className="mt-0.5 truncate text-[11px] text-[var(--ds-text-muted)]">{subtitle}</p> : null}
+              {subtitle ? <p className="mt-0.5 truncate text-xs text-[var(--ds-text-muted)]">{subtitle}</p> : null}
             </div>
             {headerActions ? <div className="flex shrink-0 items-center gap-0.5">{headerActions}</div> : null}
             <button

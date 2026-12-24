@@ -52,7 +52,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           >
             {label ? <div className="text-xs font-medium leading-tight text-[var(--ds-text-primary)]">{label}</div> : null}
             {description ? (
-              <div className="text-[10.5px] leading-snug text-[var(--ds-text-muted)]">{description}</div>
+              <div className="text-xs leading-snug text-[var(--ds-text-muted)]">{description}</div>
             ) : null}
           </div>
         )}

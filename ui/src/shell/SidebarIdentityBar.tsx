@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, LogIn, LogOut, Settings, ShieldCheck, X } from "lucide-react";
 
-const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
+const MONO = "var(--ds-font-sans)";
 
 interface TenantCompany {
   id: string;
@@ -160,7 +160,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flex: 1 }}>
-          <Building2 size={13} color="#f59e0b" style={{ flexShrink: 0 }} />
+          <Building2 size={13} color="var(--nav-icon)" style={{ flexShrink: 0 }} />
           {companies.length > 1 ? (
             <select
               aria-label="Aktive Gesellschaft / Mandant"
@@ -170,7 +170,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
               style={{
                 flex: 1,
                 minWidth: 0,
-                fontSize: 11.5,
+                fontSize: "var(--fs-xs)",
                 fontWeight: 600,
                 color: "var(--foreground, #0f172a)",
                 background: "transparent",
@@ -198,7 +198,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
                 flex: 1,
                 minWidth: 0,
                 textAlign: "left",
-                fontSize: 11.5,
+                fontSize: "var(--fs-xs)",
                 fontWeight: 600,
                 color: "var(--foreground, #0f172a)",
                 background: "transparent",
@@ -223,7 +223,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
             border: 0,
             padding: 2,
             cursor: "pointer",
-            color: "var(--muted-foreground, #64748b)",
+            color: "var(--muted-foreground, #71717a)",
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
@@ -268,7 +268,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
               borderRadius: 999,
               background: "#18181b",
               color: "#ffffff",
-              fontSize: 9.5,
+              fontSize: "var(--fs-xs)",
               fontWeight: 700,
               fontFamily: MONO,
               display: "inline-flex",
@@ -281,7 +281,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
           </span>
           <span
             style={{
-              fontSize: 11,
+              fontSize: "var(--fs-xs)",
               fontWeight: 600,
               color: "var(--foreground, #0f172a)",
               overflow: "hidden",
@@ -294,9 +294,9 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
         </div>
         <span
           style={{
-            fontSize: 9.5,
+            fontSize: "var(--fs-xs)",
             fontFamily: MONO,
-            color: "var(--muted-foreground, #64748b)",
+            color: "var(--muted-foreground, #71717a)",
             flexShrink: 0,
           }}
         >
@@ -319,12 +319,12 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
             background: "var(--card, #ffffff)",
             boxShadow: "0 10px 25px rgba(0,0,0,0.14)",
             padding: 8,
-            fontSize: 11,
+            fontSize: "var(--fs-xs)",
           }}
         >
           <div style={{ padding: "2px 4px 6px", borderBottom: "1px solid var(--border, #e4e4e7)", marginBottom: 6 }}>
             <div style={{ fontWeight: 700, color: "var(--foreground, #0f172a)" }}>{displayName}</div>
-            <div style={{ fontSize: 10, fontFamily: MONO, color: "var(--muted-foreground, #64748b)" }}>
+            <div style={{ fontSize: "var(--fs-xs)", fontFamily: MONO, color: "var(--muted-foreground, #71717a)" }}>
               {isUnauthed ? "Keine aktive Session" : user?.email || `${roleLabel} · ${activeCompanyName}`}
             </div>
           </div>
@@ -346,7 +346,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
               background: "transparent",
               color: "var(--foreground, #0f172a)",
               cursor: "pointer",
-              fontSize: 11,
+              fontSize: "var(--fs-xs)",
               textAlign: "left",
             }}
           >
@@ -372,7 +372,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
               background: "transparent",
               color: "#ef233c",
               cursor: "pointer",
-              fontSize: 11,
+              fontSize: "var(--fs-xs)",
               textAlign: "left",
               fontWeight: 600,
             }}
@@ -396,7 +396,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
               background: "transparent",
               color: "#dc2626",
               cursor: "pointer",
-              fontSize: 11,
+              fontSize: "var(--fs-xs)",
               textAlign: "left",
             }}
           >
@@ -438,13 +438,13 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
               color: "var(--foreground, #0f172a)",
               padding: 20,
               boxShadow: "0 20px 50px rgba(0,0,0,0.28)",
-              fontSize: 12,
+              fontSize: "var(--fs-xs)",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10, borderBottom: "1px solid var(--border, #e4e4e7)", marginBottom: 14 }}>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 700 }}>Multi-Mandanten-DB-Isolation & Gesellschaften</div>
-                <div style={{ fontSize: 11, color: "var(--muted-foreground, #64748b)", marginTop: 2 }}>
+                <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted-foreground, #71717a)", marginTop: 2 }}>
                   Aktive Gesellschaft: <strong>{activeCompanyName}</strong>
                   {tenantCtx?.active_company?.entity_type ? ` (${tenantCtx.active_company.entity_type})` : ""}
                 </div>
@@ -462,7 +462,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 4,
-                  fontSize: 11,
+                  fontSize: "var(--fs-xs)",
                 }}
               >
                 <X size={13} /> Schließen
@@ -471,7 +471,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
 
             {companies.length > 0 && (
               <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 6 }}>Verfügbare Gesellschaften / Mandanten</div>
+                <div style={{ fontSize: "var(--fs-xs)", fontWeight: 700, marginBottom: 6 }}>Verfügbare Gesellschaften / Mandanten</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {companies.map((c) => {
                     const isActive = c.id === activeTenantId;
@@ -489,7 +489,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
                           color: "inherit",
                           fontWeight: isActive ? 700 : 500,
                           cursor: isActive ? "default" : "pointer",
-                          fontSize: 11,
+                          fontSize: "var(--fs-xs)",
                         }}
                       >
                         {c.name} {isActive ? "✓" : ""}
@@ -502,7 +502,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
 
             {tenantCtx?.isolation?.databases && Object.keys(tenantCtx.isolation.databases).length > 0 && (
               <div style={{ border: "1px solid var(--border, #e4e4e7)", borderRadius: 10, overflow: "hidden" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 11 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "var(--fs-xs)" }}>
                   <thead>
                     <tr style={{ background: "rgba(148,163,184,0.1)", borderBottom: "1px solid var(--border, #e4e4e7)" }}>
                       <th style={{ padding: "6px 8px" }}>SQLite-DB</th>
@@ -517,7 +517,7 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
                         <td style={{ padding: "6px 8px", fontFamily: MONO, fontWeight: 600 }}>{k}</td>
                         <td style={{ padding: "6px 8px", fontFamily: MONO }}>{v.mode || "wal"}</td>
                         <td style={{ padding: "6px 8px", fontFamily: MONO }}>{(((v.size_bytes || 0) / 1024).toFixed(1))} KB</td>
-                        <td style={{ padding: "6px 8px", fontFamily: MONO, fontSize: 10, opacity: 0.75, wordBreak: "break-all" }}>
+                        <td style={{ padding: "6px 8px", fontFamily: MONO, fontSize: "var(--fs-xs)", opacity: 0.75, wordBreak: "break-all" }}>
                           {v.active_path || v.path || "—"}
                         </td>
                       </tr>

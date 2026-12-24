@@ -81,7 +81,7 @@ export function PageHeader({
             <h1
               className="min-w-0 truncate text-[var(--ds-text-primary)]"
               style={{
-                fontFamily: "Outfit, var(--ds-font-sans)",
+                fontFamily: "var(--ds-font-sans)",
                 fontSize: 28,
                 fontWeight: 500,
                 lineHeight: 1.05,

@@ -49,7 +49,7 @@ export function Banner({ tone = "info", title, description, action, onDismiss, c
       <span className="mt-0.5">{t.icon}</span>
       <div className="min-w-0 flex-1">
         {title ? <p className="text-xs font-semibold leading-tight">{title}</p> : null}
-        {description ? <p className="mt-0.5 text-[11px] leading-snug opacity-90">{description}</p> : null}
+        {description ? <p className="mt-0.5 text-xs leading-snug opacity-90">{description}</p> : null}
         {children}
       </div>
       {action ? <div className="flex shrink-0 items-center gap-1.5">{action}</div> : null}

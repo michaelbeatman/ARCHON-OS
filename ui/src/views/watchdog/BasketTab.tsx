@@ -2,6 +2,12 @@ import { Play, ShoppingBag, Sparkles, Trash2 } from "lucide-react";
 import type { WatchdogDispatchResponse, WatchdogFinding } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
+import { FINDING_SORTS, useSorted, type SortOption } from "@/views/watchdog/sorting";
+
+const BASKET_SORTS: ReadonlyArray<SortOption<WatchdogFinding>> = [
+  { id: "basket", label: "Reihenfolge im Korb" },
+  ...FINDING_SORTS,
+];
 
 export interface BasketTabProps {
   basket: WatchdogFinding[];
@@ -23,6 +29,7 @@ export function BasketTab({
   onDispatch,
 }: BasketTabProps) {
   const { t } = useI18n();
+  const { sorted, control: sortControl } = useSorted("basket", basket, BASKET_SORTS);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
@@ -43,7 +50,8 @@ export function BasketTab({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {sortControl}
           <Badge tone={basket.length >= threshold ? "warning" : "neutral"}>
             {basket.length} / {threshold}
           </Badge>
@@ -76,7 +84,7 @@ export function BasketTab({
           />
         ) : (
           <div className="space-y-3">
-            {basket.map((finding, idx) => (
+            {sorted.map((finding, idx) => (
               <div
                 key={finding.id ?? idx}
                 className="p-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 select-text"
@@ -84,7 +92,7 @@ export function BasketTab({
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge tone="warning">
-                      {t("ui.watchdog_controller.basket_position", "Pos. {index}", { index: idx + 1 })}
+                      {t("ui.watchdog_controller.basket_position", "Pos. {index}", { index: basket.indexOf(finding) + 1 })}
                     </Badge>
                     <Badge tone="neutral">{finding.category ?? "Radar"}</Badge>
                     <span className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">

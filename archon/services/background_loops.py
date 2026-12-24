@@ -624,6 +624,12 @@ async def _start_gateway_idle_loop() -> None:
     except Exception as e:
         print(f"[Startup] Internet Watchdog init notice: {e}")
     try:
+        from backend.radar_autoscan import radar_autoscan_loop
+
+        _spawn_supervised_loop(radar_autoscan_loop, "radar_autoscan")
+    except Exception as exc:
+        logger.error("[Startup] Automatische Radar-Suche nicht startbar: %s", exc)
+    try:
         from backend.workflow_scheduler import workflow_scheduler_background_loop
 
         _spawn_background(workflow_scheduler_background_loop())

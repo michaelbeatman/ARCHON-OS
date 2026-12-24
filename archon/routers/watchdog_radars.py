@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from archon.routers._rbac import forbid_viewer_writes
+from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
+from backend import market_radar, youtube_ideas, youtube_radar
 from backend.market_radar import (
     build_trading_desk_brief,
     delete_watchlist_symbol,
@@ -15,6 +16,7 @@ from backend.market_radar import (
     scan_watchlist,
     upsert_watchlist_symbol,
 )
+from backend.youtube_api import YouTubeApiError
 from backend.youtube_radar import (
     add_watched_channel,
     build_content_brief,
@@ -43,6 +45,25 @@ class WatchedChannelBody(BaseModel):
     category: str = Field("AI & Tech", max_length=60)
 
 
+class AutoScanBody(BaseModel):
+    enabled: bool
+
+
+class YouTubeSearchBody(BaseModel):
+    query: str = Field(..., min_length=1, max_length=120)
+    region: str = Field("DE", min_length=2, max_length=4)
+    days: int = Field(30, ge=0, le=365)
+
+
+class YouTubeVideoBody(BaseModel):
+    video_id: str = Field(..., pattern=r"^[A-Za-z0-9_-]{5,20}$")
+    title: str = Field(..., min_length=1, max_length=300)
+    channel: str = Field("", max_length=120)
+    category: str = Field("", max_length=60)
+    description: str = Field("", max_length=600)
+    fresh: bool = False
+
+
 class YouTubeBriefBody(BaseModel):
     title: str = Field(..., min_length=1, max_length=300)
     channel: str = Field("", max_length=120)
@@ -65,8 +86,52 @@ def api_yt_scan(body: YouTubeScanBody):
             include_watched_channels=body.include_watched_channels,
         )
         return res
+    except YouTubeApiError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"YouTube-Scan fehlgeschlagen: {type(exc).__name__}")
+
+
+@router.get("/api/v1/watchdog/youtube/settings")
+def api_yt_settings():
+    return youtube_radar.get_settings()
+
+
+@router.post("/api/v1/watchdog/youtube/settings")
+def api_yt_save_settings(request: Request, body: AutoScanBody):
+    require_admin_or_503(request)
+    return youtube_radar.set_auto_scan(body.enabled)
+
+
+@router.post("/api/v1/watchdog/youtube/search")
+def api_yt_search(body: YouTubeSearchBody):
+    try:
+        items = youtube_radar.search_videos(body.query, region=body.region, days=body.days)
+    except YouTubeApiError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items, "count": len(items)}
+
+
+@router.post("/api/v1/watchdog/youtube/ideas")
+def api_yt_ideas(body: YouTubeVideoBody):
+    """Ideen zu einem Video. Gespeicherte Ideen kommen ohne neuen Modellaufruf zurueck."""
+    try:
+        return {"ok": True, "ideas": youtube_ideas.create_ideas(body.model_dump(), fresh=body.fresh)}
+    except youtube_ideas.IdeaError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/watchdog/youtube/short-video")
+def api_yt_start_short_video(request: Request, body: YouTubeVideoBody):
+    from archon.routers.needs_me import require_approver
+
+    require_approver(request)
+    try:
+        return {"ok": True, "run_id": youtube_ideas.start_short_video(body.model_dump())}
+    except youtube_ideas.IdeaError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/api/v1/watchdog/youtube/channels")
@@ -113,6 +178,17 @@ class WatchlistSymbolBody(BaseModel):
 
 class MarketDeskBriefBody(BaseModel):
     snapshot: Dict[str, Any]
+
+
+@router.get("/api/v1/watchdog/market/settings")
+def api_market_settings():
+    return market_radar.get_settings()
+
+
+@router.post("/api/v1/watchdog/market/settings")
+def api_market_save_settings(request: Request, body: AutoScanBody):
+    require_admin_or_503(request)
+    return market_radar.set_auto_scan(body.enabled)
 
 
 @router.get("/api/v1/watchdog/market/watchlist")

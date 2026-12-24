@@ -26,6 +26,7 @@ import type {
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from "@/components/ui";
+import { AutoScanSwitch } from "@/views/watchdog/sorting";
 import { CATEGORY_FILTERS, FilterChip, TARGET_TYPES } from "@/views/watchdog/shared";
 
 export interface NewTargetDraft {
@@ -69,6 +70,8 @@ export interface RadarTabProps {
   onClearDispatched: () => void;
   onRunNow: () => Promise<void>;
   scanning: boolean;
+  sortControl: React.ReactNode;
+  onToggleAutoScan: (enabled: boolean) => void;
   onReloadConfig: () => Promise<void>;
 }
 
@@ -472,7 +475,13 @@ export function RadarTab(props: RadarTabProps) {
               className="font-mono font-sans!"
             />
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <AutoScanSwitch
+              checked={config?.enabled !== false}
+              disabled={!config}
+              hint="Fragt alle aktiven Quellen im eingestellten Takt ab."
+              onChange={props.onToggleAutoScan}
+            />
             <Badge tone="neutral">
               {t("ui.watchdog_controller.findings_counter", "{count} Treffer", {
                 count: filteredFindings.length,
@@ -506,11 +515,12 @@ export function RadarTab(props: RadarTabProps) {
 
         <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
           <Card className="flex-1 min-w-0 flex flex-col overflow-hidden">
-            <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0">
-              <ListFilter className="w-3.5 h-3.5 text-[var(--status-info)]" />
-              <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)]">
-                {t("view.watchdog.findings_title", "Chronologische Trefferliste")}
+            <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <span className="flex items-center gap-2 text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)]">
+                <ListFilter className="w-3.5 h-3.5 text-[var(--status-info)]" />
+                {t("view.watchdog.findings_list", "Trefferliste")}
               </span>
+              {props.sortControl}
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-2.5 space-y-2 select-text">
               {configError && findings.length === 0 && (

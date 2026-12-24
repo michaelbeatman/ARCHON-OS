@@ -6,8 +6,9 @@ Watchdog 2.0 (Phase 1) - YouTube-Trend-Radar mit Velocity-Scoring.
 
 Migriert die Kernlogik aus ``youtube-trends-tracker`` sauber in Archon OS:
   - SQLite-WAL-Persistenz (``data/youtube_radar.db``) statt flacher JSON-Datei.
-  - Key-freier ``ytInitialData``-Scraper fuer regionale Trends (DE, US, GB, ...)
-    + optionale RSS-Kanal-Watchlist (``feeds/videos.xml?channel_id=...``).
+  - Trends aller Kategorien ueber die offizielle Schnittstelle (``backend/youtube_api.py``);
+    die alte Trendseite von YouTube gibt es seit Juli 2025 nicht mehr.
+  - RSS-Kanal-Watchlist (``feeds/videos.xml?channel_id=...``) ohne Schluessel.
   - Deterministische Velocity-Berechnung (Views/Delta vs. vorheriger Snapshot).
   - Kein harter Direkt-Gemini-Call: Ideen-Synthese laeuft ueber Archons
     Watchdog-Korb / OmniRoute / Agenten-Router.
@@ -22,16 +23,19 @@ import sqlite3
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 __all__ = [
-    "CATEGORY_MAP",
     "ALLOWED_YOUTUBE_HOSTS",
     "get_youtube_db_path",
     "parse_yt_initial_data",
-    "fetch_youtube_trends",
+    "search_videos",
+    "get_settings",
+    "set_auto_scan",
+    "auto_scan_due",
+    "run_auto_scan",
     "fetch_channel_rss",
     "scan_and_save_trends",
     "list_trends",
@@ -43,21 +47,21 @@ __all__ = [
 
 ALLOWED_YOUTUBE_HOSTS = frozenset({"www.youtube.com", "youtube.com"})
 
-CATEGORY_MAP: Dict[str, str] = {
-    "1": "Film & Animation",
-    "2": "Autos & Vehicles",
-    "10": "Music",
-    "15": "Pets & Animals",
-    "17": "Sports",
-    "20": "Gaming",
-    "22": "People & Blogs",
-    "23": "Comedy",
-    "24": "Entertainment",
-    "25": "News & Politics",
-    "26": "Howto & Style",
-    "27": "Education",
-    "28": "Science & Technology",
+# Spaeter ergaenzte Spalten; aeltere Datenbanken bekommen sie beim Oeffnen.
+_EXTRA_COLUMNS = {
+    "likes": "INTEGER NOT NULL DEFAULT 0",
+    "comments": "INTEGER NOT NULL DEFAULT 0",
+    "subs": "INTEGER NOT NULL DEFAULT 0",
+    "duration_sec": "INTEGER NOT NULL DEFAULT 0",
+    "published_at": "TEXT NOT NULL DEFAULT ''",
+    "description": "TEXT NOT NULL DEFAULT ''",
+    "origin": "TEXT NOT NULL DEFAULT ''",
 }
+SEARCHES_PER_DAY = 100
+KEEP_DAYS = 30  # YouTube erlaubt, Daten hoechstens 30 Tage ohne Auffrischung zu speichern.
+AUTO_HOUR = 6
+AUTO_ATTEMPTS = 3
+AUTO_RETRY = timedelta(hours=1)
 
 
 def _utc_now() -> str:
@@ -110,10 +114,37 @@ def _connect(db_path: Optional[Path] = None) -> sqlite3.Connection:
             category TEXT NOT NULL DEFAULT 'AI & Tech',
             added_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS yt_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS yt_ideas (
+            video_id TEXT PRIMARY KEY,
+            ideas_json TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         """
     )
+    existing = {str(r["name"]) for r in conn.execute("PRAGMA table_info(yt_trend_snapshots)")}
+    for name, kind in _EXTRA_COLUMNS.items():
+        if name not in existing:
+            conn.execute(f"ALTER TABLE yt_trend_snapshots ADD COLUMN {name} {kind}")
     conn.commit()
     return conn
+
+
+def _setting(conn: sqlite3.Connection, key: str, default: str = "") -> str:
+    row = conn.execute("SELECT value FROM yt_settings WHERE key = ?", (key,)).fetchone()
+    return str(row["value"]) if row else default
+
+
+def _put_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute(
+        "INSERT INTO yt_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (key, value),
+    )
 
 
 def _find_key_recursive(data: Any, target_key: str) -> List[Any]:
@@ -202,23 +233,6 @@ def parse_yt_initial_data(html_text: str, *, limit: int = 30) -> List[Dict[str, 
     return videos
 
 
-def fetch_youtube_trends(region: str = "DE", *, timeout: float = 15.0) -> List[Dict[str, Any]]:
-    """Laedt regionale YouTube-Trends (read-only, key-frei)."""
-    reg = re.sub(r"[^A-Z]", "", str(region or "DE").upper())[:2] or "DE"
-    url = f"https://www.youtube.com/feed/trending?gl={reg}"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36",
-            "Accept-Language": "de-DE,de;q=0.9,en-US;q=0.8",
-            "Cookie": "SOCS=CAESEwgDEgk1NDk4NDc1MjQaAmRlIAEaBgiA_LyaBg",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        html_text = resp.read().decode("utf-8", errors="replace")
-    return parse_yt_initial_data(html_text)
-
-
 def fetch_channel_rss(channel_id: str, *, category: str = "AI & Tech", timeout: float = 10.0) -> List[Dict[str, Any]]:
     """Laedt die neuesten Videos eines festen YouTube-Kanals via offiziellem Atom-RSS."""
     cid = re.sub(r"[^A-Za-z0-9_-]", "", str(channel_id or "").strip())
@@ -257,9 +271,69 @@ def fetch_channel_rss(channel_id: str, *, category: str = "AI & Tech", timeout: 
                 "url": f"https://www.youtube.com/watch?v={vid}",
                 "thumbnail": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
                 "published_text": pub,
+                "published_at": pub,
+                "origin": "kanal",
             }
         )
     return out
+
+
+def _spend_search(db_path: Optional[Path] = None) -> None:
+    """Zaehlt eine Suche mit und stoppt, bevor YouTube das Tageskontingent sperrt."""
+    from backend.youtube_api import YouTubeApiError
+
+    # Das Kontingent beginnt um Mitternacht in Kalifornien neu; UTC-8 ist nie zu frueh.
+    day = (datetime.now(timezone.utc) - timedelta(hours=8)).strftime("%Y-%m-%d")
+    with _connect(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        used = int(_setting(conn, f"searches:{day}", "0"))
+        if used < SEARCHES_PER_DAY:
+            conn.execute("DELETE FROM yt_settings WHERE key LIKE 'searches:%' AND key <> ?", (f"searches:{day}",))
+            _put_setting(conn, f"searches:{day}", str(used + 1))
+    if used >= SEARCHES_PER_DAY:
+        raise YouTubeApiError("Die 100 kostenlosen YouTube-Suchen für heute sind verbraucht. Morgen geht es weiter.")
+
+
+def _region(region: str) -> str:
+    return re.sub(r"[^A-Z]", "", str(region or "DE").upper())[:2] or "DE"
+
+
+def _collect(region: str, with_channels: bool, warnings: List[str], db_path: Optional[Path]) -> tuple[List[Dict[str, Any]], bool]:
+    """Beobachtete Kanaele und Trends. Liefert die Videos und ob die Schnittstelle geantwortet hat."""
+    from backend import youtube_api
+
+    found: List[Dict[str, Any]] = []
+    for ch in list_watched_channels(db_path=db_path) if with_channels else []:
+        try:
+            found += fetch_channel_rss(str(ch["channel_id"]), category=str(ch["category"]))
+        except Exception:
+            warnings.append(f"Der Kanal „{ch['name']}“ war nicht erreichbar.")
+    try:
+        # Zuletzt, damit die genaueren Zahlen der Schnittstelle gewinnen.
+        found += youtube_api.trends(region, spend_search=lambda: _spend_search(db_path), warnings=warnings)
+    except youtube_api.YouTubeApiError as exc:
+        if not found:
+            raise
+        warnings.append(str(exc))
+        return found, False
+    return found, True
+
+
+def _previous_views(conn: sqlite3.Connection, region: str, day: str) -> Dict[str, int]:
+    rows = conn.execute(
+        """
+        SELECT video_id, views FROM yt_trend_snapshots
+        WHERE region = ? AND snapshot_date = (
+            SELECT MAX(snapshot_date) FROM yt_trend_snapshots WHERE region = ? AND snapshot_date < ?
+        )
+        """,
+        (region, region, day),
+    ).fetchall()
+    return {str(r["video_id"]): int(r["views"]) for r in rows}
+
+
+_NUMBERS = ("likes", "comments", "subs", "duration_sec")
+_TEXTS = ("channel", "thumbnail", "published_text", "published_at", "description", "origin")
 
 
 def scan_and_save_trends(
@@ -270,80 +344,66 @@ def scan_and_save_trends(
     include_watched_channels: bool = True,
     db_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Speichert einen neuen Snapshot und berechnet Velocity-Deltas gegen den Vortag."""
-    reg = re.sub(r"[^A-Z]", "", str(region or "DE").upper())[:2] or "DE"
+    """Speichert einen neuen Stand und berechnet den Zuwachs gegen den vorigen Tag."""
+    reg = _region(region)
     today = snapshot_date or _today_str()
     now = _utc_now()
-
-    collected: List[Dict[str, Any]] = list(videos) if videos is not None else fetch_youtube_trends(reg)
+    warnings: List[str] = []
+    ok = True
+    if videos is None:
+        videos, ok = _collect(reg, include_watched_channels, warnings, db_path)
+    rows = {str(item.get("video_id") or "").strip(): item for item in videos}
+    rows.pop("", None)
 
     with _connect(db_path) as conn:
-        if include_watched_channels and videos is None:
-            ch_rows = conn.execute("SELECT channel_id, category FROM yt_watched_channels").fetchall()
-            for ch in ch_rows:
-                try:
-                    collected.extend(fetch_channel_rss(str(ch["channel_id"]), category=str(ch["category"])))
-                except Exception:
-                    continue
-
-        prev_row = conn.execute(
-            """
-            SELECT MAX(snapshot_date) AS prev_date
-            FROM yt_trend_snapshots
-            WHERE region = ? AND snapshot_date < ?
-            """,
-            (reg, today),
-        ).fetchone()
-        prev_views: Dict[str, int] = {}
-        if prev_row and prev_row["prev_date"]:
-            for r in conn.execute(
-                "SELECT video_id, views FROM yt_trend_snapshots WHERE region = ? AND snapshot_date = ?",
-                (reg, prev_row["prev_date"]),
-            ).fetchall():
-                prev_views[str(r["video_id"])] = int(r["views"])
-
-        saved = 0
-        for item in collected:
-            vid = str(item.get("video_id") or "").strip()
-            if not vid:
-                continue
+        before = _previous_views(conn, reg, today)
+        for position, (vid, item) in enumerate(rows.items(), start=1):
             views = int(item.get("views") or 0)
-            is_new = 0 if vid in prev_views else 1
-            delta = max(0, views - prev_views[vid]) if vid in prev_views else views
+            values: Dict[str, Any] = {
+                "snapshot_date": today,
+                "region": reg,
+                "video_id": vid,
+                "rank": int(item.get("rank") or position),
+                "title": str(item.get("title") or vid),
+                "category": str(item.get("category") or "Trending"),
+                "views": views,
+                "views_delta": max(0, views - before[vid]) if vid in before else views,
+                "is_new": 0 if vid in before else 1,
+                "url": str(item.get("url") or f"https://www.youtube.com/watch?v={vid}"),
+                "fetched_at": now,
+                **{name: int(item.get(name) or 0) for name in _NUMBERS},
+                **{name: str(item.get(name) or "") for name in _TEXTS},
+            }
             conn.execute(
-                """
-                INSERT INTO yt_trend_snapshots (
-                    snapshot_date, region, video_id, rank, title, channel,
-                    category, views, views_delta, is_new, url, thumbnail,
-                    published_text, fetched_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(snapshot_date, region, video_id) DO UPDATE SET
-                    rank = excluded.rank,
-                    title = excluded.title,
-                    views = excluded.views,
-                    views_delta = excluded.views_delta,
-                    fetched_at = excluded.fetched_at
-                """,
-                (
-                    today,
-                    reg,
-                    vid,
-                    int(item.get("rank") or saved + 1),
-                    str(item.get("title") or vid),
-                    str(item.get("channel") or ""),
-                    str(item.get("category") or "Trending"),
-                    views,
-                    delta,
-                    is_new,
-                    str(item.get("url") or f"https://www.youtube.com/watch?v={vid}"),
-                    str(item.get("thumbnail") or ""),
-                    str(item.get("published_text") or ""),
-                    now,
-                ),
+                f"INSERT OR REPLACE INTO yt_trend_snapshots ({', '.join(values)}) "  # nosec B608 - feste Spaltennamen
+                f"VALUES ({', '.join('?' for _ in values)})",
+                tuple(values.values()),
             )
-            saved += 1
+        if snapshot_date is None:
+            oldest = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
+            conn.execute("DELETE FROM yt_trend_snapshots WHERE snapshot_date < ?", (oldest,))
         conn.commit()
-    return {"ok": True, "region": reg, "snapshot_date": today, "saved": saved, "fetched_at": now}
+    return {"ok": ok, "region": reg, "snapshot_date": today, "saved": len(rows), "warnings": warnings, "fetched_at": now}
+
+
+def _with_metrics(item: Dict[str, Any], measured_at: str) -> Dict[str, Any]:
+    """Vergleichszahlen; ``None`` heisst: nicht berechenbar (z. B. Abonnenten verborgen)."""
+    views = int(item.get("views") or 0)
+    subs = int(item.get("subs") or 0)
+    per_hour: Optional[int] = None
+    try:
+        published = datetime.fromisoformat(str(item.get("published_at") or "").replace("Z", "+00:00"))
+        hours = (datetime.fromisoformat(measured_at) - published).total_seconds() / 3600
+        per_hour = round(views / max(1.0, hours))
+    except (TypeError, ValueError):
+        pass
+    reactions = int(item.get("likes") or 0) + int(item.get("comments") or 0)
+    return {
+        **item,
+        "reach": round(views / subs, 2) if subs else None,
+        "engagement": round(100 * reactions / views, 1) if views and reactions else None,
+        "views_per_hour": per_hour,
+    }
 
 
 def list_trends(
@@ -353,13 +413,13 @@ def list_trends(
     limit: int = 50,
     db_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    reg = re.sub(r"[^A-Z]", "", str(region or "DE").upper())[:2] or "DE"
-    cap = max(1, min(100, int(limit)))
+    reg = _region(region)
+    cap = max(1, min(600, int(limit)))
     with _connect(db_path) as conn:
         dates = [
             str(r["snapshot_date"])
             for r in conn.execute(
-                "SELECT DISTINCT snapshot_date FROM yt_trend_snapshots WHERE region = ? ORDER BY snapshot_date DESC LIMIT 14",
+                "SELECT DISTINCT snapshot_date FROM yt_trend_snapshots WHERE region = ? ORDER BY snapshot_date DESC",
                 (reg,),
             ).fetchall()
         ]
@@ -373,24 +433,94 @@ def list_trends(
             """,
             (reg, target_date, cap),
         ).fetchall()
-        items = [
-            {
-                "video_id": str(r["video_id"]),
-                "rank": int(r["rank"]),
-                "title": str(r["title"]),
-                "channel": str(r["channel"]),
-                "category": str(r["category"]),
-                "views": int(r["views"]),
-                "views_delta": int(r["views_delta"]),
-                "is_new": bool(r["is_new"]),
-                "url": str(r["url"]),
-                "thumbnail": str(r["thumbnail"]),
-                "published_text": str(r["published_text"]),
-                "fetched_at": str(r["fetched_at"]),
-            }
-            for r in rows
-        ]
-        return {"region": reg, "snapshot_date": target_date, "available_dates": dates, "items": items, "count": len(items)}
+    items = [_with_metrics({**dict(r), "is_new": bool(r["is_new"])}, str(r["fetched_at"])) for r in rows]
+    return {"region": reg, "snapshot_date": target_date, "available_dates": dates, "items": items, "count": len(items)}
+
+
+def search_videos(query: str, *, region: str = "DE", days: int = 30, db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
+    """Freie Suche auf YouTube. Wird nicht gespeichert."""
+    from backend import youtube_api
+
+    text = " ".join(str(query or "").split())[:120]
+    if not text:
+        raise ValueError("Bitte einen Suchbegriff eingeben.")
+    reg = _region(region)
+    if not youtube_api.api_key():
+        raise youtube_api.YouTubeApiError("Es ist kein YouTube-Schlüssel hinterlegt.")
+    _spend_search(db_path)
+    videos = youtube_api.details(youtube_api.search_ids(reg, query=text, days=days))
+    videos.sort(key=lambda v: int(v["views"]), reverse=True)
+    now = _utc_now()
+    return [
+        _with_metrics({**v, "rank": rank, "origin": "suche", "views_delta": 0, "is_new": False, "fetched_at": now}, now)
+        for rank, v in enumerate(videos, start=1)
+    ]
+
+
+# --------------------------------------------------------------------------
+# Morgendliche Suche
+# --------------------------------------------------------------------------
+def _local_now() -> datetime:
+    # UTC+1 wie bei den Themenvorschlaegen: im Sommer laeuft die Suche damit um 7 statt um 6 Uhr.
+    return datetime.now(timezone(timedelta(hours=1)))
+
+
+def get_settings(*, db_path: Optional[Path] = None) -> Dict[str, Any]:
+    from backend.youtube_api import api_key
+
+    with _connect(db_path) as conn:
+        return {
+            "auto_scan": _setting(conn, "auto_scan", "1") == "1",
+            "has_key": bool(api_key()),
+            "last_auto": _setting(conn, "auto_done"),
+            "last_error": _setting(conn, "auto_error"),
+        }
+
+
+def set_auto_scan(enabled: bool, *, db_path: Optional[Path] = None) -> Dict[str, Any]:
+    with _connect(db_path) as conn:
+        _put_setting(conn, "auto_scan", "1" if enabled else "0")
+    return get_settings(db_path=db_path)
+
+
+def auto_scan_due(now: Optional[datetime] = None, *, db_path: Optional[Path] = None) -> bool:
+    """Einmal am Tag ab 6 Uhr; nach einem Fehler hoechstens drei Versuche im Stundenabstand."""
+    current = now or _local_now()
+    settings = get_settings(db_path=db_path)
+    if not settings["auto_scan"] or not settings["has_key"] or current.hour < AUTO_HOUR:
+        return False
+    day = current.strftime("%Y-%m-%d")
+    if settings["last_auto"] == day:
+        return False
+    with _connect(db_path) as conn:
+        tries = json.loads(_setting(conn, "auto_tries", "[]"))
+    today = [datetime.fromisoformat(t) for t in tries if str(t).startswith(day)]
+    return len(today) < AUTO_ATTEMPTS and (not today or current - today[-1] >= AUTO_RETRY)
+
+
+def run_auto_scan(now: Optional[datetime] = None, *, db_path: Optional[Path] = None) -> bool:
+    """Fuehrt die faellige Suche aus. Liefert, ob gesucht wurde."""
+    current = now or _local_now()
+    if not auto_scan_due(current, db_path=db_path):
+        return False
+    day = current.strftime("%Y-%m-%d")
+    with _connect(db_path) as conn:
+        tries = [t for t in json.loads(_setting(conn, "auto_tries", "[]")) if str(t).startswith(day)]
+        _put_setting(conn, "auto_tries", json.dumps([*tries, current.isoformat()]))
+    error = ""
+    try:
+        result = scan_and_save_trends(region="DE", db_path=db_path)
+        if not result["ok"]:
+            error = " ".join(result["warnings"])
+    except Exception as exc:
+        from backend.youtube_api import YouTubeApiError
+
+        error = str(exc) if isinstance(exc, YouTubeApiError) else f"Die Suche ist fehlgeschlagen ({type(exc).__name__})."
+    with _connect(db_path) as conn:
+        _put_setting(conn, "auto_error", error)
+        if not error:
+            _put_setting(conn, "auto_done", day)
+    return True
 
 
 def list_watched_channels(*, db_path: Optional[Path] = None) -> List[Dict[str, Any]]:

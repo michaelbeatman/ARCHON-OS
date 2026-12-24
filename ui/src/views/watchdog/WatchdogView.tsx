@@ -6,6 +6,7 @@ import {
   ApiError,
   apiFetch,
   type FreeTierConfig,
+  type FreeTierModel,
   type FreeTierSnapshot,
   type WatchdogConfig,
   type WatchdogConfigSaveResponse,
@@ -14,7 +15,6 @@ import {
   type WatchdogRunNowResponse,
   type WatchdogTarget,
 } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { Badge, PageHeader, SyncHeaderButton, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { BasketTab } from "@/views/watchdog/BasketTab";
@@ -24,6 +24,7 @@ import { RadarTab, type NewTargetDraft } from "@/views/watchdog/RadarTab";
 import { SourcesTab } from "@/views/watchdog/SourcesTab";
 import { OptionsTab } from "@/views/watchdog/OptionsTab";
 import { YouTubeRadarTab } from "@/views/watchdog/YouTubeRadarTab";
+import { FINDING_SORTS, by, useSorted, type SortOption } from "@/views/watchdog/sorting";
 import {
   FREE_TIER_BASE,
   WATCHDOG_BASE,
@@ -32,6 +33,16 @@ import {
   copyText,
   formatClock,
 } from "@/views/watchdog/shared";
+
+const MODEL_SORTS: ReadonlyArray<SortOption<FreeTierModel>> = [
+  { id: "recommended", label: "Empfohlen" },
+  { id: "date", label: "Neueste zuerst", compare: by((m) => m.days_since_release) },
+  { id: "found", label: "Zuletzt entdeckt", compare: by((m) => m.first_seen_at, "ab") },
+  { id: "expires", label: "Läuft bald ab", compare: by((m) => m.expires_at) },
+  { id: "context", label: "Größter Kontext", compare: by((m) => m.context_length || null, "ab") },
+  { id: "provider", label: "Anbieter A–Z", compare: by((m) => m.provider_label ?? m.provider) },
+  { id: "name", label: "Name A–Z", compare: by((m) => m.name ?? m.model_id) },
+];
 
 export function WatchdogView() {
   const { t, lang } = useI18n();
@@ -150,7 +161,7 @@ export function WatchdogView() {
     return targets.filter((tgt) => (tgt.category ?? "").toLowerCase() === categoryFilter.toLowerCase());
   }, [targets, categoryFilter]);
 
-  const filteredFindings = useMemo(() => {
+  const matchingFindings = useMemo(() => {
     const q = findingSearch.trim().toLowerCase();
     return findings.filter((f) => {
       if (categoryFilter !== "all" && (f.category ?? "").toLowerCase() !== categoryFilter.toLowerCase()) {
@@ -160,6 +171,7 @@ export function WatchdogView() {
       return `${f.title ?? ""} ${f.target_name ?? ""} ${f.snippet ?? ""}`.toLowerCase().includes(q);
     });
   }, [findings, categoryFilter, findingSearch]);
+  const { sorted: filteredFindings, control: findingSort } = useSorted("findings", matchingFindings, FINDING_SORTS);
 
   const selectedFinding = useMemo(
     () => findings.find((f) => f.id === selectedFindingId) ?? null,
@@ -169,7 +181,7 @@ export function WatchdogView() {
   const basketIds = useMemo(() => new Set(basket.map((b) => b.id)), [basket]);
   const counts = freeTier?.counts ?? {};
 
-  const filteredModels = useMemo(() => {
+  const matchingModels = useMemo(() => {
     const models = freeTier?.models ?? [];
     const q = freeTierSearch.trim().toLowerCase();
     return models.filter((m) => {
@@ -184,6 +196,7 @@ export function WatchdogView() {
       return true;
     });
   }, [freeTier, tierFilter, hideShared, only200k, onlyTools, freeTierSearch]);
+  const { sorted: filteredModels, control: modelSort } = useSorted("freetier", matchingModels, MODEL_SORTS);
 
   useEffect(() => {
     if (filteredModels.length === 0) {
@@ -430,7 +443,6 @@ export function WatchdogView() {
     [t, findings.length, counts, basket.length, targets.length],
   );
 
-  const headerEnabled = config?.enabled !== false;
   const headerTitleSuffix =
     subTab === "freetier"
       ? t("view.watchdog.tab_freetier", "Free-Tier")
@@ -458,28 +470,6 @@ export function WatchdogView() {
           helpTitle={t("view.watchdog.title_help", "Hilfe zum Internet-Watchdog")}
           badge={
             <span className="flex flex-nowrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => void persistConfig({ enabled: !headerEnabled })}
-                disabled={!config || saving}
-                title={t("view.watchdog.title_toggle", "Global an-/ausschalten")}
-                className={cn(
-                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-xs font-mono font-sans! font-bold transition-colors cursor-pointer disabled:opacity-50",
-                  headerEnabled
-                    ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
-                    : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]",
-                )}
-              >
-                <span
-                  className={cn(
-                    "w-1.5 h-1.5 rounded-full",
-                    headerEnabled ? "bg-[var(--ds-success)] animate-pulse" : "bg-[var(--ds-text-muted)]",
-                  )}
-                />
-                {headerEnabled
-                  ? t("ui.watchdog_controller.status_active", "Aktiv")
-                  : t("ui.watchdog_controller.status_paused", "Pausiert")}
-              </button>
               <Badge tone="neutral" className="px-1.5 text-xs">
                 {t("ui.watchdog_controller.findings_total", "{count} Funde", { count: findings.length })}
               </Badge>
@@ -561,6 +551,8 @@ export function WatchdogView() {
           onClearDispatched={handleClearDispatched}
           onRunNow={handleRunNow}
           scanning={scanning}
+          sortControl={findingSort}
+          onToggleAutoScan={(enabled) => void persistConfig({ enabled })}
           onReloadConfig={fetchConfig}
         />
       )}
@@ -580,6 +572,7 @@ export function WatchdogView() {
           selectedModel={selectedModel}
           selectedModelKey={selectedModelKey}
           copiedField={copiedField}
+          sortControl={modelSort}
           onTierFilterChange={setTierFilter}
           onHideSharedChange={setHideShared}
           onOnly200kChange={setOnly200k}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, Plus, RefreshCw, ShieldCheck, Trash2, TrendingUp } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Select } from "@/components/ui";
+import { AutoScanSwitch, by, useSorted, type SortOption } from "@/views/watchdog/sorting";
 
 interface MarketSnapshot {
   symbol: string;
@@ -30,12 +31,31 @@ function signalTone(sig: string): "success" | "danger" | "warning" | "neutral" {
   return "neutral";
 }
 
+const MARKET_SORTS: ReadonlyArray<SortOption<MarketSnapshot>> = [
+  { id: "symbol", label: "Symbol A–Z", compare: by((s) => s.symbol) },
+  { id: "name", label: "Name A–Z", compare: by((s) => s.name) },
+  { id: "winners", label: "Größte Gewinner", compare: by((s) => s.change_pct, "ab") },
+  { id: "losers", label: "Größte Verlierer", compare: by((s) => s.change_pct) },
+  {
+    id: "movement",
+    label: "Stärkste Bewegung",
+    compare: by((s) => (s.change_pct === null ? null : Math.abs(s.change_pct)), "ab"),
+  },
+  { id: "rsi", label: "RSI, höchster zuerst", compare: by((s) => s.rsi14, "ab") },
+  { id: "signal", label: "Signal", compare: by((s) => s.signal) },
+  { id: "date", label: "Zuletzt abgefragt", compare: by((s) => s.fetched_at, "ab") },
+];
+
+const SETTINGS_URL = "/api/v1/watchdog/market/settings";
+
 export function MarketRadarTab() {
   const [snapshots, setSnapshots] = useState<MarketSnapshot[]>([]);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [autoScan, setAutoScan] = useState<boolean | null>(null);
+  const { sorted, control: sortControl } = useSorted("market", snapshots, MARKET_SORTS);
 
   const [symbol, setSymbol] = useState("");
   const [name, setName] = useState("");
@@ -57,7 +77,19 @@ export function MarketRadarTab() {
 
   useEffect(() => {
     void loadSnapshots();
+    apiFetch<{ auto_scan: boolean }>(SETTINGS_URL)
+      .then((res) => setAutoScan(res.auto_scan))
+      .catch(() => setError("Die Einstellung für die automatische Suche konnte nicht geladen werden."));
   }, [loadSnapshots]);
+
+  const handleAutoScan = async (enabled: boolean) => {
+    try {
+      const res = await apiFetch<{ auto_scan: boolean }>(SETTINGS_URL, { method: "POST", body: { enabled } });
+      setAutoScan(res.auto_scan);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Der Schalter konnte nicht gespeichert werden.");
+    }
+  };
 
   const handleAddSymbol = async () => {
     if (!symbol.trim()) return;
@@ -157,15 +189,24 @@ export function MarketRadarTab() {
 
       {/* Watchlist hinzufügen + Scan */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between py-2.5">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 py-2.5">
           <CardTitle className="flex items-center gap-1.5 text-xs">
             <TrendingUp className="h-4 w-4 text-[var(--ds-accent)]" />
             Read-Only Watchlist (Yahoo Finance / CoinGecko — ohne API-Key)
           </CardTitle>
+          <div className="flex flex-wrap items-center gap-3">
+          {sortControl}
+          <AutoScanSwitch
+            checked={autoScan ?? false}
+            disabled={autoScan === null}
+            hint="Holt die Kurse deiner Watchlist einmal pro Stunde."
+            onChange={(next) => void handleAutoScan(next)}
+          />
           <Button variant="primary" size="xs" onClick={() => void handleScan()} disabled={scanning || snapshots.length === 0}>
             <RefreshCw className={`h-3.5 w-3.5 ${scanning ? "animate-spin" : ""}`} />
             {scanning ? "Scanne…" : "Kurse & Indikatoren scannen"}
           </Button>
+          </div>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2">
           <Input
@@ -219,7 +260,7 @@ export function MarketRadarTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
-                {snapshots.map((s) => (
+                {sorted.map((s) => (
                   <tr key={s.symbol} className="hover:bg-[var(--surface-muted)]/40">
                     <td className="px-3 py-2 font-mono font-sans! font-bold text-[var(--text-primary)]">
                       {s.symbol}

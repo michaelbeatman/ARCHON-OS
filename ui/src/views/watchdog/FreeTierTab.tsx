@@ -11,11 +11,13 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { FreeTierConfig, FreeTierModel, FreeTierSnapshot } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from "@/components/ui";
 import { FreeTierModelDetail } from "@/views/watchdog/FreeTierModelDetail";
+import { AutoScanSwitch } from "@/views/watchdog/sorting";
 import {
   CheckboxRow,
   FREE_TIER_INTERVALS,
@@ -46,6 +48,7 @@ export interface FreeTierTabProps {
   selectedModel: FreeTierModel | null;
   selectedModelKey: string | null;
   copiedField: string | null;
+  sortControl: ReactNode;
   onTierFilterChange: (next: TierFilter) => void;
   onHideSharedChange: (next: boolean) => void;
   onOnly200kChange: (next: boolean) => void;
@@ -197,6 +200,12 @@ export function FreeTierTab(props: FreeTierTabProps) {
                 ))}
               </Select>
             </div>
+            <AutoScanSwitch
+              checked={freeTierConfig.enabled !== false && freeTierConfig.auto_scan_with_watchdog !== false}
+              disabled={!freeTier}
+              hint="Fragt alle eingeschalteten Quellen im gewählten Takt ab."
+              onChange={(next) => void props.onPatchConfig({ enabled: next, auto_scan_with_watchdog: next })}
+            />
             <CheckboxRow
               checked={freeTierConfig.notify_on_new !== false}
               onChange={(next) => void props.onPatchConfig({ notify_on_new: next })}
@@ -315,9 +324,12 @@ export function FreeTierTab(props: FreeTierTabProps) {
                   {t("view.watchdog.ft_models_heading", "Aktive 0-$-Modelle, Codenamen & Aktions-Deals")}
                 </span>
               </div>
-              <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
-                {filteredModels.length} / {counts.total ?? 0}
-              </span>
+              <div className="flex shrink-0 items-center gap-3">
+                {props.sortControl}
+                <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
+                  {filteredModels.length} / {counts.total ?? 0}
+                </span>
+              </div>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-2.5 space-y-2">

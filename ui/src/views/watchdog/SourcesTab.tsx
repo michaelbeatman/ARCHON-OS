@@ -3,6 +3,16 @@ import type { WatchdogTarget } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
+import { by, useSorted, type SortOption } from "@/views/watchdog/sorting";
+
+const SOURCE_SORTS: ReadonlyArray<SortOption<WatchdogTarget>> = [
+  { id: "own", label: "Eigene Reihenfolge" },
+  { id: "active", label: "Aktive zuerst", compare: by((s) => (s.active ? 0 : 1)) },
+  { id: "checked", label: "Zuletzt geprüft", compare: by((s) => s.last_check, "ab") },
+  { id: "name", label: "Name A–Z", compare: by((s) => s.name) },
+  { id: "category", label: "Kategorie A–Z", compare: by((s) => s.category) },
+  { id: "type", label: "Art der Quelle", compare: by((s) => s.type) },
+];
 
 export interface SourcesTabProps {
   targets: WatchdogTarget[];
@@ -18,6 +28,7 @@ export function SourcesTab({
   onDeleteTarget,
 }: SourcesTabProps) {
   const { t } = useI18n();
+  const { sorted, control: sortControl } = useSorted("sources", targets, SOURCE_SORTS);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto archon-scroll pr-0.5">
@@ -38,10 +49,13 @@ export function SourcesTab({
             </p>
           </div>
         </div>
-        <Button size="sm" variant="primary" onClick={onOpenAddSource}>
-          <Plus className="w-4 h-4" />
-          {t("view.watchdog.new_source", "Neue Quelle")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          {sortControl}
+          <Button size="sm" variant="primary" onClick={onOpenAddSource}>
+            <Plus className="w-4 h-4" />
+            {t("view.watchdog.new_source", "Neue Quelle")}
+          </Button>
+        </div>
       </Card>
 
       <Card className="p-3 shrink-0">
@@ -56,7 +70,7 @@ export function SourcesTab({
           />
         ) : (
           <div className="space-y-2">
-            {targets.map((tgt) => (
+            {sorted.map((tgt) => (
               <div
                 key={tgt.id ?? tgt.name}
                 className={cn(

@@ -4,6 +4,7 @@
 - ``google_trends``: was in Deutschland gerade gesucht wird (oeffentlicher RSS-Feed)
 - ``youtube_week``: meistgesehene YouTube-Videos der letzten sieben Tage zu einem Begriff
 - ``watched_channels``: Ausreisser auf den Kanaelen des YouTube-Radars
+- ``radar_hits``: starke neue Videos aus der morgendlichen Suche des YouTube-Radars
 - ``knowledge_hits``: passende Notizen aus der eigenen Wissensbibliothek
 
 Alle Texte aus dem Internet laufen vor der Weitergabe durch die Injection- und
@@ -28,6 +29,9 @@ YOUTUBE_WEEK_FILTER = "CAMSAggD"
 # Breite Felder, in denen Kurzvideos ohne bekannte Personen oder Marken moeglich sind.
 YOUTUBE_FIELDS = ("Rezept", "Wissen kurz erklärt", "Haushalt Tipps", "Geschichte Fakten", "Natur Tiere")
 MAX_TREND_CHECKS = 10
+# Kategorien, aus denen fast nur Musik-, Film- und Spielausschnitte kommen: fuer eigene Kurzvideos ungeeignet.
+RADAR_SKIP = frozenset({"Musik", "Film & Animation", "Gaming", "Sport"})
+RADAR_PER_CATEGORY = 2
 KNOWLEDGE_FOLDERS = ("02_Wissensbibliothek", "03_Bibliothek_Wissen", "05_Content")
 MAX_NOTES, MAX_NOTE_BYTES = 1000, 400_000
 _HEADERS = {
@@ -139,6 +143,31 @@ def watched_channels(warnings: List[str]) -> List[Dict[str, Any]]:
     return sorted(out, key=lambda v: float(v["factor"]), reverse=True)[:5]
 
 
+def radar_hits(warnings: List[str]) -> List[Dict[str, Any]]:
+    """Staerkste neue Videos je Kategorie aus dem letzten Stand des YouTube-Radars."""
+    from backend.youtube_radar import list_trends
+
+    try:
+        latest = list_trends(region="DE", limit=600)
+    except Exception as exc:
+        _warn(warnings, "Der YouTube-Radar war nicht lesbar.", exc)
+        return []
+    if str(latest["snapshot_date"]) < (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d"):
+        return []
+    out: List[Dict[str, Any]] = []
+    taken: Dict[str, int] = {}
+    for video in sorted(latest["items"], key=lambda v: int(v["views"]), reverse=True):
+        category = str(video["category"])
+        if video["origin"] != "kategorie" or category in RADAR_SKIP or taken.get(category, 0) >= RADAR_PER_CATEGORY:
+            continue
+        title = clean_text(video["title"])
+        if title:
+            taken[category] = taken.get(category, 0) + 1
+            out.append({"source": "radar", "title": title, "views": int(video["views"]), "url": str(video["url"]),
+                        "context": category})
+    return out
+
+
 def _number(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
@@ -196,6 +225,7 @@ def collect(warnings: List[str]) -> List[Dict[str, Any]]:
             _warn(warnings, "YouTube war nur teilweise erreichbar.", exc)
             break
         candidates += [{"source": "youtube", **video} for video in videos[:4]]
+    candidates += radar_hits(warnings)
     candidates += watched_channels(warnings)
 
     out: List[Dict[str, Any]] = []

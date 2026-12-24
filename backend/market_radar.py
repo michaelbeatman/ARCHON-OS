@@ -22,7 +22,7 @@ import re
 import sqlite3
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -38,6 +38,9 @@ __all__ = [
     "scan_watchlist",
     "list_snapshots",
     "build_trading_desk_brief",
+    "get_settings",
+    "set_auto_scan",
+    "run_auto_scan",
 ]
 
 ALLOWED_MARKET_HOSTS = frozenset({"query1.finance.yahoo.com", "api.coingecko.com"})
@@ -97,6 +100,11 @@ def _connect(db_path: Optional[Path] = None) -> sqlite3.Connection:
             source_url TEXT NOT NULL DEFAULT '',
             fetched_at TEXT NOT NULL,
             raw_meta_json TEXT NOT NULL DEFAULT '{}'
+        );
+
+        CREATE TABLE IF NOT EXISTS market_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
         );
         """
     )
@@ -338,6 +346,41 @@ def scan_watchlist(
             updated += 1
         conn.commit()
     return {"ok": True, "updated": updated, "errors": errors, "scanned_at": _utc_now()}
+
+
+AUTO_INTERVAL = timedelta(hours=1)
+
+
+def get_settings(*, db_path: Optional[Path] = None) -> Dict[str, Any]:
+    with _connect(db_path) as conn:
+        rows = {str(r["key"]): str(r["value"]) for r in conn.execute("SELECT key, value FROM market_settings")}
+    return {"auto_scan": rows.get("auto_scan") == "1", "last_auto": rows.get("last_auto", "")}
+
+
+def _put_setting(key: str, value: str, db_path: Optional[Path]) -> None:
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO market_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+
+
+def set_auto_scan(enabled: bool, *, db_path: Optional[Path] = None) -> Dict[str, Any]:
+    _put_setting("auto_scan", "1" if enabled else "0", db_path)
+    return get_settings(db_path=db_path)
+
+
+def run_auto_scan(now: Optional[datetime] = None, *, db_path: Optional[Path] = None) -> bool:
+    """Stuendliche Abfrage, wenn der Schalter an ist. Liefert, ob abgefragt wurde."""
+    current = now or datetime.now(timezone.utc)
+    settings = get_settings(db_path=db_path)
+    if not settings["auto_scan"]:
+        return False
+    if settings["last_auto"] and current - datetime.fromisoformat(settings["last_auto"]) < AUTO_INTERVAL:
+        return False
+    _put_setting("last_auto", current.isoformat(), db_path)
+    scan_watchlist(db_path=db_path)
+    return True
 
 
 def list_snapshots(*, db_path: Optional[Path] = None) -> List[Dict[str, Any]]:

@@ -1,308 +1,336 @@
-import { useCallback, useEffect, useState } from "react";
-import { Copy, ExternalLink, Flame, Plus, RefreshCw, Trash2, Youtube } from "lucide-react";
-import { apiFetch } from "@/lib/api";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Select } from "@/components/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, RefreshCw, Search, Youtube } from "lucide-react";
+import { Banner, Button, Card, EmptyState, Input, Select, Skeleton } from "@/components/ui";
+import {
+  fetchYouTubeChannels,
+  fetchYouTubeSettings,
+  fetchYouTubeTrends,
+  saveYouTubeAutoScan,
+  scanYouTube,
+  searchYouTube,
+  startShortVideo,
+  type YouTubeChannel,
+  type YouTubeSettings,
+  type YouTubeVideo,
+} from "@/lib/api/youtube";
+import { CheckboxRow, FilterChip } from "@/views/watchdog/shared";
+import { AutoScanSwitch, by, useSorted, type SortOption } from "@/views/watchdog/sorting";
+import { YouTubeChannelList } from "@/views/watchdog/YouTubeChannelList";
+import { YouTubeIdeasDrawer } from "@/views/watchdog/YouTubeIdeasDrawer";
+import { YouTubeKeywords, hasWord } from "@/views/watchdog/YouTubeKeywords";
+import { YouTubeVideoCard } from "@/views/watchdog/YouTubeVideoCard";
 
-interface YouTubeTrendItem {
-  video_id: string;
-  rank: number;
-  title: string;
-  channel: string;
-  category: string;
-  views: number;
-  views_delta: number;
-  is_new: boolean;
-  url: string;
-  thumbnail: string;
-  published_text: string;
-  fetched_at: string;
-}
+const REGIONS: ReadonlyArray<[string, string]> = [
+  ["DE", "Deutschland"],
+  ["AT", "Österreich"],
+  ["CH", "Schweiz"],
+  ["US", "USA"],
+  ["GB", "Großbritannien"],
+  ["FR", "Frankreich"],
+  ["ES", "Spanien"],
+  ["IT", "Italien"],
+];
+const PERIODS: ReadonlyArray<[number, string]> = [
+  [7, "Letzte 7 Tage"],
+  [30, "Letzte 30 Tage"],
+  [365, "Letztes Jahr"],
+  [0, "Jederzeit"],
+];
+const SMALL_CHANNEL = 100_000;
+const PAGE = 60;
 
-interface WatchedChannel {
-  channel_id: string;
-  name: string;
-  category: string;
-}
+const SORTS: ReadonlyArray<SortOption<YouTubeVideo>> = [
+  { id: "views", label: "Meiste Aufrufe", compare: by((v) => v.views, "ab") },
+  { id: "date", label: "Neueste zuerst", compare: by((v) => Date.parse(v.published_at), "ab") },
+  { id: "speed", label: "Aufrufe pro Stunde", compare: by((v) => v.views_per_hour, "ab") },
+  { id: "reach", label: "Stärker als die Kanalgröße", compare: by((v) => v.reach, "ab") },
+  { id: "growth", label: "Zuwachs seit dem Vortag", compare: by((v) => (v.is_new ? null : v.views_delta), "ab") },
+  { id: "engagement", label: "Meiste Reaktionen (%)", compare: by((v) => v.engagement, "ab") },
+  { id: "likes", label: "Meiste Likes", compare: by((v) => v.likes || null, "ab") },
+  { id: "comments", label: "Meiste Kommentare", compare: by((v) => v.comments || null, "ab") },
+  { id: "small", label: "Kleinste Kanäle", compare: by((v) => v.subs || null) },
+  { id: "title", label: "Titel A–Z", compare: by((v) => v.title) },
+];
+
+const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+const germanDate = (iso: string) => iso.split("-").reverse().join(".");
 
 export function YouTubeRadarTab() {
   const [region, setRegion] = useState("DE");
   const [date, setDate] = useState("");
-  const [availableDates, setAvailableDates] = useState<string[]>([]);
-  const [items, setItems] = useState<YouTubeTrendItem[]>([]);
-  const [channels, setChannels] = useState<WatchedChannel[]>([]);
+  const [dates, setDates] = useState<string[]>([]);
+  const [trends, setTrends] = useState<YouTubeVideo[]>([]);
+  const [results, setResults] = useState<{ query: string; items: YouTubeVideo[] } | null>(null);
+  const [channels, setChannels] = useState<YouTubeChannel[]>([]);
+  const [settings, setSettings] = useState<YouTubeSettings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [scanning, setScanning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"scan" | "search" | "">("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  const [newChannelId, setNewChannelId] = useState("");
-  const [newChannelName, setNewChannelName] = useState("");
-  const [newChannelCat, setNewChannelCat] = useState("KI & Tech");
+  const [query, setQuery] = useState("");
+  const [days, setDays] = useState(30);
+  const [category, setCategory] = useState("");
+  const [word, setWord] = useState("");
+  const [onlySmall, setOnlySmall] = useState(false);
+  const [shown, setShown] = useState(PAGE);
+  const [ideasFor, setIdeasFor] = useState<YouTubeVideo | null>(null);
+  const [startingId, setStartingId] = useState("");
 
-  const loadAll = useCallback(async (reg: string, snapDate?: string) => {
+  const loadTrends = useCallback(async (reg: string, day: string) => {
     setLoading(true);
-    setError(null);
     try {
-      const qs = new URLSearchParams({ region: reg });
-      if (snapDate) qs.set("date", snapDate);
-      const [tr, ch] = await Promise.all([
-        apiFetch<{ items?: YouTubeTrendItem[]; available_dates?: string[]; snapshot_date?: string }>(
-          `/api/v1/watchdog/youtube/trends?${qs.toString()}`,
-        ),
-        apiFetch<{ channels?: WatchedChannel[] }>("/api/v1/watchdog/youtube/channels"),
-      ]);
-      setItems(Array.isArray(tr?.items) ? tr.items : []);
-      setAvailableDates(Array.isArray(tr?.available_dates) ? tr.available_dates : []);
-      if (!snapDate && tr?.snapshot_date) setDate(tr.snapshot_date);
-      setChannels(Array.isArray(ch?.channels) ? ch.channels : []);
+      const data = await fetchYouTubeTrends(reg, day);
+      setTrends(data.items);
+      setDates(data.available_dates);
+      setDate(data.snapshot_date);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "YouTube-Radar konnte nicht geladen werden.");
+      setError(message(e, "Der YouTube-Radar konnte nicht geladen werden."));
     } finally {
       setLoading(false);
     }
   }, []);
 
+  const loadChannels = useCallback(async () => {
+    setChannels((await fetchYouTubeChannels()).channels);
+  }, []);
+
   useEffect(() => {
-    void loadAll(region);
-  }, [region, loadAll]);
+    void loadTrends(region, "");
+  }, [region, loadTrends]);
 
-  const handleScan = async () => {
-    setScanning(true);
-    setError(null);
+  useEffect(() => {
+    fetchYouTubeSettings()
+      .then(setSettings)
+      .catch((e) => setError(message(e, "Die Einstellungen konnten nicht geladen werden.")));
+    loadChannels().catch((e) => setError(message(e, "Die Kanäle konnten nicht geladen werden.")));
+  }, [loadChannels]);
+
+  const videos = results?.items ?? trends;
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const video of videos) counts.set(video.category, (counts.get(video.category) ?? 0) + 1);
+    return [...counts].sort((a, b) => a[0].localeCompare(b[0], "de"));
+  }, [videos]);
+  const filtered = useMemo(
+    () =>
+      videos.filter(
+        (v) =>
+          (!category || v.category === category) &&
+          (!word || hasWord(v, word)) &&
+          (!onlySmall || (v.subs > 0 && v.subs < SMALL_CHANNEL)),
+      ),
+    [videos, category, word, onlySmall],
+  );
+  const { sorted, control } = useSorted("youtube", filtered, SORTS);
+
+  const resetFilters = () => {
+    setCategory("");
+    setWord("");
+    setShown(PAGE);
+  };
+
+  const scan = async () => {
+    setBusy("scan");
+    setError("");
+    setNotice("");
     try {
-      const res = await apiFetch<{ saved?: number }>("/api/v1/watchdog/youtube/scan", {
-        method: "POST",
-        body: JSON.stringify({ region, include_watched_channels: true }),
-      });
-      setNotice(`YouTube-Scan (${region}) abgeschlossen: ${res?.saved ?? 0} Videos erfasst.`);
-      await loadAll(region);
+      const res = await scanYouTube(region);
+      setNotice([`${res.saved} Videos gefunden.`, ...res.warnings].join(" "));
+      setResults(null);
+      resetFilters();
+      await loadTrends(region, "");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "YouTube-Scan fehlgeschlagen.");
+      setError(message(e, "Die Suche ist fehlgeschlagen."));
     } finally {
-      setScanning(false);
+      setBusy("");
     }
   };
 
-  const handleAddChannel = async () => {
-    if (!newChannelId.trim() || !newChannelName.trim()) return;
+  const search = async () => {
+    const text = query.trim();
+    if (!text) return;
+    setBusy("search");
+    setError("");
+    setNotice("");
     try {
-      await apiFetch("/api/v1/watchdog/youtube/channels", {
-        method: "POST",
-        body: JSON.stringify({
-          channel_id: newChannelId.trim(),
-          name: newChannelName.trim(),
-          category: newChannelCat.trim() || "KI & Tech",
-        }),
-      });
-      setNewChannelId("");
-      setNewChannelName("");
-      setNotice("Kanal zur RSS-Watchlist hinzugefügt.");
-      await loadAll(region, date);
+      setResults({ query: text, items: (await searchYouTube(text, region, days)).items });
+      resetFilters();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Kanal konnte nicht gespeichert werden.");
+      setError(message(e, "Die Suche ist fehlgeschlagen."));
+    } finally {
+      setBusy("");
     }
   };
 
-  const handleRemoveChannel = async (cid: string) => {
+  const switchAuto = async (enabled: boolean) => {
     try {
-      await apiFetch(`/api/v1/watchdog/youtube/channels/${encodeURIComponent(cid)}`, { method: "DELETE" });
-      await loadAll(region, date);
+      setSettings(await saveYouTubeAutoScan(enabled));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Entfernen fehlgeschlagen.");
+      setError(message(e, "Der Schalter konnte nicht gespeichert werden."));
     }
   };
 
-  const handleCopyBrief = async (item: YouTubeTrendItem) => {
+  const start = async (video: YouTubeVideo) => {
+    setStartingId(video.video_id);
+    setError("");
     try {
-      const res = await apiFetch<{ brief: string }>("/api/v1/watchdog/youtube/brief", {
-        method: "POST",
-        body: JSON.stringify({
-          title: item.title,
-          channel: item.channel,
-          category: item.category,
-          url: item.url,
-          views: item.views,
-          views_delta: item.views_delta,
-        }),
-      });
-      await navigator.clipboard.writeText(res.brief);
-      setNotice(`Content-Brief für „${item.title.slice(0, 40)}…“ in die Zwischenablage kopiert.`);
+      await startShortVideo(video);
+      setIdeasFor(null);
+      setNotice("Der Kurzvideo-Ablauf ist angelegt. Unter „Für dich“ wartet gleich der Plan auf deine Freigabe.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Content-Brief konnte nicht erzeugt werden.");
+      setIdeasFor(null);
+      setError(message(e, "Der Kurzvideo-Ablauf konnte nicht gestartet werden."));
+    } finally {
+      setStartingId("");
     }
   };
+
+  const noKey = settings?.has_key === false;
 
   return (
-    <div className="flex flex-col gap-3">
-      {error && (
-        <div className="rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)]">
-          {error}
-        </div>
+    <div className="flex flex-col gap-3 pb-4">
+      {noKey && (
+        <Banner
+          tone="warning"
+          title="Es ist kein YouTube-Schlüssel hinterlegt"
+          description="Trends und Suche brauchen die Einstellung YOUTUBE_API_KEY in der Datei .env von Archon. Deine beobachteten Kanäle funktionieren auch ohne."
+        />
       )}
-      {notice && (
-        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs text-[var(--ds-success)]">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold underline cursor-pointer">
-            OK
-          </button>
-        </div>
+      {!noKey && settings?.auto_scan && settings.last_error && (
+        <Banner tone="warning" title="Die letzte automatische Suche hat nicht geklappt" description={settings.last_error} />
       )}
+      {error && <Banner tone="danger" description={error} onDismiss={() => setError("")} />}
+      {notice && <Banner tone="success" description={notice} onDismiss={() => setNotice("")} />}
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
-          <Youtube className="h-4 w-4 text-[var(--ds-danger)]" />
-          <span>YouTube-Trend-Radar</span>
-        </div>
-
-        <Select value={region} onChange={(e) => setRegion(e.target.value)} className="h-8 w-24 text-xs" aria-label="Region">
-          <option value="DE">DE</option>
-          <option value="US">US</option>
-          <option value="GB">GB</option>
-          <option value="AT">AT</option>
-          <option value="CH">CH</option>
-        </Select>
-
-        {availableDates.length > 0 && (
-          <Select
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
-              void loadAll(region, e.target.value);
-            }}
-            className="h-8 w-36 text-xs"
-            aria-label="Snapshot-Datum"
-          >
-            {availableDates.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
+      <Card className="flex shrink-0 flex-col gap-2.5 p-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={region} onChange={(e) => { setRegion(e.target.value); setResults(null); resetFilters(); }} aria-label="Land">
+            {REGIONS.map(([id, name]) => (
+              <option key={id} value={id}>{name}</option>
             ))}
           </Select>
-        )}
-
-        <Badge tone="neutral">{items.length} Videos</Badge>
-
-        <div className="ml-auto flex items-center gap-1.5">
-          <Button variant="primary" size="xs" onClick={() => void handleScan()} disabled={scanning}>
-            <RefreshCw className={`h-3.5 w-3.5 ${scanning ? "animate-spin" : ""}`} />
-            {scanning ? "Scanne…" : "Jetzt scannen"}
+          {dates.length > 0 && !results && (
+            <Select value={date} onChange={(e) => { resetFilters(); void loadTrends(region, e.target.value); }} aria-label="Tag">
+              {dates.map((d) => (
+                <option key={d} value={d}>{germanDate(d)}</option>
+              ))}
+            </Select>
+          )}
+          <form
+            className="flex min-w-[240px] flex-1 flex-wrap items-center gap-2"
+            onSubmit={(e) => { e.preventDefault(); void search(); }}
+          >
+            <div className="min-w-[140px] max-w-md flex-1">
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Auf YouTube suchen"
+                maxLength={120}
+                leadingIcon={<Search className="h-3.5 w-3.5" />}
+              />
+            </div>
+            <Select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Zeitraum der Suche">
+              {PERIODS.map(([value, name]) => (
+                <option key={value} value={value}>{name}</option>
+              ))}
+            </Select>
+            <Button type="submit" disabled={!query.trim() || busy !== "" || noKey}>
+              {busy === "search" ? "Sucht…" : "Suchen"}
+            </Button>
+          </form>
+          <AutoScanSwitch
+            checked={settings?.auto_scan ?? false}
+            disabled={!settings}
+            hint="Sucht jeden Morgen ab 6 Uhr die Trends für Deutschland. Gute Funde stehen dann auch in „Themen für heute“."
+            onChange={(next) => void switchAuto(next)}
+          />
+          <Button variant="primary" onClick={() => void scan()} disabled={busy !== ""}>
+            <RefreshCw className={`h-3.5 w-3.5 ${busy === "scan" ? "animate-spin" : ""}`} />
+            {busy === "scan" ? "Sucht…" : "Trends holen"}
           </Button>
+        </div>
+        {videos.length > 0 && (
+          <>
+            <div className="flex flex-wrap items-center gap-1">
+              <FilterChip active={!category} onClick={() => setCategory("")}>Alle {videos.length}</FilterChip>
+              {categories.map(([name, count]) => (
+                <FilterChip key={name} active={category === name} onClick={() => { setCategory(name); setShown(PAGE); }}>
+                  {name} {count}
+                </FilterChip>
+              ))}
+            </div>
+            <YouTubeKeywords videos={videos} active={word} onChange={(next) => { setWord(next); setShown(PAGE); }} />
+          </>
+        )}
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+          {results && (
+            <Button size="xs" onClick={() => { setResults(null); resetFilters(); }}>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Zurück zu den Trends
+            </Button>
+          )}
+          {results ? `„${results.query}“: ` : ""}
+          {filtered.length} Videos
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <CheckboxRow checked={onlySmall} onChange={setOnlySmall} label="Nur kleine Kanäle (unter 100.000)" />
+          {control}
         </div>
       </div>
 
-      {/* RSS-Kanal-Watchlist */}
-      <Card>
-        <CardHeader className="py-2.5">
-          <CardTitle className="text-xs">Feste YouTube-Kanal-Watchlist (Atom-RSS, key-frei)</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              value={newChannelId}
-              onChange={(e) => setNewChannelId(e.target.value)}
-              placeholder="Channel-ID (z. B. UC...)"
-              className="h-8 w-52 text-xs"
-            />
-            <Input
-              value={newChannelName}
-              onChange={(e) => setNewChannelName(e.target.value)}
-              placeholder="Kanalname"
-              className="h-8 w-44 text-xs"
-            />
-            <Input
-              value={newChannelCat}
-              onChange={(e) => setNewChannelCat(e.target.value)}
-              placeholder="Kategorie"
-              className="h-8 w-36 text-xs"
-            />
-            <Button variant="secondary" size="xs" onClick={() => void handleAddChannel()} disabled={!newChannelId.trim() || !newChannelName.trim()}>
-              <Plus className="h-3.5 w-3.5" />
-              Kanal hinzufügen
-            </Button>
-          </div>
-          {channels.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {channels.map((ch) => (
-                <span
-                  key={ch.channel_id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-0.5 text-xs"
-                >
-                  <strong>{ch.name}</strong>
-                  <span className="text-[var(--text-muted)]">({ch.category})</span>
-                  <button
-                    type="button"
-                    onClick={() => void handleRemoveChannel(ch.channel_id)}
-                    className="text-[var(--text-muted)] hover:text-[var(--ds-danger)] cursor-pointer"
-                    title="Entfernen"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Trend-Liste */}
-      {!loading && items.length === 0 ? (
-        <Card>
-          <CardContent className="py-8 text-center text-xs text-[var(--text-muted)]">
-            Noch kein YouTube-Snapshot für <strong>{region}</strong> vorhanden. Klicke oben auf <strong>Jetzt scannen</strong>.
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-          {items.map((item) => (
-            <Card key={item.video_id} className="flex flex-col justify-between overflow-hidden">
-              <div>
-                {item.thumbnail && (
-                  <img src={item.thumbnail} alt={item.title} className="h-36 w-full object-cover" loading="lazy" />
-                )}
-                <div className="flex flex-col gap-1.5 p-3">
-                  <div className="flex items-center justify-between gap-1 text-xs">
-                    <Badge tone="neutral">#{item.rank} · {item.category}</Badge>
-                    <div className="flex items-center gap-1">
-                      {item.is_new && <Badge tone="warning">NEU</Badge>}
-                      {item.views_delta > 0 && (
-                        <Badge tone="success">
-                          <Flame className="mr-0.5 inline h-3 w-3" />
-                          +{item.views_delta.toLocaleString("de-DE")}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="line-clamp-2 text-xs font-semibold text-[var(--text-primary)] hover:underline"
-                  >
-                    {item.title}
-                  </a>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {item.channel} · {item.views.toLocaleString("de-DE")} Views
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-1.5 border-t border-[var(--border-subtle)] bg-[var(--surface-muted)]/50 px-3 py-2">
-                <Button variant="secondary" size="xs" onClick={() => void handleCopyBrief(item)}>
-                  <Copy className="h-3 w-3" />
-                  Content-Brief
-                </Button>
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ds-accent)] hover:underline"
-                >
-                  YouTube <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-            </Card>
+      {loading && !results ? (
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((n) => (
+            <Skeleton key={n} className="h-72 w-full" />
           ))}
         </div>
+      ) : sorted.length === 0 ? (
+        <Card className="p-6">
+          <EmptyState
+            icon={<Youtube className="h-4 w-4" />}
+            title={videos.length > 0 ? "Kein Video passt zu diesen Filtern" : results ? "Nichts gefunden" : "Noch keine Trends geholt"}
+            description={
+              videos.length > 0 || results
+                ? "Nimm einen Filter heraus oder wähle einen anderen Begriff oder Zeitraum."
+                : "„Trends holen“ durchsucht alle YouTube-Kategorien nach den stärksten Videos der letzten drei Tage."
+            }
+          />
+        </Card>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+            {sorted.slice(0, shown).map((video) => (
+              <YouTubeVideoCard
+                key={video.video_id}
+                video={video}
+                starting={startingId === video.video_id}
+                onIdeas={() => setIdeasFor(video)}
+                onStart={() => void start(video)}
+              />
+            ))}
+          </div>
+          {sorted.length > shown && (
+            <Button className="self-center" onClick={() => setShown(shown + PAGE)}>
+              Weitere {Math.min(PAGE, sorted.length - shown)} anzeigen
+            </Button>
+          )}
+        </>
+      )}
+
+      <YouTubeChannelList channels={channels} onChanged={loadChannels} onError={setError} />
+
+      {ideasFor && (
+        <YouTubeIdeasDrawer
+          key={ideasFor.video_id}
+          video={ideasFor}
+          starting={startingId === ideasFor.video_id}
+          onStart={() => void start(ideasFor)}
+          onClose={() => setIdeasFor(null)}
+        />
       )}
     </div>
   );

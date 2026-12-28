@@ -134,6 +134,7 @@ STRUCTURAL_VARS = {
     "SHOT_TAB_5",
     "SHOT_TAB_6",
     "B2B_EXTRA_HTML",
+    "VIDEO_SECTION_HTML",
 }
 
 PLACEHOLDER_RE = re.compile(r"\{\{([A-Za-z0-9_.]+)\}\}")
@@ -486,6 +487,33 @@ def build_gov_pillars(lang: str) -> str:
 
 
 
+# Hochformat-Clips (Sprache: Deutsch), deshalb nur auf der deutschen Seite.
+VIDEO_CLIPS_DE = (
+    ("datenschutz", "Datenschutz und EU AI Act", "Zero Egress, Aufsicht durch Menschen, prüfbares Protokoll."),
+    ("kosten", "Kosten und Kontrolle", "Budget mit Grenze, klare Freigaben, belegte Ergebnisse."),
+    ("virtuelle-firma", "Die Firma in der Hosentasche", "Dein Team aus KI-Agenten. Die Handy-App ist in Entwicklung."),
+    ("technik", "Was daran neu ist", "Ein Stecker für alle, Schutz vor versteckten Befehlen, Passkey."),
+)
+
+
+def build_video_section(lang: str) -> str:
+    """Render the four self-hosted portrait clips; empty for languages without own clips."""
+    if lang != "de":
+        return ""
+    cards = "".join(
+        '<figure class="clip"><video controls playsinline preload="none" width="720" height="1280" '
+        f'poster="../assets/video/{slug}.jpg" aria-label="{title}">'
+        f'<source src="../assets/video/{slug}.mp4" type="video/mp4"></video>'
+        f"<figcaption><strong>{title}</strong><span>{text}</span></figcaption></figure>\n"
+        for slug, title, text in VIDEO_CLIPS_DE
+    )
+    return (
+        '<h2 class="sec" id="videos">Archon in einer Minute</h2>\n'
+        f'<div class="clips" data-reveal>\n{cards}</div>\n'
+        '<p class="clips-note">Nachgestellt mit Beispieldaten. Mit Musik, der Text steht im Bild.</p>\n\n    '
+    )
+
+
 def build_b2b_extra(lang: str) -> str:
     """Render the localized TCO table, use-case cards and TOM note below the B2B section."""
     cfg = _sec_for(lang).get("b2b_extra")
@@ -585,6 +613,7 @@ def render(template: str, lang: str, cat: dict[str, str], base_url: str | None =
         "OG_IMAGE_URL": f"{b}assets/img/og-card-{lang}.png",
         "JSON_LD": build_json_ld(lang, cat, version_bare, b),
         "B2B_EXTRA_HTML": build_b2b_extra(lang),
+        "VIDEO_SECTION_HTML": build_video_section(lang),
         "DAVINCI_VERT_UNDERLAYER_SVG": build_davinci_vertical_underlayer_svg(),
         "DAVINCI_VERT_OVERLAY_SVG": build_davinci_vertical_overlay_svg(),
         "DAVINCI_WHEEL_UNDERLAYER_SVG": build_davinci_underlayer_svg(),

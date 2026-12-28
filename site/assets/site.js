@@ -301,3 +301,13 @@
     });
   }
 })();
+
+/* Hochformat-Clips: immer nur einer spielt */
+(function () {
+  var clips = document.querySelectorAll('.clip video');
+  clips.forEach(function (v) {
+    v.addEventListener('play', function () {
+      clips.forEach(function (o) { if (o !== v) o.pause(); });
+    });
+  });
+})();

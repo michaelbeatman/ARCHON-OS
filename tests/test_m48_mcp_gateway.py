@@ -24,22 +24,10 @@ class TestM48McpGateway(unittest.TestCase):
         cls.hitl_db = os.path.join(cls.tmpdir.name, "hitl.db")
         cls.kanban_db = os.path.join(cls.tmpdir.name, "kanban.db")
 
-        # Temp Kanban-DB initialisieren
-        with sqlite3.connect(cls.kanban_db) as conn:
-            conn.execute("""
-                CREATE TABLE tasks (
-                    id TEXT PRIMARY KEY,
-                    title TEXT,
-                    body TEXT,
-                    assignee TEXT,
-                    status TEXT,
-                    priority INTEGER,
-                    created_by TEXT,
-                    created_at TEXT,
-                    result TEXT
-                )
-            """)
-            conn.commit()
+        # Temp Kanban-DB mit dem echten Board-Schema: das Gateway nutzt Archons Board-Funktionen.
+        from backend.tenant_context import init_tenant_db_schema
+
+        init_tenant_db_schema("kanban.db", cls.kanban_db)
 
         from backend.api_key_manager import ApiKeyManager
         from backend.approval_policy_engine import ApprovalPolicyEngine
@@ -85,7 +73,7 @@ class TestM48McpGateway(unittest.TestCase):
             headers["Mcp-Session-Id"] = session_id
         with patch("backend.api_key_manager.api_key_manager", self.key_mgr), \
              patch("backend.approval_policy_engine.approval_engine", self.approval_mgr), \
-             patch("scripts.archon_mcp_server._resolve_kanban_db", return_value=self.kanban_db):
+             patch("backend.operations_api.KANBAN_DB_PATH", self.kanban_db):
             return self.client.post("/mcp", json=payload, headers=headers)
 
     def test_01_unauthorized_without_key(self):

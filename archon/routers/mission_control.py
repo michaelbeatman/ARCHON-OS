@@ -650,6 +650,11 @@ async def cancel_mission_control_task(request: Request, task_id: str, reason: st
     """Zentraler Abbruch: Task-Root → Dispatch → DAG (und deren Kinder)."""
     from archon.routers._rbac import require_admin_or_503
     require_admin_or_503(request)  # Abbruch ist eine Admin-Aktion
+    return await cancel_task(task_id, reason)
+
+
+async def cancel_task(task_id: str, reason: str = "") -> Dict[str, Any]:
+    """Bricht einen Task ab. Aufrufer pruefen die Berechtigung."""
     why = str(reason or "operator_cancel")
     cancelled_at = datetime.datetime.now().isoformat(timespec="seconds")
 

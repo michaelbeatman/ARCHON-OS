@@ -44,6 +44,9 @@ os.environ.setdefault("ARCHON_AUDIT_HMAC_KEY", "test-only-" + "a" * 64)
 # den Ruhezustand prueft tests/test_erp_ruht.py.
 os.environ.setdefault("ARCHON_ENABLED_MODULES", "erp_alpha")
 
+# /mcp nimmt nur lokale Hostnamen an; der TestClient meldet sich als "testserver".
+os.environ.setdefault("ARCHON_MCP_ALLOWED_HOSTS", "testserver")
+
 # Ein aeusserer Trace-Kontext (CI-Runner, Agenten-Shell) wuerde sonst in jeden
 # Test hineinlaufen und die erwarteten IDs ueberschreiben.
 for _trace_var in ("TRACEPARENT", "TRACESTATE"):

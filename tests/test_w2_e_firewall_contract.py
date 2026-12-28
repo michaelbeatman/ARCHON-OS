@@ -144,7 +144,7 @@ def test_mcp_tools_call_marks_firewall_error_as_is_error(monkeypatch):
     monkeypatch.setattr(tr, "guard_result_payload", lambda v: v.get("result"))
     monkeypatch.setattr(tw, "get_warrant_for_session", lambda *a, **k: {})
 
-    class _Server:
+    class _Server(amcp.ArchonMcpServer):
         def execute_tool(self, name, args):
             return {"status": "success", "result": ""}
 
@@ -153,7 +153,7 @@ def test_mcp_tools_call_marks_firewall_error_as_is_error(monkeypatch):
     resp, _sid = mg.ArchonMcpGateway().handle_jsonrpc(
         {
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": {"name": "archon__list_tasks", "arguments": {}},
+            "params": {"name": "archon__get_inbox_messages", "arguments": {}},
         },
         {"key_id": "k", "scopes": ["read_only", "admin_full"]},
     )

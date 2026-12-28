@@ -4,9 +4,9 @@ archon/routers/mcp_gateway.py
 M48 — Native Archon OS MCP-Server (/mcp Gateway).
 
 Endpunkte:
-- POST /mcp        : Streamable HTTP JSON-RPC 2.0 (Single & Batch)
-- GET  /mcp        : Server-Sent Events (SSE) Stream für MCP-Clients
-- DELETE /mcp      : Beendet eine aktive MCP-Session
+- POST /mcp        : Streamable HTTP JSON-RPC 2.0, zustandslos (2026-07-28) und mit Session (älter)
+- GET  /mcp        : Server-Sent Events (SSE) Stream für ältere MCP-Clients
+- DELETE /mcp      : Beendet eine aktive MCP-Session älterer Clients
 - GET  /mcp/sse    : Legacy HTTP+SSE Alias (Claude Desktop / ältere Clients)
 - POST /mcp/messages : Legacy HTTP+SSE Message-Endpunkt
 - GET  /mcp/info   : Client-Konfigurationsvorlagen (Claude Desktop, Cursor, VS Code)
@@ -27,6 +27,8 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from archon.routers import _mcp_actions
+from backend import mcp_wire as protocol
 from backend.api_key_manager import RateLimitError
 from backend.mcp_gateway import mcp_gateway
 
@@ -101,7 +103,15 @@ def _verified_service_token_claims(request: Request) -> Optional[Dict[str, Any]]
     return claims
 
 
+def _require_local_source(request: Request) -> None:
+    """Nur dieser Rechner, solange ARCHON_MCP_ALLOWED_HOSTS nichts anderes erlaubt."""
+    extra_hosts = os.environ.get("ARCHON_MCP_ALLOWED_HOSTS", "")
+    if not protocol.is_allowed_source(request.headers, extra_hosts):
+        raise HTTPException(status_code=403, detail="mcp_source_not_allowed")
+
+
 def _authenticate_mcp_request(request: Request) -> Dict[str, Any]:
+    _require_local_source(request)
     claims = _verified_service_token_claims(request)
     ok, key_info, err = mcp_gateway.authenticate_headers(
         dict(request.headers),
@@ -143,7 +153,7 @@ def _authenticate_mcp_request(request: Request) -> Dict[str, Any]:
                 detail=str(err),
                 headers={"Retry-After": str(err.retry_after)},
             )
-        raise HTTPException(status_code=401, detail=err)
+        raise HTTPException(status_code=401, detail=err, headers={"WWW-Authenticate": "Bearer"})
     return key_info
 
 
@@ -179,6 +189,21 @@ async def mcp_streamable_http_post(request: Request):
             },
         )
 
+    try:
+        modern = protocol.negotiate_request(body, request.headers)
+    except protocol.ProtocolError as exc:
+        request_id = body.get("id") if isinstance(body, dict) else None
+        return JSONResponse(status_code=exc.http_status, content=exc.as_response(request_id))
+    # Werkzeuge arbeiten synchron und teils minutenlang: nie auf dem Event-Loop.
+    _mcp_actions.bind_loop(asyncio.get_running_loop())
+    if modern:
+        status, modern_resp = await asyncio.to_thread(mcp_gateway.handle_modern, body, key_info)
+        with _mcp_trace_headers() as trace_headers:
+            headers = dict(trace_headers)
+        if modern_resp is None:
+            return Response(status_code=status, headers=headers)
+        return JSONResponse(status_code=status, content=modern_resp, headers=headers)
+
     # Batch-Support
     if isinstance(body, list):
         if not body:
@@ -193,7 +218,9 @@ async def mcp_streamable_http_post(request: Request):
         responses: List[Dict[str, Any]] = []
         active_sid = session_id
         for item in body:
-            resp_obj, active_sid = mcp_gateway.handle_jsonrpc(item, key_info, active_sid)
+            resp_obj, active_sid = await asyncio.to_thread(
+                mcp_gateway.handle_jsonrpc, item, key_info, active_sid
+            )
             if resp_obj is not None:
                 responses.append(resp_obj)
         with _mcp_trace_headers() as trace_headers:
@@ -204,7 +231,9 @@ async def mcp_streamable_http_post(request: Request):
             return Response(status_code=202, headers=headers)
         return JSONResponse(status_code=200, content=responses, headers=headers)
 
-    resp_obj, active_sid = mcp_gateway.handle_jsonrpc(body, key_info, session_id)
+    resp_obj, active_sid = await asyncio.to_thread(
+        mcp_gateway.handle_jsonrpc, body, key_info, session_id
+    )
     with _mcp_trace_headers() as trace_headers:
         headers = dict(trace_headers)
         if active_sid:
@@ -300,9 +329,20 @@ def mcp_gateway_info(request: Request):
         "tool_count": len(tools),
         "tools": [t["name"] for t in tools],
         "clients": {
+            # Claude Desktop startet lokale Server nur per Befehl, daher die stdio-Brücke.
             "claude_desktop": {
                 "mcpServers": {
                     "archon-os": {
+                        "command": "python",
+                        "args": ["scripts/archon_mcp_server.py", "--stdio"],
+                        "env": {"ARCHON_MCP_API_KEY": "archon_live_YOUR_API_KEY", "ARCHON_MCP_URL": mcp_url},
+                    }
+                }
+            },
+            "claude_code": {
+                "mcpServers": {
+                    "archon-os": {
+                        "type": "http",
                         "url": mcp_url,
                         "headers": {"Authorization": "Bearer archon_live_YOUR_API_KEY"},
                     }

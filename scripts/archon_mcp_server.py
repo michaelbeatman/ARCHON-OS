@@ -2,24 +2,43 @@
 scripts/archon_mcp_server.py
 Offizieller Model Context Protocol (MCP) Server für Archon OS 2026.
 Ermöglicht Claude Desktop, Cursor, Antigravity, Hermes und externen Agenten
-den direkten Zugriff auf Archon Kern-Werkzeuge (Kanban, CRM, Inbox, Boardroom & Metriken).
-Protokoll: MCP 2024-11-05 via JSON-RPC 2.0 (stdio & REST-Brücke).
+den Zugriff auf Archon OS.
+
+``--stdio`` und ``--call`` sind eine Brücke zum laufenden Archon (``POST /mcp``). Sie führen
+selbst nichts aus: Anmeldung, Rechte, Freigaben und Protokoll liegen an genau einer Stelle,
+dem Gateway in ``backend/mcp_gateway.py``. Nötig sind zwei Umgebungsvariablen:
+
+    ARCHON_MCP_API_KEY   API-Key aus Archon (archon_live_...)
+    ARCHON_MCP_URL       Standard: http://127.0.0.1:8501/mcp
+
+Nur Standardbibliothek: Die Datei wird unverändert ins PyPI-Paket kopiert.
 """
 
+import base64
 import datetime
 import json
 import os
 import sqlite3
 import sys
+import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from typing import Any, Dict, List
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, List, Mapping, Optional
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _resolve_kanban_db() -> str:
+    """Datenbank des Boards; ohne Archon-Quellen (PyPI-Paket) die bekannten Ablageorte."""
+    try:
+        from backend.operations_api import _get_active_kanban_db_path
+
+        return str(_get_active_kanban_db_path())
+    except ImportError:
+        pass
     candidates = [
         "/opt/data/kanban.db",
         os.path.join(WORKSPACE_DIR, "data", "kanban.db"),
@@ -53,6 +72,24 @@ def _resolve_inbox_dir() -> str:
     return fallback
 
 
+def human_gate_reason(task_id: str, task: Mapping[str, Any]) -> str:
+    """Grund, warum nur ein Mensch diese Aufgabe bewegen darf; leer, wenn keiner vorliegt.
+
+    Wie der Decision-Guard in ``operations_kanban_crud``: Unlesbare Metadaten sperren.
+    """
+    if str(task.get("block_kind") or "") == "approval" or task.get("status") == "awaiting_approval":
+        return "Diese Aufgabe wartet auf eine Freigabe. Die kann nur ein Mensch in Archon erteilen."
+    try:
+        from backend.kanban_sidecar import load_kanban_meta
+
+        meta = (load_kanban_meta().get("tasks") or {}).get(task_id) or {}
+    except Exception as exc:
+        return f"Ob die Aufgabe auf eine Entscheidung wartet, ist nicht prüfbar: {exc}"
+    if meta.get("decision") is not None:
+        return "Diese Aufgabe ist eine Entscheidung für einen Menschen und wird nur in Archon entschieden."
+    return ""
+
+
 class ArchonMcpServer:
     """Implementiert die Kern-Funktionalitäten der Archon OS MCP-Tools."""
 
@@ -66,13 +103,13 @@ class ArchonMcpServer:
         return [
             {
                 "name": "archon__create_task",
-                "description": "Erstellt eine neue Aufgabe im Operations Kanban Board von Archon OS.",
+                "description": "Erstellt eine neue Aufgabe im Kanban-Board von Archon OS. Startet sie nicht, dafür gibt es archon__start_task.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "title": {"type": "string", "description": "Titel der Aufgabe"},
                         "body": {"type": "string", "description": "Detaillierte Beschreibung oder Akzeptanzkriterien"},
-                        "assignee": {"type": "string", "description": "Agenten-ID (z. B. 'executive_decision_architect', 'hermes-researcher')"},
+                        "assignee": {"type": "string", "description": "Agenten-ID aus archon__list_agents"},
                         "priority": {"type": "integer", "description": "Priorität (1=Niedrig, 2=Mittel, 3=Hoch, 4=Kritisch)", "default": 2}
                     },
                     "required": ["title"]
@@ -84,7 +121,7 @@ class ArchonMcpServer:
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "status": {"type": "string", "enum": ["all", "ready", "in_progress", "review", "done", "blocked"], "default": "all"},
+                        "status": {"type": "string", "enum": ["all", "triage", "todo", "ready", "in_progress", "review", "done", "blocked", "scheduled", "failed"], "default": "all"},
                         "limit": {"type": "integer", "description": "Maximale Anzahl zurückzugebender Aufgaben", "default": 20}
                     }
                 }
@@ -267,7 +304,7 @@ class ArchonMcpServer:
             cur = conn.cursor()
             cur.execute("""
                 INSERT INTO tasks (id, title, body, assignee, status, priority, created_by, created_at)
-                VALUES (?, ?, ?, ?, 'ready', ?, 'mcp_client', ?)
+                VALUES (?, ?, ?, ?, 'todo', ?, 'mcp_client', ?)
             """, (task_id, title, body, assignee, priority, now_iso))
             conn.commit()
 
@@ -287,7 +324,7 @@ class ArchonMcpServer:
             "status": "success",
             "task_id": task_id,
             "title": title,
-            "column": "ready",
+            "column": "todo",
             "assignee": assignee,
             "created_at": now_iso
         }
@@ -324,12 +361,16 @@ class ArchonMcpServer:
 
         db_path = _resolve_kanban_db()
         with sqlite3.connect(db_path, timeout=5.0) as conn:
+            conn.row_factory = sqlite3.Row
             cur = conn.cursor()
-            cur.execute("SELECT status FROM tasks WHERE id = ?", (task_id,))
+            cur.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
             row = cur.fetchone()
             if not row:
                 return {"status": "error", "message": f"Task {task_id} nicht gefunden."}
-            old_status = row[0]
+            reason = human_gate_reason(task_id, dict(row))
+            if reason:
+                return {"status": "error", "error_code": "WAITS_FOR_HUMAN", "message": reason}
+            old_status = row["status"]
             cur.execute("UPDATE tasks SET status = ? WHERE id = ?", (new_status, task_id))
             conn.commit()
 
@@ -576,79 +617,167 @@ class ArchonMcpServer:
             return {"status": "error", "message": f"Metriken konnten nicht abgerufen werden: {e}"}
 
 
+# ----------------------------------------------------------------------
+# Brücke zum laufenden Archon
+# ----------------------------------------------------------------------
+_META_VERSION = "io.modelcontextprotocol/protocolVersion"
+_NAME_FIELD = {"tools/call": "name", "prompts/get": "name", "resources/read": "uri"}
+_LOOPBACK = ("localhost", "127.0.0.1", "::1")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Ein Redirect würde den API-Key an eine andere Adresse schicken."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102
+        return None
+
+
+def _header_value(value: str) -> str:
+    """Nicht darstellbare Werte in der Base64-Form der MCP-Spezifikation."""
+    plain = value.isascii() and value.isprintable() and value == value.strip()
+    if plain and not value.startswith("=?base64?"):
+        return value
+    return "=?base64?" + base64.b64encode(value.encode("utf-8")).decode("ascii") + "?="
+
+
+class McpBridge:
+    """Reicht JSON-RPC-Nachrichten an ``POST /mcp`` weiter."""
+
+    def __init__(self, url: str = "", api_key: str = "", timeout: float = 120.0) -> None:
+        self.url = url or os.environ.get("ARCHON_MCP_URL", "").strip() or "http://127.0.0.1:8501/mcp"
+        self.api_key = api_key or os.environ.get("ARCHON_MCP_API_KEY", "").strip()
+        self.timeout = timeout
+        self.session_id = ""
+        self.legacy_version = ""
+        parts = urllib.parse.urlsplit(self.url)
+        if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in _LOOPBACK):
+            raise ValueError("ARCHON_MCP_URL muss https sein oder auf diesen Rechner zeigen.")
+        # Ohne Proxy: Der Key soll diesen Rechner bei lokaler Adresse nicht verlassen.
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+
+    def _headers(self, message: Dict[str, Any]) -> Dict[str, str]:
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            "Authorization": f"Bearer {self.api_key}",
+        }
+        params = message.get("params") if isinstance(message.get("params"), dict) else {}
+        meta = params.get("_meta") if isinstance(params.get("_meta"), dict) else {}
+        method = str(message.get("method") or "")
+        if meta.get(_META_VERSION):
+            headers["MCP-Protocol-Version"] = _header_value(str(meta[_META_VERSION]))
+            headers["Mcp-Method"] = _header_value(method)
+            if method in _NAME_FIELD:
+                headers["Mcp-Name"] = _header_value(str(params.get(_NAME_FIELD[method]) or ""))
+        elif self.legacy_version and method != "initialize":
+            headers["MCP-Protocol-Version"] = self.legacy_version
+            if self.session_id:
+                headers["Mcp-Session-Id"] = self.session_id
+        return headers
+
+    def forward(self, message: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Antwort des Gateways; ``None`` bei Benachrichtigungen. Wirft ``OSError`` ohne Verbindung."""
+        request = urllib.request.Request(
+            self.url, data=json.dumps(message).encode("utf-8"), headers=self._headers(message), method="POST"
+        )
+        try:
+            with self._opener.open(request, timeout=self.timeout) as response:
+                raw, session_id = response.read(), response.headers.get("Mcp-Session-Id") or ""
+        except urllib.error.HTTPError as exc:
+            raw, session_id = exc.read(), ""
+            reply = self._parse(raw)
+            if reply is None or "jsonrpc" not in reply:
+                detail = str((reply or {}).get("detail") or exc.reason)
+                reply = _rpc_error(message.get("id"), -32000, f"Archon antwortet mit HTTP {exc.code}: {detail}")
+            return reply if "id" in message else None
+        reply = self._parse(raw)
+        if message.get("method") == "initialize" and reply and "result" in reply:
+            self.session_id = session_id
+            self.legacy_version = str(reply["result"].get("protocolVersion") or "")
+        return reply
+
+    @staticmethod
+    def _parse(raw: bytes) -> Optional[Dict[str, Any]]:
+        try:
+            data = json.loads(raw.decode("utf-8")) if raw else None
+        except ValueError:
+            return None
+        return data if isinstance(data, dict) else None
+
+
+def _rpc_error(msg_id: Any, code: int, message: str) -> Dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
+
+
+def _offline_reply(server: ArchonMcpServer, message: Dict[str, Any], reason: str) -> Optional[Dict[str, Any]]:
+    """Antwort ohne erreichbares Archon: Vorstellung und Werkzeugliste, aber keine Ausführung."""
+    if "id" not in message:
+        return None
+    msg_id, method = message["id"], message.get("method")
+    if method == "initialize":
+        result: Dict[str, Any] = {
+            "protocolVersion": server.protocol_version,
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": server.server_name, "version": server.server_version},
+        }
+    elif method == "ping":
+        result = {}
+    elif method == "tools/list":
+        result = {"tools": server.get_tool_definitions()}
+    elif method == "tools/call":
+        result = {"content": [{"type": "text", "text": reason}], "isError": True}
+    else:
+        return _rpc_error(msg_id, -32601, f"Method not found: {method}")
+    return {"jsonrpc": "2.0", "id": msg_id, "result": result}
+
+
+def _answer(bridge: McpBridge, server: ArchonMcpServer, message: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    if not bridge.api_key:
+        return _offline_reply(server, message, "ARCHON_MCP_API_KEY fehlt. Einen API-Key in Archon anlegen und eintragen.")
+    try:
+        return bridge.forward(message)
+    except OSError as exc:
+        return _offline_reply(server, message, f"Archon ist unter {bridge.url} nicht erreichbar: {exc}")
+
+
 def run_stdio_server():
-    """Führt den stdio JSON-RPC 2.0 MCP-Server aus (für Claude Desktop, Cursor etc.)."""
-    server = ArchonMcpServer()
-    sys.stderr.write(f"[ArchonMCP] Server gestartet (PID {os.getpid()})\n")
+    """stdio-MCP-Server für Claude Desktop, Claude Code, Cursor usw."""
+    server, bridge = ArchonMcpServer(), McpBridge()
+    output_lock = threading.Lock()
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8")  # MCP ist UTF-8, Windows liest sonst cp1252
+    sys.stderr.write(f"[ArchonMCP] Brücke zu {bridge.url} gestartet (PID {os.getpid()})\n")
     sys.stderr.flush()
 
-    for line in sys.stdin:
-        line = line.strip()
-        if not line:
-            continue
+    def handle(message: Dict[str, Any]) -> None:
         try:
-            req = json.loads(line)
-        except Exception:
-            continue
+            reply = _answer(bridge, server, message)
+        except Exception as exc:
+            reply = _rpc_error(message.get("id"), -32603, f"Brückenfehler: {exc}") if "id" in message else None
+        if reply is not None:
+            with output_lock:
+                sys.stdout.write(json.dumps(reply) + "\n")
+                sys.stdout.flush()
 
-        msg_id = req.get("id")
-        method = req.get("method")
-        params = req.get("params", {})
-
-        if method == "initialize":
-            res = {
-                "jsonrpc": "2.0",
-                "id": msg_id,
-                "result": {
-                    "protocolVersion": server.protocol_version,
-                    "capabilities": {"tools": {}},
-                    "serverInfo": {
-                        "name": server.server_name,
-                        "version": server.server_version
-                    }
-                }
-            }
-        elif method == "notifications/initialized":
-            continue
-        elif method == "ping":
-            res = {"jsonrpc": "2.0", "id": msg_id, "result": {}}
-        elif method == "tools/list":
-            res = {
-                "jsonrpc": "2.0",
-                "id": msg_id,
-                "result": {
-                    "tools": server.get_tool_definitions()
-                }
-            }
-        elif method == "tools/call":
-            tool_name = params.get("name")
-            arguments = params.get("arguments", {})
-            call_res = server.execute_tool(tool_name, arguments)
-            res = {
-                "jsonrpc": "2.0",
-                "id": msg_id,
-                "result": {
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": json.dumps(call_res, indent=2, ensure_ascii=False)
-                        }
-                    ],
-                    "isError": call_res.get("status") == "error"
-                }
-            }
-        else:
-            if msg_id is not None:
-                res = {
-                    "jsonrpc": "2.0",
-                    "id": msg_id,
-                    "error": {"code": -32601, "message": f"Method not found: {method}"}
-                }
-            else:
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for line in sys.stdin:
+            try:
+                message = json.loads(line)
+            except ValueError:
                 continue
+            if not isinstance(message, dict):
+                continue
+            # initialize legt Version und Session für alles Folgende fest.
+            if message.get("method") == "initialize":
+                handle(message)
+            else:
+                pool.submit(handle, message)
 
-        sys.stdout.write(json.dumps(res) + "\n")
-        sys.stdout.flush()
+
+def call_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    """Ein einzelner Werkzeugaufruf über das Gateway (``--call``)."""
+    message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
+    return _answer(McpBridge(), ArchonMcpServer(), message) or {}
 
 
 if __name__ == "__main__":
@@ -661,8 +790,7 @@ if __name__ == "__main__":
         idx = sys.argv.index("--call")
         t_name = sys.argv[idx + 1] if len(sys.argv) > idx + 1 else ""
         t_args = json.loads(sys.argv[idx + 2]) if len(sys.argv) > idx + 2 else {}
-        s = ArchonMcpServer()
-        print(json.dumps(s.execute_tool(t_name, t_args), indent=2, ensure_ascii=False))
+        print(json.dumps(call_tool(t_name, t_args), indent=2, ensure_ascii=False))
     else:
         s = ArchonMcpServer()
         print(f"Archon OS MCP Server v{s.server_version}")

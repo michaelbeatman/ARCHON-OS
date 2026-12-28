@@ -304,12 +304,17 @@ def api_batch_update_hermes_profile_status(request: Request, body: ProfileBatchS
 @router.post("/api/hermes/profiles/{profile_id}/status")
 def api_update_hermes_profile_status(request: Request, profile_id: str, body: Optional[ProfileStatusUpdate] = None):
     require_admin_or_503(request)  # RBAC: Admin-Sache
+    return apply_profile_status(profile_id, body.status if body and body.status else "active")
+
+
+def apply_profile_status(profile_id: str, status: str) -> Any:
+    """Setzt den Profilstatus. Aufrufer pruefen die Berechtigung (HTTP: Admin, MCP: Freigabe)."""
     roles_list = api_get_hermes_profiles()
     prof = next((r for r in roles_list if r["id"] == profile_id), None)
     if not prof:
         return JSONResponse(status_code=404, content={"status": "error", "message": f"Profil '{profile_id}' nicht gefunden."})
     
-    new_status = (body.status if body and body.status else "active").lower().strip()
+    new_status = status.lower().strip()
     if new_status not in ("active", "inactive", "standby"):
         new_status = "active"
         
@@ -387,6 +392,11 @@ def api_fire_hermes_profile_paperclip(request: Request, profile_id: str):
 @router.post("/api/hermes/profiles/{profile_id}/model", dependencies=[_ArchonDepends(require_unlocked_path)])
 def api_set_hermes_profile_model(request: Request, profile_id: str, req: SetProfileModelRequest):
     require_admin_or_503(request)  # RBAC: Admin-Sache
+    return apply_profile_model(profile_id, req)
+
+
+def apply_profile_model(profile_id: str, req: SetProfileModelRequest) -> Any:
+    """Setzt Anbieter und Modell. Aufrufer pruefen Berechtigung und Profil-Sperre."""
     if ".." in profile_id or "/" in profile_id or "\\" in profile_id:
         raise HTTPException(status_code=400, detail="Ungueltige profile_id (Pfad-Traversal unzulaessig).")
     try:

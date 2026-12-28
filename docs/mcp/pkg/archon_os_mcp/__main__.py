@@ -3,7 +3,7 @@
 import json
 import sys
 
-from .server import ArchonMcpServer, run_stdio_server
+from .server import ArchonMcpServer, call_tool, run_stdio_server
 
 
 def main() -> int:
@@ -22,8 +22,7 @@ def main() -> int:
         idx = argv.index("--call")
         name = argv[idx + 1] if len(argv) > idx + 1 else ""
         args = json.loads(argv[idx + 2]) if len(argv) > idx + 2 else {}
-        server = ArchonMcpServer()
-        print(json.dumps(server.execute_tool(name, args), indent=2, ensure_ascii=False))
+        print(json.dumps(call_tool(name, args), indent=2, ensure_ascii=False))
         return 0
 
     server = ArchonMcpServer()

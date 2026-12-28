@@ -22,6 +22,7 @@ import {
 import { Badge, Button, Card, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { AexConfigDialog } from "./ArcxConfigDialog";
+import { VERIFICATION_LABELS, type AexVerificationSpec } from "./arcxTypes";
 
 export interface AexPortSpec {
   type?: string;
@@ -54,6 +55,7 @@ export interface AexManifestData {
   settings?: Record<string, unknown>;
   inputs?: Record<string, AexPortSpec>;
   outputs?: Record<string, AexPortSpec>;
+  verification?: AexVerificationSpec;
 }
 
 interface AexEntry {
@@ -728,6 +730,19 @@ export function AexExtensionsSection() {
                       </p>
                     )}
 
+                    {mf.verification?.state && (
+                      <p
+                        className={cn(
+                          "text-xs leading-snug",
+                          mf.verification.state === "broken" ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-muted)]",
+                        )}
+                      >
+                        <span className="font-medium">{VERIFICATION_LABELS[mf.verification.state]}</span>
+                        {mf.verification.needs && ` Braucht: ${mf.verification.needs}.`}
+                        {mf.verification.note && ` ${mf.verification.note}`}
+                      </p>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
                       <Badge tone={isHost ? "warning" : "success"} className="text-xs">
                         {isHost ? (
@@ -755,7 +770,7 @@ export function AexExtensionsSection() {
                       {mf.expose_as?.includes("agent_tool") && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-[var(--ds-text-secondary)]">
                           <Wrench className="h-2.5 w-2.5 text-[var(--ds-accent)]" aria-hidden />
-                          Tool
+                          {mf.adapter?.type === "core_hook" ? "Tool" : "Tool (Agenten: noch nicht angeschlossen)"}
                         </span>
                       )}
                       {mf.adapter?.omniroute_proxy && (

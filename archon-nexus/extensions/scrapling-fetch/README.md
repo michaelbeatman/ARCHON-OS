@@ -1,6 +1,6 @@
-# Scrapling Web Fetcher
+# Scrapling Webseite lesen
 
-Open-Source-Scraper mit adaptiver Selektor-Erkennung für stabile Datenextraktion in Research- und Watchdog-Workflows.
+Holt eine öffentliche https-Seite durch Archons Adressprüfung und liest den Text mit Scrapling aus, auf Wunsch nur einen Teil per CSS-Selektor. Seiten, die erst im Browser entstehen, liefern keinen Text.
 
-## Installation auf dem Host/Container
+## Installation
 `pip install scrapling`

@@ -1,3 +1,3 @@
-# MQTT IoT & Smart-Home Bridge (MQTT v3.1.1)
+# MQTT-Nachricht senden (MQTT 3.1.1)
 
-Verbindet Archon OS direkt über reines Stdlib-Asyncio-MQTT mit **Mosquitto**, **Home Assistant**, **ESP32-Boards** und industriellen Gateways — 0 externe Python-Abhängigkeiten.
+Sendet eine Nachricht an einen MQTT-Broker, zum Beispiel Mosquitto oder Home Assistant. Jedes Senden braucht eine Freigabe. Der Baustein empfängt nichts und bekommt keine Empfangsbestätigung (QoS 0).

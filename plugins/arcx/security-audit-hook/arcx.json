@@ -59,5 +59,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon Security Team"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": "Greift bei Werkzeugaufrufen über die Skill-Seite. Agentenläufe schützen Rechte und Datei-Sperre."
   }
 }

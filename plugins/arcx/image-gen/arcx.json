@@ -16,25 +16,16 @@
   ],
   "adapter": {
     "type": "python_module",
-    "protocol": "",
     "auth_type": "none",
-    "command": [],
-    "endpoint": "",
-    "openapi_url": "",
-    "module_path": "backend.image_generate",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "",
+    "module_path": "backend.arcx_core_nodes",
     "timeout_sec": 180,
-    "network": "allowlist",
-    "omniroute_proxy": true
+    "network": "allowlist"
   },
   "safety": {
     "side_effects": "read_only",
     "require_hitl": false,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false
   },
   "credentials": [],
@@ -46,9 +37,9 @@
     "tags": []
   },
   "settings": {
+    "workflow_node": "image_gen",
     "aspect_ratio": "16:9",
-    "quality": "high",
-    "style_preset": "editorial"
+    "style_preset": "editorial_clean"
   },
   "inputs": {
     "prompt": {
@@ -80,5 +71,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Schlüssel für den Bilddienst",
+    "note": ""
   }
 }

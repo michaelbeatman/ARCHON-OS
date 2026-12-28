@@ -84,5 +84,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Google Research"
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "",
+    "note": "TimesFM ist nur eine Python-Bibliothek. Den angesprochenen Dienst gibt es nicht."
   }
 }

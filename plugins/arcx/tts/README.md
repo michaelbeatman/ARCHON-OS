@@ -1,3 +1,3 @@
-# Text-to-Speech (TTS)
+# Sprachausgabe (edge-tts)
 
-Erzeugt Sprachausgaben aus Skripten für Videos, Podcasts und Briefings.
+Erzeugt MP3 oder WAV aus Text, höchstens 50.000 Zeichen. Der Text geht dafür an Microsoft. Im strengen Datenschutz-Modus ist der Baustein gesperrt.

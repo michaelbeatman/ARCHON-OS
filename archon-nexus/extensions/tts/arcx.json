@@ -4,7 +4,7 @@
   "id": "tts",
   "name": "Voice / Edge-TTS",
   "version": "1.0.0",
-  "description": "Erzeugt Sprachausgaben und Voiceovers aus Text-Skripten.",
+  "description": "Erzeugt Sprachausgaben und Voiceovers über den Microsoft-Dienst edge-tts. Der Text geht dafür ins Internet.",
   "category": "media",
   "license": "MIT",
   "enabled": true,
@@ -22,20 +22,20 @@
     "command": [],
     "endpoint": "",
     "openapi_url": "",
-    "module_path": "backend.workflow_nodes.media_nodes",
+    "module_path": "backend.arcx_core_nodes",
     "wasm_path": "",
     "topic": "",
     "ros_action": "",
     "core_plugin_id": "",
     "timeout_sec": 120,
-    "network": "local",
+    "network": "allowlist",
     "omniroute_proxy": false
   },
   "safety": {
     "side_effects": "read_only",
     "require_hitl": false,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false,
     "read_actions": []
   },
@@ -49,6 +49,7 @@
     "surface": null
   },
   "settings": {
+    "workflow_node": "tts",
     "voice": "de-DE-ConradNeural",
     "rate": "+0%",
     "output_format": "mp3"
@@ -83,5 +84,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Internetzugang zu Microsoft",
+    "note": ""
   }
 }

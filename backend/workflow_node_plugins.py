@@ -25,12 +25,15 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.parse
 import urllib.request
 import uuid
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
+from backend.budget_guard import BudgetStop, paid_call
+from backend.media_cut import cut_clips, input_args, tempo_and_mark, usable_codecs
 from backend.node_plugin_params import merged_plugin_params, resolve_upstream_templates
 
 logger = logging.getLogger("archon.workflow_node_plugins")
@@ -87,6 +90,7 @@ def _resolve_n8n_spec(spec: Dict[str, Any]) -> Dict[str, Any]:
     resolved["params_schema"] = params
     return resolved
 
+_TTS_MAX_CHARS = 50_000
 PluginHandler = Callable[[Dict[str, Any], Dict[str, Any], Dict[str, Any]], Awaitable[Dict[str, Any]]]
 
 
@@ -143,6 +147,7 @@ CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
             {"key": "audio_codec", "label": "Audio-Codec", "type": "select", "default": "aac", "options": ["aac", "mp3", "copy", "none"], "group": "Audio", "advanced": True},
             {"key": "audio_bitrate", "label": "Audio-Bitrate", "type": "select", "default": "192k", "options": ["128k", "192k", "256k", "320k"], "group": "Audio", "advanced": True},
             {"key": "subtitle_path", "label": "Untertitel (.srt/.ass, optional)", "type": "text", "default": "", "placeholder": "{{upstream.step_1.srt_path}}", "group": "Overlay", "advanced": True, "context_ref": True},
+            {"key": "speed", "label": "Tempo (nur Modus speed_ramp)", "type": "number", "default": 1.5, "min": 0.25, "max": 4, "step": 0.25, "group": "Schnitt", "advanced": True},
             {"key": "watermark_text", "label": "Watermark-Text (optional)", "type": "text", "default": "", "placeholder": "@archon_os", "group": "Overlay", "advanced": True},
             {"key": "output_format", "label": "Ausgabe-Format", "type": "select", "default": "mp4", "options": ["mp4", "mov", "webm", "mp3", "jpg"], "group": "Format", "advanced": True},
             {"key": "dry_run", "label": "Nur Befehl planen (Dry-Run)", "type": "checkbox", "default": False, "group": "Schnitt", "advanced": True},
@@ -150,22 +155,20 @@ CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
     },
     "kinocut": {
         "plugin_id": "kinocut",
-        "label": "KinoCut AI Repurpose",
+        "label": "KinoCut Kurz-Clips",
         "category": "video",
         "icon": "✂️",
         "adapter": "mcp",
-        "description": "Erstellt aus Langform-Skripten oder Videos plattformfertige Kurz-Clips (Shorts, Reels, LinkedIn).",
+        "description": "Schneidet ein langes Video mit FFmpeg in Kurz-Clips im gewählten Format. Ohne Video schreibt eine KI nur Clip-Skripte.",
         "outputs_schema": ["clips", "clip_count", "video_path", "content"],
         "params_schema": [
-            {"key": "source_video", "label": "Quell-Video (optional)", "type": "text", "default": "", "placeholder": "/opt/data/inbox/raw.mp4"},
+            {"key": "source_video", "label": "Quell-Video (leer = nur Clip-Skripte)", "type": "text", "default": "", "placeholder": "/opt/data/inbox/raw.mp4"},
             {"key": "target_platform", "label": "Ziel-Plattform", "type": "select", "default": "youtube_shorts", "options": ["youtube_shorts", "linkedin", "tiktok", "instagram_reels"]},
             {"key": "clip_count", "label": "Anzahl Clips", "type": "number", "default": 3, "min": 1, "max": 12, "step": 1},
             {"key": "min_duration_sec", "label": "Min. Clip-Laenge (s)", "type": "number", "default": 20, "min": 5, "max": 180, "step": 5},
             {"key": "max_duration_sec", "label": "Max. Clip-Laenge (s)", "type": "number", "default": 58, "min": 10, "max": 300, "step": 5},
             {"key": "aspect_ratio", "label": "Format", "type": "select", "default": "9:16", "options": ["9:16", "16:9", "1:1"]},
-            {"key": "hook_focus", "label": "Hook-Fokus", "type": "select", "default": "high_retention", "options": ["high_retention", "contrarian", "storytelling", "how_to"]},
-            {"key": "burn_captions", "label": "Dynamische Untertitel einbrennen", "type": "checkbox", "default": True},
-            {"key": "caption_style", "label": "Untertitel-Stil", "type": "select", "default": "hormozi_bold", "options": ["hormozi_bold", "clean_minimal", "subtitle_box"]},
+            {"key": "subtitle_path", "label": "Untertitel zum Einbrennen (.srt, optional)", "type": "text", "default": "", "placeholder": "{{upstream.step_1.srt_path}}"},
             {"key": "dry_run", "label": "Dry-Run (nur Clip-Manifest)", "type": "checkbox", "default": False},
         ],
     },
@@ -175,7 +178,7 @@ CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
         "category": "audio",
         "icon": "🎙️",
         "adapter": "local",
-        "description": "Erzeugt naturgetreue Sprachausgabe (MP3/WAV) direkt ueber edge-tts fuer Videos, Reels & Podcasts.",
+        "description": "Erzeugt naturgetreue Sprachausgabe (MP3/WAV) ueber den Microsoft-Dienst edge-tts (Text geht ins Internet) fuer Videos, Reels & Podcasts.",
         "outputs_schema": ["audio_path", "voice", "content"],
         "params_schema": [
             {"key": "text", "label": "Sprechtext (leer = Upstream-Content)", "type": "textarea", "default": "", "placeholder": "{{upstream.step_1.content}}"},
@@ -201,6 +204,7 @@ CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
             {"key": "instrumental", "label": "Rein Instrumental (ohne Gesang)", "type": "checkbox", "default": True},
             {"key": "duration_sec", "label": "Ziel-Dauer (Sekunden)", "type": "number", "default": 30, "min": 10, "max": 240, "step": 5},
             {"key": "model_version", "label": "Suno-Modell", "type": "select", "default": "v4", "options": ["v4", "v3.5", "v3"]},
+            {"key": "cost_usd", "label": "Preis je Titel in USD (zählt gegen das Budget)", "type": "number", "default": 0.10, "min": 0, "max": 20, "step": 0.01},
             {"key": "api_endpoint", "label": "Suno-kompatibler API-Endpoint", "type": "text", "default": "", "placeholder": "https://api.suno-provider.example/v1/generate"},
         ],
     },
@@ -218,7 +222,6 @@ CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
             {"key": "aspect_ratio", "label": "Format", "type": "select", "default": "16:9", "options": ["16:9", "9:16", "1:1", "4:5"]},
             {"key": "style_preset", "label": "Stil-Preset", "type": "select", "default": "editorial_clean", "options": ["editorial_clean", "cinematic_dark", "minimal_tech", "photorealistic"]},
             {"key": "model", "label": "Bild-Modell (optional)", "type": "text", "default": ""},
-            {"key": "save_to_showroom", "label": "Im Showroom (02_Medien) sichern", "type": "checkbox", "default": True},
         ],
     },
     "calendar_publish": {
@@ -276,7 +279,7 @@ def _load_third_party_node_plugins() -> Dict[str, Dict[str, Any]]:
             mf = AexManifest.model_validate(entry["manifest"])
             if "workflow_node" not in mf.expose_as:
                 continue
-            if not mf.enabled:
+            if not mf.enabled or mf.verification.state == "broken":
                 # Deaktiviertes AEX-Plugin auch aus JSON-3rd-Party-Nodes ausblenden
                 if mf.workflow_node_id:
                     discovered.pop(mf.workflow_node_id.strip().lower(), None)
@@ -289,9 +292,13 @@ def _load_third_party_node_plugins() -> Dict[str, Dict[str, Any]]:
                 base["aex"] = True
                 base["aex_id"] = mf.id
                 base["settings"] = dict(mf.settings)
+                # Was Michael im Baustein einstellt, ist der Vorgabewert im Workflow-Schritt.
+                base["params_schema"] = [
+                    {**p, "default": mf.settings.get(p["key"], p.get("default"))} for p in base["params_schema"]]
                 base["trust_tier"] = mf.trust_tier
                 discovered[pid] = base
-            else:
+            elif not (pid in discovered and mf.settings.get("workflow_node") == pid):
+                # Nennt das Manifest den vorhandenen JSON-Baustein (n8n), bleibt dessen signierter Aufruf bestehen.
                 discovered[pid] = spec
     except Exception as exc:
         logger.warning(f"[NodePlugins] Fehler beim Laden von AEX-Manifesten: {exc}")
@@ -308,7 +315,7 @@ def _disabled_aex_workflow_ids() -> set:
             if not entry.get("valid"):
                 continue
             mf = AexManifest.model_validate(entry["manifest"])
-            if not mf.enabled:
+            if not mf.enabled or mf.verification.state == "broken":
                 disabled.add(f"aex:{mf.id}".lower())
                 if mf.workflow_node_id:
                     disabled.add(mf.workflow_node_id.strip().lower())
@@ -470,9 +477,7 @@ async def _run_ffmpeg_plugin(params: Dict[str, Any], node: Dict[str, Any], upstr
     if safe_in:
         if float(params.get("start_sec") or 0) > 0:
             cmd += ["-ss", str(float(params["start_sec"]))]
-        cmd += ["-i", safe_in]
-        if float(params.get("duration_sec") or 0) > 0:
-            cmd += ["-t", str(float(params["duration_sec"]))]
+        cmd += input_args(mode, safe_in, float(params.get("duration_sec") or 0))
 
     if mode == "extract_audio":
         req_acodec = str(params.get("audio_codec") or "").strip().lower()
@@ -501,19 +506,20 @@ async def _run_ffmpeg_plugin(params: Dict[str, Any], node: Dict[str, Any], upstr
         if sub_path:
             safe_sub = _safe_media_input_path(sub_path).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
             vf_filters.append(f"subtitles='{safe_sub}'")
+        extra_filters, a_filters = tempo_and_mark(mode, params)
+        vf_filters += extra_filters
         if vf_filters:
             cmd += ["-vf", ",".join(vf_filters)]
         if str(params.get("fps") or "30") != "original":
             cmd += ["-r", str(params["fps"])]
-        vcodec = str(params.get("video_codec") or "libx264")
-        acodec = str(params.get("audio_codec") or "aac")
+        vcodec, acodec = usable_codecs(params, picture_changed=bool(vf_filters), sound_changed=bool(a_filters))
         cmd += ["-c:v", vcodec]
         if vcodec in ("libx264", "libx265"):
             cmd += ["-crf", str(int(params.get("crf") or 21))]
         if acodec == "none":
             cmd += ["-an"]
         else:
-            cmd += ["-c:a", acodec, "-b:a", str(params.get("audio_bitrate") or "192k")]
+            cmd += [*a_filters, "-c:a", acodec, "-b:a", str(params.get("audio_bitrate") or "192k")]
         cmd.append(out_file)
 
     cmd_str = " ".join(cmd)
@@ -524,9 +530,7 @@ async def _run_ffmpeg_plugin(params: Dict[str, Any], node: Dict[str, Any], upstr
             "planned_only": True,
             "reason": reason,
             "command": cmd_str,
-            "video_path": out_file if out_fmt not in ("mp3", "wav", "m4a", "aac", "jpg", "png") else "",
-            "audio_path": out_file if out_fmt in ("mp3", "wav", "m4a", "aac") else "",
-            "content": f"[FFmpeg ({reason})] Geplanter Befehl:\n`{cmd_str}`\nZiel: `{out_file}`",
+            "content": f"[FFmpeg ({reason})] Es wurde nichts erzeugt. Geplanter Befehl:\n`{cmd_str}`\nZiel: `{out_file}`",
         }
 
     try:
@@ -555,7 +559,35 @@ async def _run_ffmpeg_plugin(params: Dict[str, Any], node: Dict[str, Any], upstr
     }
 
 
+async def _cut_kinocut_video(source: str, params: Dict[str, Any], node: Dict[str, Any]) -> Dict[str, Any]:
+    dry_run = bool(params.get("dry_run"))
+    try:
+        subtitles = str(params.get("subtitle_path") or "").strip()
+        clips = await asyncio.to_thread(
+            cut_clips, _safe_media_input_path(source), _showroom_media_dir(node, "02_Medien"),
+            f"kinocut_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}",
+            count=max(1, min(int(params.get("clip_count") or 3), 12)),
+            shortest=float(params.get("min_duration_sec") or 20), longest=float(params.get("max_duration_sec") or 58),
+            aspect=str(params.get("aspect_ratio") or "9:16"),
+            subtitles=_safe_media_input_path(subtitles) if subtitles else "", dry_run=dry_run,
+        )
+    except (ValueError, PermissionError) as exc:  # MediaError oder unerlaubter Pfad
+        return {"status": "error", "error": str(exc), "content": ""}
+    lines = [f"{c['video_path'] or 'geplant'}: ab {c['start_sec']} s, {c['duration_sec']} s lang" for c in clips]
+    head = f"{len(clips)} Clips geplant. Es wurde nichts geschnitten." if dry_run else (
+        f"{len(clips)} Clips geschnitten. Sie sind gleichmäßig über das Video verteilt und nicht inhaltlich ausgewählt.")
+    return {
+        "status": "planned" if dry_run else "success", **({"planned_only": True, "reason": "dry_run"} if dry_run else {}),
+        "clips": clips, "clip_count": len(clips), "video_path": clips[0]["video_path"], "content": "\n".join([head, *lines]),
+    }
+
+
 async def _run_kinocut_plugin(params: Dict[str, Any], node: Dict[str, Any], upstream: Dict[str, Any]) -> Dict[str, Any]:
+    source = str(params.get("source_video") or "").strip() or next(
+        (str(v["video_path"]) for v in (upstream or {}).values() if isinstance(v, dict) and v.get("video_path")), "")
+    if source:
+        return await _cut_kinocut_video(source, params, node)
+
     from backend.content_machine import generate_video_clip_matrix
     up_texts = [
         str(v.get("content") or v.get("summary") or "")
@@ -570,8 +602,11 @@ async def _run_kinocut_plugin(params: Dict[str, Any], node: Dict[str, Any], upst
         target_channels=[str(params.get("target_platform") or "youtube_shorts")],
         dry_run=bool(params.get("dry_run", False)),
     )
-    rendered = json.dumps(matrix, ensure_ascii=False, indent=2)
     clips_list = matrix.get("clips") or matrix.get("clips_created") or []
+    if not clips_list:
+        return {"status": "error", "error": "Es ist kein Clip-Skript entstanden. Es wurde auch kein Video geschnitten.", "content": ""}
+    note = "Das sind nur Textskripte. Es wurde kein Video geschnitten, weil kein Quell-Video angegeben ist."
+    rendered = json.dumps({"hinweis": note, **matrix}, ensure_ascii=False, indent=2)
     return {
         "status": "success",
         "clips": clips_list,
@@ -599,27 +634,35 @@ async def _run_tts_plugin(params: Dict[str, Any], node: Dict[str, Any], upstream
     media_dir = _showroom_media_dir(node, "02_Medien")
     out_file = os.path.join(media_dir, f"{prefix}_{time.strftime('%Y%m%d_%H%M%S')}.{fmt}")
 
+    from backend.arcx_feed_reader import strict_privacy
+    if strict_privacy():
+        return {"status": "blocked", "content": "",
+                "error": "Strenger Datenschutz ist aktiv. Diese Sprachausgabe läuft über Microsoft, deshalb wurde nichts gesendet."}
     if not shutil.which("edge-tts"):
         return {
             "status": "planned",
             "planned_only": True,
             "reason": "edge_tts_binary_missing",
             "voice": voice,
-            "audio_path": out_file,
-            "content": f"[Edge-TTS Dry-Run] Voice `{voice}` ({rate}, {pitch}) -> `{out_file}` ({len(text)} Zeichen)",
+            "content": "Das Programm edge-tts fehlt. Es wurde keine Audiodatei erzeugt.",
         }
+    if len(text) > _TTS_MAX_CHARS:
+        return {"status": "error", "content": "",
+                "error": f"Der Text hat {len(text)} Zeichen, höchstens {_TTS_MAX_CHARS} sind möglich. Bitte aufteilen."}
 
-    cmd = [
-        "edge-tts",
-        "--voice", voice,
-        "--rate", rate,
-        "--pitch", pitch,
-        "--text", text[:4500],
-        "--write-media", out_file,
-    ]
-    proc = await asyncio.to_thread(subprocess.run, cmd, capture_output=True, text=True, timeout=120)
-    if proc.returncode != 0:
-        return {"status": "error", "error": (proc.stderr or "edge-tts fehlgeschlagen")[-500:], "content": ""}
+    spoken = out_file if fmt == "mp3" else f"{out_file}.mp3"  # edge-tts liefert immer MP3
+    # Gleichheitszeichen: Werte wie "-10%" sähen sonst wie eine Option aus. Der Text kommt aus einer Datei.
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8") as script:
+        script.write(text)
+        script.flush()
+        cmd = ["edge-tts", f"--voice={voice}", f"--rate={rate}", f"--pitch={pitch}", f"--file={script.name}", f"--write-media={spoken}"]
+        proc = await asyncio.to_thread(subprocess.run, cmd, capture_output=True, text=True, timeout=600)
+    if proc.returncode == 0 and spoken != out_file:
+        proc = await asyncio.to_thread(
+            subprocess.run, ["ffmpeg", "-y", "-i", spoken, out_file], capture_output=True, text=True, timeout=300)
+        os.remove(spoken)
+    if proc.returncode != 0 or not os.path.isfile(out_file) or not os.path.getsize(out_file):
+        return {"status": "error", "error": (proc.stderr or "edge-tts hat keine Audiodatei geliefert")[-500:], "content": ""}
     return {
         "status": "success",
         "audio_path": out_file,
@@ -629,8 +672,9 @@ async def _run_tts_plugin(params: Dict[str, Any], node: Dict[str, Any], upstream
 
 
 async def _run_suno_plugin(params: Dict[str, Any], node: Dict[str, Any], upstream: Dict[str, Any]) -> Dict[str, Any]:
-    endpoint = str(params.get("api_endpoint") or os.environ.get("SUNO_API_ENDPOINT") or "").strip()
+    endpoint = str(os.environ.get("SUNO_API_ENDPOINT") or params.get("api_endpoint") or "").strip()
     api_key = str(os.environ.get("SUNO_API_KEY") or "").strip()
+    price = max(0.0, float(params.get("cost_usd") or 0.10))
     if not endpoint or not api_key:
         return {
             "status": "planned",
@@ -638,7 +682,7 @@ async def _run_suno_plugin(params: Dict[str, Any], node: Dict[str, Any], upstrea
             "reason": "suno_api_not_configured",
             "title": str(params.get("title") or "Track"),
             "content": (
-                f"[Suno 3rd-Party Adapter] Bereit fuer '{params.get('title')}' "
+                f"[Suno] Es wurde keine Musik erzeugt: '{params.get('title')}' "
                 f"(Style: {params.get('style_tags')}, Instrumental: {params.get('instrumental')}, "
                 f"Modell: {params.get('model_version')}). "
                 "Hinterlege `SUNO_API_ENDPOINT` & `SUNO_API_KEY` fuer Live-Rendering."
@@ -654,14 +698,22 @@ async def _run_suno_plugin(params: Dict[str, Any], node: Dict[str, Any], upstrea
         "model": params.get("model_version", "v4"),
     }
     try:
-        data = await asyncio.to_thread(
-            safe_http_json,
-            endpoint,
-            method="POST",
-            headers={"Content-Type": "application/json", "Authorization": "Bearer " + api_key},
-            payload=payload_obj,
-            timeout=30.0,
-        )
+        with paid_call(
+            str(node.get("agent_id") or "default"), model="suno/track", cost_usd=price, max_output_tokens=0,
+            task_id=str(node.get("kanban_task_id") or ""), source="node_plugin:suno",
+        ) as call:
+            # Der Preis gilt ab dem Absenden als ausgegeben, auch wenn die Antwort ausbleibt.
+            call.book(0, price)
+            data = await asyncio.to_thread(
+                safe_http_json,
+                endpoint,
+                method="POST",
+                headers={"Content-Type": "application/json", "Authorization": "Bearer " + api_key},
+                payload=payload_obj,
+                timeout=30.0,
+            )
+    except BudgetStop as stop:
+        return {"status": "blocked", "error_code": "BUDGET_STOP", "error": str(stop), "content": ""}
     except Exception as exc:
         # M8a: HTTP-Fehler/Transportfehler nie als Erfolg quittieren.
         return {
@@ -742,7 +794,8 @@ async def _run_image_gen_plugin(params: Dict[str, Any], node: Dict[str, Any], up
     from backend.image_generate import ImageGenerateToolRequest, api_tool_image_generate
     try:
         req_obj = ImageGenerateToolRequest(
-            prompt=f"{prompt} ({params.get('style_preset', 'editorial_clean')}, aspect {params.get('aspect_ratio', '16:9')})",
+            prompt=f"{prompt} ({params.get('style_preset', 'editorial_clean')}, aspect {params.get('aspect_ratio', '16:9')})"
+            + (f". Avoid: {params['negative_prompt']}" if params.get("negative_prompt") else ""),
             model=str(params.get("model") or "google/gemini-2.5-flash-image"),
             provider=str(params.get("provider") or "openrouter"),
             session_id=str(node.get("kanban_task_id") or node.get("id") or "dag_image_gen"),
@@ -765,6 +818,20 @@ async def _run_image_gen_plugin(params: Dict[str, Any], node: Dict[str, Any], up
         "error": str(res_dict.get("error") or ""),
     }
 
+
+# Eingebaute Bausteine, deren Argumente alle bekannt sind: Diese davon sind Dateipfade. Fremde Bausteine stehen hier nie,
+# bei ihnen raet der Datei-Jail weiter am Namen und sperrt im Zweifel. Die n8n-Adresse prueft check_target_url().
+_BUILTIN_PATH_ARGS: Dict[str, tuple[str, ...]] = {
+    "ffmpeg": ("input_path", "subtitle_path"),
+    "kinocut": ("source_video", "subtitle_path"),
+    "tts": (),
+    "suno": (),
+    "image_gen": (),
+    "calendar_publish": ("asset_path",),
+    "n8n_webhook": (),
+    "aex:core-obsidian-vault": (),
+    "aex:opencode-agent": ("workspace_dir",),
+}
 
 _CORE_HANDLERS: Dict[str, PluginHandler] = {
     "ffmpeg": _run_ffmpeg_plugin,
@@ -831,6 +898,17 @@ def _guarded_aex_result(tool_name: str, res: Dict[str, Any]) -> Dict[str, Any]:
     return payload
 
 
+def _guarded_core_result(tool_name: str, res: Dict[str, Any], folder: str) -> Dict[str, Any]:
+    """Wie bei ARCX: Texte bleiben markiert, Status und selbst erzeugte Dateien braucht der naechste Schritt im Original."""
+    payload = _guarded_aex_result(tool_name, {**res, "artifact_dir": folder})
+    payload.pop("artifact_dir", None)
+    if payload["status"] == "ok":
+        payload["status"] = "planned" if res.get("planned_only") else "success"
+    if re.fullmatch(r"[a-z_]{2,40}", str(res.get("reason") or "")):
+        payload["reason"] = res["reason"]
+    return payload
+
+
 async def execute_workflow_node_plugin(
     plugin_id: str,
     node: Dict[str, Any],
@@ -841,13 +919,18 @@ async def execute_workflow_node_plugin(
     if not spec:
         return {"status": "error", "error": f"Unbekanntes Node-Plugin: '{plugin_id}'", "content": ""}
 
-    from backend.tool_runtime import enforce_tool_execution, guard_result
+    from backend.tool_runtime import enforce_tool_execution
+    # Defaults aus Schema + User-Werte + Upstream-Templates aufloesen
+    resolved_params = merged_plugin_params(spec, node, upstream or {})
+    path_args = _BUILTIN_PATH_ARGS.get(spec["plugin_id"])
     gate = enforce_tool_execution(
         # M75: rechenschaftsfähiger Engine-Akteur statt leerer agent_id (Fail-closed)
         agent_id="workflow_engine",
         session_id=str(node.get("kanban_task_id") or node.get("id") or "dag_plugin"),
         tool_name=f"node_plugin:{spec['plugin_id']}",
-        args=dict(node.get("plugin_params") or {}),
+        # Pfade aus einem Vorschritt werden mit ihrem echten Wert geprueft, nicht als {{upstream...}}.
+        args={**(node.get("plugin_params") or {}), **{k: resolved_params.get(k) for k in path_args or ()}},
+        path_args=path_args,
         requested_by=str(node.get("requested_by") or node.get("created_by") or "workflow_engine"),
         # M8a: explizite Principal-Dimensionen aus dem Engine-Kontext, nicht
         # aus Plugin-Parametern (dort kann der Client sie beliebig setzen).
@@ -857,26 +940,11 @@ async def execute_workflow_node_plugin(
     if not gate.get("allowed"):
         return {"status": "error", "error": gate.get("reason", "Node-Plugin durch ToolRuntime blockiert"), "content": ""}
 
-    # Defaults aus Schema + User-Werte + Upstream-Templates aufloesen
-    resolved_params = merged_plugin_params(spec, node, upstream or {})
-
     handler = _CORE_HANDLERS.get(spec["plugin_id"])
     if handler:
         # F10: auch Core-Node-Handler liefern externe/untrusted Daten.
         res = await handler(resolved_params, node, upstream or {})
-        verdict = guard_result(f"node_plugin:{spec['plugin_id']}", res)
-        # D12/H1: guard_result() liefert jetzt das Urteil. DAG-Knoten muessen
-        # den gehaerteten Payload entpacken und Firewall-Fehler als blocked
-        # quittieren — sonst wird 'status=ok' des Urteils als Knotenstatus
-        # missverstanden.
-        from backend.tool_runtime import guard_result_payload
-        if isinstance(verdict, dict) and str(verdict.get("status") or "") == "error":
-            return {
-                "status": "blocked",
-                "error": str(verdict.get("error_code") or "TOOL_OUTPUT_BLOCKED"),
-                "content": "",
-            }
-        return guard_result_payload(verdict)
+        return _guarded_core_result(f"node_plugin:{spec['plugin_id']}", res, _showroom_media_dir(node))
 
     # AEX v1 (Archon Extension Standard) Runtime-Executor
     if spec.get("aex") and spec.get("aex_id"):

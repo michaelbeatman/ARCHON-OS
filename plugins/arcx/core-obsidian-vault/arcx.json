@@ -4,7 +4,7 @@
   "id": "core-obsidian-vault",
   "name": "Obsidian Knowledge Vault (Zentralbibliothek)",
   "version": "1.0.0",
-  "description": "Lokaler Markdown-Wissensspeicher, Obsidian-Vault-Sync & Zentralbibliothek als integrierte ARCX Core-Surface (100 % DSGVO / Zero-Egress).",
+  "description": "Durchsucht die Notizen der Zentralbibliothek und blendet deren Ansicht ein. Liest nur.",
   "category": "core",
   "license": "MIT",
   "enabled": true,
@@ -12,28 +12,18 @@
   "workflow_node_id": null,
   "trust_tier": "host_verified",
   "expose_as": [
-    "agent_tool",
-    "kernel_hook",
+    "workflow_node",
     "ui_surface"
   ],
   "adapter": {
-    "type": "core_hook",
-    "protocol": "hook",
+    "type": "python_module",
     "auth_type": "none",
-    "command": [],
-    "endpoint": "",
-    "openapi_url": "",
-    "module_path": "",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "obsidian_vault",
-    "timeout_sec": 30,
-    "network": "none",
-    "omniroute_proxy": false
+    "module_path": "backend.arcx_vault",
+    "timeout_sec": 60,
+    "network": "none"
   },
   "safety": {
-    "side_effects": "write_reversible",
+    "side_effects": "read_only",
     "require_hitl": false,
     "require_passkey": false,
     "dry_run_supported": true,
@@ -64,24 +54,29 @@
     }
   },
   "settings": {
-    "vault_path": "obsidian_vault",
-    "auto_index_markdown": true,
-    "boardroom_auto_archive": true
+    "max_hits": 8
   },
   "inputs": {
     "query": {
       "type": "text",
       "required": true,
-      "description": "Suchbegriff oder Dokumentpfad im Obsidian-Vault",
+      "description": "Suchbegriff, mindestens drei Zeichen",
       "filename": "",
       "default": ""
     }
   },
   "outputs": {
-    "notes": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Gefundene Notizen mit Auszug",
+      "filename": "",
+      "default": null
+    },
+    "hits": {
       "type": "json",
       "required": false,
-      "description": "Gefundene Markdown-Notizen & Metadaten",
+      "description": "Pfad und Auszug je Notiz",
       "filename": "",
       "default": null
     }
@@ -91,5 +86,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon OS Core"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": ""
   }
 }

@@ -90,5 +90,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Remotion"
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "",
+    "note": "Es fehlt ein Remotion-Projekt, das gerendert werden kann."
   }
 }

@@ -131,5 +131,10 @@
     "commit_sha": "",
     "homepage": "https://developer.jtl-software.com/products/erpapi/openapi",
     "author": "Archon Connectivity"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "JTL-Wawi",
+    "note": ""
   }
 }

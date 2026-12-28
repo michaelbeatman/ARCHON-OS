@@ -4,7 +4,7 @@
   "id": "a2a-peer-agent",
   "name": "A2A Peer-Agent Connector",
   "version": "1.0.0",
-  "description": "Delegiert Aufgaben per Agent-to-Agent-Protokoll (M120) an entfernte Archon- oder Partner-Agenten inkl. on_behalf_of.",
+  "description": "Übergibt Aufgaben an ein anderes Archon. Fremde Agenten nach dem offiziellen A2A-Standard erreicht der Baustein nicht.",
   "category": "automation",
   "license": "MIT",
   "enabled": false,
@@ -62,8 +62,7 @@
     "surface": null
   },
   "settings": {
-    "default_skill": "general",
-    "dry_run_default": true
+    "default_skill": "general"
   },
   "inputs": {
     "prompt": {
@@ -95,5 +94,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon Federation"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "zweites Archon",
+    "note": "Geprüft ohne Anmeldung am zweiten Archon."
   }
 }

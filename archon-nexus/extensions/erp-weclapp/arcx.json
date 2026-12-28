@@ -153,5 +153,10 @@
     "commit_sha": "",
     "homepage": "https://www.weclapp.com/api2/",
     "author": "Archon Connectivity"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Konto bei weclapp",
+    "note": ""
   }
 }

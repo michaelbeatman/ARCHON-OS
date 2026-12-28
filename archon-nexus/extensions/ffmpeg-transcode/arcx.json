@@ -16,22 +16,13 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "cli",
+    "type": "python_module",
     "protocol": "",
     "auth_type": "none",
-    "command": [
-      "ffmpeg",
-      "-i",
-      "{{inputs.input_video}}",
-      "-c:v",
-      "libx264",
-      "-crf",
-      "23",
-      "{{outputs.output_video}}"
-    ],
+    "command": [],
     "endpoint": "",
     "openapi_url": "",
-    "module_path": "",
+    "module_path": "backend.arcx_core_nodes",
     "wasm_path": "",
     "topic": "",
     "ros_action": "",
@@ -44,7 +35,7 @@
     "side_effects": "read_only",
     "require_hitl": false,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false,
     "read_actions": []
   },
@@ -58,33 +49,40 @@
     "surface": null
   },
   "settings": {
+    "workflow_node": "ffmpeg",
     "video_codec": "libx264",
-    "crf": 23,
-    "audio_bitrate": "192k",
-    "preset": "medium"
+    "crf": 21,
+    "audio_bitrate": "192k"
   },
   "inputs": {
-    "input_video": {
-      "type": "media_video",
-      "required": true,
-      "description": "Pfad zur Quell-Videodatei im Projekt-Workspace",
-      "filename": "",
-      "default": ""
-    },
-    "target_format": {
+    "mode": {
       "type": "text",
       "required": false,
-      "description": "Zielformat (mp4, webm, mp3, wav)",
+      "description": "clip_cut, aspect_9_16, burn_subtitles, extract_audio, thumbnail_frame oder speed_ramp",
       "filename": "",
-      "default": "mp4"
+      "default": "clip_cut"
+    },
+    "input_path": {
+      "type": "media_video",
+      "required": true,
+      "description": "Pfad zur Quelldatei",
+      "filename": "",
+      "default": ""
     }
   },
   "outputs": {
-    "output_video": {
+    "video_path": {
       "type": "media_video",
       "required": false,
-      "description": "Verarbeitete Mediendatei im Artefakt-Ordner",
-      "filename": "transcoded.mp4",
+      "description": "Fertiges Video",
+      "filename": "",
+      "default": null
+    },
+    "audio_path": {
+      "type": "media_audio",
+      "required": false,
+      "description": "Fertiger Ton",
+      "filename": "",
       "default": null
     }
   },
@@ -93,5 +91,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": ""
   }
 }

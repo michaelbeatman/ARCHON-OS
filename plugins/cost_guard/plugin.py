@@ -66,6 +66,7 @@ class CostGuardPlugin(BasePlugin):
                 "budget_usd": round(budget, 2),
                 "remaining_usd": round(remaining, 4),
                 "percent_used": round(percent, 1),
+                "warning": percent >= float(self.config.get("alert_threshold_percent", 80.0)),
                 "is_exceeded": spent >= budget
             }
         raise ValueError(f"Unbekanntes Tool: {tool_name}")

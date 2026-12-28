@@ -112,5 +112,10 @@
     "commit_sha": "",
     "homepage": "https://opencode.ai",
     "author": "Anomaly"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Programm OpenCode",
+    "note": ""
   }
 }

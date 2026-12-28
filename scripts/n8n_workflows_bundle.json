@@ -1114,7 +1114,7 @@
         "parameters": {
           "httpMethod": "POST",
           "path": "archon-execution",
-          "responseMode": "response",
+          "responseMode": "responseNode",
           "options": {}
         },
         "id": "wh-archon-execution",
@@ -1141,7 +1141,8 @@
           0
         ],
         "notesInFlow": true,
-        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node."
+        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node.",
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
@@ -1162,7 +1163,7 @@
               {
                 "id": "x3",
                 "name": "executionId",
-                "value": "{{ $execution.id }}",
+                "value": "={{ $execution.id }}",
                 "type": "string"
               }
             ]
@@ -1271,7 +1272,7 @@
         "parameters": {
           "httpMethod": "POST",
           "path": "archon-alarm",
-          "responseMode": "response",
+          "responseMode": "responseNode",
           "options": {}
         },
         "id": "wh-archon-alarm",
@@ -1298,7 +1299,8 @@
           0
         ],
         "notesInFlow": true,
-        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node."
+        "notes": "D06/HIGH: HMAC-SHA256 (crypto.timingSafeEqual, Fallback Constant-Time-XOR) ueber den exakten kompakten Body; nur signierte Webhook-Trigger erreichen den Archon-API-Node.",
+        "onError": "continueErrorOutput"
       },
       {
         "parameters": {
@@ -1319,7 +1321,7 @@
               {
                 "id": "x3",
                 "name": "executionId",
-                "value": "{{ $execution.id }}",
+                "value": "={{ $execution.id }}",
                 "type": "string"
               }
             ]

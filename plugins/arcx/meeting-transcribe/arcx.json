@@ -85,5 +85,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon Local Media Stack"
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "lokaler Whisper-Server",
+    "note": "Der Aufruf schickt keine Tondatei mit. Die Reparatur ist in Arbeit."
   }
 }

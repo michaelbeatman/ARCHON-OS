@@ -12,7 +12,7 @@
   "workflow_node_id": null,
   "trust_tier": "sandboxed",
   "expose_as": [
-    "agent_tool"
+    "kernel_hook"
   ],
   "adapter": {
     "type": "python_module",
@@ -21,18 +21,18 @@
     "command": [],
     "endpoint": "",
     "openapi_url": "",
-    "module_path": "",
+    "module_path": "plugins.arcx.ceo_cadre_governance_bridge",
     "wasm_path": "",
     "topic": "",
     "ros_action": "",
     "core_plugin_id": "",
-    "timeout_sec": 120,
+    "timeout_sec": 30,
     "network": "none",
     "omniroute_proxy": false
   },
   "safety": {
-    "side_effects": "read_only",
-    "require_hitl": false,
+    "side_effects": "write_reversible",
+    "require_hitl": true,
     "require_passkey": false,
     "dry_run_supported": false,
     "simulate_first": false,
@@ -44,16 +44,28 @@
     "banner_color": "",
     "logo_url": "",
     "docs_url": "",
-    "tags": [],
+    "tags": [
+      "ceo",
+      "governance",
+      "hitl",
+      "profiles",
+      "models",
+      "routing"
+    ],
     "surface": null
   },
   "settings": {},
   "inputs": {},
   "outputs": {},
   "source": {
-    "repo_url": "",
+    "repo_url": "https://github.com/michaelbeatman/ARCHON-OS",
     "commit_sha": "",
-    "homepage": "",
-    "author": ""
+    "homepage": "https://github.com/michaelbeatman/ARCHON-OS",
+    "author": "Archon OS Core"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": "Läuft im Chat mit dem CEO-Agenten, nicht als Workflow-Schritt."
   }
 }

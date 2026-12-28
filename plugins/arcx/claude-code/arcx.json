@@ -112,5 +112,10 @@
     "commit_sha": "",
     "homepage": "https://code.claude.com",
     "author": "Anthropic"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Programm Claude Code und Anmeldung",
+    "note": ""
   }
 }

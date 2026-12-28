@@ -1,12 +1,5 @@
-# Cost & Token Guard (Core-Hook)
+# Kostenzähler (Core-Hook)
 
-Überwacht das tägliche LLM-Budget über alle Agenten-Profile hinweg direkt am Kernel-Hook `on_task_completed`.
+Zählt die Kosten von Werkzeugaufrufen je Tag. Das Werkzeug `check_token_budget` zeigt Verbrauch und Rest und warnt ab `alert_threshold_percent`.
 
-## Funktionen
-- Echtzeit-Erfassung kumulierter Token-Kosten pro Tag
-- Konfigurierbare Warnschwelle (`alert_threshold_percent`)
-- Optionaler Hard-Block bei Budget-Überschreitung (`block_on_exceeded`)
-- Stellt Agenten das Tool `check_token_budget` bereit
-
-## Architektur
-Läuft in-process über die `core_hook`-Bridge (`archon.guard.cost_guard`) ohne Subprozess-Latenz.
+Der Baustein stoppt nichts. Das machen die Budgets je Agent und Projekt.

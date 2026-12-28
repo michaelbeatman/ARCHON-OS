@@ -98,5 +98,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "ComfyUI",
+    "note": "Der Aufruf hat das falsche Format. Die Reparatur ist in Arbeit."
   }
 }

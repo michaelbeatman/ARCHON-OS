@@ -3,7 +3,7 @@
   "id": "kinocut",
   "name": "KinoCut AI Repurpose",
   "version": "1.0.0",
-  "description": "Zerlegt lange Videos in plattformfertige Kurz-Clips inkl. Untertitel und Review-Manifest.",
+  "description": "Schneidet ein langes Video lokal mit FFmpeg in gleichmäßig verteilte Kurz-Clips im gewählten Format. Ohne Video entstehen nur Clip-Skripte als Text.",
   "category": "media",
   "license": "MIT",
   "enabled": true,
@@ -15,30 +15,17 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "cli",
-    "protocol": "",
+    "type": "python_module",
     "auth_type": "none",
-    "command": [
-      "kinocut",
-      "repurpose",
-      "{{inputs.video_path}}"
-    ],
-    "endpoint": "",
-    "openapi_url": "",
-    "module_path": "",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "",
+    "module_path": "backend.arcx_core_nodes",
     "timeout_sec": 600,
-    "network": "none",
-    "omniroute_proxy": false
+    "network": "none"
   },
   "safety": {
     "side_effects": "read_only",
     "require_hitl": false,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false
   },
   "credentials": [],
@@ -50,32 +37,38 @@
     "tags": []
   },
   "settings": {
+    "workflow_node": "kinocut",
     "aspect_ratio": "9:16",
-    "max_clip_seconds": 55,
-    "burn_subtitles": true,
-    "language": "de"
+    "max_duration_sec": 58
   },
   "inputs": {
-    "video_path": {
+    "source_video": {
       "type": "media_video",
-      "required": true,
+      "required": false,
       "description": "Pfad zum Rohvideo",
       "filename": "",
       "default": ""
     },
-    "platform": {
+    "clip_count": {
       "type": "text",
       "required": false,
-      "description": "Zielplattform (youtube_shorts, linkedin, tiktok, reels)",
+      "description": "Anzahl Clips",
       "filename": "",
-      "default": "youtube_shorts"
+      "default": "3"
+    },
+    "subtitle_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Untertitel (.srt), werden eingebrannt",
+      "filename": "",
+      "default": ""
     }
   },
   "outputs": {
-    "clip_package": {
-      "type": "directory",
+    "clips": {
+      "type": "json",
       "required": false,
-      "description": "Erzeugtes Clip-Paket inkl. Manifest",
+      "description": "Dateien mit Beginn und Länge",
       "filename": "",
       "default": null
     }
@@ -85,5 +78,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": "Wählt die Clips nicht inhaltlich aus."
   }
 }

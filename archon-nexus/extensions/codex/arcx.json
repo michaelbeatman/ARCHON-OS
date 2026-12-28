@@ -114,5 +114,10 @@
     "commit_sha": "",
     "homepage": "https://developers.openai.com/codex",
     "author": "OpenAI"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Programm Codex und Anmeldung",
+    "note": "Das Programm lief echt, das Modell war nachgestellt."
   }
 }

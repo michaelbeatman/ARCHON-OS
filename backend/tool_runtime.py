@@ -18,7 +18,7 @@ import json
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from backend.delegation_isolation import mark_session_tainted_on_tool_read
 
@@ -193,6 +193,7 @@ def enforce_tool_execution(
     role: Optional[str] = None,
     tenant_id: Optional[str] = None,
     dry_run: bool = False,
+    path_args: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
     """Prueft M75 Isolation, M89 Taint-Guard und optional M90 Tool-Warrant.
 
@@ -240,6 +241,7 @@ def enforce_tool_execution(
         requested_by=clean_requester,
         role=clean_role,
         tenant_id=clean_tenant,
+        path_args=path_args,
     )
     if not gate.get("allowed"):
         audit_ok = _emit_tool_event("tool.blocked", {

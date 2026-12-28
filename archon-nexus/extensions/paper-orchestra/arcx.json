@@ -87,5 +87,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon Research Lab"
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "",
+    "note": "Der Baustein ruft nur ein Sprachmodell im falschen Format auf."
   }
 }

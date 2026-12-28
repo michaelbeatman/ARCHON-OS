@@ -98,5 +98,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon OS Core Team"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": ""
   }
 }

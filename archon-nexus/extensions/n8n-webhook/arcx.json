@@ -4,7 +4,7 @@
   "id": "n8n-webhook",
   "name": "n8n Automation Webhook",
   "version": "1.0.0",
-  "description": "Triggert lokale n8n-Workflows über typisierte JSON-Payloads.",
+  "description": "Startet einen n8n-Ablauf mit unterschriebenem Aufruf (HMAC). Die Adresse kommt aus N8N_URL.",
   "category": "automation",
   "license": "MIT",
   "enabled": true,
@@ -17,13 +17,13 @@
     "ui_surface"
   ],
   "adapter": {
-    "type": "http",
+    "type": "python_module",
     "protocol": "",
     "auth_type": "none",
     "command": [],
-    "endpoint": "http://n8n:5678/webhook/archon",
+    "endpoint": "",
     "openapi_url": "",
-    "module_path": "",
+    "module_path": "backend.arcx_core_nodes",
     "wasm_path": "",
     "topic": "",
     "ros_action": "",
@@ -36,7 +36,7 @@
     "side_effects": "read_only",
     "require_hitl": false,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false,
     "read_actions": []
   },
@@ -63,24 +63,29 @@
     }
   },
   "settings": {
-    "webhook_base_url": "http://n8n:5678/webhook",
-    "http_method": "POST",
-    "auth_header_env": "N8N_WEBHOOK_TOKEN"
+    "workflow_node": "n8n_webhook"
   },
   "inputs": {
-    "webhook_path": {
+    "webhook_url": {
       "type": "text",
-      "required": true,
-      "description": "Pfad-Segment des n8n-Webhooks",
-      "filename": "",
-      "default": "archon"
-    },
-    "payload": {
-      "type": "json",
       "required": false,
-      "description": "JSON-Übergabedaten an den n8n-Flow",
+      "description": "Adresse des n8n-Webhooks, leer = Archons Standardablauf",
       "filename": "",
-      "default": "{}"
+      "default": ""
+    },
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "Name der Aktion",
+      "filename": "",
+      "default": "publish_content"
+    },
+    "payload_text": {
+      "type": "text",
+      "required": false,
+      "description": "Nutzdaten",
+      "filename": "",
+      "default": ""
     }
   },
   "outputs": {
@@ -97,5 +102,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "real",
+    "needs": "laufendes n8n und ARCHON_WEBHOOK_HMAC_SECRET",
+    "note": ""
   }
 }

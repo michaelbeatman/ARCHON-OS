@@ -151,5 +151,10 @@
     "commit_sha": "",
     "homepage": "https://shopify.dev/docs/api/admin-graphql/2026-10",
     "author": "Archon Connectivity"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Shopify-Shop",
+    "note": ""
   }
 }

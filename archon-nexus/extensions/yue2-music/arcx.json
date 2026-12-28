@@ -87,5 +87,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "M-A-P"
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "ComfyUI mit YuE2",
+    "note": "Die angegebene Schnittstelle gibt es nicht. Die Reparatur über ComfyUI ist in Arbeit."
   }
 }

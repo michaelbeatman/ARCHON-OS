@@ -17,7 +17,7 @@ import json
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 # D15-H5: Tool-Alias-Normalisierung und die Positivliste beratender HIGH_RISK-
 # Rollen kommen aus der zentralen Alias-SSOT (keine zweite lokale Liste).
@@ -340,6 +340,7 @@ class PolicyEngine:
         role: Optional[str] = None,
         profiles: Optional[List[Dict[str, Any]]] = None,
         requested_by: str = "",
+        path_args: Optional[Sequence[str]] = None,
     ) -> Dict[str, Any]:
         clean_tool = str(tool_name or "").strip()
         clean_agent = str(agent_id or "").strip()
@@ -391,7 +392,7 @@ class PolicyEngine:
         # C03: der dokumentierte Datei-Jail greift jetzt auch nach einem
         # verifizierten Warrant — vorher konnten Agenten mit filesystem-Tool
         # und Warrant beliebige Pfade (inkl. ../.env) lesen.
-        jail = self._enforce_file_jail(clean_tool, call_args)
+        jail = self._enforce_file_jail(clean_tool, call_args, path_args)
         if jail:
             return self._deny(jail["gate"], jail["reason"], base)
 
@@ -512,7 +513,9 @@ class PolicyEngine:
         return False
 
     @staticmethod
-    def _enforce_file_jail(tool: str, args: Dict[str, Any]) -> Optional[Dict[str, str]]:
+    def _enforce_file_jail(
+        tool: str, args: Dict[str, Any], path_args: Optional[Sequence[str]] = None,
+    ) -> Optional[Dict[str, str]]:
         """C03: Datei-Jail im echten Tool-Ausführungspfad durchsetzen.
 
         `ROLE_POLICIES` kennt die realen Agentenprofile nicht — ein Aufruf mit
@@ -520,10 +523,13 @@ class PolicyEngine:
         pfadbezogene Prüfung mit `kernel_admin`-Scope genutzt: dessen Tool- und
         Pfad-Freigaben sind `'*'`, wirksam bleiben die Sperren für `.env`/
         SSH-Keys, Systempfade, `..`-Traversal und Symlink-Ausbrüche.
+
+        ``path_args`` setzt nur Servercode, der alle Argumente seines eingebauten Bausteins kennt. Diese
+        Argumente werden zusätzlich geprüft, und das Raten am Namen entfällt. ``None`` heißt: unbekannt, also raten.
         """
         targets = [
             str(args[key]).strip()
-            for key in PolicyEngine._PATH_ARG_KEYS
+            for key in dict.fromkeys((*PolicyEngine._PATH_ARG_KEYS, *(path_args or ())))
             if isinstance(args.get(key), str) and str(args[key]).strip()
         ]
         if not targets:
@@ -531,7 +537,7 @@ class PolicyEngine:
             # vorhanden → nicht still durchlassen, sondern fail-closed deny
             # (analog tool_warrants.py:187-190). Sonst könnte ein Call mit
             # z. B. {"location": "../.env"} am Jail vorbeilaufen.
-            if PolicyEngine._is_path_constraint_relevant(tool, args):
+            if path_args is None and PolicyEngine._is_path_constraint_relevant(tool, args):
                 return {
                     "gate": "path_jail_no_path_arg",
                     "reason": (

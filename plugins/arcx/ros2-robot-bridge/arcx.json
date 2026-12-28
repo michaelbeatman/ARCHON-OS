@@ -52,7 +52,6 @@
   },
   "settings": {
     "default_op": "publish",
-    "geofence_zone": "lab_safe_zone",
     "dry_run_default": true
   },
   "inputs": {
@@ -92,5 +91,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon Robotics"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Roboter mit rosbridge",
+    "note": "Es läuft nur die Simulation. Der Roboter bewegt sich nicht."
   }
 }

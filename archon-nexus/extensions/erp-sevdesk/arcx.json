@@ -145,5 +145,10 @@
     "commit_sha": "",
     "homepage": "https://api.sevdesk.de/",
     "author": "Archon Connectivity"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Konto bei sevDesk",
+    "note": ""
   }
 }

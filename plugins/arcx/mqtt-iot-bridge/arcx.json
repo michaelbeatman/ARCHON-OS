@@ -32,7 +32,7 @@
   },
   "safety": {
     "side_effects": "write_reversible",
-    "require_hitl": false,
+    "require_hitl": true,
     "require_passkey": false,
     "dry_run_supported": true,
     "simulate_first": false
@@ -66,8 +66,7 @@
     ]
   },
   "settings": {
-    "default_topic": "archon/iot/events",
-    "dry_run_default": true
+    "default_topic": "archon/iot/events"
   },
   "inputs": {
     "topic": {
@@ -99,5 +98,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon Connectivity"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "MQTT-Broker",
+    "note": ""
   }
 }

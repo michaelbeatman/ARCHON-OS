@@ -73,5 +73,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "lokaler Whisper-Server",
+    "note": "Handy ist ein Schreibtischprogramm ohne Schnittstelle. Der Umbau auf einen Whisper-Server ist in Arbeit."
   }
 }

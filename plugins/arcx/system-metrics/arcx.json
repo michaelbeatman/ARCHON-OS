@@ -50,8 +50,7 @@
     ]
   },
   "settings": {
-    "warning_threshold_ram_percent": 85.0,
-    "include_container_logs": false
+    "warning_threshold_ram_percent": 85.0
   },
   "inputs": {},
   "outputs": {},
@@ -60,5 +59,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon OS Core Team"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": ""
   }
 }

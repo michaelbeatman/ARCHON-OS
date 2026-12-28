@@ -1,3 +1,6 @@
-# Graphify Code & Knowledge Graph
+# Graphify Codegraph
 
-Reduziert den Token-Verbrauch in Coding- und Recherche-Workflows durch strukturierte Graph-Abfragen statt kompletter Datei-Dumps.
+Beantwortet Fragen zu einem Codeordner über dessen Codegraphen, zum Beispiel wer eine Funktion aufruft. Läuft lokal auf einer Kopie ohne Geheimnisse und ohne KI-Aufruf.
+
+## Installation
+`pip install graphifyy` (mit zwei y)

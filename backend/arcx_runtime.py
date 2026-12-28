@@ -122,6 +122,11 @@ def _resolve_command_args(
     return resolved
 
 
+def _dry_run_text(detail: str) -> str:
+    """Ein Probelauf startet, sendet und prueft nichts am Ziel. Der Text darf nichts anderes vermuten lassen."""
+    return f"[DRY-RUN] Es wurde nichts ausgeführt, nichts gesendet und nicht geprüft, ob das Ziel vorhanden ist. {detail}"
+
+
 def _load_manifest_by_id(aex_id: str, root_dir: Optional[Path] = None) -> AexManifest:
     base = (Path(root_dir) if root_dir else AEX_ROOT_DIR).resolve()
     clean_id = str(aex_id or "").strip().lower()
@@ -339,7 +344,7 @@ async def _run_cli_adapter(
             "dry_run": True,
             "adapter": "cli",
             "argv": argv,
-            "content": f"[DRY-RUN] CLI-Befehl validiert: {' '.join(argv)}",
+            "content": _dry_run_text(f"Befehl: {' '.join(argv)}"),
             "aex_id": manifest.id,
         }
     driver = _HARNESS_DRIVERS.get(manifest.adapter.protocol)
@@ -414,6 +419,14 @@ async def execute_aex_plugin(
         return {
             "status": "blocked",
             "error": f"AEX-Plugin '{manifest.id}' ist deaktiviert.",
+            "content": "",
+        }
+
+    if manifest.verification.state == "broken":
+        return {
+            "status": "error",
+            "error_code": "NOT_WORKING",
+            "error": f"Der Baustein „{manifest.name}“ funktioniert noch nicht. {manifest.verification.note}".strip(),
             "content": "",
         }
 
@@ -515,7 +528,7 @@ async def execute_aex_plugin(
                 "protocol": proto,
                 "endpoint": endpoint,
                 "auth_configured": bool(headers.get("Authorization") or any(k not in ("Content-Type", "User-Agent") for k in headers)),
-                "content": f"[DRY-RUN] Es wurde nichts gesendet und nicht geprüft, ob das Ziel antwortet: {endpoint}",
+                "content": _dry_run_text(f"Ziel: {endpoint}"),
                 "aex_id": manifest.id,
             }
 
@@ -555,7 +568,7 @@ async def execute_aex_plugin(
                 "dry_run": True,
                 "adapter": "python_module",
                 "module_path": mod_path,
-                "content": f"[DRY-RUN] Python-Adapter '{mod_path}' validiert.",
+                "content": _dry_run_text(f"Python-Modul: {mod_path}"),
                 "aex_id": manifest.id,
             }
         if not mod_path.startswith(_ALLOWED_PY_PREFIXES):
@@ -580,7 +593,7 @@ async def execute_aex_plugin(
     if adapter_type == "mcp":
         tool_name = str(manifest.settings.get("mcp_tool") or f"aex__{manifest.id.replace('-', '_')}")
         if dry_run:
-            return {"status": "ok", "dry_run": True, "adapter": "mcp", "tool_name": tool_name, "content": f"[DRY-RUN] MCP-Tool '{tool_name}' bereit.", "aex_id": manifest.id}
+            return {"status": "ok", "dry_run": True, "adapter": "mcp", "tool_name": tool_name, "content": _dry_run_text(f"MCP-Werkzeug: {tool_name}"), "aex_id": manifest.id}
         from backend.tool_runtime import execute_agent_tool
         return await execute_agent_tool(
             tool_name=tool_name,
@@ -604,7 +617,7 @@ async def execute_aex_plugin(
                 "dry_run": True,
                 "adapter": "wasm",
                 "wasm_status": get_wasm_sandbox_status(),
-                "content": f"[DRY-RUN] WASM-Sandbox bereit (Datei: {wasm_file or 'inline'}).",
+                "content": _dry_run_text(f"WASM-Datei: {wasm_file or 'keine'}"),
                 "aex_id": manifest.id,
             }
         w_path = (WORKSPACE_DIR / wasm_file).resolve() if wasm_file else None
@@ -671,7 +684,7 @@ async def execute_aex_plugin(
                 "adapter": "a2a",
                 "target": f"{endpoint}/api/a2a/tasks",
                 "payload": task_payload,
-                "content": f"[DRY-RUN] A2A-Task an {endpoint} vorbereitet.",
+                "content": _dry_run_text(f"Ziel: {endpoint}"),
                 "aex_id": manifest.id,
             }
         from utils.safe_http import safe_http_request
@@ -720,7 +733,7 @@ async def execute_aex_plugin(
                 "broker": f"{host}:{mqtt_port}",
                 "topic": topic,
                 "bytes": len(raw_payload),
-                "content": f"[DRY-RUN] MQTT PUBLISH → {host}:{mqtt_port} Topic '{topic}' ({len(raw_payload)} Bytes).",
+                "content": _dry_run_text(f"Ziel: {host}:{mqtt_port}, Topic '{topic}', {len(raw_payload)} Bytes"),
                 "aex_id": manifest.id,
             }
         user_val = cred_values.get("MQTT_USERNAME", "")
@@ -758,7 +771,7 @@ async def execute_aex_plugin(
                 "adapter": "ros2",
                 "endpoint": endpoint,
                 "ros_message": ros_msg,
-                "content": f"[SIMULATION / DRY-RUN] ROS 2 ({op}) → {target_name} auf {endpoint} geprüft (keine reale Aktor-Bewegung).",
+                "content": _dry_run_text(f"Der Roboter bewegt sich nicht. Nachricht: {op} an {target_name} auf {endpoint}"),
                 "aex_id": manifest.id,
             }
         res = await _rosbridge_ws_send(endpoint, ros_msg, timeout=min(timeout_sec, 15))

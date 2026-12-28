@@ -83,5 +83,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "OmniVoice-Server",
+    "note": "Adresse und Format stimmen nicht. Die Reparatur ist in Arbeit."
   }
 }

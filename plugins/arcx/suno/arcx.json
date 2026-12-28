@@ -3,7 +3,7 @@
   "id": "suno",
   "name": "Suno Music & Jingle",
   "version": "1.0.0",
-  "description": "Generiert Hintergrundmusik, Intros und Jingles mit konfigurierbarem Stil und Lizenz-Gate.",
+  "description": "Erzeugt Musik über einen Suno-kompatiblen Anbieter. Suno selbst bietet keine öffentliche Schnittstelle, deshalb braucht der Baustein Adresse und Schlüssel eines solchen Anbieters.",
   "category": "media",
   "license": "MIT",
   "enabled": true,
@@ -15,29 +15,35 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "http",
-    "protocol": "",
+    "type": "python_module",
     "auth_type": "none",
-    "command": [],
-    "endpoint": "http://127.0.0.1:8501/api/media/suno",
-    "openapi_url": "",
-    "module_path": "",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "",
+    "module_path": "backend.arcx_core_nodes",
     "timeout_sec": 180,
-    "network": "allowlist",
-    "omniroute_proxy": false
+    "network": "allowlist"
   },
   "safety": {
-    "side_effects": "read_only",
-    "require_hitl": false,
+    "side_effects": "write_irreversible",
+    "require_hitl": true,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false
   },
-  "credentials": [],
+  "credentials": [
+    {
+      "env_key": "SUNO_API_KEY",
+      "label": "Suno API-Schlüssel",
+      "required": true,
+      "description": "Schlüssel des Suno-kompatiblen Anbieters",
+      "auth_header": ""
+    },
+    {
+      "env_key": "SUNO_API_ENDPOINT",
+      "label": "Adresse des Anbieters",
+      "required": true,
+      "description": "https-Adresse zum Erzeugen eines Titels",
+      "auth_header": ""
+    }
+  ],
   "ui": {
     "icon": "🎼",
     "banner_color": "#c026d3",
@@ -46,9 +52,8 @@
     "tags": []
   },
   "settings": {
-    "instrumental": true,
-    "default_style": "minimal ambient tech",
-    "require_commercial_license": true
+    "workflow_node": "suno",
+    "instrumental": true
   },
   "inputs": {
     "prompt": {
@@ -67,11 +72,11 @@
     }
   },
   "outputs": {
-    "audio_file": {
-      "type": "media_audio",
+    "track_url": {
+      "type": "text",
       "required": false,
-      "description": "Generierte Musikdatei",
-      "filename": "track.mp3",
+      "description": "Adresse des fertigen Titels",
+      "filename": "",
       "default": null
     }
   },
@@ -80,5 +85,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Konto bei einem Suno-kompatiblen Anbieter",
+    "note": ""
   }
 }

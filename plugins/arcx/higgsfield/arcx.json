@@ -126,5 +126,10 @@
     "commit_sha": "",
     "homepage": "https://higgsfield.ai",
     "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Konto bei Higgsfield mit Guthaben",
+    "note": ""
   }
 }

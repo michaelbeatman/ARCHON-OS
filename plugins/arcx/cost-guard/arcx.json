@@ -3,7 +3,7 @@
   "id": "cost-guard",
   "name": "Cost & Token Guard",
   "version": "1.1.0",
-  "description": "Überwacht das tägliche LLM-Budget, berechnet Token-Kosten in Echtzeit und stoppt Agenten vor Überschreitungen.",
+  "description": "Zählt die Kosten von Werkzeugaufrufen je Tag und warnt ab einer Schwelle. Stoppen tun die Budgets je Agent und Projekt.",
   "category": "security",
   "license": "MIT",
   "enabled": true,
@@ -51,8 +51,7 @@
   },
   "settings": {
     "daily_budget_usd": 10.0,
-    "alert_threshold_percent": 80.0,
-    "block_on_exceeded": false
+    "alert_threshold_percent": 80.0
   },
   "inputs": {},
   "outputs": {},
@@ -61,5 +60,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon Financial Ops"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": "Zählt und warnt nur. Stoppen tun die Budgets je Agent und Projekt."
   }
 }

@@ -150,5 +150,10 @@
     "commit_sha": "",
     "homepage": "https://developers.lexoffice.io/docs/",
     "author": "Archon Connectivity"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Konto bei Lexware Office",
+    "note": ""
   }
 }

@@ -153,5 +153,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon Connectivity"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "eigenes Odoo",
+    "note": ""
   }
 }

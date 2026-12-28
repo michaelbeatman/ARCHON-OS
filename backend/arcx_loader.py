@@ -192,6 +192,15 @@ class AexSourceSpec(BaseModel):
     author: str = ""
 
 
+class AexVerificationSpec(BaseModel):
+    """Wie weit der Baustein geprüft ist. ``broken`` lässt sich weder einschalten noch starten."""
+
+    # real: echt gelaufen, simulated: nur gegen nachgestellte Antworten, broken: funktioniert nicht
+    state: Literal["", "real", "simulated", "broken"] = ""
+    needs: str = ""  # Konto, Schluessel oder Programm, das noch fehlt
+    note: str = ""
+
+
 def _default_expose_as() -> List[ExposeTarget]:
     return ["workflow_node", "agent_tool"]
 
@@ -218,6 +227,7 @@ class AexManifest(BaseModel):
     inputs: Dict[str, AexPortSpec] = Field(default_factory=dict)
     outputs: Dict[str, AexPortSpec] = Field(default_factory=dict)
     source: AexSourceSpec = Field(default_factory=AexSourceSpec)
+    verification: AexVerificationSpec = Field(default_factory=AexVerificationSpec)
 
     @field_validator("id")
     @classmethod
@@ -226,6 +236,12 @@ class AexManifest(BaseModel):
         if not _ID_RE.match(v):
             raise ValueError("AEX id muss 2-48 Zeichen (a-z, 0-9, -, _) haben.")
         return v
+
+    @model_validator(mode="after")
+    def _broken_stays_off(self) -> "AexManifest":
+        if self.verification.state == "broken":
+            self.enabled = False
+        return self
 
     @model_validator(mode="after")
     def _enforce_core_hook_policy(self) -> "AexManifest":
@@ -747,6 +763,8 @@ def toggle_aex_manifest(
     raw = json.loads(mf_path.read_text(encoding="utf-8"))
     raw["enabled"] = bool(enabled)
     parsed = AexManifest.model_validate(raw)
+    if enabled and not parsed.enabled:
+        raise ValueError(f"Der Baustein „{parsed.name}“ funktioniert noch nicht und bleibt aus. {parsed.verification.note}".strip())
     mf_path.write_text(json.dumps(parsed.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if root_dir is None:
         _sync_core_hook_to_plugin_manager(parsed, enabled=parsed.enabled)

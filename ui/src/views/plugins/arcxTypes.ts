@@ -87,6 +87,18 @@ export interface AexSourceSpec {
   author?: string;
 }
 
+export interface AexVerificationSpec {
+  state: "" | "real" | "simulated" | "broken";
+  needs?: string;
+  note?: string;
+}
+
+export const VERIFICATION_LABELS: Record<Exclude<AexVerificationSpec["state"], "">, string> = {
+  real: "Funktioniert, echt geprüft.",
+  simulated: "Nur mit nachgestellten Antworten geprüft.",
+  broken: "Funktioniert noch nicht.",
+};
+
 export interface AexManifestData {
   aex_version?: string;
   id: string;
@@ -106,6 +118,7 @@ export interface AexManifestData {
   inputs?: Record<string, AexPortSpec>;
   outputs?: Record<string, AexPortSpec>;
   source?: AexSourceSpec;
+  verification?: AexVerificationSpec;
 }
 
 export interface AexItem {

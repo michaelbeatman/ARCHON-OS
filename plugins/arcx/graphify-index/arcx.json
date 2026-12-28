@@ -3,9 +3,9 @@
   "id": "graphify-index",
   "name": "Graphify Code & Knowledge Graph",
   "version": "1.0.0",
-  "description": "Baut lokale Code- und Wissensgraphen statt roher Volltexte — spart massiv LLM-Tokens bei großen Projekten.",
+  "description": "Beantwortet Fragen zu einem Codeordner über dessen Codegraphen, lokal und ohne KI-Aufruf.",
   "category": "coding",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "enabled": false,
   "builtin": false,
   "workflow_node_id": null,
@@ -15,26 +15,11 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "cli",
-    "protocol": "",
+    "type": "python_module",
     "auth_type": "none",
-    "command": [
-      "graphify",
-      "query",
-      "{{inputs.repo_path}}",
-      "--q",
-      "{{inputs.question}}"
-    ],
-    "endpoint": "",
-    "openapi_url": "",
-    "module_path": "",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "",
-    "timeout_sec": 120,
-    "network": "none",
-    "omniroute_proxy": false
+    "module_path": "backend.arcx_graphify",
+    "timeout_sec": 300,
+    "network": "none"
   },
   "safety": {
     "side_effects": "read_only",
@@ -57,14 +42,13 @@
     ]
   },
   "settings": {
-    "max_hops": 2,
-    "include_symbols": true
+    "max_tokens": 2000
   },
   "inputs": {
-    "repo_path": {
+    "workspace_dir": {
       "type": "directory",
       "required": true,
-      "description": "Lokales Repo- oder Vault-Verzeichnis",
+      "description": "Ordner innerhalb der freigegebenen Projektordner",
       "filename": "",
       "default": null
     },
@@ -77,18 +61,23 @@
     }
   },
   "outputs": {
-    "graph_context": {
-      "type": "json",
+    "content": {
+      "type": "text",
       "required": false,
-      "description": "",
-      "filename": "graph_context.json",
+      "description": "Passende Stellen aus dem Codegraphen",
+      "filename": "",
       "default": null
     }
   },
   "source": {
-    "repo_url": "",
+    "repo_url": "https://pypi.org/project/graphifyy/",
     "commit_sha": "",
     "homepage": "",
     "author": "Community"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Programm graphify (Paket graphifyy)",
+    "note": ""
   }
 }

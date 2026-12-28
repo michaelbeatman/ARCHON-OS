@@ -79,5 +79,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internetzugang",
+    "note": ""
   }
 }

@@ -96,5 +96,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": ""
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "LinkedIn-Zugangstoken",
+    "note": ""
   }
 }

@@ -77,5 +77,10 @@
     "commit_sha": "",
     "homepage": "",
     "author": "Community / Okria Nano One"
+  },
+  "verification": {
+    "state": "broken",
+    "needs": "LiteParse-Server",
+    "note": "Den angegebenen Dienst gibt es nicht. Der Umbau auf LiteParse ist in Arbeit."
   }
 }

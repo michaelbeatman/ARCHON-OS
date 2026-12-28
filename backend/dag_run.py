@@ -348,7 +348,7 @@ async def _hold_or_reject_at_gate(
     if run.approvals.get(nid) is False:
         await asyncio.to_thread(_update_kanban_task_status, node.get("kanban_task_id"), "blocked", result=rejected_text, block_kind="hitl_rejected")
         return {"approved": False, "status": "rejected"}, "rejected"
-    if node_plugin_requires_hitl(call.ntype):
+    if node_plugin_requires_hitl(call.ntype, call.node):
         node = {**node, "prompt": describe_node_plugin_run(node, call.upstream)}
     deci_id = await asyncio.to_thread(
         _register_hitl_gate_decision, rid, run.wf_id, node, call.upstream, run.db_path,

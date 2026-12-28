@@ -3,7 +3,7 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-28T14:52:10+00:00",
+  "generated_at": "2026-12-28T15:02:50+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
   "count": 33,
   "extensions": [
@@ -22,7 +22,8 @@
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🤝",
@@ -51,7 +52,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/a2a-peer-agent/arcx.json",
       "readme_path": "extensions/a2a-peer-agent/README.md",
-      "sha256": "5f0724d7e3133442bfa77771431cb3b45511a81676d225307f26a96cdaf1c582"
+      "sha256": "1fd31562eaaa33dc2203768c7b0cb0e71ecab9216cd3eb9c2b39f6c29c8ada64"
     },
     {
       "id": "api-finder",
@@ -68,7 +69,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🔎",
@@ -92,7 +94,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/api-finder/arcx.json",
       "readme_path": "extensions/api-finder/README.md",
-      "sha256": "06fed4dc0fb2565849cc7af7439967566ff1a11d6d26251d0b5658e8f5e0e412"
+      "sha256": "f0266b183599abda3e7a849cf2997f67a463ee29ca10b96c6a0336b37548006d"
     },
     {
       "id": "calendar-publish",
@@ -109,7 +111,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "📅",
@@ -133,7 +136,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/calendar-publish/arcx.json",
       "readme_path": "extensions/calendar-publish/README.md",
-      "sha256": "c6868bfd125301cf8a0f73384eee319cafaa38f2bec256b21ad67b7e09567470"
+      "sha256": "de0bb99a9a40c512cca3943a44a1586ce0004f467fa52e632823d242102f5e34"
     },
     {
       "id": "ceo-cadre-governance",
@@ -150,7 +153,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "",
@@ -174,7 +178,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/ceo-cadre-governance/arcx.json",
       "readme_path": "extensions/ceo-cadre-governance/README.md",
-      "sha256": "878ef29854a64188cd4ed983165287034031313440d24cac519048393976a67f"
+      "sha256": "28c2f16912badf2046ae24cddc473e9c9286d77ce9c5a54647b6f0f1709d832e"
     },
     {
       "id": "claude-code",
@@ -191,7 +195,8 @@
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "💻",
@@ -215,7 +220,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/claude-code/arcx.json",
       "readme_path": "extensions/claude-code/README.md",
-      "sha256": "51d9ec48bb06d91328988c24c71b2d9a3a52b65ce043bb2dbc08784b7908e6f4"
+      "sha256": "88ab3b7d9766c1c57dc9b3c479141493e0e2e01809075a0c6fb885d7b4687861"
     },
     {
       "id": "codex",
@@ -232,7 +237,8 @@
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🧩",
@@ -256,7 +262,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/codex/arcx.json",
       "readme_path": "extensions/codex/README.md",
-      "sha256": "195d665bbd4d52e9db5cae0f6f41d55833699629254d27b9bee96a12c8a8d96e"
+      "sha256": "f67944b2574abf4e3b7010495bf8dc86c2261ae775bdffb601e8bf5b0bed6456"
     },
     {
       "id": "comfyui",
@@ -273,7 +279,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🖼️",
@@ -310,7 +317,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/comfyui/arcx.json",
       "readme_path": "extensions/comfyui/README.md",
-      "sha256": "3dd97180ce3c3dd17dacdee9521b67c0d428961fc14a1d50c98abcca40b1be51"
+      "sha256": "a13190741de5c470790ab257b6d1e6abd16fbe2aff5ec4230a4f63a7cc9fe95f"
     },
     {
       "id": "erp-datev-zugferd",
@@ -327,7 +334,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🇩🇪",
@@ -356,30 +364,35 @@
       "official_vendor": false,
       "manifest_path": "extensions/erp-datev-zugferd/arcx.json",
       "readme_path": "extensions/erp-datev-zugferd/README.md",
-      "sha256": "c585ca2d9d66075e9d1f8ce44a3816b211a88578d8b0b13c7dbbc2c6f31caefe"
+      "sha256": "cdfde8752cdfe873d53328cfffb86860c38be8dc6abc65a3f259030b8b4eaf4c"
     },
     {
       "id": "erp-lexoffice",
-      "name": "ERP Connector: Lexoffice",
-      "version": "1.0.0",
-      "description": "DACH-KMU-Anbindung an Lexoffice / Lexware Office REST API (Kontakte, Rechnungen, Beleg-Upload).",
+      "name": "Lexware Office (lexoffice)",
+      "version": "2.0.0",
+      "description": "Kontakte und Belege aus Lexware Office lesen, Kunden und Rechnungsentwürfe anlegen, Belege hochladen. Schreiben nur mit Freigabe.",
       "category": "erp",
       "license": "MIT",
-      "adapter_type": "http",
-      "protocol": "rest",
+      "adapter_type": "python_module",
+      "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "write_reversible",
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": [
+          "list_contacts",
+          "list_vouchers",
+          "get_invoice_pdf"
+        ]
       },
       "ui": {
         "icon": "🧾",
         "banner_color": "#0284c7",
         "logo_url": "",
-        "docs_url": "",
+        "docs_url": "https://developers.lexware.io/docs/",
         "tags": [
           "erp",
           "dach",
@@ -404,30 +417,36 @@
       "official_vendor": false,
       "manifest_path": "extensions/erp-lexoffice/arcx.json",
       "readme_path": "extensions/erp-lexoffice/README.md",
-      "sha256": "d172ea5395f07dc023de9970371f10d106d50aeb0c886fbed9df2f433371000b"
+      "sha256": "116630df5954fff38d4f0ad635c661eeda86cf271f7ab999a2f802fb0008c897"
     },
     {
       "id": "erp-odoo",
-      "name": "ERP Connector: Odoo",
-      "version": "1.0.0",
-      "description": "Verbindet Archon OS per JSON-RPC mit bestehenden Odoo-Instanzen (Kontakte, Angebote, Rechnungen, Lager).",
+      "name": "Odoo",
+      "version": "2.0.0",
+      "description": "Kontakte, Angebote, Rechnungen und Lagerbestand aus Odoo lesen, Entwürfe anlegen. Schreiben nur mit Freigabe.",
       "category": "erp",
       "license": "MIT",
-      "adapter_type": "http",
-      "protocol": "jsonrpc",
+      "adapter_type": "python_module",
+      "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "write_reversible",
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": [
+          "list_contacts",
+          "list_quotes",
+          "list_invoices",
+          "check_stock"
+        ]
       },
       "ui": {
         "icon": "🏢",
         "banner_color": "#7c3aed",
         "logo_url": "",
-        "docs_url": "",
+        "docs_url": "https://www.odoo.com/documentation/19.0/developer/reference/external_api.html",
         "tags": [
           "erp",
           "odoo",
@@ -446,37 +465,43 @@
         "author": "Archon Connectivity"
       },
       "credentials_required": [
-        "ODOO_API_KEY",
-        "ODOO_DB_NAME"
+        "ODOO_URL",
+        "ODOO_DB_NAME",
+        "ODOO_API_KEY"
       ],
       "community_adapter": true,
       "official_vendor": false,
       "manifest_path": "extensions/erp-odoo/arcx.json",
       "readme_path": "extensions/erp-odoo/README.md",
-      "sha256": "842cc9b708036162c566cc4a6534663eb00a88f8501632ea2ce3b7b8e7194e66"
+      "sha256": "fad039a36f3ebdbab1dffce9047ad907611182ff89fb9a9e8f66d9cd9615c0d8"
     },
     {
       "id": "erp-sevdesk",
-      "name": "ERP Connector: sevDesk",
-      "version": "1.0.0",
-      "description": "DACH-KMU-Anbindung an sevDesk REST API für Kontakte, Rechnungen und Beleg-Archivierung.",
+      "name": "sevDesk",
+      "version": "2.0.0",
+      "description": "Kontakte und Rechnungen aus sevDesk lesen, Kunden und Rechnungsentwürfe anlegen. Schreiben nur mit Freigabe.",
       "category": "erp",
       "license": "MIT",
-      "adapter_type": "http",
-      "protocol": "rest",
+      "adapter_type": "python_module",
+      "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "write_reversible",
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": [
+          "list_contacts",
+          "list_invoices",
+          "get_invoice_pdf"
+        ]
       },
       "ui": {
         "icon": "📑",
         "banner_color": "#0369a1",
         "logo_url": "",
-        "docs_url": "",
+        "docs_url": "https://api.sevdesk.de/",
         "tags": [
           "erp",
           "dach",
@@ -501,7 +526,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/erp-sevdesk/arcx.json",
       "readme_path": "extensions/erp-sevdesk/README.md",
-      "sha256": "9d31b4dc565520506acecbfd27ed025d50f290403f9b3e8cb83d9afd254f4c92"
+      "sha256": "fd5fb611c113997a4323db77ca60d7f305a8fb4805f9df43f36082b13dd5ea7a"
     },
     {
       "id": "feed-reader",
@@ -518,7 +543,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "📰",
@@ -542,7 +568,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/feed-reader/arcx.json",
       "readme_path": "extensions/feed-reader/README.md",
-      "sha256": "29f243d9592745fae112046aa8ba490af81ae2abd88dd0b346b5d8a2e65145f5"
+      "sha256": "108d49cd27904eb02ab0ddeab5c83deb7cd28fbc643786b8e7a30199796bcdb7"
     },
     {
       "id": "ffmpeg-transcode",
@@ -559,7 +585,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🎬",
@@ -583,7 +610,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/ffmpeg-transcode/arcx.json",
       "readme_path": "extensions/ffmpeg-transcode/README.md",
-      "sha256": "d20ef2784fae923c5845c93e418cb05a4f0d72bab8ca2f16dce6da8155146bbc"
+      "sha256": "5cc5edc72023bbd2109212b28c260115845ae12c782036c95509b5b499f19f4f"
     },
     {
       "id": "graphify-index",
@@ -600,7 +627,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🕸️",
@@ -629,7 +657,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/graphify-index/arcx.json",
       "readme_path": "extensions/graphify-index/README.md",
-      "sha256": "aadea668d691a781685de3d77ee92e79eb43c3ed47f48035f1051bc3c45d593c"
+      "sha256": "e55e7967ece98a521a2cc492ddc951f7b9640a0a4148f5081fc87300f71c1937"
     },
     {
       "id": "handy-stt",
@@ -646,7 +674,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🎤",
@@ -670,7 +699,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/handy-stt/arcx.json",
       "readme_path": "extensions/handy-stt/README.md",
-      "sha256": "b4929eb8192e1848c9522dfff269b5f9068f8d1b5cb563cbfe46ef816df66d15"
+      "sha256": "ff4ebe1b43e4b4984a2593e1bb536b54e5a18c369002f658a1f3d20516c5ff1d"
     },
     {
       "id": "higgsfield",
@@ -687,7 +716,8 @@
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🎥",
@@ -714,7 +744,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/higgsfield/arcx.json",
       "readme_path": "extensions/higgsfield/README.md",
-      "sha256": "d0bc5ff57802401f9ee88917b8a5f8e165747063e879a1d38ef4c0702640b376"
+      "sha256": "a273efb3aa324891deebf834bf4231063fb7973e1c8333b3f8b6cb1996a27679"
     },
     {
       "id": "image-gen",
@@ -731,7 +761,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🎨",
@@ -755,7 +786,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/image-gen/arcx.json",
       "readme_path": "extensions/image-gen/README.md",
-      "sha256": "30ba6926fd969d16b1918a13e8387e91b972b76816edf76d830692cffec8323b"
+      "sha256": "1c8858199545c7cfb2b5253690336ac364b504d9e7ab6a66e3811360ed17e887"
     },
     {
       "id": "kinocut",
@@ -772,7 +803,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "✂️",
@@ -796,7 +828,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/kinocut/arcx.json",
       "readme_path": "extensions/kinocut/README.md",
-      "sha256": "5a03d40cd9bae3da2a1e7854ce7e44b8de2d2112cdfccfa92c3af3b70988f070"
+      "sha256": "4d666188f7b0ea1ce5f1ac68c013d1e5b107270baa8b705fdda5d8f16a15465a"
     },
     {
       "id": "linkedin-publish",
@@ -813,7 +845,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "💼",
@@ -837,7 +870,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/linkedin-publish/arcx.json",
       "readme_path": "extensions/linkedin-publish/README.md",
-      "sha256": "a5d70b8649880f48fdb08beb0570fee3e7ae5d6107f09f0ee7f35d55f46f9f38"
+      "sha256": "1fa6058ea64fc92f50bd6ee6c849f04b2e7cf3f7419acc7b18fdaac2f75466ca"
     },
     {
       "id": "meeting-transcribe",
@@ -854,7 +887,8 @@
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🎙️",
@@ -883,7 +917,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/meeting-transcribe/arcx.json",
       "readme_path": "extensions/meeting-transcribe/README.md",
-      "sha256": "ff25581f87ecab4ceab78ab05b3765e28192b0f81685267f00f2ad5284bbc6f3"
+      "sha256": "95eec1a7674b83f92b5c3e55311947af35585e968bf9be6d752b23da3843b727"
     },
     {
       "id": "mqtt-iot-bridge",
@@ -900,7 +934,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "📡",
@@ -929,7 +964,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/mqtt-iot-bridge/arcx.json",
       "readme_path": "extensions/mqtt-iot-bridge/README.md",
-      "sha256": "574eb5da9d017fa5de3c7a3494c7346a8df7c134ff449b7354ff48dbf302be64"
+      "sha256": "16d5c33d7f1d27104958d9bf15bb9abaec77878a8135f73bf30542d139cdc003"
     },
     {
       "id": "n8n-webhook",
@@ -946,7 +981,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "⚡",
@@ -983,7 +1019,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/n8n-webhook/arcx.json",
       "readme_path": "extensions/n8n-webhook/README.md",
-      "sha256": "b9ad6c120394f871b368c7ebb1cf70906df7fe279a56392af30cf71b5561ba7c"
+      "sha256": "c976a762dccbff983bc1aed10afc3830c19c7354f7999f6dc38aa7093e1c3c4b"
     },
     {
       "id": "okria-ocr",
@@ -1000,7 +1036,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "📄",
@@ -1029,7 +1066,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/okria-ocr/arcx.json",
       "readme_path": "extensions/okria-ocr/README.md",
-      "sha256": "293bef954634b4b2e774c2d8a2abbb4010e854c5a318875d8680098302b71f9d"
+      "sha256": "c08416889a9492c7f4990b9c3c8f08fd3ed775fc47e268fa29e2d6298bdd18d2"
     },
     {
       "id": "omnivoice",
@@ -1046,7 +1083,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🔊",
@@ -1070,7 +1108,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/omnivoice/arcx.json",
       "readme_path": "extensions/omnivoice/README.md",
-      "sha256": "beacf52c551bef7f4038ef64390dd4bf449075a052d25545e812d9bea9498c21"
+      "sha256": "129e44798c65c19c7d8c3c8596ef91944ba19c6af782d9d9189e229340e3b703"
     },
     {
       "id": "opencode-agent",
@@ -1087,7 +1125,8 @@
         "require_hitl": true,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "💻",
@@ -1111,7 +1150,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/opencode-agent/arcx.json",
       "readme_path": "extensions/opencode-agent/README.md",
-      "sha256": "e56a0ecabf95f10a5c4973d178f0ab9c56cbf55b3c0d4ff9c04b2a186b4ec8ae"
+      "sha256": "114415bd1b151d06ae9c0e69710defc2cf0e6bebac1b42e263549b0b3a5d8cad"
     },
     {
       "id": "paper-orchestra",
@@ -1128,7 +1167,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "📝",
@@ -1157,7 +1197,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/paper-orchestra/arcx.json",
       "readme_path": "extensions/paper-orchestra/README.md",
-      "sha256": "bb8915000c014f5d938205fd738e3ee5ca57025117af030d1b59f2a90db42aad"
+      "sha256": "f84138cf0a6fc23f14d7801c9263362947695e1a5a7ad58d09ad923635159f2c"
     },
     {
       "id": "remotion-render",
@@ -1174,7 +1214,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🎞️",
@@ -1203,7 +1244,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/remotion-render/arcx.json",
       "readme_path": "extensions/remotion-render/README.md",
-      "sha256": "b082dd4810ebb055fdaa96d3f7c10aa66663caf70ec5e70798a3f73d87b322f8"
+      "sha256": "043a21aa1d60f72ee31cec3bdd3456585b0968619713991734cb589e5ceb02b6"
     },
     {
       "id": "ros2-robot-bridge",
@@ -1220,7 +1261,8 @@
         "require_hitl": true,
         "require_passkey": true,
         "dry_run_supported": true,
-        "simulate_first": true
+        "simulate_first": true,
+        "read_actions": []
       },
       "ui": {
         "icon": "🤖",
@@ -1249,7 +1291,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/ros2-robot-bridge/arcx.json",
       "readme_path": "extensions/ros2-robot-bridge/README.md",
-      "sha256": "c377c1e6484b8e090fc63f76395f55d5155908740dc02b81f8688e42db7f7586"
+      "sha256": "c5e07dd00a3f43227921d2b7ea3e94d571d369ca83b6055e17aa526ae7d15cb0"
     },
     {
       "id": "scrapling-fetch",
@@ -1266,7 +1308,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🕷️",
@@ -1294,7 +1337,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/scrapling-fetch/arcx.json",
       "readme_path": "extensions/scrapling-fetch/README.md",
-      "sha256": "a6c349432b1b4bdcd3074fcd5dfe55850536955adb87f4a0b1282fe59476c3c2"
+      "sha256": "06f9aa7b25d7ac4949b7befadd16ec326561c3788c7b3916d638ebc3ce7e9ced"
     },
     {
       "id": "suno",
@@ -1311,7 +1354,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🎼",
@@ -1335,7 +1379,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/suno/arcx.json",
       "readme_path": "extensions/suno/README.md",
-      "sha256": "144b4d93fe6ed64e35903733827a24fd6285a2c038f7233fcdf44b7ad94a5f99"
+      "sha256": "ea1029afa6fd66e9b1a68d0a5cf6365f1c4ed8effefaa5c59871047ff00e5b5b"
     },
     {
       "id": "timesfm-forecast",
@@ -1352,7 +1396,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "📈",
@@ -1381,7 +1426,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/timesfm-forecast/arcx.json",
       "readme_path": "extensions/timesfm-forecast/README.md",
-      "sha256": "41ce7bcde7a4ae86f17fb0c5019056c11b220604ec88d5114a12028852b591b9"
+      "sha256": "522e6dc4c0202e5d6ff7d4faf3b8dfa9e364fef9b98334b9497d9bc6dc9c4492"
     },
     {
       "id": "tts",
@@ -1398,7 +1443,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": false,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🗣️",
@@ -1422,7 +1468,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/tts/arcx.json",
       "readme_path": "extensions/tts/README.md",
-      "sha256": "cb59f3ed6a0e63a615297c2ed0d437fda2b9205ac0eb64e355be6e0a1de391c5"
+      "sha256": "825ad01333b0c75a155c85c5c45ba27ba604167eeba832425b0a28c9f6c3b263"
     },
     {
       "id": "yue2-music",
@@ -1439,7 +1485,8 @@
         "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
-        "simulate_first": false
+        "simulate_first": false,
+        "read_actions": []
       },
       "ui": {
         "icon": "🎵",
@@ -1468,7 +1515,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/yue2-music/arcx.json",
       "readme_path": "extensions/yue2-music/README.md",
-      "sha256": "983b5f181312a6aee91619b8b9c4713914c7c8c353b8d9a8753255999adb380d"
+      "sha256": "f0ac0a3606b5f45674118973dceb42404d653735e4471ba1859ade8e818715f2"
     }
   ]
 }

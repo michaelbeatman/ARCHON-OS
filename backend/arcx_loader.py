@@ -106,6 +106,8 @@ class AexSafetySpec(BaseModel):
     require_passkey: bool = False
     dry_run_supported: bool = False
     simulate_first: bool = False
+    # Werte der Eingabe ``action``, die nur lesen und trotz ``require_hitl`` ohne Freigabe laufen.
+    read_actions: List[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _enforce_safety_floors(self) -> "AexSafetySpec":
@@ -561,6 +563,13 @@ def to_workflow_node_spec(manifest: AexManifest) -> Dict[str, Any]:
             for k, v in manifest.outputs.items()
         ],
     }
+
+
+def approval_required(safety: Dict[str, Any], action: Any) -> bool:
+    """Braucht dieser Lauf eine Freigabe? Unbekannte oder noch nicht aufgeloeste Aktionen brauchen sie."""
+    reads = safety.get("read_actions") or []
+    return bool(safety.get("require_hitl")) and (
+        safety.get("side_effects") == "physical_actuation" or str(action or "").strip() not in reads)
 
 
 def to_agent_tool_spec(manifest: AexManifest) -> Dict[str, Any]:

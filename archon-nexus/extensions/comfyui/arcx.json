@@ -37,7 +37,8 @@
     "require_hitl": false,
     "require_passkey": false,
     "dry_run_supported": false,
-    "simulate_first": false
+    "simulate_first": false,
+    "read_actions": []
   },
   "credentials": [],
   "ui": {

@@ -52,7 +52,9 @@ Ein Agenten-Programm wie OpenCode läuft über `adapter.type: "cli"` mit eigenem
 
 **Bezahlte Dienste ohne eigenes Programm** laufen als `python_module`. Nennt `run_aex` die Argumente `node` und `credentials`, bekommt es den Schritt und die Zugangsdaten aus dem Manifest. Damit bucht es über `paid_call`. Vorbild: `backend/arcx_higgsfield.py`.
 
-Im Workflow markiert die Firewall alle Texte eines Bausteins als fremd. Unverändert bleiben nur `status`, `error_code` und Felder mit der Endung `_path`, wenn die Datei im Ergebnisordner des Laufs liegt.
+**Connector zu fremder Software anschließen:** Datei in `backend/arcx_connectors/` mit Adresse, Anmeldung und je einer Funktion pro Aktion. Vorbild: `odoo.py`. Der Rahmen in `__init__.py` prüft Freigabe, Datenschutz-Modus und Eingaben, wiederholt nur Lesezugriffe und legt Listen und Dateien ab. Reine Leseaktionen stehen im Manifest unter `safety.read_actions` und laufen ohne Freigabe.
+
+Im Workflow markiert die Firewall alle Texte eines Bausteins als fremd. Unverändert bleiben nur `status`, `error_code`, `record_id` und Felder mit der Endung `_path`, wenn die Datei im Ergebnisordner des Laufs liegt.
 
 Pfad-Eingaben müssen einen Namen aus `PATH_ARG_KEYS` (`backend/tool_warrants.py`) tragen, zum Beispiel `workspace_dir`. Sonst lehnt die Pfadsperre den Baustein ab.
 

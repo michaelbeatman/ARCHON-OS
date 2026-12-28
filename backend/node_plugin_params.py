@@ -4,7 +4,12 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Optional
 
-from backend.arcx_loader import AexManifest, discover_aex_manifests, to_workflow_node_spec
+from backend.arcx_loader import (
+    AexManifest,
+    approval_required,
+    discover_aex_manifests,
+    to_workflow_node_spec,
+)
 
 
 def resolve_upstream_templates(params: Dict[str, Any], upstream: Dict[str, Any]) -> Dict[str, Any]:
@@ -77,9 +82,13 @@ def _arcx_spec(node_type: str) -> Dict[str, Any]:
     return {}
 
 
-def node_plugin_requires_hitl(node_type: str) -> bool:
-    """ARCX-Bausteine, deren Manifest eine Freigabe verlangt (``safety.require_hitl``)."""
-    return bool((_arcx_spec(node_type).get("safety") or {}).get("require_hitl"))
+def node_plugin_requires_hitl(node_type: str, node: Optional[Dict[str, Any]] = None) -> bool:
+    """ARCX-Bausteine, deren Manifest eine Freigabe verlangt. Reine Leseaktionen (``read_actions``) laufen ohne."""
+    spec = _arcx_spec(node_type)
+    default = next((p.get("default") for p in spec.get("params_schema") or [] if p.get("key") == "action"), None)
+    params = (node or {}).get("plugin_params")
+    chosen = params.get("action") if isinstance(params, dict) else None
+    return approval_required(spec.get("safety") or {}, chosen or default)
 
 
 def describe_node_plugin_run(node: Dict[str, Any], upstream: Dict[str, Any]) -> str:

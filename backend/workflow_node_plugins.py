@@ -820,6 +820,9 @@ def _guarded_aex_result(tool_name: str, res: Dict[str, Any]) -> Dict[str, Any]:
         payload["needs_human"] = True  # wie bisher: kein stiller zweiter Versuch mit Aussenwirkung
     if re.fullmatch(r"[A-Z][A-Z0-9_]{2,60}", str(res.get("error_code") or "")):
         payload["error_code"] = res["error_code"]
+    # Kennungen ohne Leerzeichen braucht der naechste Schritt, zum Beispiel fuer das PDF einer Rechnung.
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", str(res.get("record_id") or "")):
+        payload["record_id"] = res["record_id"]
     folder = str(res.get("artifact_dir") or "")
     for key, value in res.items():
         if folder and key.endswith("_path") and isinstance(value, str) and os.path.isfile(value):

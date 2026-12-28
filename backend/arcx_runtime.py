@@ -34,6 +34,7 @@ from backend.arcx_loader import (
     AEX_ROOT_DIR,
     WORKSPACE_DIR,
     AexManifest,
+    approval_required,
     build_external_agent_env,
     compute_manifest_sha256,
     resolve_aex_credential_values,
@@ -452,7 +453,7 @@ async def execute_aex_plugin(
                 "error": f"AEX '{manifest.id}' (physical_actuation) verlangt Dry-Run/Simulation oder explizite HITL- + FIDO2-Passkey-Freigabe.",
                 "content": "",
             }
-        if manifest.safety.require_hitl and not hitl_approved:
+        if approval_required(manifest.safety.model_dump(), merged_inputs.get("action")) and not hitl_approved:
             _record_aex_audit(manifest.id, "blocked_hitl", {"side_effects": manifest.safety.side_effects})
             return {
                 "status": "blocked",

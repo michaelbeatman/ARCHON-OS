@@ -59,7 +59,7 @@ def _build_node_call(
 ) -> _DagNodeCall:
     """Löst Freigabepflicht und Ausführungskontext eines Nodes auf."""
     ntype = str(node.get("type") or "agent").lower()
-    requires_gate = ntype == "gate" or bool(node.get("require_hitl")) or node_plugin_requires_hitl(ntype)
+    requires_gate = ntype == "gate" or bool(node.get("require_hitl")) or node_plugin_requires_hitl(ntype, node)
     # N02-F03: ein privilegiertes Tool braucht die Freigabe EINES
     # Gate-Vorfahren. Ein Gate bloss „irgendwo“ im Plan reicht nicht.
     tool_name = str(node.get("tool") or node.get("plugin_id") or "")

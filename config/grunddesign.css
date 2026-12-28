@@ -1,0 +1,801 @@
+/* Archon Grunddesign: 2026-12-28 18:27:22 */
+
+select#prof-category:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-bottom: 4px !important;
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+}
+
+select#prof-provider:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-bottom: 4px !important;
+}
+
+select#prof-reasoning:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-bottom: 4px !important;
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+}
+
+input#prof-person:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: inset 0 2px 6px rgba(15,23,42,0.14) !important;
+  border-radius: 10px !important;
+}
+
+input#prof-name:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: inset 0 2px 6px rgba(15,23,42,0.14) !important;
+  border-radius: 10px !important;
+}
+
+input#prof-callsign:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: inset 0 2px 6px rgba(15,23,42,0.14) !important;
+  border-radius: 10px !important;
+}
+
+div.os-card.border > div.flex.min-h-0 > div.flex-1.min-h-0 > div.min-h-0.flex-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+  padding-top: 4px !important;
+  padding-right: 4px !important;
+  padding-bottom: 4px !important;
+  padding-left: 4px !important;
+  margin-left: 0px !important;
+  margin-top: 24px !important;
+}
+
+main > div.os-page-shell.h-full > div.flex-1.min-h-0 > div.flex.min-h-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+  padding-top: 8px !important;
+  padding-right: 8px !important;
+  padding-bottom: 8px !important;
+  padding-left: 8px !important;
+  gap: 8px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  background-color: #ffffff !important;
+}
+
+div#root > div > main:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+}
+
+div.os-card.border > div.flex.flex-wrap > div.flex.flex-wrap > span.os-badge.inline-flex:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 10px !important;
+}
+
+div.flex.shrink-0 > div.flex.items-center > div.min-w-0.hidden > div.truncate.text-base:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 30px !important;
+  width: 312px !important;
+  margin-left: 0px !important;
+  margin-top: 48px !important;
+}
+
+section.flex.min-h-0 > div.grid.min-h-0 > div.min-h-0.min-w-0 > div.os-card.border:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+}
+
+div.flex.w-max > div.os-tabs.inline-flex > button.os-tab.transition-all > span.font-mono.font-bold:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  display: none !important;
+}
+
+div#view-mission-control > div.flex-1.min-h-0 > div.shell-inner:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  gap: 16px !important;
+  background-color: #ffffff !important;
+}
+
+div#zone-kanban:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  min-width: 100% !important;
+}
+
+div.h-full.min-h-0 > div.os-card.border > div.flex.flex-wrap > div.flex.flex-wrap:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-left: 56px !important;
+  margin-top: 0px !important;
+}
+
+div.flex.min-h-0 > div.flex.shrink-0 > div.flex.items-center > h2.font-mono.font-bold:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 18px !important;
+  height: 24px !important;
+  border-radius: 16px !important;
+  width: 88px !important;
+  margin-left: 0px !important;
+  margin-top: 8px !important;
+  color: #616161 !important;
+}
+
+main > div.os-page-shell.h-full > div.shrink-0 > header.os-page-header.box-border:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+  height: 80px !important;
+}
+
+div#root > div > aside > nav.archon-scroll:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+  border-color: #ffffff !important;
+}
+
+img#sidebar-logo-img:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+}
+
+textarea#prof-description:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 180px !important;
+  box-shadow: inset 0 2px 4px rgba(15,23,42,0.10) !important;
+  border-radius: 0px !important;
+}
+
+header.os-page-header.box-border > div.flex.h-full > div.flex.shrink-0 > div.flex.items-center:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 312px !important;
+}
+
+div.flex.shrink-0 > div.flex.items-center > div.min-w-0.hidden > div.truncate.text-xs:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 364px !important;
+  margin-left: 0px !important;
+  margin-top: 0px !important;
+  font-size: 16px !important;
+}
+
+div.flex.h-full > div.shrink-0.overflow-hidden > div.flex.min-w-0 > h1.min-w-0.truncate:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 48px !important;
+}
+
+div.flex-1.min-h-0 > div.flex.min-h-0 > div.shrink-0.space-y-2 > div.os-banner.flex:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 232px !important;
+}
+
+div.flex.h-full > div.flex.shrink-0 > div.flex.items-center > div.min-w-0.hidden:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 328px !important;
+}
+
+section.absolute.inset-0 > div.flex.h-full > div.min-h-0.flex-1 > div.grid.min-h-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 624px !important;
+}
+
+div.relative.mt-3 > section.absolute.inset-0 > div.flex.h-full > div.min-h-0.flex-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  height: 664px !important;
+}
+
+div.flex.h-full > div.min-h-0.flex-1 > div.grid.min-h-0 > section.flex.flex-col:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-left: 0px !important;
+  margin-top: 8px !important;
+  border-width: 8px !important;
+  border-top-left-radius: 8px !important;
+  height: 688px !important;
+}
+
+html > body:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  gap: 0px !important;
+}
+
+div.os-page-shell.h-full > div.shrink-0 > header.os-page-header.box-border > div.flex.h-full:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 80px !important;
+}
+
+div#view-inbox > div.flex-1.min-h-0 > div.flex.min-h-0 > div.flex.h-full:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: 0 6px 16px rgba(15,23,42,0.12) !important;
+}
+
+div.flex.min-h-0 > div.flex.min-h-0 > div.grid.h-full > div.flex.h-full:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: 0 6px 16px rgba(15,23,42,0.12) !important;
+}
+
+div.flex.h-full > aside.flex.flex-col > div.flex-1.min-h-0 > div.group.px-2:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 7% !important;
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+}
+
+.os-btn:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-left: 0px !important;
+  margin-top: 0px !important;
+  font-size: 14px !important;
+  padding-top: 10px !important;
+  padding-right: 10px !important;
+  padding-bottom: 10px !important;
+  padding-left: 10px !important;
+  box-shadow: 0 4px 8px rgba(15,23,42,0.24) !important;
+  border-radius: 12px !important;
+}
+
+.os-modal:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+}
+
+main > div.os-page-shell.h-full > div.flex-1.min-h-0 > div.grid.h-full:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  border-width: 0px !important;
+  gap: 0px !important;
+}
+
+div.os-page-shell.h-full > div.flex-1.min-h-0 > div.grid.h-full > section.flex.h-full:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  height: 100% !important;
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+}
+
+div.grid.h-full > aside.flex.h-full > div.flex.min-h-full > div.flex.flex-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  border-width: 0px !important;
+  gap: 0px !important;
+}
+
+aside.flex.h-full > div.flex.min-h-full > div.flex.flex-1 > div.border.p-3:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 8px !important;
+  padding-right: 8px !important;
+  padding-bottom: 8px !important;
+  padding-left: 8px !important;
+  box-shadow: none !important;
+  border-radius: 6px !important;
+  border-width: 0px !important;
+}
+
+div.grid.h-full > section.flex.h-full > div.space-y-4 > div.flex.flex-wrap:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 2px !important;
+  box-shadow: 0 6px 16px rgba(15,23,42,0.12) !important;
+  border-color: #b0b0b0 !important;
+}
+
+div.grid.h-full > section.flex.h-full > div.space-y-4 > div.border.p-3:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-top: 4px !important;
+  margin-right: 4px !important;
+  margin-bottom: 4px !important;
+  margin-left: 4px !important;
+  border-width: 0px !important;
+}
+
+div.flex-1.min-h-0 > div.grid.h-full > aside.flex.h-full > div.space-y-2.border-b:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+}
+
+div.flex-1.min-h-0 > div.grid.h-full > section.flex.h-full > div.space-y-4:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+}
+
+div.border-t.py-2 > div.flex.items-end > div.flex-1.min-w-0 > textarea.w-full.resize-none:active:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+  border-color: #bfbfbf !important;
+}
+
+div.border-t.py-2 > div.flex.items-end > div.flex-1.min-w-0 > textarea.w-full.resize-none:hover:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+}
+
+div.flex.min-h-0 > div.min-h-0.flex-1 > div.grid.grid-cols-1 > div.group.relative:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+  border-radius: 12px !important;
+  height: 56px !important;
+  padding-top: 6px !important;
+  padding-right: 6px !important;
+  padding-bottom: 6px !important;
+  padding-left: 6px !important;
+  margin-top: 4px !important;
+  margin-right: 0px !important;
+  margin-bottom: 4px !important;
+  margin-left: 0px !important;
+  width: 100% !important;
+  max-width: none !important;
+  flex-grow: 1 !important;
+  gap: 12px !important;
+  border-color: #b8b8b8 !important;
+}
+
+div.flex.min-h-0 > div.flex.min-h-0 > div.min-h-0.flex-1 > div.grid.grid-cols-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: auto !important;
+  gap: 0px !important;
+}
+
+div.flex.shrink-0 > div.flex.min-h-0 > div.flex.min-h-0 > div.min-h-0.flex-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: auto !important;
+}
+
+div.flex.min-h-0 > div.flex.shrink-0 > div.flex.min-h-0 > div.flex.min-h-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 8px !important;
+  padding-right: 8px !important;
+  padding-bottom: 8px !important;
+  padding-left: 8px !important;
+  height: 100% !important;
+}
+
+div.flex.min-h-0 > div.min-h-0.flex-1 > div.grid.grid-cols-1 > div.group.relative:active:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: 0 6px 8px rgba(15,23,42,0.12) !important;
+  background-color: #ffffff !important;
+  border-color: #000000 !important;
+}
+
+div.flex.min-h-0 > div.min-h-0.flex-1 > div.grid.grid-cols-1 > div.group.relative:hover:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: 0 6px 8px rgba(15,23,42,0.12) !important;
+}
+
+div.flex.min-h-0 > div.min-h-0.flex-1 > div.grid.grid-cols-1 > div.group.relative:focus-visible:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-color: #000000 !important;
+}
+
+.os-banner:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 1px !important;
+  padding-right: 1px !important;
+  padding-bottom: 1px !important;
+  padding-left: 1px !important;
+  margin-left: 16px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  border-width: 0px !important;
+  background-color: transparent !important;
+  width: 192px !important;
+}
+
+div.flex.h-full > div.flex.flex-col > div.shrink-0.space-y-2 > div.flex.items-start:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  width: 1056px !important;
+  margin-left: 104px !important;
+  margin-top: 0px !important;
+}
+
+div.shrink-0.space-y-2 > div.flex.items-start > div.min-w-0 > p.truncate.font-semibold:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  display: none !important;
+}
+
+div.shrink-0.space-y-2 > div.flex.items-start > div.min-w-0 > p.truncate:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  display: none !important;
+}
+
+div.flex.h-full > div.flex.flex-col > div.shrink-0.space-y-2 > div.flex.flex-wrap:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 1176px !important;
+}
+
+div.flex-1.min-h-0 > div.flex.flex-row > div.min-w-0.flex > div.border.select-text:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 16px !important;
+}
+
+.os-markdown:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 14px !important;
+}
+
+div.flex.min-h-0 > section.flex.min-h-0 > div.flex.h-full > section.grid.min-h-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 488px !important;
+}
+
+div.flex.min-h-0 > section.flex.min-h-0 > div.flex.h-full > section:nth-of-type(3):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-left: 0px !important;
+  margin-top: -40px !important;
+}
+
+div.flex.min-h-0 > div.flex.min-h-0 > section.flex.min-h-0 > div.flex.h-full:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 792px !important;
+  margin-left: 0px !important;
+  margin-top: 32px !important;
+}
+
+section.flex.min-h-0 > div.flex.h-full > section:nth-of-type(1) > h3.font-bold.uppercase:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 16px !important;
+}
+
+section.flex.min-h-0 > div.flex.h-full > section:nth-of-type(3) > h3.flex.items-center:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 16px !important;
+}
+
+div.flex.h-full > section.grid.min-h-0 > div.flex.min-h-0 > div.min-h-0.flex-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 464px !important;
+}
+
+section.flex.min-h-0 > div.flex.h-full > section.grid.min-h-0 > div.min-h-0.overflow-y-auto:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 472px !important;
+}
+
+div.shrink-0.space-y-2 > div.os-banner.flex > div.min-w-0.flex-1 > p.font-mono.leading-snug:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 1088px !important;
+  margin-left: 96px !important;
+  margin-top: 40px !important;
+}
+
+div.shrink-0.space-y-2 > div.os-banner.flex > div.min-w-0.flex-1 > p.leading-snug.opacity-80:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 976px !important;
+  margin-left: 96px !important;
+  margin-top: 0px !important;
+}
+
+div.shrink-0.space-y-2 > div.os-banner.flex > div.min-w-0.flex-1 > p.mt-1.inline-flex:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 560px !important;
+  margin-left: 88px !important;
+  margin-top: 4px !important;
+}
+
+div.flex-1.min-h-0 > div.flex.flex-col > div.flex.justify-end > div.rounded-2xl.rounded-br-sm:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 2px !important;
+  box-shadow: 0 6px 16px rgba(15,23,42,0.12) !important;
+  color: #1c1c1c !important;
+  background-color: #ffffff !important;
+  border-color: #787373 !important;
+}
+
+div.flex-1.min-h-0 > div.flex.flex-col > div.flex.items-start > div.rounded-2xl.rounded-bl-sm:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+}
+
+.os-chat-bubble:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 14px !important;
+  background-color: transparent !important;
+  border-width: 2px !important;
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+  border-color: #050505 !important;
+}
+
+.os-chat-bubble-user:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 12px !important;
+}
+
+div.flex.h-full > div.flex.flex-col > div.flex.flex-wrap > button.inline-flex.h-8:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  display: none !important;
+}
+
+.os-page-shell:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  gap: 0px !important;
+  border-width: 0px !important;
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+div.flex-1.min-h-0 > div.relative.mt-3 > section.absolute.inset-0 > div.flex.h-full:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 4px !important;
+  padding-right: 4px !important;
+  padding-bottom: 4px !important;
+  padding-left: 4px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+section.absolute.inset-0 > div.flex.h-full > div.min-h-0.flex-1 > div.grid.grid-cols-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 720px !important;
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+}
+
+.os-kanban-col:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: 0 6px 8px rgba(15,23,42,0.22) !important;
+}
+
+div#archon-sidebar-footer:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+  border-color: #ffffff !important;
+}
+
+div#archon-sidebar-identity:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+}
+
+section.absolute.inset-0 > div.flex.h-full > div.flex.flex-col > div.flex.flex-wrap:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  gap: 8px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+}
+
+div#root > div > button.fixed.bottom-6:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-left: -96px !important;
+  margin-top: 0px !important;
+  width: 300px !important;
+  height: 80px !important;
+  outline: 2px solid #ef233c !important;
+  border-width: 2px !important;
+  border-color: #000000 !important;
+}
+
+div#root > div > aside.fixed.bottom-6 > div.mt-2.space-y-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 104px !important;
+}
+
+div > aside.fixed.bottom-6 > div.mt-2.space-y-1 > p.font-semibold.leading-snug:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: auto !important;
+}
+
+div.min-w-0.space-y-4 > div.flex.items-start > div.min-w-0.space-y-1 > p.break-words.font-medium:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  color: #000000 !important;
+}
+
+div.space-y-4 > div.space-y-2.rounded-xl > div.flex.items-center > span.font-mono.font-bold:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  color: #a19e3a !important;
+}
+
+div.flex-1.min-h-0 > div.flex.min-h-0 > div.flex.min-h-0 > div.flex.shrink-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-top: -8px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+}
+
+div.flex.min-h-0 > div.flex-1.min-h-0 > div.min-h-0.flex-1 > p.border-b.pb-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 12px !important;
+  color: #616161 !important;
+}
+
+div.min-h-0.flex-1 > div.grid.grid-cols-1 > div.min-w-0 > label.flex.items-center:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  color: #616161 !important;
+}
+
+div.flex-1.min-h-0 > div.min-h-0.flex-1 > div.min-w-0 > label.flex.items-center:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 12px !important;
+  color: #616161 !important;
+}
+
+div.flex.shrink-0 > div.flex.items-center > div.relative.shrink-0 > button.absolute.w-6:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-left: 0px !important;
+  margin-top: 56px !important;
+}
+
+.os-card:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+}
+
+.os-input:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: inset 0 2px 6px rgba(15,23,42,0.14) !important;
+  border-radius: 10px !important;
+}
+
+select#prof-status:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+}
+
+div.flex.shrink-0 > div.flex.min-h-0 > div.flex.min-h-0 > div.relative.min-w-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: auto !important;
+}
+
+main[data-archon-path="\/agenten-kader"] > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(2) > :nth-child(1) > button:nth-child(4):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  display: none !important;
+}
+
+div#agent-action-bar > div.flex.flex-wrap:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+}
+
+section#agent-scorecard-light > div.min-w-0.border:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: auto !important;
+  box-shadow: 0 1px 3px rgba(15,23,42,0.08) !important;
+}
+
+div.os-page-shell.h-full > div.flex-1.min-h-0 > div.relative.flex > div.flex.min-h-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  gap: 0px !important;
+}
+
+div.os-card.border > div.flex.min-h-0 > div.flex-1.min-h-0 > div.flex.min-h-full:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-left: 0px !important;
+  margin-top: 10px !important;
+  padding-top: 4px !important;
+  padding-right: 4px !important;
+  padding-bottom: 4px !important;
+  padding-left: 4px !important;
+  height: 728px !important;
+}
+
+div.flex.min-h-full > div.grid.grid-cols-1 > div.min-w-0 > label.flex.items-center:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  color: #636363 !important;
+}
+
+div.flex-1.min-h-0 > div.flex.min-h-full > div.min-w-0 > label.flex.items-center:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  color: #636363 !important;
+}
+
+div.flex.min-h-0 > div.flex-1.min-h-0 > div.flex.min-h-full > p.border-b.pb-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 12px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  padding-top: 12px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  border-radius: 0px !important;
+  border-width: 0px !important;
+  color: #636363 !important;
+}
+
+div.relative.grid > div.relative.flex > div.flex.items-center > label.uppercase.font-semibold:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  color: #636363 !important;
+}
+
+div:nth-of-type(1) > div.flex.flex-wrap > div.flex.min-w-0 > span:nth-of-type(2):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  color: #636363 !important;
+}
+
+div:nth-of-type(1) > div.flex.flex-wrap > div.flex.min-w-0 > span:nth-of-type(3):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  color: #636363 !important;
+}
+
+.os-badge:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-radius: 64px !important;
+  border-width: 0px !important;
+  padding-left: 0px !important;
+  border-color: #ffffff !important;
+  background-color: #ffffff !important;
+}
+
+section#agent-activity-log > div.min-h-0.flex-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 100% !important;
+  box-shadow: inset 0 2px 6px rgba(15,23,42,0.14) !important;
+  border-radius: 10px !important;
+}
+
+div.flex.min-h-0 > section.flex.min-h-0 > div.grid.min-h-0 > div.h-full.min-h-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 100% !important;
+}
+
+section#agent-activity-log > div.flex.shrink-0:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  border-width: 0px !important;
+}
+
+div.flex.min-h-0 > div.flex-1.min-h-0 > div.flex.min-h-full > p.pt-1.pb-1:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+}
+
+div.flex.min-h-0 > div.flex-1.min-h-0 > div.flex.min-h-full > div.min-w-0.flex:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  height: 252px !important;
+}
+
+.os-textarea:not(:where([data-studio-panel], [data-studio-panel] *)) {
+  box-shadow: inset 0 2px 6px rgba(15,23,42,0.14) !important;
+  border-radius: 10px !important;
+}
+
+main[data-archon-path="\/internet-watchdog"] > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(2) > div:nth-child(1):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 996px !important;
+}
+
+main[data-archon-path="\/internet-watchdog"] > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(2) > :nth-child(2) > :nth-child(2) > div:nth-child(2):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 484px !important;
+}
+
+main[data-archon-path="\/internet-watchdog"] > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(3) > div:nth-child(1):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  display: none !important;
+}
+
+main[data-archon-path="\/internet-watchdog"] > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > div:nth-child(1):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: 356px !important;
+}
+
+main[data-archon-path="\/internet-watchdog"] > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(2) > :nth-child(2) > :nth-child(1) > div:nth-child(2):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  width: auto !important;
+}
+
+main[data-archon-path="\/dashboard"] > :nth-child(1) > :nth-child(2) > div:nth-child(2):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  gap: 0px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+}
+
+main[data-archon-path="\/dashboard"] > :nth-child(1) > div:nth-child(2):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  margin-top: -2px !important;
+  margin-right: -2px !important;
+  margin-bottom: -2px !important;
+  margin-left: -2px !important;
+}
+
+main[data-archon-path="\/dashboard"] > :nth-child(1) > :nth-child(2) > :nth-child(2) > main:nth-child(2):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+  gap: 0px !important;
+}
+
+main[data-archon-path="\/dashboard"] > :nth-child(1) > :nth-child(2) > :nth-child(2) > :nth-child(2) > div:nth-child(5):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  gap: 0px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+}
+
+body > :nth-child(4) > button:nth-child(2):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  gap: 0px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+}
+
+main[data-archon-path="\/dashboard"] > div:nth-child(1):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  gap: 0px !important;
+  margin-top: 0px !important;
+  margin-right: 0px !important;
+  margin-bottom: 0px !important;
+  margin-left: 0px !important;
+  padding-top: 0px !important;
+  padding-right: 0px !important;
+  padding-bottom: 0px !important;
+  padding-left: 0px !important;
+}
+
+main[data-archon-path="\/dashboard"] > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(2) > button:nth-child(3):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  display: none !important;
+}
+
+main[data-archon-path="\/agenten-kader"] > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(1) > div:nth-child(1):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  margin-left: 64px !important;
+  margin-top: 0px !important;
+}
+
+main[data-archon-path="\/agenten-kader"] > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > p:nth-child(1):not(:where([data-studio-panel], [data-studio-panel] *)) {
+  font-size: 16px !important;
+  color: #ffffff !important;
+}

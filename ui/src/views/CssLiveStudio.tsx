@@ -1033,20 +1033,22 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     setStatus("Alle Element-Regeln zurückgesetzt (inkl. Server)");
   };
 
-  const bakeIntoMainDesign = async () => {
+  const bakeIntoMainDesign = async (grunddesign = false) => {
     if (
       !window.confirm(
-        "Alle aktuellen CSS-Live-Studio-Regeln dauerhaft in das Hauptdesign (static/custom_studio.css) einbrennen?",
+        grunddesign
+          ? "Alle Studio-Regeln ins Grunddesign von Archon übernehmen? Sie stehen danach in config/grunddesign.css und gelten nach dem Hochladen auf GitHub für jede Installation."
+          : "Alle aktuellen Studio-Regeln in dieser Installation einbrennen? Andere Installationen bleiben unverändert.",
       )
     ) {
       return;
     }
-    setStatus("Brenne Regeln ins Hauptdesign ein …");
+    setStatus(grunddesign ? "Übernehme Regeln ins Grunddesign …" : "Brenne Regeln ein …");
     try {
       const r = await fetch("/api/theme/bake-into-main-design", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rules: elementRules, textOverrides }),
+        body: JSON.stringify({ rules: elementRules, textOverrides, grunddesign }),
       });
       if (!r.ok) {
         setStatus(`Einbrennen fehlgeschlagen (HTTP ${r.status})`);
@@ -1071,7 +1073,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       }
       document.getElementById("archon-studio-live-rules")?.remove();
       if (picked) setElProps({});
-      setStatus("Ins Hauptdesign eingebrannt (static/custom_studio.css)");
+      setStatus(grunddesign ? "Ins Grunddesign übernommen (config/grunddesign.css)" : "In dieser Installation eingebrannt");
     } catch {
       setStatus("Einbrennen: Server nicht erreichbar");
     }
@@ -3029,10 +3031,10 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
               )}
             </div>
 
-            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--ds-border)] pt-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[var(--ds-border)] pt-2">
               <span
                 role="status"
-                className={`min-w-0 truncate font-mono text-xs ${statusIsError ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-muted)]"}`}
+                className={`min-w-0 basis-full truncate font-mono text-xs ${statusIsError ? "text-[var(--ds-danger)]" : "text-[var(--ds-text-muted)]"}`}
               >
                 {status ?? "ziehen zum Verschieben · Ecke zum Größenändern"}
               </span>
@@ -3041,10 +3043,19 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
                   variant="secondary"
                   size="xs"
                   onClick={() => void bakeIntoMainDesign()}
-                  title="Alle Live-Regeln dauerhaft in static/custom_studio.css einbrennen"
+                  title="Alle Live-Regeln dauerhaft einbrennen, nur in dieser Installation"
                   className="shrink-0"
                 >
                   Einbrennen
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => void bakeIntoMainDesign(true)}
+                  title="Alle Regeln ins Grunddesign von Archon übernehmen (config/grunddesign.css, kommt über GitHub überall an)"
+                  className="shrink-0"
+                >
+                  Ins Grunddesign
                 </Button>
                 <Button variant="primary" size="xs" onClick={() => void saveAllNow()} className="shrink-0">
                   <Save className="h-3.5 w-3.5" />

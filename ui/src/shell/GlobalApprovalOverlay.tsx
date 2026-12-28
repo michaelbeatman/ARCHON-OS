@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, ChevronRight, ShieldAlert, X } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { apiFetch, type ApprovalRequestItem, type ApprovalRequestsResponse } from "@/lib/api";
-import { gateProofHeaders } from "@/views/approvals/gateProof";
+import { approveRequest } from "@/views/approvals/approveRequest";
 
 const APPROVALS_API = "/api/operations/approvals";
 
@@ -63,12 +63,14 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
     setBusyId(req.id);
     setToastMsg(null);
     try {
-      await apiFetch(
-        `${APPROVALS_API}/requests/${encodeURIComponent(req.id)}/${action}`,
-        action === "approve"
-          ? { method: "POST", headers: await gateProofHeaders(req.id) }
-          : { method: "POST", body: JSON.stringify({ reason: "Im Schnell-Overlay abgelehnt" }) },
-      );
+      if (action === "approve") {
+        await approveRequest(req.id);
+      } else {
+        await apiFetch(`${APPROVALS_API}/requests/${encodeURIComponent(req.id)}/reject`, {
+          method: "POST",
+          body: { reason: "Im Schnell-Overlay abgelehnt" },
+        });
+      }
       setToastMsg(action === "approve" ? "✓ Freigegeben & gestartet" : "Abgelehnt");
       window.setTimeout(() => setToastMsg(null), 2600);
       await loadPending();

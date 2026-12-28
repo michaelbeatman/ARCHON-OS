@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Inbox, RefreshCw, ShieldQuestion, X } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Skeleton } from "@/components/ui";
 import { apiFetch, type ApprovalActionResponse, type ApprovalRequestItem, type ApprovalRequestsResponse } from "@/lib/api";
-import { gateProofHeaders } from "./gateProof";
+import { approveRequest } from "./approveRequest";
 import { cn } from "@/lib/cn";
 import {
   APPROVALS_API,
@@ -72,10 +72,7 @@ export function PendingRequestsPanel({ t, onChanged }: PendingRequestsPanelProps
       setError(null);
       setNotice(null);
       try {
-        await apiFetch<ApprovalActionResponse>(
-          `${APPROVALS_API}/requests/${encodeURIComponent(req.id)}/approve`,
-          { method: "POST", body: {}, headers: await gateProofHeaders(req.id) },
-        );
+        await approveRequest(req.id);
         setNotice(
           t("view.approval_policies.approve_ok", "Freigabe für „{title}“ wurde erteilt.", {
             title: req.title || req.id,

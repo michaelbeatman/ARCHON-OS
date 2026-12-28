@@ -159,6 +159,9 @@ def _execute_decision(
 
     try:
         if action == "approve":
+            from archon.routers._approval_passkey import deny_without_passkey
+
+            deny_without_passkey(record)
             result = approval_engine.approve_request(rid, approver_id=effective_actor)
         else:
             result = approval_engine.reject_request(

@@ -349,6 +349,7 @@ def api_telegram_send(request: Request, payload: TelegramSendPayload):
 @router.post("/hitl-callback")
 def api_telegram_hitl_callback(payload: TelegramHitlCallbackPayload):
     """Verarbeitet HITL-Approve/Reject-Callbacks mit strikter chat_id-/RBAC-Pruefung (M95)."""
+    from archon.routers._approval_passkey import deny_without_passkey
     from backend.approval_policy_engine import approval_engine
     from backend.telegram_gateway_v2 import authorize_hitl_callback, parse_hitl_callback
 
@@ -375,6 +376,7 @@ def api_telegram_hitl_callback(payload: TelegramHitlCallbackPayload):
     actor = str(authz["actor"])
     try:
         if parsed["approved"]:
+            deny_without_passkey(req_record)
             result = approval_engine.approve_request(approval_id, approver_id=actor)
         else:
             result = approval_engine.reject_request(

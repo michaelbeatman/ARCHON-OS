@@ -137,3 +137,41 @@ def test_alter_weg_installiert_nicht_mehr_ohne_passkey(freigabe):
     with pytest.raises(HTTPException) as exc:
         inbox_tools.api_resolve_tool_proposal(_request(), pid, {"action": "grant"})
     assert exc.value.status_code == 403
+
+
+@pytest.fixture()
+def systemantrag(freigabe, monkeypatch):
+    from backend.approval_policy_engine import approval_engine
+
+    freigegeben = []
+    satz = {"id": "apr-1", "domain": "system", "requester_id": "mcp"}
+    monkeypatch.setattr(approval_engine, "get_request", lambda rid: satz)
+    monkeypatch.setattr(approval_engine, "get_requests", lambda: [satz])
+    monkeypatch.setattr(approval_engine, "approve_request", lambda rid, approver_id: (
+        freigegeben.append(rid) or {"status": "approved"}))
+    return satz, freigegeben
+
+
+def test_systemantrag_braucht_passkey_andere_nicht(systemantrag):
+    satz, freigegeben = systemantrag
+    with pytest.raises(HTTPException) as exc:
+        operations_approvals.api_approve_request(_request(), "apr-1")
+    assert exc.value.status_code == 403 and "Passkey" in str(exc.value.detail)
+    assert freigegeben == []
+
+    proof = _proof("apr-1")
+    operations_approvals.api_approve_request(_request({"x-passkey-proof": proof}), "apr-1")
+    with pytest.raises(HTTPException):  # Nachweis gilt genau einmal
+        operations_approvals.api_approve_request(_request({"x-passkey-proof": proof}), "apr-1")
+
+    satz["domain"] = "agent_dispatch"
+    operations_approvals.api_approve_request(_request(), "apr-1")
+    assert freigegeben == ["apr-1", "apr-1"]
+
+
+def test_telegram_und_token_geben_keinen_systemantrag_frei():
+    from archon.routers._approval_passkey import deny_without_passkey
+
+    with pytest.raises(HTTPException):
+        deny_without_passkey({"domain": "system"})
+    deny_without_passkey({"domain": "finance"})

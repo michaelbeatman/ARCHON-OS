@@ -280,18 +280,18 @@ async function loadApprovalRequests() {
 
 async function approveRequest(reqId) {
   try {
-    const headers = { "Content-Type": "application/json" };
-    // Rechte-Gates (neue Tools, Profil loeschen, Paket installieren) verlangen einen Passkey.
-    if (String(reqId).startsWith("gate-") && !String(reqId).startsWith("gate-cadre-")) {
-      const ctx = await window.archonDecisionProofContext("permission_gate", reqId);
-      const pk = await window.requirePasskeyForHitl("all", ctx.actionLabel, true, ctx.ref, ctx.sessionUid);
-      if (pk.proof_token) headers["x-passkey-proof"] = pk.proof_token;
-    }
-    const res = await fetch(`/api/operations/approvals/requests/${reqId}/approve`, {
+    const send = (extra = {}) => fetch(`/api/operations/approvals/requests/${reqId}/approve`, {
       method: "POST",
-      headers,
+      headers: { "Content-Type": "application/json", ...extra },
       body: JSON.stringify({ approver_id: _activeApprovalActor() })
     });
+    let res = await send();
+    // Welche Anfragen einen Passkey brauchen, entscheidet allein der Server.
+    if (res.status === 403 && (await res.clone().text()).includes("Passkey")) {
+      const ctx = await window.archonDecisionProofContext("permission_gate", reqId);
+      const pk = await window.requirePasskeyForHitl("all", ctx.actionLabel, true, ctx.ref, ctx.sessionUid);
+      res = await send({ "x-passkey-proof": pk.proof_token || "" });
+    }
     if (!res.ok) throw new Error("Freigabe fehlgeschlagen");
     await loadApprovalRequests();
     await loadApprovalsAuditChain();

@@ -269,7 +269,9 @@ def api_approve_request(request: Request, request_id: str):
         from plugins.arcx.ceo_cadre_governance_bridge import decide_unified_request
         if (unified := decide_unified_request(request_id, "approve", actor=approver_id)) is not None:
             return {"status": "success", "result": unified}
+        from archon.routers._approval_passkey import require_passkey
         from backend.approval_policy_engine import approval_engine
+        require_passkey(request, approval_engine.get_request(request_id))
         # Audit D04/D14: Vier-Augen auch hier. Der Engine-Check in
         # approve_request() gehoert einem anderen Agenten (Handoff); dieser
         # Router suedert zusaetzlich gegen identischen Ersteller/Genehmiger.

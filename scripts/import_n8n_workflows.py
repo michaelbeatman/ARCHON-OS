@@ -139,7 +139,7 @@ def main() -> int:
         # Tokenhaltige Temp-Dateien hinterlassen keine Spuren (auch bei Fehlern).
         shutil.rmtree(tmpdir, ignore_errors=True)
         subprocess.run(
-            ["docker", "exec", CONTAINER, "rm", "-rf", "/tmp/archon_import /tmp/activate_workflows.js"],
+            ["docker", "exec", CONTAINER, "rm", "-rf", "/tmp/archon_import", "/tmp/activate_workflows.js"],
             capture_output=True, text=True,
         )
 

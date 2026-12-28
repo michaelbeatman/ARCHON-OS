@@ -658,16 +658,13 @@ def send_notification_push(
 def get_push_status(
     user_id: str,
     current_session_hash: str = "",
+    *,
+    quiet_hours_active: bool = False,
 ) -> Dict[str, Any]:
     from backend.auth_service import auth_service
-    from backend.notification_hub import get_notification_hub
 
     zero_strict = is_zero_egress_strict()
     prefs = get_user_preferences(user_id)
-    try:
-        quiet_active = bool(get_notification_hub().is_in_quiet_hours())
-    except Exception:
-        quiet_active = False
 
     return {
         "status": "success",
@@ -680,7 +677,7 @@ def get_push_status(
             if zero_strict
             else ""
         ),
-        "quiet_hours_active": quiet_active,
+        "quiet_hours_active": bool(quiet_hours_active),
         "categories": prefs["categories"],
         "devices": list_devices(user_id, current_session_hash),
         "auth_required": bool(auth_service.is_auth_enabled()),

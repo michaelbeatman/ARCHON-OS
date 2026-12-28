@@ -1195,11 +1195,20 @@ def _require_mobil_push_user(request: Request) -> tuple[Dict[str, Any], str]:
 @router.get("/api/mobil/push/status")
 def api_mobil_push_status(request: Request):
     """Status, oeffentlicher VAPID-Schluessel, Zero-Egress-Hinweis und Geraeteliste."""
+    from backend.notification_hub import get_notification_hub
     from backend.web_push import get_push_status
 
     user, sess_hash = _require_mobil_push_user(request)
     uid = str(user.get("id") or user.get("username"))
-    return get_push_status(uid, current_session_hash=sess_hash)
+    try:
+        quiet_active = bool(get_notification_hub().is_in_quiet_hours())
+    except Exception:
+        quiet_active = False
+    return get_push_status(
+        uid,
+        current_session_hash=sess_hash,
+        quiet_hours_active=quiet_active,
+    )
 
 
 @router.post("/api/mobil/push/subscribe")

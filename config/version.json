@@ -1,10 +1,11 @@
 {
-  "version": "v0.7.4",
-  "codename": "MCP-Steuerung, YouTube-Radar, neue Optik & Härtung",
+  "version": "v0.7.4.1",
+  "codename": "Windows-Desktop-App, Einzelplatz-Zeitplaner & Begleitdienst-Assistent",
   "released_at": "2026-12-28",
-  "previous_version": "v0.7.3",
-  "commit": "tag: v0.7.4",
+  "previous_version": "v0.7.4",
+  "commit": "tag: v0.7.4.1",
   "features": [
+    "v0.7.4.1 Windows-Desktop-App, Einzelplatz-Zeitplaner & Begleitdienst-Assistent: Native Windows-Desktop-App (Tauri 2 + eingebettetes Python 3.13, ohne Docker, mit eigenem Datenordner und Studio-Look); 4 feste System-Zeitpläne im Einzelplatz-Betrieb statt n8n (Morgen-Briefing, DB-Sicherung, stündlicher RSS/Inbox-Scan, tägliche Themen); Start-Screen mit Archon-Logo, automatischer SetupWizard beim Erststart und 1-Klick-Nachladen für Ollama, Hermes und optional OmniRoute; GitHub-Build-Workflow für Windows, Linux und macOS",
     "v0.7.4 MCP-Steuerung, YouTube-Radar, neue Optik & Härtung: Archon über MCP steuern (17 neue Werkzeuge, Freigaben über die vorhandene Engine); YouTube-Radar mit echter API und Sortierung auf allen Radar-Seiten; ruhigere Oberfläche in Grautönen mit lesbarer dunkler Ansicht, Ansichten in neuem Tab und Fenster; Serverbetrieb mit HTTPS und Passkeys, Rechte-Freigaben und Paket-Installationen nur mit Passkey; ERP-Bereich ruht ab Werk; Daten inaktiver Profile gesperrt; Organigramm, Freigaben und Usecase-Katalog nur noch als Vorlage im Repo",
     "v0.7.3 Human Interaction, Kurzvideo-Vorlage & Tagesbudget: Ansicht Human Interaction (erster Operations-Tab + Dashboard-Kachel) sammelt alle auf den Menschen wartenden Aufgaben; Workflow-Vorlage Kurzvideo-Pilot (9:16) mit vier Haltepunkten, Aufnahme und Clips je Szene (automatischer Videoschnitt und YouTube-Upload noch nicht enthalten); Recherche über OpenRouter-Websuche, DuckDuckGo, Wikipedia und YouTube-Titel mit lesbaren Warnungen; gemeinsames Tagesbudget für Chat, Workflows und Websuche, Notschalter ARCHON_BUDGET_OVERRIDE standardmäßig aus",
     "v0.7.2.2 Hybrid Library RAG, CEO Governance & Global Approval Overlay: Live-Anbindung der Obsidian-Zentralbibliothek (SQLite FTS5 BM25 + OpenRouter text-embedding-3-small Hybrid-Vektor-Reranking über 100% des Vaults inkl. Batch-Vektorisierer scripts/index_library_vectors.py & AnythingLLM-Docker-Fix); HITL-geschützte CEO Cadre & Model Governance (ARCX ceo-cadre-governance, cadre_proposal -> 1-Klick-Freigabe); Vereinheitlichte Freigabe-Warteschlange (Permission-Gates + Decision-Tasks direkt in /api/operations/approvals/requests) + globales schwebendes 1-Klick-Freigabe-Overlay (GlobalApprovalOverlay) über allen Ansichten; docker-compose ARCHON_OBSIDIAN_DIR-Mount-Fix für /app/obsidian_vault; Chat-Bubble-Vererbung (.os-chat-bubble-user/assistant, 13,5px Default, CSS-Live-Studio os-*-Priorisierung) sowie Agentenkader Skills/Tools-Layout-Fix & schwebende Status-Toasts",

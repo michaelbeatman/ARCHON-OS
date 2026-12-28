@@ -2,17 +2,6 @@ name: Desktop App Build (Artifacts Only)
 
 on:
   workflow_dispatch:
-    inputs:
-      targets:
-        description: "Zielsysteme (all, windows, linux, macos)"
-        required: false
-        default: "all"
-        type: choice
-        options:
-          - all
-          - windows
-          - linux
-          - macos
 
 permissions:
   contents: read
@@ -25,7 +14,6 @@ jobs:
   build-desktop:
     name: Build (${{ matrix.ziel }})
     runs-on: ${{ matrix.os }}
-    if: ${{ inputs.targets == 'all' || inputs.targets == matrix.ziel }}
     strategy:
       fail-fast: false
       matrix:

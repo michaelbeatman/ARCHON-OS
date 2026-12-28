@@ -11,6 +11,7 @@ import {
   fetchForYou,
   fetchForYouGate,
   saveUploadMeta,
+  type AttentionItem,
   type ForYouGate,
   type ForYouItem,
   type UploadMeta,
@@ -82,6 +83,8 @@ export interface MobilBudgetSummary {
 
 export interface MobilDashboardData {
   waiting: MobilWaitingItem[];
+  /** null = nicht lesbar (nicht dasselbe wie leer). */
+  attention: AttentionItem[] | null;
   running: MobilRunningItem[];
   budget: MobilBudgetSummary;
   fetchedAt: Date;
@@ -102,7 +105,7 @@ export interface MobilPasskeyStatus {
 }
 
 const APPROVALS_API = "/api/operations/approvals";
-const PENDING_APPROVAL_STATUSES = new Set(["pending", "first_approved", "escalated"]);
+const PENDING_APPROVAL_STATUSES = new Set(["pending", "first_approved", "escalated", "escalated_blocked"]);
 
 function textOrFallback(val: unknown): string {
   const s = typeof val === "string" ? val.trim() : "";
@@ -273,7 +276,7 @@ async function safeGet<T>(url: string, timeoutMs = 8000): Promise<T | null> {
 export async function loadMobilDashboard(): Promise<MobilDashboardData> {
   assertOnline("Laden");
 
-  let forYouRes: { items?: ForYouItem[] } | null = null;
+  let forYouRes: { items?: ForYouItem[]; attention?: AttentionItem[] | null } | null = null;
   let approvalsRes: ApprovalRequestsResponse | null = null;
   let coreFailures = 0;
 
@@ -282,7 +285,7 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
       fetchForYou()
         .then((r) => ({ ok: true as const, data: r }))
         .catch((err) => ({ ok: false as const, err })),
-      apiFetch<ApprovalRequestsResponse>(`${APPROVALS_API}/requests?status=pending`, { timeoutMs: 12_000 })
+      apiFetch<ApprovalRequestsResponse>(`${APPROVALS_API}/requests?status=open`, { timeoutMs: 12_000 })
         .then((r) => ({ ok: true as const, data: r }))
         .catch((err) => ({ ok: false as const, err })),
       safeGet<{ profiles?: Array<{ id?: string; status?: string }> }>("/api/v1/gateway/list"),
@@ -311,6 +314,10 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
 
   if (coreFailures >= 2) {
     throw new MobilOfflineError("Archon ist nicht erreichbar.");
+  }
+  // Eine halbe Liste darf nie wie "nichts wartet" aussehen.
+  if (!fyOutcome.ok || !aprOutcome.ok) {
+    throw new Error("Die Freigaben konnten nicht vollständig geladen werden.");
   }
 
   const fyItems = Array.isArray(forYouRes?.items) ? forYouRes.items : [];
@@ -419,6 +426,7 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
 
   return {
     waiting,
+    attention: Array.isArray(forYouRes?.attention) ? forYouRes.attention : null,
     running,
     budget: { spentEur, limitEur, label: budgetLabel },
     fetchedAt: new Date(),

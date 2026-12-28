@@ -296,7 +296,7 @@ export function DashboardView() {
       ]);
 
       const reqs: Rec[] = Array.isArray(asRec(approvals).requests) ? (asRec(approvals).requests as Rec[]) : [];
-      const pending = reqs.filter((r) => ["pending", "first_approved", "escalated"].includes(sStr(r, "status")));
+      const pending = reqs.filter((r) => ["pending", "first_approved", "escalated", "escalated_blocked"].includes(sStr(r, "status")));
       setGates(
         pending.length
           ? pending.slice(0, 5).map((r) => ({

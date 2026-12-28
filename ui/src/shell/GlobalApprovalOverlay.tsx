@@ -1,7 +1,7 @@
 /**
  * Globales HITL-Freigabe-Overlay (persistentes Windows-Toast-Badge am rechten Rand).
  *
- * Pollt `/api/operations/approvals/requests?status=pending` (vereinigt
+ * Pollt `/api/operations/approvals/requests?status=open` (vereinigt
  * Policy-Requests, Tool-Permission-Gates `gate-*`, CEO-Kader-Vorschläge,
  * Decision-Tasks `dec:*` und Kanban-Autonomie-Freigaben `kanban:*`).
  *
@@ -30,7 +30,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
   const loadPending = useCallback(async () => {
     if (!enabled) return;
     try {
-      const data = await apiFetch<ApprovalRequestsResponse>(`${APPROVALS_API}/requests?status=pending`);
+      const data = await apiFetch<ApprovalRequestsResponse>(`${APPROVALS_API}/requests?status=open`);
       const list = Array.isArray(data?.requests) ? data.requests : [];
       setItems(list);
     } catch {

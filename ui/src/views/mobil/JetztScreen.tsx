@@ -1,8 +1,10 @@
 import { CheckCircle2, ChevronRight, Fingerprint } from "lucide-react";
 import { formatClockDe, type MobilRunningItem, type MobilWaitingItem } from "@/lib/mobil/aktionen";
+import type { AttentionItem } from "@/lib/api/forYou";
 
 interface JetztScreenProps {
   waiting: MobilWaitingItem[];
+  attention: AttentionItem[] | null;
   running: MobilRunningItem[];
   loading: boolean;
   offline: boolean;
@@ -22,6 +24,7 @@ function waitingHeadline(count: number): string {
 
 export function JetztScreen({
   waiting,
+  attention,
   running,
   loading,
   offline,
@@ -49,7 +52,9 @@ export function JetztScreen({
             textWrap: "balance",
           }}
         >
-          {waitingHeadline(waiting.length)}
+          {waiting.length === 0 && (errorMsg || offline || !lastSyncedAt)
+            ? "Stand unbekannt"
+            : waitingHeadline(waiting.length)}
         </h1>
         <p style={{ margin: 0, color: "var(--mobil-mute)", fontSize: 15 }}>{sub}</p>
       </header>
@@ -150,8 +155,42 @@ export function JetztScreen({
         >
           {offline
             ? "Ohne Verbindung liegt kein gespeicherter Stand vor. Sobald die Verbindung steht, lädt Archon automatisch neu."
-            : "Gerade wartet nichts auf deine Freigabe."}
+            : errorMsg
+              ? "Archon konnte die Liste nicht laden."
+              : "Gerade wartet nichts auf deine Freigabe."}
         </div>
+      )}
+
+      {(attention === null || attention.length > 0) && !offline && (
+        <section aria-label="Braucht deinen Blick" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+            Braucht deinen Blick{attention ? ` (${attention.length})` : ""}
+          </h2>
+          <p style={{ margin: 0, color: "var(--mobil-mute)", fontSize: 14 }}>
+            {attention
+              ? "Hier gibt es nichts freizugeben. Diese Aufgaben hängen oder warten auf Prüfung."
+              : "Hängende Aufgaben konnten gerade nicht geladen werden."}
+          </p>
+          {(attention ?? []).map((a) => (
+            <details key={a.id} style={{ borderBottom: "1px solid var(--mobil-line)", padding: "12px 0" }}>
+              <summary style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.35, overflowWrap: "anywhere" }}>
+                {a.title}
+              </summary>
+              <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+                <span>{a.reason}</span>
+                {a.detail && (
+                  <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "var(--mobil-mid)" }}>
+                    {a.detail}
+                  </span>
+                )}
+                <span style={{ color: "var(--mobil-mute)", overflowWrap: "anywhere" }}>
+                  {a.agent ? `${a.agent} · ` : ""}
+                  {a.id}
+                </span>
+              </div>
+            </details>
+          ))}
+        </section>
       )}
 
       <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>

@@ -261,9 +261,18 @@ def _gate_session(gate: Mapping[str, Any]) -> dict[str, Any]:
 
 @router.get("/for-you")
 def api_for_you(request: Request) -> dict[str, Any]:
-    require_approver(request)
+    from archon.routers.operations_approvals import list_open_requests
+
+    actor = require_approver(request)
     items = for_you.list_for_you()
-    return {"status": "success", "items": items, "total": len(items), "uploads": short_video_upload.list_uploads(),
+    attention: list[dict[str, Any]] | None
+    try:
+        attention = for_you.human_inbox(actor, list_open_requests())["attention"]
+    except Exception as exc:
+        # Die Freigaben selbst duerfen daran nicht scheitern; None heisst "unbekannt", nicht "leer".
+        logger.error("[ForYou] Haengende Aufgaben nicht lesbar: %s", exc)
+        attention = None
+    return {"status": "success", "items": items, "total": len(items), "attention": attention, "uploads": short_video_upload.list_uploads(),
             "topics": topic_suggestions.overview()}
 
 

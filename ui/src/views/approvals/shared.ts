@@ -259,7 +259,7 @@ export function booleanChoices(policyKey: string): BooleanChoiceCopy {
 /* Request status presentation                                                */
 /* -------------------------------------------------------------------------- */
 
-export const PENDING_STATUSES = new Set<string>(["pending", "first_approved", "escalated"]);
+export const PENDING_STATUSES = new Set<string>(["pending", "first_approved", "escalated", "escalated_blocked"]);
 export function isPendingStatus(status: ApprovalRequestStatus | undefined): boolean {
   return PENDING_STATUSES.has(String(status ?? ""));
 }
@@ -270,6 +270,7 @@ export function requestStatusTone(status: ApprovalRequestStatus | undefined): Ba
     case "auto_approved":
       return "success";
     case "escalated":
+    case "escalated_blocked":
       return "danger";
     case "first_approved":
       return "warning";
@@ -290,6 +291,8 @@ export function requestStatusLabel(status: ApprovalRequestStatus | undefined): s
       return "Auto-Freigegeben";
     case "escalated":
       return "Eskaliert (>24h)";
+    case "escalated_blocked":
+      return "Überfällig, kein Stellvertreter";
     case "first_approved":
       return "1. Freigabe erteilt (4-Augen)";
     case "rejected":

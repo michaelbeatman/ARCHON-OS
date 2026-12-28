@@ -464,3 +464,83 @@ def load_gate(task_id: str) -> Dict[str, Any]:
             "script": extra["script"],
         }
     raise ForYouError("Diese Aufgabe ist nicht mehr offen.")
+
+
+# ---------------------------------------------------------------------------
+# Eine gemeinsame Zaehlung fuer "Jetzt" und Jarvis
+# ---------------------------------------------------------------------------
+_ATTENTION_REASONS = {
+    "agent_question": "Ein Agent hat eine Frage an dich.",
+    "unsafe_abort": "Ein Abbruch hat nicht geklappt.",
+    "blocked": "Die Aufgabe hängt fest.",
+    "review": "Das Ergebnis liegt zur Prüfung bereit.",
+}
+
+
+def _request_keys(request: Dict[str, Any]) -> set[str]:
+    """Alle Kennungen, unter denen dieselbe Freigabe in einer anderen Quelle auftaucht."""
+    rid = str(request.get("id") or "")
+    keys = {rid, str(request.get("decision_task_id") or "")}
+    for prefix in ("kanban:", "dec:"):
+        if rid.startswith(prefix):
+            keys.add(rid[len(prefix):])
+    return keys - {""}
+
+
+def _task_details(task_ids: List[str]) -> Dict[str, Dict[str, str]]:
+    from backend import operations_api as api
+
+    if not task_ids:
+        return {}
+    marks = ",".join("?" for _ in task_ids)
+    conn = api._get_kanban_connection()
+    try:
+        rows = conn.execute(f"SELECT id, block_kind, result FROM tasks WHERE id IN ({marks})", task_ids).fetchall()
+    finally:
+        conn.close()
+    return {str(r[0]): {"block_kind": str(r[1] or ""), "result": str(r[2] or "").strip()} for r in rows}
+
+
+def human_inbox(actor: str, open_requests: List[Dict[str, Any]], tenant: str = "default") -> Dict[str, List[Dict[str, Any]]]:
+    """Trennt echte Freigaben (``decisions``) von Aufgaben, die nur haengen (``attention``).
+
+    ``decisions`` ist genau das, was die Seite "Jetzt" als Freigabe zeigt.
+    ``attention`` ist der Rest aus dem Bedienfeld: sichtbar, aber ohne Freigabe-Knopf.
+    """
+    from backend.needs_me_panel import collect_needs_me
+
+    items = list_for_you()
+    known = {str(i["id"]) for i in items} | {str(i["ref_id"]) for i in items if i.get("ref_id")}
+    decisions = [{"id": i["id"], "kind": "for_you", "title": i["topic"] or i["title"], "status": "offen"} for i in items]
+    for request in open_requests:
+        keys = _request_keys(request)
+        if not keys & known:
+            decisions.append(
+                {"id": request["id"], "kind": "approval", "title": str(request.get("title") or request["id"]),
+                 "status": str(request.get("status") or "pending")}
+            )
+        known |= keys
+
+    rest = [i for i in collect_needs_me(actor, tenant).items if i.id not in known]
+    details = _task_details([i.id for i in rest if i.kind == "mission"])
+    waiting_nodes = {(i["run_id"], i["node_id"]) for i in items if i.get("run_id")}
+    attention = []
+    for item in rest:
+        info = details.get(item.id) or {}
+        # Schrittkarte eines Haltepunkts, der schon als Freigabe in der Liste steht.
+        if info.get("block_kind") == "hitl_gate" and any(run == item.domain for run, _node in waiting_nodes):
+            continue
+        attention.append(
+            {
+                "id": item.id,
+                "kind": item.kind,
+                "title": item.title,
+                "status": item.status,
+                "reason": _ATTENTION_REASONS.get(item.kind)
+                or _ATTENTION_REASONS.get(item.status.lower(), "Die Aufgabe wartet, hat aber keine Freigabe."),
+                "detail": info.get("result", "")[:300],
+                "agent": item.assigned_to,
+                "created_at": item.created_at,
+            }
+        )
+    return {"decisions": decisions, "attention": attention}

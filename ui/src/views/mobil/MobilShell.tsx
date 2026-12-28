@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, Inbox, Menu, Mic, Plus } from "lucide-react";
-import type { ForYouGate, UploadMeta } from "@/lib/api/forYou";
+import type { AttentionItem, ForYouGate, UploadMeta } from "@/lib/api/forYou";
 import {
   approveWaitingItem,
   askQuestionOnItem,
@@ -76,6 +76,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
   });
   const [sharedPayload, setSharedPayload] = useState<SharedHandoffPayload | null>(null);
   const [waiting, setWaiting] = useState<MobilWaitingItem[]>([]);
+  const [attention, setAttention] = useState<AttentionItem[] | null>([]);
   const [running, setRunning] = useState<MobilRunningItem[]>([]);
   const [budget, setBudget] = useState<MobilBudgetSummary>(EMPTY_BUDGET);
   const [passkeyStatus, setPasskeyStatus] = useState<MobilPasskeyStatus>({
@@ -133,6 +134,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
         loadPushStatus(),
       ]);
       setWaiting(dash.waiting);
+      setAttention(dash.attention);
       setRunning(dash.running);
       setBudget(dash.budget);
       setPasskeyStatus(pk);
@@ -430,13 +432,10 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
       setErrorMsg(null);
       if (action.action === "open_pending_item") {
         const wantedId = action.params.item_id || action.params.task_id || action.params.request_id || "";
-        const match =
-          waiting.find(
-            (w) =>
-              w.id === wantedId ||
-              w.taskId === wantedId ||
-              w.requestId === wantedId,
-          ) || waiting[0];
+        // Mit Kennung nie ersatzweise einen anderen Vorgang oeffnen.
+        const match = wantedId
+          ? waiting.find((w) => w.id === wantedId || w.taskId === wantedId || w.requestId === wantedId)
+          : waiting[0];
         if (match) {
           handleOpenItem(match);
         } else {
@@ -544,6 +543,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
             {screen === "jetzt" && (
               <JetztScreen
                 waiting={waiting}
+                attention={attention}
                 running={running}
                 loading={loading}
                 offline={offline}

@@ -203,11 +203,27 @@ def _enrich_approval_items(items: list) -> list:
     return out
 
 
+# Alles, was noch ein Mensch entscheiden muss. ``escalated_blocked`` gehoert dazu:
+# abgelaufen und ohne Stellvertreter, der Admin kann aber weiter entscheiden.
+OPEN_REQUEST_STATUSES = ("pending", "first_approved", "escalated", "escalated_blocked")
+
+
+def list_open_requests(domain: Optional[str] = None) -> list:
+    """Alle offenen Freigaben, unabhaengig vom Eskalationsstand (``status=open``)."""
+    from backend.approval_policy_engine import approval_engine
+    from plugins.arcx.ceo_cadre_governance_bridge import list_unified_requests
+
+    base = [row for state in OPEN_REQUEST_STATUSES for row in approval_engine.get_requests(status=state, domain=domain)]
+    return list_unified_requests(base, status="pending", domain=domain)
+
+
 @router.get("/approvals/requests")
 def api_get_approval_requests(request: Request, status: Optional[str] = None, domain: Optional[str] = None):
     """Gibt Freigabeanfragen aus der Warteschlange zurück (inkl. Permission-Gates & Decision-Tasks)."""
     require_admin_or_503(request)
     try:
+        if str(status or "").strip().lower() == "open":
+            return {"status": "success", "requests": _enrich_approval_items(list_open_requests(domain))}
         from backend.approval_policy_engine import approval_engine
         from plugins.arcx.ceo_cadre_governance_bridge import list_unified_requests
         requests = list_unified_requests(approval_engine.get_requests(status=status, domain=domain), status=status, domain=domain)

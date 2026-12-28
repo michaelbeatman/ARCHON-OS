@@ -86,21 +86,22 @@ def _pick(row: Any, keys: tuple[str, ...]) -> Result:
 # ----------------------------------------------------------------------
 def _overview(_args: Args, key_info: Args) -> Result:
     from archon.core.mission_control import _load_mission_control_data
-    from backend.needs_me_panel import collect_needs_me
+    from archon.routers.operations_approvals import list_open_requests
+    from backend.for_you import human_inbox
 
     tasks = _load_mission_control_data().get("tasks", [])
     running = [t for t in tasks if t.get("status") == "in_progress"]
-    waiting = collect_needs_me(_actor(key_info), str(key_info.get("tenant_id") or "default")).items
+    inbox = human_inbox(_actor(key_info), list_open_requests(), str(key_info.get("tenant_id") or "default"))
+    waiting, attention = inbox["decisions"], inbox["attention"]
     runs = [r for r in _runs(50) if r.get("status") in ("running", "paused")]
     return {
         "status": "success",
         "running_tasks": [_pick(t, ("id", "title", "agent_id", "started_at")) for t in running[:20]],
         "running_tasks_total": len(running),
-        "waiting_for_human": [
-            {"id": i.id, "kind": i.kind, "title": i.title, "status": i.status, "overdue": i.overdue}
-            for i in waiting[:20]
-        ],
+        "waiting_for_human": [{**i, "title": _short(i["title"])} for i in waiting[:20]],
         "waiting_for_human_total": len(waiting),
+        "needs_attention": attention[:20],
+        "needs_attention_total": len(attention),
         "active_workflow_runs": runs[:20],
     }
 

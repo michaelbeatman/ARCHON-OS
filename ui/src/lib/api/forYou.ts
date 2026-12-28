@@ -108,7 +108,19 @@ const CUT_TIMEOUT_MS = 900_000;
 
 const gateUrl = (taskId: string) => `${BASE}/${encodeURIComponent(taskId)}`;
 
-export const fetchForYou = () => apiFetch<{ items: ForYouItem[]; uploads?: VideoUpload[]; topics?: TopicOverview }>(BASE, { timeoutMs: 15_000 });
+/** Haengende oder zu pruefende Aufgabe ohne Freigabe-Knopf (dieselbe Liste nennt auch Jarvis). */
+export interface AttentionItem {
+  id: string;
+  kind: string;
+  title: string;
+  status: string;
+  reason: string;
+  detail: string;
+  agent: string;
+  created_at: string;
+}
+
+export const fetchForYou = () => apiFetch<{ items: ForYouItem[]; attention?: AttentionItem[] | null; uploads?: VideoUpload[]; topics?: TopicOverview }>(BASE, { timeoutMs: 15_000 });
 
 export const fetchForYouGate = (taskId: string) => apiFetch<ForYouGate>(gateUrl(taskId), { timeoutMs: 20_000 });
 

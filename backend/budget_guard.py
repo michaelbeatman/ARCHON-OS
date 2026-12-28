@@ -44,6 +44,14 @@ def estimate_tokens(text: Any) -> int:
     return max(1, len(str(text or "")) // 4)
 
 
+def _model_cost_usd(model: str, tok_in: int, tok_out: int, provider: str) -> float:
+    # Ueber den Hook statt Import: llm_kernel haengt am Dispatcher, der diese Pruefung nutzt.
+    from backend.runtime_hooks import resolve_hook
+
+    estimate = resolve_hook("backend.llm_kernel", "estimate_model_cost_usd")
+    return float(estimate(model, tok_in, tok_out, provider=provider))
+
+
 class PaidCall:
     """Offene Reservierung eines bezahlten Aufrufs."""
 
@@ -66,8 +74,6 @@ class PaidCall:
 
     def book_response(self, data: Any) -> None:
         """Uebernimmt ``usage`` einer OpenAI-kompatiblen Antwort, sonst gilt die Schaetzung."""
-        from backend.llm_kernel import estimate_model_cost_usd
-
         self.booked = True
         usage = data.get("usage") if isinstance(data, dict) else None
         if not isinstance(usage, dict):
@@ -79,7 +85,7 @@ class PaidCall:
                 return
             cost = usage.get("cost")
             if cost is None:
-                cost = estimate_model_cost_usd(self.model, tok_in, tok_out, provider=self.provider)
+                cost = _model_cost_usd(self.model, tok_in, tok_out, provider=self.provider)
             self.book(tok_in + tok_out, float(cost))
         except (TypeError, ValueError) as exc:
             logger.warning("[BudgetGuard] usage nicht lesbar, Schaetzung gilt: %s", exc)
@@ -94,6 +100,7 @@ def _reserve(agent_id: str, tokens: int, cost_usd: float, task_id: str, source: 
         estimated_cost_eur=round(cost_usd * USD_TO_EUR_RATE, 6),
         node_id=source or f"paid-call:{agent_id}",
         enforce_role_limits=has_own_budget(agent_id, db_path=budget_bank.db_path),
+        project_task_id=task_id or None,
     )
     if not verdict.get("allowed", False):
         raise BudgetStop(
@@ -134,12 +141,10 @@ def paid_call(
     ``cost_usd`` ersetzt die Schaetzung aus dem Modellpreis (Festpreis je Aufruf).
     ``task_id`` ordnet die Kosten dem Projekt der Aufgabe zu.
     """
-    from backend.llm_kernel import estimate_model_cost_usd
-
     tok_in = int(input_tokens or 0) or estimate_tokens(input_text)
     tok_out = max(0, int(max_output_tokens or 0))
     usd = (float(cost_usd) if cost_usd is not None
-           else float(estimate_model_cost_usd(model, tok_in, tok_out, provider=provider)))
+           else float(_model_cost_usd(model, tok_in, tok_out, provider=provider)))
     agent = str(agent_id or "default").strip() or "default"
     reservation_id = _reserve(agent, tok_in + tok_out, usd, str(task_id or ""), source)
     call = PaidCall(model, provider, tok_in + tok_out, usd)

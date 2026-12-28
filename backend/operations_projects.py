@@ -484,6 +484,7 @@ def _parse_ts_and_num(val: Any, fallback_ts: float) -> Tuple[float, str, str]:
 def build_projects_overview(deps: ProjectsDeps) -> Dict[str, Any]:
     """Liefert die konsolidierte Projekt-Zentrale fuer Operations."""
     from backend.post_task_pipeline import get_vault_dir
+    from backend.project_budget import pid_matches_folder
 
     vault = Path(get_vault_dir()).resolve()
     p_root = vault / "01_PROJEKTE"
@@ -587,18 +588,7 @@ def build_projects_overview(deps: ProjectsDeps) -> Dict[str, Any]:
             subtasks: List[Dict[str, Any]] = []
             _all_folder_names = list(tasks_by_project.keys())
             for pid, t_list in tasks_by_project.items():
-                if pid and pid.lower() == folder_name.lower():
-                    matched = True
-                else:
-                    matched = deps.fuzzy_project_exact_match(pid, [folder_name]) is not None
-                if not matched:
-                    for part in folder_name.lower().split("-"):
-                        if len(part) >= 4 and part not in ("projekt", "2026"):
-                            _containing = [d2 for d2 in _all_folder_names if part in d2.lower()]
-                            if len(_containing) == 1 and pid and part in str(pid).lower():
-                                matched = True
-                                break
-                if matched:
+                if pid_matches_folder(pid, folder_name, _all_folder_names, deps.fuzzy_project_exact_match):
                     subtasks.extend(t_list)
                     seen_ids.add(pid)
                     for st in t_list:

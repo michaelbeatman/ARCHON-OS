@@ -27,6 +27,9 @@ _SPEND_SQL = (
 
 _STOP_REASONS = (
     ("GLOBAL_DAILY_EUR_BUDGET_EXCEEDED", "Das Tagesbudget für alle Agenten ist verbraucht."),
+    ("PROJECT_DAILY_EUR_BUDGET_EXCEEDED", "Das Tagesbudget dieses Projekts ist verbraucht."),
+    ("PROJECT_MONTHLY_EUR_BUDGET_EXCEEDED", "Das Monatsbudget dieses Projekts ist verbraucht."),
+    ("PROJECT_BUDGET_UNAVAILABLE", "Das Projektbudget kann gerade nicht geprüft werden."),
     ("ROLE_MONTHLY_EUR_BUDGET_EXCEEDED", "Das Monatsbudget dieses Agenten ist verbraucht."),
     ("ROLE_EUR_BUDGET_EXCEEDED", "Das Tagesbudget dieses Agenten ist verbraucht."),
     ("ROLE_TOKEN_BUDGET_EXCEEDED", "Das Tages-Tokenbudget dieses Agenten ist verbraucht."),
@@ -142,12 +145,13 @@ def cost_stop_message(output: Any) -> str:
     return next((message for code, message in _STOP_REASONS if code in text), "")
 
 
-def book_external_cost(record: Callable[..., Dict[str, Any]], agent_id: str, cost_usd: float) -> str:
+def book_external_cost(record: Callable[..., Dict[str, Any]], agent_id: str, cost_usd: float,
+                       task_id: str = "") -> str:
     """Bucht Kosten ohne Modellaufruf (z. B. Websuche) ueber `record`. Liefert '' oder eine Warnung."""
     if cost_usd <= 0.0:
         return ""
     try:
-        booked = record(agent_id, 0, cost_usd=cost_usd)
+        booked = record(agent_id, 0, cost_usd=cost_usd, project_task_id=task_id or None)
         if booked.get("status") == "settled":
             return ""
         reason = str(booked.get("reason") or booked.get("status"))

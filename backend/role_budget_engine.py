@@ -331,6 +331,12 @@ def init_budget_tables(db_path: Optional[str] = None) -> None:
                 conn.execute(
                     "ALTER TABLE role_budget_policies ADD COLUMN status TEXT NOT NULL DEFAULT 'active'"
                 )
+            if "project_path" not in cols:
+                conn.execute(
+                    "ALTER TABLE budget_reservations ADD COLUMN project_path TEXT NOT NULL DEFAULT ''"
+                )
+            from backend.project_budget import SCHEMA_SQL
+            conn.executescript(SCHEMA_SQL)
             conn.commit()
             _INITIALIZED_BUDGET_DBS.add(target)
 
@@ -612,6 +618,7 @@ def record_budget_usage(
     task_id: Optional[str] = None,
     db_path: Optional[str] = None,
     idempotency_key: Optional[str] = None,
+    project_task_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Duenner Alias auf ``BudgetBank.settle()``.
 
@@ -629,6 +636,7 @@ def record_budget_usage(
         agent_id=agent_id,
         task_id=task_id,
         idempotency_key=idempotency_key,
+        project_task_id=project_task_id,
     )
 
 
@@ -1623,11 +1631,14 @@ class BudgetBank:
         node_id: Optional[str] = None,
         ttl_seconds: Optional[int] = None,
         enforce_role_limits: bool = True,
+        project_task_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Atomare Reservierung: prüft und bucht in EINER BEGIN-IMMEDIATE-Transaktion.
 
         ``enforce_role_limits=False`` ist fuer interne Dienste ohne eigenes Budget
-        (siehe ``backend.budget_guard``); Tages- und Aufgabenlimits gelten weiter.
+        (siehe ``backend.budget_guard``); Tages-, Projekt- und Aufgabenlimits gelten weiter.
+        ``project_task_id`` ist die Kanban-Aufgabe fuer das Projektbudget, wenn sie
+        von ``task_id`` abweicht (z. B. Trajectory-Kennung).
         """
         init_budget_tables(self.db_path)
         aid = (agent_id or "default").strip()
@@ -1640,6 +1651,8 @@ class BudgetBank:
                 self.RESERVATION_TTL_SECONDS if ttl_seconds is None else ttl_seconds
             ))
         ).isoformat()
+        from backend.project_budget import lookup_project, project_block
+        project = lookup_project(project_task_id, task_id)
 
         conn = _get_conn(self.db_path)
         expired_rows: List[sqlite3.Row] = []
@@ -1767,6 +1780,12 @@ class BudgetBank:
                     "allowed": False, "agent_id": aid, "task_id": task_id,
                     "error_code": "GLOBAL_DAILY_EUR_BUDGET_EXCEEDED", "reason": day_msg,
                 }
+            # Projektbudget (Tag/Monat); ohne eingetragenes Limit wird nur gebucht.
+            blocked = project_block(conn, project, now, est_eur)
+            if blocked:
+                conn.rollback()
+                return {"allowed": False, "agent_id": aid, "task_id": task_id,
+                        "error_code": blocked[0], "reason": blocked[1]}
             # D13-M3/H1: dieselbe stabile Trajectory-Korrelation wie der
             # zentrale Gate-Helfer. Sie wird am Reservierungszeugnis
             # mitgefuehrt, damit settle/release die Token-Reservierung
@@ -1781,10 +1800,10 @@ class BudgetBank:
             conn.execute(
                 "INSERT INTO budget_reservations "
                 "(reservation_id, agent_id, task_id, node_id, trajectory_id, tokens_reserved, "
-                " cost_eur_reserved, status, created_at, expires_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'reserved', ?, ?)",
+                " cost_eur_reserved, status, created_at, expires_at, project_path) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 'reserved', ?, ?, ?)",
                 (reservation_id, aid, task_id or None, node_id or None, traj_id,
-                 est_tok, est_eur, now, expires),
+                 est_tok, est_eur, now, expires, project.path),
             )
             conn.commit()
             # D13-M3: TTL-Expiry der Trajectory-Reservierung, wenn auch die
@@ -1816,6 +1835,7 @@ class BudgetBank:
         agent_id: Optional[str] = None,
         task_id: Optional[str] = None,
         idempotency_key: Optional[str] = None,
+        project_task_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Bucht Verbrauch als echte Ledger-Zeile — alles in EINER Transaktion.
 
@@ -1829,6 +1849,9 @@ class BudgetBank:
         usd = max(0.0, float(actual_cost_usd or 0.0))
         eur = max(0.0, float(cost_eur)) if cost_eur is not None else round(usd * USD_TO_EUR_RATE, 6)
         now = datetime.datetime.now().isoformat()
+        from backend.project_budget import book_project, lookup_project
+        # Mit Reservierung steht das Projekt schon an der Reservierung.
+        project_path = "" if reservation_id else lookup_project(project_task_id, task_id).path
         conn = _get_conn(self.db_path)
         try:
             conn.execute("BEGIN IMMEDIATE")
@@ -1867,11 +1890,14 @@ class BudgetBank:
                 late_settlement = str(row["status"]) == "expired"
                 aid = str(row["agent_id"] or "default")
                 tid = row["task_id"] or None
+                project_path = str(row["project_path"] or "")
             else:
                 # Direktbuchung (record_budget_usage): kein Cap-Check,
                 # tatsaechlich angefallener Verbrauch MUSS gebucht werden.
                 aid = (agent_id or "default").strip()
                 tid = task_id or None
+            # Vor der Kappung unten: das Projekt traegt den echten Verbrauch.
+            book_project(conn, project_path, tok, eur)
             policy = self._policy(conn, aid)
             if late_settlement and bool(policy.get("hard_cap_enabled")):
                 # BUG-03-001: TTL-Expiry gab die Reservierung frei; ein

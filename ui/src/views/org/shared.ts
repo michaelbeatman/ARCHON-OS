@@ -22,6 +22,11 @@ export function projectFilesApi(projectId: string): string {
   return `/api/operations/projects/${encodeURIComponent(projectId)}/files`;
 }
 
+/** `/projects/{id}/budget` — Limits und Verbrauch eines Projekts. */
+export function projectBudgetApi(projectId: string): string {
+  return `/api/operations/projects/${encodeURIComponent(projectId)}/budget`;
+}
+
 /** Die Projekt-Übersicht rollt viele Unteraufgaben auf; großzügiger Timeout. */
 export const ORG_READ_TIMEOUT_MS = 30_000;
 export const PROJECTS_READ_TIMEOUT_MS = 60_000;

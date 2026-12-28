@@ -10,8 +10,8 @@ Ermöglicht Sprachverarbeitung für mobile Nutzung via Telegram und Dashboard:
 """
 
 import asyncio
-import functools
 import base64
+import functools
 import logging
 import os
 import tempfile
@@ -142,6 +142,7 @@ async def _try_local_stt(data: bytes, filename: str, language: str, cfg: dict) -
     damit Spracheingaben auch im strikten Zero-Egress-Modus funktionieren.
     """
     from urllib.parse import urlparse
+
     from backend.privacy_router import _ALLOWED_LOCAL_LLM_HOSTS
 
     raw_url = str(os.getenv("LOCAL_STT_URL") or cfg.get("local_stt_url") or "").strip()

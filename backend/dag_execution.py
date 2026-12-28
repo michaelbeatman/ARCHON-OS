@@ -186,7 +186,8 @@ def _research_warnings(
 
     source_warnings: List[str] = [str(w) for w in (result.get("search_warnings") or [])]
     source_warnings += [w for w in (
-        book_external_cost(record_budget_usage, step.agent_id, float(result.get("search_cost_usd") or 0.0)),
+        book_external_cost(record_budget_usage, step.agent_id, float(result.get("search_cost_usd") or 0.0),
+                           task_id=str(step.node.get("kanban_task_id") or "")),
         price_warning(usage["model"]) if usage["input_tokens"] or usage["output_tokens"] else "",
     ) if w]
     if single_domain:

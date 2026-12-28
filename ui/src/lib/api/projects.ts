@@ -107,6 +107,26 @@ export interface ProjectMetaResponse {
 }
 
 
+/** Limits und Verbrauch eines Projekts in EUR; `null` bedeutet: kein Limit. */
+export interface ProjectBudget {
+  project_id: string;
+  daily_cost_limit_eur: number | null;
+  monthly_cost_limit_eur: number | null;
+  cost_eur_today: number;
+  cost_eur_month: number;
+  tokens_today: number;
+  tokens_month: number;
+  cost_eur_reserved: number;
+}
+
+
+/** Antwort von `GET` und `PUT /api/operations/projects/{project_id}/budget`. */
+export interface ProjectBudgetResponse {
+  status: string;
+  budget: ProjectBudget;
+}
+
+
 /* ==========================================================================
  * Output-Economics — `GET /api/operations/kpi/output-economics`
  * Quelle: backend/output_economics.py (`aggregate_output_economics`)

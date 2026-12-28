@@ -26,6 +26,7 @@ import { EconomicsKpiBar } from "./EconomicsKpiBar";
 import { ErrorBanner } from "./Feedback";
 import type { OrgError } from "./errors";
 import { matchesQuery } from "./format";
+import { ProjectBudgetPanel } from "./ProjectBudgetPanel";
 import { ProjectCard } from "./ProjectCard";
 import { ProjectFilesPanel } from "./ProjectFilesPanel";
 import {
@@ -267,6 +268,7 @@ export function ProjectsOverviewPanel({
             projectId={selected?.id ?? null}
             projectTitle={selected?.title}
           />
+          {selected && <ProjectBudgetPanel key={selected.id} t={t} lang={lang} projectId={selected.id} />}
 
           {selected && (selected.primary_document || onOpenChat) && (
             <div className="flex flex-wrap gap-1.5">

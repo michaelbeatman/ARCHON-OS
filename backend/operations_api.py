@@ -879,6 +879,28 @@ def put_project_meta(project_id: str, upd: ProjectMetaUpdate, request: Request):
     return _update_project_meta_entry(project_id, upd, _PROJECTS_META_FILE)
 
 
+class ProjectBudgetUpdate(BaseModel):
+    """Beide Limits in EUR; ``null`` bedeutet kein Limit."""
+
+    model_config = ConfigDict(extra="forbid")
+    daily_cost_limit_eur: Optional[float] = Field(default=None, gt=0, le=100_000, allow_inf_nan=False)
+    monthly_cost_limit_eur: Optional[float] = Field(default=None, gt=0, le=1_000_000, allow_inf_nan=False)
+
+
+@router.get("/projects/{project_id}/budget")
+def get_project_budget_limits(project_id: str):
+    from backend.project_budget import get_project_budget
+    return {"status": "success", "budget": get_project_budget(project_id)}
+
+
+@router.put("/projects/{project_id}/budget")
+def put_project_budget_limits(project_id: str, upd: ProjectBudgetUpdate, request: Request):
+    require_admin_or_503(request)
+    from backend.project_budget import set_project_budget
+    return {"status": "success", "budget": set_project_budget(
+        project_id, upd.daily_cost_limit_eur, upd.monthly_cost_limit_eur)}
+
+
 @router.get("/projects/{project_id}/files")
 def get_project_folder_files(project_id: str):
     """Listet alle Dateien des Projektordners 01_PROJEKTE/<id> im Obsidian-Vault (traversal-geschuetzt)."""

@@ -359,10 +359,11 @@ def _chat(model: str, system: str, user: str, max_tokens: int, timeout: int = 40
         "temperature": 0.1,
         "max_tokens": max_tokens,
     }
-    from backend.budget_guard import BudgetStop, paid_call
     # 3) SSRF-sicherer Client: kein Redirect-Following, Groessenlimit, explizite
     #    Allowlist fuer den internen Gateway-Host.
     from urllib.parse import urlparse
+
+    from backend.budget_guard import BudgetStop, paid_call
     _p = urlparse(base_url)
     _allowed_target = f"{_p.hostname}:{_p.port or 20128}"
     try:

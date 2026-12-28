@@ -167,7 +167,7 @@ async def reserve_guarded(*, agent_id: str, task_id: str = "", reason: str = "ll
     bank = await _guard("Budget-Gate", "BUDGET_GATE_UNAVAILABLE", budget_bank.reserve,
                         agent_id=aid, task_id=tid, estimated_tokens=wanted,
                         estimated_cost_eur=reserv.estimated_cost_eur,
-                        node_id=f"dispatch-chokepoint:{aid}")
+                        node_id=f"dispatch-chokepoint:{aid}", project_task_id=tid_raw)
     reserv.budget_reservation_id = str(bank.get("reservation_id") or "")
     try:
         tok = await _guard("Token-Reservierung", "TOKEN_CAP_REACHED", reserve_tokens, tid, wanted,

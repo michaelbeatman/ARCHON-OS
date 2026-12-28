@@ -89,6 +89,7 @@ SENSITIVE_FILENAMES = (
     ".credentials.json",  # Anmeldung von Claude Code
     "auth.json",  # Anmeldung von Codex und OpenCode
     "warrant_hmac.key",
+    ".archon_service_token", ".archon_n8n_token",
 )
 
 

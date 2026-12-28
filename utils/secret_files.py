@@ -158,6 +158,7 @@ def candidate_secret_paths(extra_roots: Iterable[str] = ()) -> List[str]:
         HERMES_PROFILES_BASE,
         os.path.join(home, ".hermes"),
         "/app/data/.archon_service_token",
+        "/app/data/.archon_n8n_token",
         "/app/config/permission_gates.json",
         ".env",
         ".env.archon",

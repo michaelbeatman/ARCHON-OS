@@ -22,6 +22,8 @@ from typing import Any, Callable, Dict, NamedTuple, Set, Tuple
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
+from archon.services import automation_token
+
 logger = logging.getLogger("archon_os")
 
 
@@ -254,6 +256,14 @@ def _is_proxied_metrics(request: Request) -> bool:
     return request.url.path == "/metrics" and any(h in request.headers for h in _PROXY_HEADERS)
 
 
+def _is_public(path: str, deps: AuthGateDeps, is_forced_api: bool) -> bool:
+    if path == "/.well-known/agent-card.json" and os.environ.get("ARCHON_A2A_CARD_PUBLIC", "").strip() == "1":
+        return True
+    if path in ("/mcp", "/mcp/sse", "/mcp/messages"):
+        return True
+    return not is_forced_api and (path in deps.auth_public_exact or path.startswith(deps.auth_public_prefixes))
+
+
 async def run_auth_gate_middleware(
     request: Request,
     call_next: Callable[[Request], Any],
@@ -273,12 +283,12 @@ async def run_auth_gate_middleware(
 
     path = request.url.path
     is_forced_api = path.startswith(deps.auth_api_prefixes) or _is_proxied_metrics(request)
-    if path == "/.well-known/agent-card.json" and os.environ.get("ARCHON_A2A_CARD_PUBLIC", "").strip() == "1":
+    if _is_public(path, deps, is_forced_api):
         return await call_next(request)
-    if path in ("/mcp", "/mcp/sse", "/mcp/messages"):
-        return await call_next(request)
-    if not is_forced_api and (path in deps.auth_public_exact or path.startswith(deps.auth_public_prefixes)):
-        return await call_next(request)
+
+    n8n_allowed = automation_token.check(request)
+    if n8n_allowed is not None:
+        return await call_next(request) if n8n_allowed else automation_token.denied()
 
     is_write_method = request.method in ("POST", "PUT", "DELETE", "PATCH")
     if is_write_method and _checker_accepts_scope(deps.request_has_service_token):

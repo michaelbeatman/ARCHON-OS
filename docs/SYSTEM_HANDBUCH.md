@@ -177,6 +177,8 @@ Die integrierte n8n Workflow-Engine (Port 5678) verbindet deterministische Cron-
 - Automatische Task-Erstellung im Kanban-Board bei externen Webhook-Events.
 - Ausfallsichere Warteschlangen bei temporärer Unerreichbarkeit externer APIs.
 
+**Zugang einrichten:** `python scripts/n8n_zugang_einrichten.py` legt einen eigenen Schlüssel für n8n an und trägt ihn in die mitgelieferten Workflows ein. Er darf nur deren Aufrufe ausführen (`archon/services/automation_token.py`), keine Freigaben und nichts anderes. Ohne ihn lehnt Archon die Workflows mit `403` ab. Nach jedem Import der Workflows erneut ausführen.
+
 ### 1.6 Kommunikation
 Der Funkverkehr-Monitor erlaubt die Echtzeit-Einsicht in die interne Agenten-zu-Agenten-Kommunikation:
 - Transparente Verfolgung von Kontextübergaben zwischen Spezialisten.

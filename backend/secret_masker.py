@@ -60,6 +60,7 @@ def _env_secret_literals() -> list:
     # Datei-basierte Secrets (nicht in ENV) ebenfalls als Literale erfassen
     for path in (
         os.path.join(WORKSPACE_DIR, "data", ".archon_service_token"),
+        os.path.join(WORKSPACE_DIR, "data", ".archon_n8n_token"),
         os.path.join(WORKSPACE_DIR, "data", "warrant_hmac.key"),
         os.path.join(WORKSPACE_DIR, ".archon_initial_admin_password"),
     ):

@@ -2,6 +2,7 @@
 
 ## [Unveröffentlicht]
 
+- **Eigener Zugang für n8n:** Morgen-Briefing, Wochensicherung und stündliche Suche wurden mit `403` abgelehnt. Der neue Schlüssel öffnet nur die Aufrufe der mitgelieferten Workflows. Nach dem Update einmal `python scripts/n8n_zugang_einrichten.py` ausführen.
 - **Budget je Projekt:** Tages- und Monatslimit je Projekt. Alle bezahlten Aufrufe werden gebucht und stoppen am Limit.
 - **Codex als Baustein im Workflow-Planer:** läuft mit deinem ChatGPT-Abo oder OpenAI-Schlüssel, sonst wie Claude Code. Ab Werk nicht im Image, einschalten mit `ARCHON_WITH_CODEX=1` ([Einrichtung](plugins/arcx/codex/README.md)).
 - **Higgsfield als Baustein, ab Werk aus:** erzeugt Videos mit Kling 4.5, fragt vorher den Preis ab und hält die Kostengrenze ein ([Einrichtung](plugins/arcx/higgsfield/README.md)).

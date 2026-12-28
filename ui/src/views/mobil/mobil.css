@@ -44,6 +44,7 @@
 
 .archon-mobil-root button,
 .archon-mobil-root input,
+.archon-mobil-root select,
 .archon-mobil-root textarea {
   font-family: inherit;
   color: inherit;
@@ -60,6 +61,7 @@
 
 .archon-mobil-root button:focus-visible,
 .archon-mobil-root input:focus-visible,
+.archon-mobil-root select:focus-visible,
 .archon-mobil-root textarea:focus-visible {
   outline: 3px solid var(--mobil-red);
   outline-offset: 2px;

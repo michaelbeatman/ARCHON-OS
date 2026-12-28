@@ -454,7 +454,7 @@ console.log('SHA256_OK');
 def test_senden_screen_wired_in_mobil_shell():
     shell_tsx = (ROOT / "ui" / "src" / "views" / "mobil" / "MobilShell.tsx").read_text(encoding="utf-8")
     assert "SendenScreen" in shell_tsx
-    assert 'PlatzhalterScreen kind="jarvis"' in shell_tsx
+    assert "JarvisScreen" in shell_tsx or 'PlatzhalterScreen kind="jarvis"' in shell_tsx
     assert 'screen === "senden"' in shell_tsx
     assert "readAndClearSharedPayload" in shell_tsx
 

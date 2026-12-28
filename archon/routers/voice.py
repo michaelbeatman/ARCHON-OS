@@ -1,5 +1,3 @@
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 """Router /api/voice — ausgelagerte Routen.
 
 Automatisch aus main.py extrahiert (Critical-Hardening / Modularisierung).
@@ -8,28 +6,31 @@ Helfer kommen aus archon.core.runtime.
 """
 
 import asyncio
-import datetime
-import json
 import os
-import re
-import sys
-import time
-from typing import Optional
+from typing import Any, Optional
 
-import httpx
-import yaml
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
+from fastapi import Depends as _ArchonDepends
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 import core_dispatcher  # noqa: F401
 from archon.core.runtime import (  # noqa: F401
-    WORKSPACE_DIR, MEMORY_DIR, DATA_DIR, SETTINGS_FILE, OBSIDIAN_VAULT_DIR,
-    add_ticker, broadcast_event, ticker_entries, _load_json, _save_json,
+    DATA_DIR,
+    MEMORY_DIR,
+    OBSIDIAN_VAULT_DIR,
+    SETTINGS_FILE,
+    WORKSPACE_DIR,
+    _load_json,
+    _save_json,
+    add_ticker,
     atomic_write_json,
+    broadcast_event,
+    ticker_entries,
 )
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
-from utils.path_jail import safe_path, PathJailError
+from utils.path_jail import PathJailError, safe_path
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 
@@ -330,5 +331,135 @@ def api_voice_studio_get_file(session_id: str, filename: str):
         "application/json" if path.suffix.lower() == ".json" else "audio/mpeg"
     )
     return FileResponse(str(path), media_type=media_type, filename=path.name)
+
+
+# =========================================================================
+# JARVIS SPRACHASSISTENT (MOBIL-APP PAKET 5 / M132)
+# =========================================================================
+
+class JarvisConfigUpdatePayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    stt_model: Optional[str] = Field(default=None, max_length=120)
+    chat_model: Optional[str] = Field(default=None, max_length=120)
+    tts_model: Optional[str] = Field(default=None, max_length=120)
+    tts_voice: Optional[str] = Field(default=None, max_length=80)
+    tts_enabled: Optional[bool] = None
+    daily_budget_eur: Optional[float] = Field(default=None, ge=0.0, le=50.0)
+    zdr_enabled: Optional[bool] = None
+
+
+class JarvisTurnJsonPayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    text: str = Field(default="", max_length=10000)
+    session_id: str = Field(default="default", max_length=80)
+    language: str = Field(default="de", max_length=12)
+    tts_enabled: Optional[bool] = None
+
+
+class JarvisResetPayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    session_id: Optional[str] = Field(default=None, max_length=80)
+
+
+def _jarvis_actor(request: Request) -> str:
+    from archon.routers._rbac import get_session_actor
+
+    require_admin_or_503(request)
+    return get_session_actor(request)
+
+
+def _parse_bool_flag(raw: Any) -> Optional[bool]:
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, bool):
+        return raw
+    low = str(raw).strip().lower()
+    if low in ("1", "true", "yes", "on"):
+        return True
+    if low in ("0", "false", "no", "off"):
+        return False
+    return None
+
+
+@router.get("/api/jarvis/status")
+def api_jarvis_status(request: Request):
+    _jarvis_actor(request)
+    from backend.voice_gateway import get_jarvis_status
+
+    return get_jarvis_status()
+
+
+@router.put("/api/jarvis/config")
+def api_jarvis_update_config(request: Request, payload: JarvisConfigUpdatePayload):
+    _jarvis_actor(request)
+    from backend.voice_gateway import get_jarvis_status, save_jarvis_config
+
+    save_jarvis_config(payload.model_dump(exclude_none=True))
+    return get_jarvis_status()
+
+
+@router.post("/api/jarvis/reset")
+def api_jarvis_reset(request: Request, payload: JarvisResetPayload | None = None):
+    actor = _jarvis_actor(request)
+    from backend.voice_gateway import clear_session_history
+
+    clear_session_history(actor, payload.session_id if payload else None)
+    return {"status": "ok"}
+
+
+@router.post("/api/jarvis/turn")
+async def api_jarvis_turn(request: Request):
+    actor = _jarvis_actor(request)
+    from archon.core.runtime import read_upload_capped
+    from archon.routers import _mcp_actions  # noqa: F401
+    from backend.voice_gateway import MAX_AUDIO_BYTES, JarvisError, run_jarvis_turn
+
+    ctype = (request.headers.get("content-type") or "").lower()
+    audio_bytes: Optional[bytes] = None
+    audio_filename = "recording.webm"
+    text = ""
+    session_id = "default"
+    language = "de"
+    tts_enabled: Optional[bool] = None
+
+    if "multipart/form-data" in ctype:
+        form = await request.form()
+        upload = form.get("audio") or form.get("file")
+        if upload is not None and hasattr(upload, "read"):
+            audio_bytes = await read_upload_capped(
+                upload,
+                max_bytes=MAX_AUDIO_BYTES,
+                status_code=413,
+                detail="Sprachaufnahme überschreitet das 25-MB-Limit",
+            )
+            audio_filename = os.path.basename(getattr(upload, "filename", None) or "recording.webm")
+        text = str(form.get("text") or "")
+        session_id = str(form.get("session_id") or "default")
+        language = (str(form.get("language") or "de").strip()[:12]) or "de"
+        tts_enabled = _parse_bool_flag(form.get("tts_enabled"))
+    else:
+        try:
+            raw_body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Ungültige JSON-Anfrage.") from exc
+        parsed = JarvisTurnJsonPayload.model_validate(raw_body)
+        text = parsed.text
+        session_id = parsed.session_id
+        language = (parsed.language.strip()[:12]) or "de"
+        tts_enabled = parsed.tts_enabled
+
+    try:
+        return await run_jarvis_turn(
+            actor=actor,
+            text=text,
+            audio_bytes=audio_bytes,
+            audio_filename=audio_filename,
+            language=language,
+            session_id=session_id,
+            tts_enabled=tts_enabled,
+        )
+    except JarvisError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
 
 

@@ -4,8 +4,10 @@ import type { ForYouGate, UploadMeta } from "@/lib/api/forYou";
 import {
   approveWaitingItem,
   askQuestionOnItem,
+  commissionAgent,
   ContentChangedError,
   formatClockDe,
+  loadJarvisStatus,
   loadMobilDashboard,
   loadMobilGateDetail,
   loadPasskeyStatus,
@@ -13,8 +15,12 @@ import {
   MobilOfflineError,
   openPendingItem,
   rejectWaitingItem,
+  saveJarvisConfig,
   stopAgent,
   stopAllAgents,
+  type JarvisConfigUpdate,
+  type JarvisStatusResponse,
+  type JarvisSuggestedAction,
   type MobilBudgetSummary,
   type MobilDashboardData,
   type MobilDecisionReceipt,
@@ -25,10 +31,10 @@ import {
 import { readAndClearSharedPayload, type SharedHandoffPayload } from "@/lib/mobil/shareHandoff";
 import { BelegScreen } from "./BelegScreen";
 import { FreigabeScreen } from "./FreigabeScreen";
+import { JarvisScreen } from "./JarvisScreen";
 import { JetztScreen } from "./JetztScreen";
 import { LaeuftScreen } from "./LaeuftScreen";
 import { MehrScreen } from "./MehrScreen";
-import { PlatzhalterScreen } from "./PlatzhalterScreen";
 import { SendenScreen } from "./SendenScreen";
 import { VideoAbnahmeScreen } from "./VideoAbnahmeScreen";
 import "./mobil.css";
@@ -70,6 +76,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     hasCredentials: false,
     count: 0,
   });
+  const [jarvisStatus, setJarvisStatus] = useState<JarvisStatusResponse | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(() =>
@@ -108,11 +115,16 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
       return null;
     }
     try {
-      const [dash, pk] = await Promise.all([loadMobilDashboard(), loadPasskeyStatus()]);
+      const [dash, pk, jv] = await Promise.all([
+        loadMobilDashboard(),
+        loadPasskeyStatus(),
+        loadJarvisStatus(),
+      ]);
       setWaiting(dash.waiting);
       setRunning(dash.running);
       setBudget(dash.budget);
       setPasskeyStatus(pk);
+      if (jv) setJarvisStatus(jv);
       setLastSyncedAt(dash.fetchedAt);
       setOffline(false);
       setOfflineSince(null);
@@ -312,6 +324,68 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     setCanInstallPwa(false);
   }, []);
 
+  const handleSaveJarvisConfig = useCallback(async (update: JarvisConfigUpdate) => {
+    const updated = await saveJarvisConfig(update);
+    setJarvisStatus(updated);
+  }, []);
+
+  const handleJarvisAction = useCallback(
+    async (action: JarvisSuggestedAction) => {
+      setErrorMsg(null);
+      if (action.action === "open_pending_item") {
+        const wantedId = action.params.item_id || action.params.task_id || action.params.request_id || "";
+        const match =
+          waiting.find(
+            (w) =>
+              w.id === wantedId ||
+              w.taskId === wantedId ||
+              w.requestId === wantedId,
+          ) || waiting[0];
+        if (match) {
+          handleOpenItem(match);
+        } else {
+          setScreen("jetzt");
+          void refresh();
+        }
+        return;
+      }
+      if (action.action === "commission_agent") {
+        const message = action.params.message || action.label || "Auftrag";
+        const res = await commissionAgent({
+          agentId: action.params.agent_id || "orchestrator",
+          message,
+          title: action.params.title || message,
+        });
+        setReceipt({
+          outcome: "sent",
+          isVideo: false,
+          title: "Beauftragt",
+          detail: res.taskId ? `Aufgabe ${res.taskId} angelegt.` : "Auftrag an Archon übergeben.",
+        });
+        setScreen("beleg");
+        void refresh();
+        return;
+      }
+      if (action.action === "stop_agent") {
+        const aid = action.params.agent_id || "";
+        const target = running.find((r) => r.agentId === aid && r.canStop) || running.find((r) => r.canStop);
+        if (target) {
+          await stopAgent(target);
+          await refresh();
+        }
+        setScreen("laeuft");
+        return;
+      }
+      if (action.action === "navigate") {
+        const target = action.params.screen;
+        if (target === "jetzt" || target === "laeuft" || target === "senden" || target === "mehr") {
+          setScreen(target);
+        }
+      }
+    },
+    [handleOpenItem, refresh, running, waiting],
+  );
+
   const showTabs = screen === "jetzt" || screen === "laeuft" || screen === "jarvis" || screen === "senden" || screen === "mehr";
   const tabs: Array<{ id: MobilTab; label: string; icon: typeof Inbox; badge?: number }> = [
     { id: "jetzt", label: "Jetzt", icon: Inbox, badge: waiting.length > 0 ? waiting.length : undefined },
@@ -443,7 +517,17 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
             )}
 
             {screen === "jarvis" && (
-              <PlatzhalterScreen kind="jarvis" onBackToJetzt={() => setScreen("jetzt")} />
+              <JarvisScreen
+                offline={offline}
+                jarvisStatus={jarvisStatus}
+                onExecuteAction={handleJarvisAction}
+                onToggleTts={(enabled) => handleSaveJarvisConfig({ tts_enabled: enabled })}
+                onBudgetUpdated={() => {
+                  void loadJarvisStatus().then((jv) => {
+                    if (jv) setJarvisStatus(jv);
+                  });
+                }}
+              />
             )}
 
             {screen === "senden" && (
@@ -463,8 +547,10 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
               <MehrScreen
                 offline={offline}
                 passkeyStatus={passkeyStatus}
+                jarvisStatus={jarvisStatus}
                 canInstallPwa={canInstallPwa}
                 logoutBusy={logoutBusy}
+                onSaveJarvisConfig={handleSaveJarvisConfig}
                 onInstallPwa={() => void handleInstallPwa()}
                 onLogout={() => void handleLogout()}
               />

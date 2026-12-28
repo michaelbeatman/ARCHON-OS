@@ -1002,3 +1002,150 @@ export async function transcribeMobilVoice(audioBlob: Blob, filename = "prompt.w
     throw err;
   }
 }
+
+/* ==========================================================================
+ * Paket 5: Jarvis Sprachassistent (/api/jarvis/turn, /status, /config)
+ * ========================================================================== */
+
+export type JarvisActionType = "open_pending_item" | "commission_agent" | "stop_agent" | "navigate";
+
+export interface JarvisSuggestedAction {
+  action: JarvisActionType;
+  label: string;
+  note: string;
+  params: Record<string, string>;
+}
+
+export interface JarvisBudgetState {
+  spent_eur: number;
+  limit_eur: number;
+  remaining_eur: number | null;
+  exhausted: boolean;
+}
+
+export interface JarvisConfig {
+  stt_model: string;
+  chat_model: string;
+  tts_model: string;
+  tts_voice: string;
+  tts_enabled: boolean;
+  daily_budget_eur: number;
+  zdr_enabled: boolean;
+}
+
+export interface JarvisModelOption {
+  id: string;
+  label: string;
+  price_hint: string;
+}
+
+export interface JarvisStatusResponse {
+  status: string;
+  enabled: boolean;
+  zero_egress_strict: boolean;
+  config: JarvisConfig;
+  budget: JarvisBudgetState;
+  available_models: {
+    stt: JarvisModelOption[];
+    chat: JarvisModelOption[];
+    tts: JarvisModelOption[];
+  };
+}
+
+export interface JarvisTurnResponse {
+  status: string;
+  session_id: string;
+  transcript: string;
+  answer: string;
+  suggested_action: JarvisSuggestedAction | null;
+  audio_b64: string | null;
+  audio_mime: string | null;
+  tts_status: string;
+  privacy_blocked: boolean;
+  budget: JarvisBudgetState;
+  models: { stt: string; chat: string; tts: string };
+}
+
+export interface JarvisConfigUpdate {
+  stt_model?: string;
+  chat_model?: string;
+  tts_model?: string;
+  tts_voice?: string;
+  tts_enabled?: boolean;
+  daily_budget_eur?: number;
+  zdr_enabled?: boolean;
+}
+
+/** Aktion 14: Jarvis-Status, Modelle und Tagesbudget laden. */
+export async function loadJarvisStatus(): Promise<JarvisStatusResponse | null> {
+  return safeGet<JarvisStatusResponse>("/api/jarvis/status");
+}
+
+/** Aktion 15: Jarvis-Einstellungen (Modelle, Stimme, Tageslimit) speichern. */
+export async function saveJarvisConfig(update: JarvisConfigUpdate): Promise<JarvisStatusResponse> {
+  assertOnline("Einstellungen speichern");
+  try {
+    return await apiFetch<JarvisStatusResponse>("/api/jarvis/config", {
+      method: "PUT",
+      body: update,
+    });
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      throw new MobilOfflineError("Keine Verbindung — Einstellungen konnten nicht gespeichert werden.");
+    }
+    throw err;
+  }
+}
+
+/** Aktion 16: Sprach- oder Textfrage an Jarvis senden (/api/jarvis/turn). */
+export async function sendJarvisTurn(params: {
+  audioBlob?: Blob | null;
+  audioFilename?: string;
+  text?: string;
+  sessionId?: string;
+  ttsEnabled?: boolean;
+  language?: string;
+}): Promise<JarvisTurnResponse> {
+  assertOnline("Jarvis");
+  try {
+    if (params.audioBlob) {
+      const form = new FormData();
+      form.append("audio", params.audioBlob, params.audioFilename || "recording.webm");
+      if (params.text) form.append("text", params.text);
+      form.append("session_id", params.sessionId || "mobil");
+      form.append("language", params.language || "de");
+      if (typeof params.ttsEnabled === "boolean") {
+        form.append("tts_enabled", params.ttsEnabled ? "true" : "false");
+      }
+      return await apiFetch<JarvisTurnResponse>("/api/jarvis/turn", {
+        method: "POST",
+        body: form,
+        timeoutMs: 75_000,
+      });
+    }
+    return await apiFetch<JarvisTurnResponse>("/api/jarvis/turn", {
+      method: "POST",
+      body: {
+        text: params.text || "",
+        session_id: params.sessionId || "mobil",
+        language: params.language || "de",
+        tts_enabled: params.ttsEnabled,
+      },
+      timeoutMs: 60_000,
+    });
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      throw new MobilOfflineError("Keine Verbindung — Jarvis braucht Verbindung zu deinem Archon.");
+    }
+    throw err;
+  }
+}
+
+/** Aktion 17: Jarvis-Gespraechsverlauf zuruecksetzen. */
+export async function resetJarvisSession(sessionId = "mobil"): Promise<void> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  await apiFetch("/api/jarvis/reset", {
+    method: "POST",
+    body: { session_id: sessionId },
+  }).catch(() => null);
+}

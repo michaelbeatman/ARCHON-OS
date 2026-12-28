@@ -1,11 +1,14 @@
+import { useEffect, useState } from "react";
 import { useTheme, type ThemeMode } from "@/lib/theme";
-import type { MobilPasskeyStatus } from "@/lib/mobil/aktionen";
+import type { JarvisConfigUpdate, JarvisStatusResponse, MobilPasskeyStatus } from "@/lib/mobil/aktionen";
 
 interface MehrScreenProps {
   offline: boolean;
   passkeyStatus: MobilPasskeyStatus;
+  jarvisStatus: JarvisStatusResponse | null;
   canInstallPwa: boolean;
   logoutBusy: boolean;
+  onSaveJarvisConfig: (update: JarvisConfigUpdate) => Promise<void>;
   onInstallPwa: () => void;
   onLogout: () => void;
 }
@@ -17,17 +20,51 @@ function connectionWay(hostname: string): string {
   return host || "Direkt";
 }
 
+function formatEurDe(val: number): string {
+  return `${val.toFixed(2).replace(".", ",")} €`;
+}
+
+function formatJarvisSummary(jarvisStatus: JarvisStatusResponse | null): string {
+  if (!jarvisStatus) return "nicht angegeben";
+  if (jarvisStatus.zero_egress_strict) return "Aus (strenger Datenschutz)";
+  const spent = formatEurDe(jarvisStatus.budget?.spent_eur ?? 0);
+  const limit = formatEurDe(jarvisStatus.budget?.limit_eur ?? 0.5);
+  if (jarvisStatus.budget?.exhausted) {
+    return `Tageslimit erreicht (${spent} von ${limit})`;
+  }
+  return `Über OpenRouter, heute ${spent} von ${limit}`;
+}
+
 export function MehrScreen({
   offline,
   passkeyStatus,
+  jarvisStatus,
   canInstallPwa,
   logoutBusy,
+  onSaveJarvisConfig,
   onInstallPwa,
   onLogout,
 }: MehrScreenProps) {
   const { theme, setTheme } = useTheme();
   const hostname = typeof window !== "undefined" ? window.location.hostname : "";
   const host = typeof window !== "undefined" ? window.location.host : "";
+
+  const [sttModel, setSttModel] = useState(jarvisStatus?.config?.stt_model || "openai/whisper-large-v3-turbo");
+  const [chatModel, setChatModel] = useState(jarvisStatus?.config?.chat_model || "google/gemini-3.5-flash-lite");
+  const [ttsModel, setTtsModel] = useState(jarvisStatus?.config?.tts_model || "google/gemini-3.8-flash-lite-tts");
+  const [ttsEnabled, setTtsEnabled] = useState(jarvisStatus?.config?.tts_enabled ?? true);
+  const [budgetEur, setBudgetEur] = useState(String(jarvisStatus?.config?.daily_budget_eur ?? 0.5));
+  const [savingJarvis, setSavingJarvis] = useState(false);
+  const [jarvisNotice, setJarvisNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!jarvisStatus?.config) return;
+    setSttModel(jarvisStatus.config.stt_model);
+    setChatModel(jarvisStatus.config.chat_model);
+    setTtsModel(jarvisStatus.config.tts_model);
+    setTtsEnabled(jarvisStatus.config.tts_enabled);
+    setBudgetEur(String(jarvisStatus.config.daily_budget_eur));
+  }, [jarvisStatus]);
 
   const passkeyLabel = passkeyStatus.hasCredentials
     ? `Auf diesem Konto eingerichtet (${passkeyStatus.count})`
@@ -38,6 +75,45 @@ export function MehrScreen({
     { id: "dark", label: "Dunkel" },
     { id: "system", label: "System" },
   ];
+
+  const handleSaveJarvis = async () => {
+    setSavingJarvis(true);
+    setJarvisNotice(null);
+    try {
+      const parsedBudget = Number(budgetEur.replace(",", "."));
+      await onSaveJarvisConfig({
+        stt_model: sttModel,
+        chat_model: chatModel,
+        tts_model: ttsModel,
+        tts_enabled: ttsEnabled,
+        daily_budget_eur: Number.isFinite(parsedBudget) ? parsedBudget : 0.5,
+      });
+      setJarvisNotice("Jarvis-Einstellungen gespeichert.");
+    } catch (err) {
+      setJarvisNotice(err instanceof Error ? err.message : "Speichern fehlgeschlagen.");
+    } finally {
+      setSavingJarvis(false);
+    }
+  };
+
+  const sttChoices = jarvisStatus?.available_models?.stt || [
+    { id: "openai/whisper-large-v3-turbo", label: "Whisper Large V3 Turbo", price_hint: "$0.00018/Min" },
+  ];
+  const chatChoices = jarvisStatus?.available_models?.chat || [
+    { id: "google/gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite", price_hint: "$0.30/$2.50 je 1M" },
+  ];
+  const ttsChoices = jarvisStatus?.available_models?.tts || [
+    { id: "google/gemini-3.8-flash-lite-tts", label: "Gemini 3.8 Flash Lite TTS", price_hint: "$0.50/$6.00 je 1M" },
+  ];
+
+  const fieldStyle: React.CSSProperties = {
+    height: 44,
+    borderRadius: 12,
+    border: "1px solid var(--mobil-line)",
+    background: "var(--mobil-bg)",
+    padding: "0 12px",
+    fontSize: 14,
+  };
 
   return (
     <main
@@ -106,6 +182,20 @@ export function MehrScreen({
           <dt style={{ color: "var(--mobil-mute)" }}>Passkey</dt>
           <dd style={{ margin: 0, fontWeight: 500 }}>{passkeyLabel}</dd>
         </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "112px minmax(0, 1fr)",
+            gap: 12,
+            padding: "13px 0",
+            borderBottom: "1px solid var(--mobil-line)",
+            fontSize: 15,
+          }}
+        >
+          <dt style={{ color: "var(--mobil-mute)" }}>Jarvis</dt>
+          <dd style={{ margin: 0, fontWeight: 500 }}>{formatJarvisSummary(jarvisStatus)}</dd>
+        </div>
       </dl>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -134,6 +224,86 @@ export function MehrScreen({
             );
           })}
         </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Jarvis (OpenRouter)</h2>
+
+        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 40 }}>
+          <span>Sprachausgabe</span>
+          <input
+            type="checkbox"
+            checked={ttsEnabled}
+            onChange={(e) => setTtsEnabled(e.target.checked)}
+            style={{ width: 22, height: 22, accentColor: "var(--mobil-red)" }}
+          />
+        </label>
+
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+          <span style={{ color: "var(--mobil-mute)" }}>Spracherkennung (STT)</span>
+          <select value={sttModel} onChange={(e) => setSttModel(e.target.value)} style={fieldStyle}>
+            {sttChoices.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label} ({m.price_hint})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+          <span style={{ color: "var(--mobil-mute)" }}>Modell mit Werkzeugen</span>
+          <select value={chatModel} onChange={(e) => setChatModel(e.target.value)} style={fieldStyle}>
+            {chatChoices.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label} ({m.price_hint})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+          <span style={{ color: "var(--mobil-mute)" }}>Stimme (TTS)</span>
+          <select value={ttsModel} onChange={(e) => setTtsModel(e.target.value)} style={fieldStyle}>
+            {ttsChoices.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label} ({m.price_hint})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+          <span style={{ color: "var(--mobil-mute)" }}>Tagesbudget (€/Tag)</span>
+          <input
+            type="number"
+            min="0"
+            max="50"
+            step="0.10"
+            value={budgetEur}
+            onChange={(e) => setBudgetEur(e.target.value)}
+            style={fieldStyle}
+          />
+        </label>
+
+        <button
+          type="button"
+          disabled={offline || savingJarvis}
+          onClick={() => void handleSaveJarvis()}
+          style={{
+            height: 44,
+            borderRadius: 12,
+            border: "1px solid var(--mobil-line)",
+            background: "var(--mobil-soft)",
+            fontSize: 15,
+            fontWeight: 600,
+          }}
+        >
+          {savingJarvis ? "Speichere …" : "Jarvis-Einstellungen speichern"}
+        </button>
+
+        {jarvisNotice && (
+          <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>{jarvisNotice}</p>
+        )}
       </div>
 
       {canInstallPwa && (

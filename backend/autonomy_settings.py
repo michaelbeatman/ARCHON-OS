@@ -376,7 +376,18 @@ DEFAULT_AUTONOMY_SETTINGS: Dict[str, Dict[str, Any]] = {
         ],
         # GoBD-Revisionspflicht: SHA-256-Hashkette für LLM-Dispatches ist unveränderbar erzwungen
         "sha256_dispatch_audit_enforced": True
-    }
+    },
+    # Mobil-App Paket 5: Jarvis Sprachassistent (OpenRouter STT + LLM + TTS, Tagesbudget 0,50 EUR)
+    "jarvis": {
+        "enabled": True,
+        "stt_model": "openai/whisper-large-v3-turbo",
+        "chat_model": "google/gemini-3.5-flash-lite",
+        "tts_model": "google/gemini-3.8-flash-lite-tts",
+        "tts_voice": "Kore",
+        "tts_enabled": True,
+        "daily_budget_eur": 0.50,
+        "zdr_enabled": True,
+    },
 }
 
 def load_all_settings() -> Dict[str, Any]:

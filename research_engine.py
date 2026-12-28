@@ -531,6 +531,8 @@ Welche Schwachstellen, Widersprüche oder offenen Fragen bleiben bestehen?
 Handlungsempfehlung für Archon OS.
 """
 
+    from backend.budget_guard import BudgetStop, paid_call
+
     target_ep = f"{omniroute_url.rstrip('/')}/chat/completions"
     try:
         payload = json.dumps({
@@ -552,8 +554,10 @@ Handlungsempfehlung für Archon OS.
             data=payload,
             headers=_headers,
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with paid_call("research_engine", model=model, input_text=system_prompt + user_prompt,
+                       max_output_tokens=1200) as call, urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
+            call.book_response(data)
             content = str(data["choices"][0]["message"]["content"] or "").strip()
             if not content:
                 raise RuntimeError("EMPTY_SYNTHESIS_RESPONSE")
@@ -568,6 +572,8 @@ Handlungsempfehlung für Archon OS.
                 data_category="research_synthesis",
             )
             return {"synthesis": content, "model_used": model, "agent_role": agent_role}
+    except BudgetStop:
+        raise  # Kein Aufruf gestartet: der Router meldet das erreichte Budget.
     except AuditDispatchError:
         # D05-M1: Audit-Schreibfehler hart eskalieren — nie in einen
         # Ersatztext, der einen fehlgeschlagenen Nachweis verdeckt.

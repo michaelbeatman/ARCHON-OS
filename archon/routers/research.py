@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, HTTPException
 from fastapi import Depends as _ArchonDepends
@@ -57,7 +57,6 @@ def api_run_research_mission(payload: ResearchMissionRequest = Body(...)):
     data = payload.model_dump()
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
-    import research_engine
 
     query = data.get("query", "").strip()
     if not query:
@@ -79,6 +78,22 @@ def api_run_research_mission(payload: ResearchMissionRequest = Body(...)):
     )
     workspace_dir = settings.get("workspace_dir", "/app/agent_workspace")
 
+    from backend.budget_guard import BudgetStop, stop_if_exhausted
+
+    try:
+        # Vor der ersten bezahlten Websuche stoppen, nicht erst beim Modellaufruf.
+        stop_if_exhausted()
+        return _run_mission(data, dict(
+            query=query, profile=profile, engines=engines, depth=depth,
+            adversarial=adversarial, export_obsidian=export_obsidian,
+            vault_path=vault_path, workspace_dir=workspace_dir, settings=settings,
+            model=model, agent_role=agent_role,
+        ))
+    except BudgetStop as stop:
+        raise HTTPException(status_code=429, detail=stop.as_detail()) from stop
+
+
+def _run_mission(data: Dict[str, Any], common: Dict[str, Any]) -> Any:
     use_reflect = (
         bool(data.get("reflect")) or data.get("mode") == "reflect"
     )
@@ -86,35 +101,14 @@ def api_run_research_mission(payload: ResearchMissionRequest = Body(...)):
         import research_engine_v2
 
         return research_engine_v2.run_research_mission_reflect(
-            query=query,
-            profile=profile,
-            engines=engines,
-            depth=depth,
-            adversarial=adversarial,
-            export_obsidian=export_obsidian,
-            vault_path=vault_path,
-            workspace_dir=workspace_dir,
-            settings=settings,
-            model=model,
-            agent_role=agent_role,
+            **common,
             fast_model=data.get("fast_model") or None,
             max_rounds=int(data.get("max_rounds", 3)),
             max_pages=int(data.get("max_pages", 4)),
         )
-    res = research_engine.run_research_mission(
-        query=query,
-        profile=profile,
-        engines=engines,
-        depth=depth,
-        adversarial=adversarial,
-        export_obsidian=export_obsidian,
-        vault_path=vault_path,
-        workspace_dir=workspace_dir,
-        settings=settings,
-        model=model,
-        agent_role=agent_role,
-    )
-    return res
+    import research_engine
+
+    return research_engine.run_research_mission(**common)
 
 
 @router.get("/history")

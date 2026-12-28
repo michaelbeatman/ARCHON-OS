@@ -42,6 +42,9 @@ def _resolve_db(name: str) -> str:
     return resolve_db(name)
 
 
+# Richtwert fuer ein Belegfoto; der echte Verbrauch wird aus der Antwort gebucht.
+VISION_IMAGE_TOKENS = 1500
+
 class ReceiptOCREngine:
     def __init__(self):
         self.memory_db = _resolve_db("agentic_memory.db")
@@ -156,6 +159,8 @@ class ReceiptOCREngine:
             ]
             eff_provider = "omniroute"
 
+        from backend.budget_guard import BudgetStop, paid_call
+
         for ep in endpoints:
             hop_gate = {}
             try:
@@ -186,7 +191,10 @@ class ReceiptOCREngine:
                     )
                 data_bytes = json.dumps(outbound).encode("utf-8")
                 req = urllib.request.Request(ep, data=data_bytes, headers=headers)
-                with urllib.request.urlopen(req, timeout=12.0) as resp:
+                with paid_call(
+                    "receipt_ocr_engine", model=str(payload["model"]), provider=eff_provider,
+                    input_text=prompt, input_tokens=len(prompt) // 4 + VISION_IMAGE_TOKENS,
+                ) as call, urllib.request.urlopen(req, timeout=12.0) as resp:
                     log_completed_llm_dispatch(
                         agent_id="receipt_ocr_engine",
                         provider=eff_provider,
@@ -198,13 +206,14 @@ class ReceiptOCREngine:
                     )
                     if resp.status == 200:
                         res = json.loads(resp.read().decode("utf-8"))
+                        call.book_response(res)
                         content = res["choices"][0]["message"]["content"].strip()
                         # Bereinige Markdown Codeblocks falls vorhanden
                         if content.startswith("```"):
                             lines = content.split("\n")
                             content = "\n".join(lines[1:-1] if lines[-1].strip().startswith("```") else lines[1:])
                         return json.loads(content)
-            except ZeroEgressBlockedError:
+            except (ZeroEgressBlockedError, BudgetStop):
                 raise
             except Exception as e:
                 # FINAL-HIGH-05-01: auch ein fehlgeschlagener Vision-Call

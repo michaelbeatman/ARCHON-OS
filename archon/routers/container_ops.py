@@ -46,6 +46,18 @@ class BlockedDispatch(str):
         return obj
 
 
+def _book_console_response(call: Any, res: Any) -> None:
+    """Bucht den Verbrauch einer Antwort; ein abgelehnter Aufruf kostet nichts."""
+    if res.status_code != 200:
+        call.book(0, 0.0)
+        return
+    try:
+        data = res.json()
+    except ValueError:
+        data = None
+    call.book_response(data)
+
+
 def send_prompt_to_agent(
     agent_name: str,
     agent_config: dict,
@@ -142,6 +154,8 @@ def send_prompt_to_agent(
             error_code=getattr(ze_err, "error_code", "ZERO_EGRESS_BLOCKED"),
         )
 
+    from backend.budget_guard import BudgetStop, paid_call
+
     target_model = str(gate.get("model") or model_name)
     _omni_key = os.environ.get("OMNIROUTE_API_KEY", "").strip()
     headers = {"Content-Type": "application/json"}
@@ -191,8 +205,12 @@ def send_prompt_to_agent(
 
             with child_span() as (hop_tid, hop_sid, parent_sid):
                 req_headers = inject_headers(req_headers)
-                with httpx.Client(timeout=40.0) as client:
+                with paid_call(
+                    agent_name, model=target_model, provider=str(gate.get("provider") or "omniroute"),
+                    input_text=clean_msgs,
+                ) as call, httpx.Client(timeout=40.0) as client:
                     res = client.post(url, json=payload, headers=req_headers)
+                    _book_console_response(call, res)
                     log_completed_llm_dispatch(
                         agent_id=agent_name,
                         provider=str(gate.get("provider") or "omniroute"),
@@ -228,6 +246,8 @@ def send_prompt_to_agent(
                             break
                 else:
                     last_err = f"[SYSTEM FEHLER {res.status_code}]: {res.text}"
+        except BudgetStop as stop:
+            return BlockedDispatch(f"🛑 {stop.message}", error_code=stop.error_code)
         except ZeroEgressBlockedError:
             # d04/d12: Zero-Egress-Blockade niemals schlucken oder in Fake-Text umwandeln.
             raise

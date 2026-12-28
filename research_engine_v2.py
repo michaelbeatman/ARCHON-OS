@@ -359,21 +359,25 @@ def _chat(model: str, system: str, user: str, max_tokens: int, timeout: int = 40
         "temperature": 0.1,
         "max_tokens": max_tokens,
     }
+    from backend.budget_guard import BudgetStop, paid_call
     # 3) SSRF-sicherer Client: kein Redirect-Following, Groessenlimit, explizite
     #    Allowlist fuer den internen Gateway-Host.
     from urllib.parse import urlparse
     _p = urlparse(base_url)
     _allowed_target = f"{_p.hostname}:{_p.port or 20128}"
     try:
-        data = safe_http_json(
-            chat_url,
-            method="POST",
-            headers={"Authorization": f"Bearer {OMNIROUTE_KEY}"},
-            payload=payload,
-            timeout=timeout,
-            public_only=False,
-            allowed=[_allowed_target],
-        )
+        with paid_call("research_engine", model=model, input_text=system + user,
+                       max_output_tokens=max_tokens) as call:
+            data = safe_http_json(
+                chat_url,
+                method="POST",
+                headers={"Authorization": f"Bearer {OMNIROUTE_KEY}"},
+                payload=payload,
+                timeout=timeout,
+                public_only=False,
+                allowed=[_allowed_target],
+            )
+            call.book_response(data)
         content = data["choices"][0]["message"]["content"]
         if not str(content or "").strip():
             raise RuntimeError("EMPTY_REFLECTION_RESPONSE")
@@ -388,8 +392,9 @@ def _chat(model: str, system: str, user: str, max_tokens: int, timeout: int = 40
             data_category="research_reflection",
         )
         return content
-    except AuditDispatchError:
-        # D05-M1: Audit-Schreibfehler nie verschlucken.
+    except (AuditDispatchError, BudgetStop):
+        # D05-M1: Audit-Schreibfehler nie verschlucken. Bei erreichtem Budget
+        # wurde kein Aufruf gestartet.
         raise
     except Exception as exc:
         # D05-H1: auch HTTP-/Transportfehler und leere Antworten werden
@@ -559,8 +564,13 @@ def run_research_mission_v2(
     settings: Optional[Dict[str, Any]] = None,
     search_query: Optional[str] = None,
     llm_call: Optional[Any] = None,
+    meter: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Recherche mit Reflexionsschleife. Schreibt keine Dateien."""
+    """Recherche mit Reflexionsschleife. Schreibt keine Dateien.
+
+    ``meter`` sammelt die Suchkosten; der Aufrufer kann sie so auch dann buchen,
+    wenn die Recherche mittendrin endet.
+    """
     t0 = time.time()
     engines = engines or ["duckduckgo", "grokipedia", "wikipedia", "arxiv"]
     fast_model = fast_model or model
@@ -574,7 +584,7 @@ def run_research_mission_v2(
     rounds_log: List[Dict[str, Any]] = []
     queries = [eff_search_query]
     search_errors: List[str] = []
-    meter: Dict[str, Any] = {"cost_usd": 0.0, "warnings": []}
+    meter = {"cost_usd": 0.0, "warnings": []} if meter is None else meter
     total_in_tokens = 0
     total_out_tokens = 0
 
@@ -804,11 +814,18 @@ def run_research_mission_reflect(
     (Workspace, optional Obsidian), damit API und UI unveraendert bleiben.
     """
     t0 = time.time()
-    res = run_research_mission_v2(
-        query=query, engines=engines, depth=depth, max_rounds=max_rounds, max_pages=max_pages,
-        adversarial=adversarial, model=model, fast_model=fast_model, profile=profile,
-        agent_role=agent_role, settings=settings,
-    )
+    from backend.daily_budget import book_external_cost
+    from backend.role_budget_engine import record_budget_usage
+
+    meter: Dict[str, Any] = {"cost_usd": 0.0, "warnings": []}
+    try:
+        res = run_research_mission_v2(
+            query=query, engines=engines, depth=depth, max_rounds=max_rounds, max_pages=max_pages,
+            adversarial=adversarial, model=model, fast_model=fast_model, profile=profile,
+            agent_role=agent_role, settings=settings, meter=meter,
+        )
+    finally:
+        book_external_cost(record_budget_usage, "research_engine", float(meter["cost_usd"]))
     # Leere Synthese ist ein Fehler, kein Dossier — HTTP 502 an den Client.
     status = str(res.get("status") or "")
     no_payload = (res.get("sufficient") is not True or bool(res.get("error_code"))

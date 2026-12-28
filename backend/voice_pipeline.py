@@ -10,6 +10,7 @@ Ermöglicht Sprachverarbeitung für mobile Nutzung via Telegram und Dashboard:
 """
 
 import asyncio
+import functools
 import base64
 import logging
 import os
@@ -167,6 +168,37 @@ async def _try_local_stt(data: bytes, filename: str, language: str, cfg: dict) -
     return None
 
 
+# Richtpreise in USD je Minute Ton. Die Laenge wird aus der Dateigroesse geschaetzt
+# (Telegram-Sprachnachricht: rund 16 kbit/s), lieber etwas zu lang als zu kurz.
+_VOICE_USD_PER_MINUTE = {"groq": 0.00185, "openai": 0.006, "gemini": 0.002}
+_VOICE_BYTES_PER_MINUTE = 120_000
+
+
+def _paid_voice_call(provider: str, model: str, data: bytes):
+    from backend.budget_guard import paid_call
+
+    minutes = max(1.0 / 6.0, len(data) / _VOICE_BYTES_PER_MINUTE)
+    return paid_call(
+        "voice_pipeline", model=model, provider=provider, input_tokens=1, max_output_tokens=0,
+        cost_usd=round(minutes * _VOICE_USD_PER_MINUTE[provider], 6),
+    )
+
+
+def _budget_stop_as_notice(transcribe):
+    """Bei erreichtem Budget kommt der ehrliche Hinweis statt eines Texts."""
+    @functools.wraps(transcribe)
+    async def wrapper(*args, **kwargs) -> str:
+        from backend.budget_guard import BudgetStop
+
+        try:
+            return await transcribe(*args, **kwargs)
+        except BudgetStop as stop:
+            logger.warning("[Voice] Cloud-Transkription gestoppt: %s", stop.message)
+            return _voice_failure_text([stop.error_code])
+    return wrapper
+
+
+@_budget_stop_as_notice
 async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", language: str = "de") -> str:
     """
     Transkribiert rohe Audio-Bytes (Zero-Egress-geschuetzt, inkl. lokalem STT-Hook).
@@ -199,24 +231,26 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
                 groq_url, provider="groq", model="whisper-large-v3",
                 metadata={"model": "whisper-large-v3", "language": language},
             )
-            async with httpx.AsyncClient(timeout=20.0) as client:
-                resp = await client.post(groq_url, headers=headers, files=files, data=data_fields)
-                txt = ""
-                if resp.status_code == 200:
-                    result = resp.json()
-                    txt = str(result.get("text", "") or "").strip()
-                # D05-H1: Proof direkt nach der HTTP-Response. Auch ein
-                # HTTP-Fehler oder leerer Body hinterlässt einen Block-Proof.
-                _audit_voice_dispatch(
-                    groq_url, provider="groq", model="whisper-large-v3",
-                    http_status=resp.status_code, text=txt,
-                )
-                if txt:
-                    logger.info(f"[Voice] Transkription via Groq Whisper erfolgreich: {len(txt)} Zeichen")
-                    return txt
-                attempt_errors.append(
-                    "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
-                )
+            with _paid_voice_call("groq", "whisper-large-v3", data) as call:
+                async with httpx.AsyncClient(timeout=20.0) as client:
+                    resp = await client.post(groq_url, headers=headers, files=files, data=data_fields)
+                call.book_http_status(resp.status_code)
+            txt = ""
+            if resp.status_code == 200:
+                result = resp.json()
+                txt = str(result.get("text", "") or "").strip()
+            # D05-H1: Proof direkt nach der HTTP-Response. Auch ein
+            # HTTP-Fehler oder leerer Body hinterlässt einen Block-Proof.
+            _audit_voice_dispatch(
+                groq_url, provider="groq", model="whisper-large-v3",
+                http_status=resp.status_code, text=txt,
+            )
+            if txt:
+                logger.info(f"[Voice] Transkription via Groq Whisper erfolgreich: {len(txt)} Zeichen")
+                return txt
+            attempt_errors.append(
+                "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
+            )
         except ZeroEgressBlockedError:
             # D04/MED: der Block-Proof wurde bereits im Gate signiert
             # (chained_audit_log.record_llm_dispatch). Ein blockierter Dispatch
@@ -245,23 +279,25 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
                 openai_url, provider="openai", model="whisper-1",
                 metadata={"model": "whisper-1", "language": language},
             )
-            async with httpx.AsyncClient(timeout=25.0) as client:
-                resp = await client.post(openai_url, headers=headers, files=files, data=data_fields)
-                txt = ""
-                if resp.status_code == 200:
-                    result = resp.json()
-                    txt = str(result.get("text", "") or "").strip()
-                # D05-H1: Proof direkt nach der HTTP-Response.
-                _audit_voice_dispatch(
-                    openai_url, provider="openai", model="whisper-1",
-                    http_status=resp.status_code, text=txt,
-                )
-                if txt:
-                    logger.info(f"[Voice] Transkription via OpenAI Whisper erfolgreich: {len(txt)} Zeichen")
-                    return txt
-                attempt_errors.append(
-                    "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
-                )
+            with _paid_voice_call("openai", "whisper-1", data) as call:
+                async with httpx.AsyncClient(timeout=25.0) as client:
+                    resp = await client.post(openai_url, headers=headers, files=files, data=data_fields)
+                call.book_http_status(resp.status_code)
+            txt = ""
+            if resp.status_code == 200:
+                result = resp.json()
+                txt = str(result.get("text", "") or "").strip()
+            # D05-H1: Proof direkt nach der HTTP-Response.
+            _audit_voice_dispatch(
+                openai_url, provider="openai", model="whisper-1",
+                http_status=resp.status_code, text=txt,
+            )
+            if txt:
+                logger.info(f"[Voice] Transkription via OpenAI Whisper erfolgreich: {len(txt)} Zeichen")
+                return txt
+            attempt_errors.append(
+                "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
+            )
         except ZeroEgressBlockedError:
             logger.error("[Voice] OpenAI-Dispatch durch Egress-Gate blockiert — kein Fallback.")
             raise
@@ -301,25 +337,27 @@ async def transcribe_audio_bytes(data: bytes, filename: str = "audio.ogg", langu
                 url, provider="gemini", model="gemini-1.5-flash",
                 metadata={"prompt": "audio transcription", "mime_type": "audio/ogg"},
             )
-            async with httpx.AsyncClient(timeout=25.0) as client:
-                resp = await client.post(url, json=payload, headers=headers)
-                txt = ""
-                if resp.status_code == 200:
-                    res_json = resp.json()
-                    txt = str(
-                        res_json["candidates"][0]["content"]["parts"][0]["text"] or ""
-                    ).strip()
-                # D05-H1: Proof direkt nach der HTTP-Response.
-                _audit_voice_dispatch(
-                    url, provider="gemini", model="gemini-1.5-flash",
-                    http_status=resp.status_code, text=txt,
-                )
-                if txt:
-                    logger.info(f"[Voice] Transkription via Gemini Flash erfolgreich: {len(txt)} Zeichen")
-                    return txt
-                attempt_errors.append(
-                    "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
-                )
+            with _paid_voice_call("gemini", "gemini-1.5-flash", data) as call:
+                async with httpx.AsyncClient(timeout=25.0) as client:
+                    resp = await client.post(url, json=payload, headers=headers)
+                call.book_http_status(resp.status_code)
+            txt = ""
+            if resp.status_code == 200:
+                res_json = resp.json()
+                txt = str(
+                    res_json["candidates"][0]["content"]["parts"][0]["text"] or ""
+                ).strip()
+            # D05-H1: Proof direkt nach der HTTP-Response.
+            _audit_voice_dispatch(
+                url, provider="gemini", model="gemini-1.5-flash",
+                http_status=resp.status_code, text=txt,
+            )
+            if txt:
+                logger.info(f"[Voice] Transkription via Gemini Flash erfolgreich: {len(txt)} Zeichen")
+                return txt
+            attempt_errors.append(
+                "LLM_HTTP_" + str(resp.status_code) if resp.status_code != 200 else "LLM_EMPTY_RESPONSE"
+            )
         except ZeroEgressBlockedError:
             logger.error("[Voice] Gemini-Dispatch durch Egress-Gate blockiert — kein Fallback.")
             raise

@@ -158,6 +158,7 @@ class AgentRouter(TokenGuardMixin):
         self.active_tasks: Dict[str, Any] = {}
         # 12-01: finish_reason/truncated der letzten Completion — kein stiller "Erfolg".
         self.last_completion_meta: Dict[str, Any] = {}
+        self._closing_budgets: set = set()
         self._guardian_cache: Dict[str, Any] = {"ts": 0.0, "daily_budget": 2.0, "max_context_tokens": 32000}
         self._spend_cache: Dict[str, Any] = {"ts": 0.0, "spend": 0.0, "ok": False}
         self._guard_cache_lock = threading.Lock()
@@ -615,6 +616,33 @@ class AgentRouter(TokenGuardMixin):
                 logger.error("[AgentRouter] Token-Abschlussbuchung fehlgeschlagen: %s", exc)
                 raise BudgetExceededError(f"[TOKEN_SETTLE_UNAVAILABLE]: {exc}") from exc
 
+    async def _close_stream_budget(
+        self, reservation_id: str, messages: List[Dict], text: str,
+        model: str, provider: str, trajectory_id: str = "",
+    ) -> None:
+        """Bucht den gelieferten Teil einer abgebrochenen Antwort, gibt den Rest frei.
+
+        Der Anbieter berechnet Eingabe und bereits erzeugten Text auch dann, wenn
+        der Nutzer abbricht. ``text`` ist leer, wenn schon abgerechnet ist oder
+        nichts geliefert wurde.
+        """
+        if not text:
+            await self._release_task_budget(reservation_id)
+            return
+        try:
+            from backend.llm_kernel import estimate_model_cost_usd
+            from backend.role_budget_engine import USD_TO_EUR_RATE
+            tok_in = sum(max(1, len(str(m.get("content") or "")) // 4) for m in (messages or []))
+            tok_out = max(1, len(text) // 4)
+            usd = float(estimate_model_cost_usd(model, tok_in, tok_out, provider=provider))
+            await self._settle_task_budget(
+                reservation_id, tok_in + tok_out, round(usd * USD_TO_EUR_RATE, 6), trajectory_id
+            )
+        except Exception as exc:
+            logger.error("[AgentRouter] Abgebrochene Antwort nicht gebucht: %s", exc)
+        finally:
+            await self._release_task_budget(reservation_id)
+
     async def _release_task_budget(self, reservation_id: str) -> None:
         if not reservation_id:
             return
@@ -802,6 +830,8 @@ class AgentRouter(TokenGuardMixin):
                     )
                     flags = router_failures._detect_chat_silent_failure(tid, text)
             if flags:
+                # Verworfen, aber vom Anbieter berechnet: trotzdem buchen.
+                await self._settle_task_budget(reservation, tokens, eur, hop_tid)
                 raise SilentFailureBlockedError(tid, flags)
             await self._settle_task_budget(reservation, tokens, eur, hop_tid)
             return text
@@ -1045,6 +1075,8 @@ class AgentRouter(TokenGuardMixin):
             yield f"ERROR: [Task Budget] {budget_err}"
             return
         stream_buf: List[str] = []
+        delivered: List[str] = []
+        failed = settled = False
         try:
             async for piece in self._stream_chat_completion_unreserved(
                 messages, provider, model, api_keys,
@@ -1052,18 +1084,33 @@ class AgentRouter(TokenGuardMixin):
                 role=role, category=category, flightlog_run_id=tid,
             ):
                 stream_buf.append(piece)
+                if piece.startswith("ERROR: "):
+                    failed = True
+                else:
+                    delivered.append(piece)
                 yield piece
             flags = router_failures._detect_chat_silent_failure(tid, "".join(stream_buf))
             if flags:
                 yield f"ERROR: [SILENT_FAILURE] status=blocked needs_human=true flags={','.join(flags)}"
                 return
+            if failed:
+                return  # Abrechnung nur des gelieferten Teils, siehe finally.
             try:
+                settled = True
                 await self._settle_task_budget(reservation, tokens, eur, hop_tid)
             except BudgetExceededError as cap_err:
                 yield f"ERROR: [{cap_err}]"
                 return
         finally:
-            await self._release_task_budget(reservation)
+            # shield: beim Verbindungsabbruch wird jedes await hier sofort wieder
+            # abgebrochen, die Buchung muss trotzdem zu Ende laufen.
+            text = "" if settled else "".join(delivered)
+            closing = asyncio.ensure_future(self._close_stream_budget(
+                reservation, messages, text, model, provider, hop_tid
+            ))
+            self._closing_budgets.add(closing)
+            closing.add_done_callback(self._closing_budgets.discard)
+            await asyncio.shield(closing)
 
     async def _stream_chat_completion_unreserved(
         self,

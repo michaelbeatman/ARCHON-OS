@@ -405,8 +405,11 @@ def scan_prompt_injection(
             # 3 s waren immer ein Fail-Closed-Timeout. Konfigurierbar mit
             # vernünftigem Default, fail-closed bleibt erhalten.
             _classifier_timeout = float(os.environ.get("ARCHON_CLASSIFIER_TIMEOUT", "30"))
-            with urllib.request.urlopen(req, timeout=_classifier_timeout) as resp:
+            from backend.budget_guard import paid_call
+            with paid_call("security_guard", model=model, input_text=prompt) as call, \
+                    urllib.request.urlopen(req, timeout=_classifier_timeout) as resp:
                 res = json.loads(resp.read().decode("utf-8"))
+                call.book_response(res)
                 llm_reply = res.get("choices", [{}])[0].get("message", {}).get("content", "").strip().upper()
                 # F10a (D12): Exakte Token-Pruefung statt Substring-Match,
                 # damit "UNSAFE" / "NOT SAFE" niemals als "SAFE" freigegeben wird.
@@ -533,8 +536,11 @@ def validate_ai_output(
                 headers=headers
             )
             _judge_timeout = float(os.environ.get("ARCHON_JUDGE_TIMEOUT", "30"))
-            with urllib.request.urlopen(req, timeout=_judge_timeout) as resp:
+            from backend.budget_guard import paid_call
+            with paid_call("security_guard", model=judge_model, input_text=prompt) as call, \
+                    urllib.request.urlopen(req, timeout=_judge_timeout) as resp:
                 res = json.loads(resp.read().decode("utf-8"))
+                call.book_response(res)
                 reply = res.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
                 llm_assessment = reply
                 if not reply:

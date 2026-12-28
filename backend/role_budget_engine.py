@@ -404,6 +404,22 @@ def get_role_budget_policy(agent_id: str, db_path: Optional[str] = None) -> Dict
         }
 
     return {"agent_id": aid, **defaults}
+
+
+def has_own_budget(agent_id: str, db_path: Optional[str] = None) -> bool:
+    """True, wenn der Agent ein Profil oder eine eigene Budgetzeile hat."""
+    aid = (agent_id or "").strip()
+    if not aid:
+        return False
+    if _get_profile_budget_entry(aid):
+        return True
+    init_budget_tables(db_path)
+    with _get_conn(db_path) as conn:
+        return conn.execute(
+            "SELECT 1 FROM role_budget_policies WHERE agent_id = ?", (aid,)
+        ).fetchone() is not None
+
+
 def set_role_budget_policy(
     agent_id: str,
     daily_token_budget: Optional[int] = None,
@@ -1606,8 +1622,13 @@ class BudgetBank:
         estimated_cost_eur: float = 0.0,
         node_id: Optional[str] = None,
         ttl_seconds: Optional[int] = None,
+        enforce_role_limits: bool = True,
     ) -> Dict[str, Any]:
-        """Atomare Reservierung: prüft und bucht in EINER BEGIN-IMMEDIATE-Transaktion."""
+        """Atomare Reservierung: prüft und bucht in EINER BEGIN-IMMEDIATE-Transaktion.
+
+        ``enforce_role_limits=False`` ist fuer interne Dienste ohne eigenes Budget
+        (siehe ``backend.budget_guard``); Tages- und Aufgabenlimits gelten weiter.
+        """
         init_budget_tables(self.db_path)
         aid = (agent_id or "default").strip()
         est_tok = max(0, int(estimated_tokens or 0))
@@ -1638,7 +1659,7 @@ class BudgetBank:
             )
             policy = self._policy(conn, aid)
             # V05: pausierte Rolle blockiert auch die atomare Reservierung.
-            if str(policy.get("status") or "active") == "paused_budget":
+            if enforce_role_limits and str(policy.get("status") or "active") == "paused_budget":
                 conn.rollback()
                 return {
                     "allowed": False, "agent_id": aid, "task_id": task_id,
@@ -1685,7 +1706,7 @@ class BudgetBank:
                         "reason": f"Keine task_budget_allocations-Zeile für Task '{task_id}' — "
                                   "Reservierung ohne hartes Ticket-Cap verweigert.",
                     }
-            if _hard_caps_enforced(policy):
+            if enforce_role_limits and _hard_caps_enforced(policy):
                 if used_tok + res_tok + est_tok > policy["daily_token_budget"]:
                     conn.rollback()
                     return {"allowed": False, "agent_id": aid, "task_id": task_id,

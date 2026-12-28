@@ -34,6 +34,7 @@ ADMIN_USER = {"id": "usr_ad_audit", "username": "admin", "role": "admin", "permi
         ("POST", "/api/theme/live-overrides"),
         ("POST", "/api/theme/bake-into-main-design"),
         ("DELETE", "/api/theme/live-overrides"),
+        ("POST", "/api/theme/browser-look"),
         ("POST", "/api/decisions/decide"),
         ("POST", "/api/telegram/relay"),
         ("POST", "/api/guardian/cache/clear"),

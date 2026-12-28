@@ -5,7 +5,8 @@ Arbeitsbereich im Datenordner gespiegelt, weil Archon viele Dateien relativ zum
 Programmordner schreibt. Eigene Änderungen überstehen ein Update.
 
 Der Server erbt keine Archon-, Hermes- oder Docker-Einstellungen des Rechners
-und spricht keine lokal laufende Archon-Installation an.
+und spricht keine lokal laufende Archon-Installation an. Einzige Ausnahme ist das
+Aussehen: import_look liest es vor dem Start aus dem Container.
 """
 from __future__ import annotations
 
@@ -18,7 +19,9 @@ import re
 import secrets
 import shutil
 import socket
+import subprocess
 import sys
+import tempfile
 import threading
 from http.cookies import CookieError, SimpleCookie
 from pathlib import Path
@@ -27,6 +30,11 @@ from urllib.parse import parse_qs
 COOKIE = "archon_desktop"
 START_PATH = "/__desktop/start"
 MANIFEST = ".programmstand.json"
+BUILD_ID = ".bau"
+# Aussehen einer Docker-Installation: Regeln, Texte, Farben, Logo. Keine Inhalte, keine Zugänge.
+LOOK_CONTAINER = "ARCHON-OS"  # container_name in docker-compose.yml
+LOOK_FILES = ("theme_live_overrides.json", "custom_studio.css", "theme_custom.json", "theme_browser_look.json")
+LOOK_IMAGES = re.compile(r"/static/uploads/([\w-][\w.-]*\.(?:png|jpe?g|webp|gif))", re.I)
 KEY_NAMES = ("ARCHON_AUDIT_HMAC_KEY", "ARCHON_API_KEY_PEPPER", "ARCHON_SERVICE_TOKEN")
 # Beim Update immer ersetzen: Programmcode darf nicht auf altem Stand bleiben.
 CODE_SUFFIXES = {".py", ".js", ".mjs", ".css", ".html"}
@@ -68,11 +76,20 @@ def _write_json(path: Path, value: dict) -> None:
     os.replace(tmp, path)
 
 
+def program_state(program: Path, version: str) -> str | None:
+    """Version samt Bau-Stand. Neuer Code unter gleicher Version ist sonst nicht erkennbar."""
+    try:
+        return f"{version}+{(program / BUILD_ID).read_text(encoding='utf-8').strip()}"
+    except OSError:
+        return None  # Start aus dem Quellcode: immer abgleichen.
+
+
 def sync_program(program: Path, work: Path, version: str) -> list[str]:
     """Spiegelt das Programm in den Arbeitsbereich; liefert behaltene eigene Dateien."""
     manifest_path = work / MANIFEST
     old = _read_json(manifest_path)
-    if old.get("version") == version:
+    state = program_state(program, version)
+    if state and old.get("version") == state:
         return []
     old_files: dict[str, str] = old.get("files", {})
     new_files: dict[str, str] = {}
@@ -95,8 +112,78 @@ def sync_program(program: Path, work: Path, version: str) -> list[str]:
         stale = work / rel
         if stale.is_file() and _sha(stale) == old_files[rel]:
             stale.unlink()
-    _write_json(manifest_path, {"version": version, "files": new_files})
+    _write_json(manifest_path, {"version": state, "files": new_files})
     return kept
+
+
+def _from_container(path: str, target: Path, env: dict[str, str]) -> bool:
+    # Eine nicht laufende Docker-Installation darf den Start nicht aufhalten.
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    try:
+        return subprocess.run(["docker", "cp", f"{LOOK_CONTAINER}:{path}", str(target)], env=env, timeout=8,
+                              stdin=subprocess.DEVNULL, capture_output=True, creationflags=flags).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def import_look(data: Path, work: Path, env: dict[str, str]) -> list[str]:
+    """Übernimmt das Aussehen aus Archon in Docker, rein lesend.
+
+    Was in der App selbst geändert wurde, bleibt. Der Merkzettel hält fest,
+    welcher Stand zuletzt übernommen wurde.
+    """
+    if not shutil.which("docker", path=env.get("PATH")):
+        return []
+    memo = data / "aussehen.json"
+    taken: dict[str, str] = _read_json(memo)
+    imported: list[str] = []
+
+    def take(source: str, target: Path, name: str) -> bool:
+        if target.exists() and _sha(target) != taken.get(name):
+            return True
+        copy = Path(folder) / "kopie"
+        copy.unlink(missing_ok=True)
+        if not _from_container(source, copy, env):
+            return False
+        digest = _sha(copy)
+        if digest != taken.get(name) or not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(copy, target)
+            taken[name] = digest
+            imported.append(name)
+        return True
+
+    with tempfile.TemporaryDirectory() as folder:
+        # Ohne laufendes Docker schlägt schon die erste Abfrage fehl, dann nicht weiterfragen.
+        if _from_container("/app/config/version.json", Path(folder) / "probe", env):
+            for name in LOOK_FILES:
+                take(f"/app/data/{name}", work / name, name)
+            text = "".join((work / n).read_text(encoding="utf-8", errors="replace")
+                           for n in LOOK_FILES if (work / n).is_file())
+            for image in sorted(set(LOOK_IMAGES.findall(text))):
+                take(f"/app/static/uploads/{image}", work / "static" / "uploads" / image, f"uploads/{image}")
+    if imported:
+        _write_json(memo, taken)
+    return imported
+
+
+def open_port(data: Path) -> socket.socket:
+    """Bleibt beim einmal gewählten Port: Der Browser speichert Einstellungen je Adresse."""
+    memo = data / "port.json"
+    known = _read_json(memo).get("port")
+    for port in [known, 0] if isinstance(known, int) else [0]:
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if os.name != "nt":  # Unter Windows teilte die Option den Port mit fremden Programmen.
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            listener.bind(("127.0.0.1", port))
+        except (OSError, OverflowError):
+            listener.close()
+            continue
+        if not isinstance(known, int):
+            _write_json(memo, {"port": listener.getsockname()[1]})
+        return listener
+    raise OSError("Kein freier Port")
 
 
 def load_keys(data: Path) -> dict[str, str]:
@@ -292,20 +379,23 @@ def main(argv: list[str] | None = None) -> int:
     for folder in (work / "agent_workspace", data / "home" / ".hermes", data / "obsidian", data / "pruefkette"):
         folder.mkdir(parents=True, exist_ok=True)
 
-    env = solo_environment(dict(os.environ), data, load_keys(data))
+    own_env = dict(os.environ)
+    env = solo_environment(own_env, data, load_keys(data))
     os.environ.clear()
     os.environ.update(env)
     kept = sync_program(program, work, args.version)
     if kept:
         print(f"Eigene Dateien behalten: {len(kept)}", file=sys.stderr)
+    look = import_look(data, work, own_env)
+    if look:
+        print(f"Aussehen übernommen: {', '.join(look)}", file=sys.stderr)
     _load_user_env(work / ".env")
     isolate_network()
     isolate_files()
     os.chdir(work)
     sys.path.insert(0, str(work))
 
-    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    listener.bind(("127.0.0.1", 0))
+    listener = open_port(data)
     port = listener.getsockname()[1]
     token = secrets.token_urlsafe(32)
 

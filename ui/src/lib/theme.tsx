@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { LOOK_EVENT, scheduleLookPush } from "@/lib/lookSync";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
@@ -47,11 +48,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", onChange);
   }, [theme]);
 
+  useEffect(() => {
+    const onSynced = () => setThemeState(readInitialTheme());
+    window.addEventListener(LOOK_EVENT, onSynced);
+    return () => window.removeEventListener(LOOK_EVENT, onSynced);
+  }, []);
+
   const resolvedTheme: ResolvedTheme = theme === "system" ? (osDark ? "dark" : "light") : theme;
 
   const persist = useCallback((mode: ThemeMode) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, mode);
+      scheduleLookPush();
     } catch {
       // Ignore storage errors
     }

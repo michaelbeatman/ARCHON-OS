@@ -52,6 +52,74 @@ def test_unveraenderte_einstellungen_werden_aktualisiert(program, tmp_path):
     assert (work / "config" / "regeln.json").read_text() == "neu"
 
 
+def test_neuer_bau_mit_gleicher_version_wird_uebernommen(program, tmp_path):
+    work = tmp_path / "arbeit"
+    work.mkdir()
+    (program / ".bau").write_text("a")
+    desktop.sync_program(program, work, "1")
+    (program / "main.py").write_text("neu")
+    desktop.sync_program(program, work, "1")
+    assert (work / "main.py").read_text() == "alt"  # gleicher Bau: nichts zu tun
+    (program / ".bau").write_text("b")
+    desktop.sync_program(program, work, "1")
+    assert (work / "main.py").read_text() == "neu"
+
+
+def test_port_bleibt_gleich_solange_er_frei_ist(tmp_path):
+    first = desktop.open_port(tmp_path)
+    port = first.getsockname()[1]
+    first.listen()
+    other = desktop.open_port(tmp_path)  # belegt: ausweichen, ohne die Wahl zu vergessen
+    assert other.getsockname()[1] != port
+    other.close()
+    first.close()
+    again = desktop.open_port(tmp_path)
+    assert again.getsockname()[1] == port
+    again.close()
+
+
+@pytest.fixture
+def container(tmp_path, monkeypatch):
+    """Stellt `docker cp` nach: ein Ordner spielt den Container."""
+    root = tmp_path / "container"
+    (root / "app" / "config").mkdir(parents=True)
+    (root / "app" / "config" / "version.json").write_text("{}")
+    (root / "app" / "data").mkdir()
+
+    def copy(path, target, env):
+        source = root / path.lstrip("/")
+        if source.is_file():
+            target.write_bytes(source.read_bytes())
+        return source.is_file()
+
+    monkeypatch.setattr(desktop, "_from_container", copy)
+    monkeypatch.setattr(desktop.shutil, "which", lambda *a, **k: "docker")
+    return root / "app"
+
+
+def test_aussehen_kommt_aus_docker_und_eigene_aenderungen_bleiben(container, tmp_path):
+    data, work = tmp_path / "daten", tmp_path / "arbeit"
+    data.mkdir()
+    work.mkdir()
+    look = container / "data" / "theme_live_overrides.json"
+    look.write_text('{"logo": "/static/uploads/logo.png", "x": "/static/uploads/../../geheim.png"}')
+    (container / "data" / "auth.db").write_text("geheim")
+    (container / "static" / "uploads").mkdir(parents=True)
+    (container / "static" / "uploads" / "logo.png").write_bytes(b"bild")
+
+    assert desktop.import_look(data, work, {}) == ["theme_live_overrides.json", "uploads/logo.png"]
+    assert (work / "static" / "uploads" / "logo.png").read_bytes() == b"bild"
+    assert not (work / "auth.db").exists()
+    assert desktop.import_look(data, work, {}) == []
+
+    look.write_text('{"neu": 1}')
+    assert desktop.import_look(data, work, {}) == ["theme_live_overrides.json"]
+    (work / look.name).write_text('{"in der App": 1}')
+    look.write_text('{"neu": 2}')
+    assert desktop.import_look(data, work, {}) == []
+    assert (work / look.name).read_text() == '{"in der App": 1}'
+
+
 def test_schluessel_bleiben_und_kaputte_datei_wird_nicht_ersetzt(tmp_path):
     keys = desktop.load_keys(tmp_path)
     assert set(keys) == set(desktop.KEY_NAMES) and len(set(keys.values())) == len(keys)

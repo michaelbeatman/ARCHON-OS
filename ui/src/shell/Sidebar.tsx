@@ -3,6 +3,7 @@ import { Activity, Cpu, Moon, Palette, Puzzle, Settings, SlidersHorizontal, Sun 
 import { appHref, DASHBOARD, NAV_PILLARS, type NavItem, type NavPillar } from "../nav/navigation";
 import { setModuleEnabled, useModuleStates } from "../lib/modules";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
+import { syncLook } from "@/lib/lookSync";
 import { useTheme } from "@/lib/theme";
 import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
 import { SidebarIdentityBar } from "./SidebarIdentityBar";
@@ -265,6 +266,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   useEffect(() => {
     refreshHealth();
     void applySavedStudioOverrides();
+    void syncLook();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

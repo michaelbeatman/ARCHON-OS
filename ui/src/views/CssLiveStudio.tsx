@@ -34,6 +34,7 @@ import {
   type DsTokenDef,
   type TokenOverrides,
 } from "@/lib/tokenOverrides";
+import { scheduleLookPush } from "@/lib/lookSync";
 import {
   applyElementRules,
   loadElementRules,
@@ -780,12 +781,14 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
       const next = { ...prev, [tokenName]: value };
       applyTokenOverrides(next);
       saveTokenOverrides(next);
+      scheduleLookPush();
       return next;
     });
   }, []);
 
   const resetTokens = useCallback(() => {
     resetTokenOverrides();
+    scheduleLookPush();
     setOverrides({});
     setDefaults(readDefaults());
     setStatus("Token-Overrides zurückgesetzt — Standardwerte aktiv");
@@ -836,6 +839,7 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
 
   const saveAllNow = useCallback(async () => {
     saveTokenOverrides(overrides);
+    scheduleLookPush();
     saveElementRules(elementRules);
     saveTextOverrides(textOverrides);
     applyTokenOverrides(overrides);

@@ -12,16 +12,17 @@ import re
 import shutil
 import sys
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 from fastapi import APIRouter, Body, File, HTTPException, Request, UploadFile
 from fastapi import Depends as _ArchonDepends
+from pydantic import Field
 
 from archon.core.paths import THEME_FILE, THEME_LIVE_FILE, THEMES_DIR
 from archon.core.runtime import _load_json, _save_json
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import PassthroughBody, TypedBody, as_payload
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["theme"])
 
@@ -318,6 +319,34 @@ def api_save_theme_live_overrides(payload: PassthroughBody = Body(...)):
 
     _save_json_delegate(target_file, merged)
     return {"status": "success"}
+
+
+class BrowserLookBody(TypedBody):
+    tokens: Dict[str, str] = Field(default_factory=dict, max_length=300)
+    theme: Literal["light", "dark", "system"]
+
+
+def _browser_look_file() -> str:
+    return os.path.join(os.path.dirname(_get_theme_live_file()), "theme_browser_look.json")
+
+
+@router.get("/api/theme/browser-look")
+def api_get_browser_look():
+    """Farb-Tokens und Hell/Dunkel, die sonst nur im jeweiligen Browser lägen."""
+    return _load_json_delegate(_browser_look_file(), {})
+
+
+@router.post("/api/theme/browser-look", dependencies=[_ArchonDepends(_check_admin)])
+def api_save_browser_look(payload: BrowserLookBody):
+    clean = {
+        name: value.strip()
+        for name, value in payload.tokens.items()
+        if re.fullmatch(r"--ds-[a-z0-9-]{1,60}", name)
+        and 0 < len(value.strip()) <= 200 and not re.search(r"[;{}<>]", value)
+    }
+    look = {"tokens": clean, "theme": payload.theme, "version": str(time.time_ns())}
+    _save_json_delegate(_browser_look_file(), look)
+    return look
 
 
 # Eingebrannte Regeln gelten nie für das Fenster des CSS-Live-Studios selbst

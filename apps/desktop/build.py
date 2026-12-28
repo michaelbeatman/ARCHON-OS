@@ -8,6 +8,7 @@ Voraussetzungen: uv, Node, Rust und NSIS (unter Linux zusätzlich mingw-w64).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -24,7 +25,7 @@ TARGET = "x86_64-pc-windows-gnu" if os.name != "nt" else "x86_64-pc-windows-msvc
 FOLDERS = ("archon", "backend", "utils", "plugins", "archon-nexus", "config", "scripts",
            "static", "templates", "tools", "views", "souls", ".agents/skills")
 ROOT_FILES = ("agent_profiles.json", "agents.json", "roles.json", "settings.json",
-              "prompt_studio_catalog.json", "hermes_skills_index.json", "fabric_patterns_de.csv", "LICENSE",
+              "prompt_studio_catalog.json", "hermes_skills_index.json", "LICENSE",
               "THIRD_PARTY_LICENSES.md")
 
 
@@ -56,6 +57,10 @@ def build_program() -> None:
     run(npm, "ci", "--silent", cwd=ROOT / "ui")
     run(npm, "run", "build", cwd=ROOT / "ui")
     shutil.copytree(ROOT / "ui" / "dist", target / "ui" / "dist")
+    digest = hashlib.sha256()
+    for path in sorted(p for p in target.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(target).as_posix().encode() + b"\0" + path.read_bytes())
+    (target / ".bau").write_text(digest.hexdigest()[:16], encoding="utf-8")
     shutil.copy2(ROOT / "apps" / "desktop" / "server" / "archon_desktop.py", BUNDLE / "archon_desktop.py")
 
 

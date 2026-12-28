@@ -3,7 +3,7 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-28T15:38:12+00:00",
+  "generated_at": "2026-12-28T15:47:33+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
   "count": 37,
   "extensions": [
@@ -275,17 +275,17 @@
       "id": "comfyui",
       "name": "ComfyUI Local Image Pipeline",
       "version": "1.0.0",
-      "description": "Lokale Bild- und Workflow-Generierung über eine selbst gehostete ComfyUI-Instanz (Zero-Egress-tauglich).",
+      "description": "Erzeugt Bilder oder andere Medien mit deinem lokalen ComfyUI, mit dem Standardablauf für FLUX.1 schnell oder einem eigenen Ablauf.",
       "category": "media",
       "license": "GPL-3.0",
-      "adapter_type": "http",
+      "adapter_type": "python_module",
       "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "read_only",
         "require_hitl": false,
         "require_passkey": false,
-        "dry_run_supported": false,
+        "dry_run_supported": true,
         "simulate_first": false,
         "read_actions": []
       },
@@ -324,7 +324,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/comfyui/arcx.json",
       "readme_path": "extensions/comfyui/README.md",
-      "sha256": "7b86456df01e9981ed353f72bfd4e1ef9a9e53eeb440133196368ab58d62cddf"
+      "sha256": "d0bb30ca48d3e2caef354979136157d9d74495925dee81621e1446b00e0a9c47"
     },
     {
       "id": "commerce-shopify",
@@ -888,19 +888,19 @@
     },
     {
       "id": "handy-stt",
-      "name": "Handy Offline Speech-to-Text",
+      "name": "Lokale Spracherkennung (Whisper)",
       "version": "1.0.0",
-      "description": "Lokale Offline-Transkription von Audio- und Meeting-Aufnahmen ohne Cloud-API.",
+      "description": "Macht aus einer Audio- oder Videodatei Text, über einen Whisper-Server auf deinem Rechner.",
       "category": "media",
       "license": "MIT",
-      "adapter_type": "http",
+      "adapter_type": "python_module",
       "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "read_only",
         "require_hitl": false,
         "require_passkey": false,
-        "dry_run_supported": false,
+        "dry_run_supported": true,
         "simulate_first": false,
         "read_actions": []
       },
@@ -916,7 +916,7 @@
       "ui_surface_slot": "none",
       "ui_surface_label": "",
       "source": {
-        "repo_url": "https://github.com/cjpais/Handy",
+        "repo_url": "https://github.com/ggml-org/whisper.cpp",
         "commit_sha": "",
         "homepage": "",
         "author": ""
@@ -926,7 +926,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/handy-stt/arcx.json",
       "readme_path": "extensions/handy-stt/README.md",
-      "sha256": "7a82ced82f0bf3bb07a01c7f2be75ac31a20cb0a6b9cf948fa135592c13ac967"
+      "sha256": "1834b7a9c59db9c4b42405b422edf7deac9766ef5f2ab2457aeaf2dcf8ede9e7"
     },
     {
       "id": "higgsfield",
@@ -1105,17 +1105,17 @@
     },
     {
       "id": "meeting-transcribe",
-      "name": "Local Meeting Transcriber",
+      "name": "Meeting-Mitschrift",
       "version": "1.0.0",
-      "description": "Lokale Meeting-Transkription & Protokoll-Extraktion ohne Cloud-Bot (inkl. §201-StGB-Einwilligungs-Gate).",
+      "description": "Macht aus einer Besprechungsaufnahme eine Mitschrift mit Zeitangaben, über einen Whisper-Server auf deinem Rechner. Wer spricht, erkennt der Baustein nicht.",
       "category": "media",
       "license": "MIT",
-      "adapter_type": "http",
-      "protocol": "rest",
+      "adapter_type": "python_module",
+      "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "read_only",
-        "require_hitl": true,
+        "require_hitl": false,
         "require_passkey": false,
         "dry_run_supported": true,
         "simulate_first": false,
@@ -1141,14 +1141,14 @@
         "repo_url": "",
         "commit_sha": "",
         "homepage": "",
-        "author": "Archon Local Media Stack"
+        "author": ""
       },
       "credentials_required": [],
       "community_adapter": true,
       "official_vendor": false,
       "manifest_path": "extensions/meeting-transcribe/arcx.json",
       "readme_path": "extensions/meeting-transcribe/README.md",
-      "sha256": "a61c6847b80a09a30e98b153a953add30ad776a2459871b5d0012c1a635c9184"
+      "sha256": "12d2eff24e456b88b5f59a7e00cf88735be3eb40645d14faa3268a842893ee7c"
     },
     {
       "id": "mqtt-iot-bridge",
@@ -1254,13 +1254,13 @@
     },
     {
       "id": "okria-ocr",
-      "name": "Okria Local PDF-OCR",
+      "name": "Texterkennung (LiteParse)",
       "version": "1.0.0",
-      "description": "Schnelles, 100 % lokales PDF- & Scan-OCR (Zero-Egress) für Rechnungen, Verträge und Obsidian-Vault-Belege.",
+      "description": "Liest Text aus PDF und Bildern über einen LiteParse-Server auf deinem Rechner.",
       "category": "knowledge",
       "license": "Apache-2.0",
-      "adapter_type": "http",
-      "protocol": "rest",
+      "adapter_type": "python_module",
+      "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "read_only",
@@ -1287,33 +1287,33 @@
       "ui_surface_slot": "none",
       "ui_surface_label": "",
       "source": {
-        "repo_url": "",
+        "repo_url": "https://github.com/run-llama/liteparse-server",
         "commit_sha": "",
         "homepage": "",
-        "author": "Community / Okria Nano One"
+        "author": ""
       },
       "credentials_required": [],
       "community_adapter": true,
       "official_vendor": false,
       "manifest_path": "extensions/okria-ocr/arcx.json",
       "readme_path": "extensions/okria-ocr/README.md",
-      "sha256": "4bba90e25d818c3911e4b1c9ed692dce3e4868de79b8d8af0fc4adeefd40ff24"
+      "sha256": "212a29461500970767712b5a3f4ef061144c7dedd97f84d8987d2fad1b76936b"
     },
     {
       "id": "omnivoice",
-      "name": "OmniVoice Local Voice Cloning",
+      "name": "OmniVoice Sprachausgabe",
       "version": "1.0.0",
-      "description": "Lokales Voice-Cloning und Sprachsynthese ohne Cloud-Upload (Zero-Egress-tauglich).",
+      "description": "Erzeugt Sprache lokal mit OmniVoice, auf Wunsch nach einer Stimmprobe mit Einwilligung.",
       "category": "media",
       "license": "Apache-2.0",
-      "adapter_type": "http",
+      "adapter_type": "python_module",
       "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "read_only",
         "require_hitl": false,
         "require_passkey": false,
-        "dry_run_supported": false,
+        "dry_run_supported": true,
         "simulate_first": false,
         "read_actions": []
       },
@@ -1339,7 +1339,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/omnivoice/arcx.json",
       "readme_path": "extensions/omnivoice/README.md",
-      "sha256": "ec5dacc4d7c0324673dd4387bd581fd17cc13fed657ac48551f98912d05237a6"
+      "sha256": "8c0742df5750fcddc99ae1c913a6b7bdc6075d10d5652145cd444da3e50f7c7e"
     },
     {
       "id": "opencode-agent",
@@ -1708,11 +1708,11 @@
       "id": "yue2-music",
       "name": "YuE2 Local Music Studio",
       "version": "1.0.0",
-      "description": "Lokaler Open-Source-Musikgenerator als Zero-Egress-Alternative zu Suno (Teil von M147 Media-Stack).",
+      "description": "Erzeugt Musik mit dem Modell YuE2 in deinem lokalen ComfyUI.",
       "category": "media",
       "license": "Apache-2.0",
-      "adapter_type": "http",
-      "protocol": "rest",
+      "adapter_type": "python_module",
+      "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
         "side_effects": "read_only",
@@ -1749,7 +1749,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/yue2-music/arcx.json",
       "readme_path": "extensions/yue2-music/README.md",
-      "sha256": "399a845b1db34b533cd5919929a5a8a972e78fc0718f3d7ed9ed8912533ab052"
+      "sha256": "9988abc9b4b191ec63743859a574782b47f4d3e3532bf663f5007eb9a1f0aeec"
     }
   ]
 }

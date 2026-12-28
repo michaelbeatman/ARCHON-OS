@@ -1,9 +1,9 @@
 {
   "aex_version": "1.1",
   "id": "omnivoice",
-  "name": "OmniVoice Local Voice Cloning",
+  "name": "OmniVoice Sprachausgabe",
   "version": "1.0.0",
-  "description": "Lokales Voice-Cloning und Sprachsynthese ohne Cloud-Upload (Zero-Egress-tauglich).",
+  "description": "Erzeugt Sprache lokal mit OmniVoice, auf Wunsch nach einer Stimmprobe mit Einwilligung.",
   "category": "media",
   "license": "Apache-2.0",
   "enabled": false,
@@ -15,26 +15,17 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "http",
-    "protocol": "",
+    "type": "python_module",
     "auth_type": "none",
-    "command": [],
-    "endpoint": "http://host.docker.internal:8190/v1/tts",
-    "openapi_url": "",
-    "module_path": "",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "",
-    "timeout_sec": 180,
-    "network": "local",
-    "omniroute_proxy": false
+    "module_path": "backend.arcx_local.omnivoice",
+    "timeout_sec": 900,
+    "network": "local"
   },
   "safety": {
     "side_effects": "read_only",
     "require_hitl": false,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false
   },
   "credentials": [],
@@ -46,33 +37,40 @@
     "tags": []
   },
   "settings": {
-    "speaker_profile": "default",
-    "sample_rate": 24000,
+    "server_url": "http://host.docker.internal:8880",
+    "voice": "auto",
     "language": "de"
   },
   "inputs": {
     "text": {
       "type": "text",
       "required": true,
-      "description": "Zu sprechender Text",
+      "description": "Zu sprechender Text, höchstens 10.000 Zeichen",
       "filename": "",
       "default": ""
     },
-    "reference_audio": {
+    "file_path": {
       "type": "media_audio",
       "required": false,
-      "description": "Optionale Referenz-Audiodatei für Voice-Cloning",
+      "description": "Stimmprobe, optional",
+      "filename": "",
+      "default": ""
+    },
+    "voice_consent": {
+      "type": "text",
+      "required": false,
+      "description": "„ja“, wenn die Person der Stimmprobe zugestimmt hat",
       "filename": "",
       "default": ""
     }
   },
   "outputs": {
-    "audio_file": {
+    "audio_path": {
       "type": "media_audio",
       "required": false,
-      "description": "Generierte lokale Audiodatei",
-      "filename": "omnivoice.wav",
-      "default": null
+      "description": "Fertige WAV-Datei",
+      "filename": "",
+      "default": ""
     }
   },
   "source": {
@@ -82,8 +80,8 @@
     "author": ""
   },
   "verification": {
-    "state": "broken",
-    "needs": "OmniVoice-Server",
-    "note": "Adresse und Format stimmen nicht. Die Reparatur ist in Arbeit."
+    "state": "simulated",
+    "needs": "lokaler omnivoice-server",
+    "note": ""
   }
 }

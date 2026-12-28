@@ -4,7 +4,8 @@
 
 - **Alle 40 ARCX-Bausteine geprüft, Attrappen repariert oder abgeschaltet:** Jeder Baustein zeigt jetzt im Plugin-Studio, wie weit er geprüft ist und was er braucht.
   - KinoCut schneidet wirklich Videos (bisher entstanden nur Textskripte). n8n, Graphify, Scrapling, MQTT, A2A und die Zentralbibliothek laufen, FFmpeg beherrscht Tempo und Schriftzug, die Sprachausgabe liefert echtes WAV.
-  - Neun Bausteine ohne funktionierende Gegenstelle lassen sich nicht mehr einschalten, zum Beispiel ComfyUI und die Spracherkennung. Der Grund steht am Baustein.
+  - **Bausteine für Programme auf dem eigenen Rechner:** ComfyUI, YuE2-Musik, Spracherkennung und Meeting-Mitschrift (Whisper), OmniVoice und Texterkennung (LiteParse) sprechen jetzt die echten Schnittstellen dieser Programme an. ComfyUI nimmt auch eigene Abläufe („Export (API)“). Die Programme müssen laufen, die Adresse steht in den Einstellungen des Bausteins.
+  - TimesFM, Paper Orchestra und Remotion haben keine funktionierende Gegenstelle und lassen sich nicht mehr einschalten. Der Grund steht am Baustein.
   - Behoben: Fehlgeschlagene Schritte von FFmpeg, KinoCut, Sprachausgabe, Suno, Bild und Kalender galten im Workflow als erledigt, und Folgeschritte konnten ihre Dateien nicht öffnen. Fehlt ein Programm oder Schlüssel, ist der Schritt jetzt fehlgeschlagen.
   - Behoben: Die Datei-Sperre blockierte Bild, KinoCut, Sprachausgabe, Kalender mit Datei und n8n im Workflow ohne Grund.
   - Ein Test meldet künftig Bausteine, hinter denen kein Code steckt oder deren Einstellungen nichts bewirken.

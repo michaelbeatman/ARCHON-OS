@@ -4,7 +4,7 @@
   "id": "yue2-music",
   "name": "YuE2 Local Music Studio",
   "version": "1.0.0",
-  "description": "Lokaler Open-Source-Musikgenerator als Zero-Egress-Alternative zu Suno (Teil von M147 Media-Stack).",
+  "description": "Erzeugt Musik mit dem Modell YuE2 in deinem lokalen ComfyUI.",
   "category": "media",
   "license": "Apache-2.0",
   "enabled": false,
@@ -16,18 +16,18 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "http",
-    "protocol": "rest",
+    "type": "python_module",
+    "protocol": "",
     "auth_type": "none",
     "command": [],
-    "endpoint": "http://127.0.0.1:8083/generate",
+    "endpoint": "",
     "openapi_url": "",
-    "module_path": "",
+    "module_path": "backend.arcx_local.yue2",
     "wasm_path": "",
     "topic": "",
     "ros_action": "",
     "core_plugin_id": "",
-    "timeout_sec": 300,
+    "timeout_sec": 1800,
     "network": "local",
     "omniroute_proxy": false
   },
@@ -54,32 +54,33 @@
     "surface": null
   },
   "settings": {
-    "genre": "cinematic ambient",
-    "duration_sec": 30
+    "server_url": "http://host.docker.internal:8188",
+    "checkpoint": "yue2_3b_int8_convrot.safetensors",
+    "max_duration_sec": 120
   },
   "inputs": {
-    "lyrics": {
-      "type": "text",
-      "required": false,
-      "description": "Optionaler Songtext / Struktur",
-      "filename": "",
-      "default": null
-    },
     "style_prompt": {
       "type": "text",
       "required": true,
-      "description": "Stil-, Stimmungs- und Instrumentierungs-Prompt",
+      "description": "Stil, Stimmung und Instrumente",
       "filename": "",
-      "default": null
+      "default": ""
+    },
+    "lyrics": {
+      "type": "text",
+      "required": false,
+      "description": "Songtext mit [Verse] und [Chorus], optional",
+      "filename": "",
+      "default": ""
     }
   },
   "outputs": {
-    "audio": {
+    "audio_path": {
       "type": "media_audio",
       "required": false,
-      "description": "",
-      "filename": "yue2_track.wav",
-      "default": null
+      "description": "Fertige Musik (FLAC)",
+      "filename": "",
+      "default": ""
     }
   },
   "source": {
@@ -89,8 +90,8 @@
     "author": "M-A-P"
   },
   "verification": {
-    "state": "broken",
-    "needs": "ComfyUI mit YuE2",
-    "note": "Die angegebene Schnittstelle gibt es nicht. Die Reparatur über ComfyUI ist in Arbeit."
+    "state": "simulated",
+    "needs": "ComfyUI ab 0.36 mit dem Modell YuE2",
+    "note": "Den Ablauf hat ein echtes ComfyUI angenommen, Musik wurde ohne Grafikkarte nicht erzeugt."
   }
 }

@@ -1,7 +1,5 @@
-# Okria Local PDF-OCR (Zero-Egress)
+# Texterkennung (LiteParse)
 
-Extrahiert Text, Tabellen und Rechnungsfelder aus PDFs und Scans rein lokal auf `127.0.0.1:8081`.
+Liest Text aus PDF und Bildern, auch aus eingescannten Seiten.
 
-## Ideal in Kombination mit
-- `erp-datev-zugferd` / `erp-lexoffice` für vollautomatische Eingangsrechnungs-Pipelines
-- Obsidian Vault & AnythingLLM RAG-Indizierung
+Start auf dem eigenen Rechner: `npm install -g @llamaindex/liteparse-rest`, dann `liteparse-rest-server` (Port 5707). Beim ersten Mal lädt er die Sprachdaten für `ocr_language` aus dem Netz.

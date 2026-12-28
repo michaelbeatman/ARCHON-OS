@@ -1,0 +1,176 @@
+"""Bausteine fuer lokale Programme gegen einen Ersatz-Server mit den echten Wegen und Antwortformen."""
+from __future__ import annotations
+
+import asyncio
+import importlib
+import json
+import shutil
+import threading
+import wave
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+from backend.arcx_connectors import ConnectorError
+from backend.arcx_local import local_url
+
+WAV = b"RIFF\x24\x00\x00\x00WAVEfmt "
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self) -> None:
+        super().__init__(("127.0.0.1", 0), _Handler)
+        self.answers: dict = {}
+        self.seen: list = []
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.server_address[1]}"
+
+    def body(self, path: str) -> bytes:
+        return next(body for seen, body in self.seen if seen == path)
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server: _Server
+
+    def _serve(self) -> None:
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        path = self.path.split("?")[0]
+        self.server.seen.append((path, body))
+        status, answer = self.server.answers.get(path, (404, {"error": "unbekannt"}))
+        raw = answer if isinstance(answer, bytes) else json.dumps(answer).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    do_GET = do_POST = _serve
+
+    def log_message(self, *args) -> None:
+        pass
+
+
+@pytest.fixture
+def server():
+    instance = _Server()
+    threading.Thread(target=instance.serve_forever, daemon=True).start()
+    yield instance
+    instance.shutdown()
+    instance.server_close()
+
+
+@pytest.fixture
+def folder(tmp_path, monkeypatch):
+    monkeypatch.setattr("backend.arcx_harness.workspace_roots", lambda: [tmp_path])
+    return tmp_path
+
+
+def _run(module: str, inputs: dict, settings: dict, folder: Path) -> dict:
+    run = importlib.import_module(f"backend.arcx_local.{module}").run_aex
+    return asyncio.run(run(inputs, settings, str(folder), node={"timeout_sec": 40}))
+
+
+def _recording(folder: Path) -> str:
+    path = folder / "aufnahme.wav"
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(8000)
+        out.writeframes(b"\x00\x10" * 8000)
+    return str(path)
+
+
+@pytest.mark.parametrize("url", [
+    "", "https://example.com:8188", "http://8.8.8.8", "http://169.254.169.254", "http://0.0.0.0:1",
+    "file:///etc/passwd", "http://nutzer:wort@127.0.0.1", "http://localhost.example.com"])
+def test_only_local_addresses(url):
+    with pytest.raises(ConnectorError):
+        local_url(url)
+
+
+def test_local_addresses_are_accepted():
+    for url in ("http://localhost:8188/", "http://host.docker.internal:8188", "http://192.168.1.20:8188"):
+        assert local_url(url) == url.rstrip("/")
+
+
+GRAPH = json.dumps({"1": {"class_type": "SaveImage", "inputs": {"filename_prefix": "%prompt%"}}})
+
+
+def _comfy(server: _Server, entry: dict) -> None:
+    server.answers = {
+        "/prompt": (200, {"prompt_id": "p1", "number": 1, "node_errors": {}}),
+        "/history/p1": (200, {"p1": entry}),
+        "/view": (200, b"\x89PNG-bild"),
+    }
+
+
+def test_comfyui_runs_own_graph_and_fetches_the_file(server, folder):
+    _comfy(server, {"status": {"status_str": "success", "completed": True, "messages": []},
+                    "outputs": {"1": {"images": [{"filename": "../a.png", "subfolder": "", "type": "output"}]}}})
+    prompt = 'ein "blaues" Haus'
+    result = _run("comfyui", {"prompt": prompt, "workflow_json": GRAPH}, {"server_url": server.url}, folder)
+    assert result["status"] == "ok", result
+    assert Path(result["file_path"]).read_bytes() == b"\x89PNG-bild"
+    assert Path(result["file_path"]).resolve().is_relative_to(folder.resolve())
+    assert json.loads(server.body("/prompt"))["prompt"]["1"]["inputs"]["filename_prefix"] == prompt
+
+
+def test_comfyui_failure_is_an_error(server, folder):
+    _comfy(server, {"status": {"status_str": "error", "completed": False, "messages": [
+        ["execution_error", {"exception_message": "Speicher voll"}]]}, "outputs": {}})
+    result = _run("comfyui", {"prompt": "x", "workflow_json": GRAPH}, {"server_url": server.url}, folder)
+    assert (result["status"], result["error_code"]) == ("error", "COMFYUI_FAILED")
+    assert "Speicher voll" in result["error"]
+
+
+@pytest.mark.parametrize("module", ["comfyui", "yue2"])
+def test_missing_model_is_named_before_the_start(server, folder, module):
+    server.answers = {"/object_info/CheckpointLoaderSimple": (
+        200, {"CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": [["anderes.safetensors"], {}]}}}})}
+    result = _run(module, {"prompt": "x", "style_prompt": "x"}, {"server_url": server.url, "checkpoint": "fehlt.safetensors"}, folder)
+    assert result["error_code"] == "MODEL_MISSING" and "fehlt.safetensors" in result["error"]
+    assert all(path != "/prompt" for path, _ in server.seen)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg fehlt")
+def test_speech_to_text_with_and_without_times(server, folder):
+    server.answers = {"/inference": (200, {"text": " Hallo Welt", "segments": [
+        {"start": 0.0, "text": " Hallo"}, {"start": 3661.2, "text": " Welt"}]})}
+    inputs = {"file_path": _recording(folder)}
+    settings = {"server_url": server.url + "/inference", "language": "de"}
+    plain = _run("speech_to_text", inputs, settings, folder)
+    assert plain["content"] == "Hallo Welt" and Path(plain["transcript_path"]).read_text(encoding="utf-8") == "Hallo Welt"
+    assert b"verbose_json" in server.body("/inference") and b"RIFF" in server.body("/inference")
+    timed = _run("speech_to_text", inputs, {**settings, "timestamps": True}, folder)
+    assert timed["content"] == "[00:00:00] Hallo\n[01:01:01] Welt"
+
+
+def test_meeting_needs_consent(server, folder):
+    inputs = {"file_path": _recording(folder), "consent_confirmed": ""}
+    result = _run("speech_to_text", inputs, {"server_url": server.url + "/inference", "require_consent": True}, folder)
+    assert result["error_code"] == "CONSENT_MISSING" and not server.seen
+
+
+def test_omnivoice_speaks_and_clones_only_with_consent(server, folder):
+    server.answers = {"/v1/audio/speech": (200, WAV), "/v1/audio/speech/clone": (200, WAV)}
+    settings = {"server_url": server.url}
+    assert Path(_run("omnivoice", {"text": "Hallo"}, settings, folder)["audio_path"]).read_bytes() == WAV
+    assert json.loads(server.body("/v1/audio/speech"))["input"] == "Hallo"
+    sample = {"text": "Hallo", "file_path": _recording(folder)}
+    assert _run("omnivoice", sample, settings, folder)["error_code"] == "CONSENT_MISSING"
+    assert _run("omnivoice", {**sample, "voice_consent": "ja"}, settings, folder)["status"] == "ok"
+    assert b'name="ref_audio"' in server.body("/v1/audio/speech/clone")
+
+
+def test_ocr_and_its_failure(server, folder):
+    source = {"file_path": _recording(folder)}
+    server.answers = {"/parse": (200, "Rechnung für Öl".encode())}
+    result = _run("liteparse", source, {"server_url": server.url}, folder)
+    assert Path(result["markdown_path"]).read_text(encoding="utf-8") == "Rechnung für Öl"
+    server.answers = {"/parse": (500, b"kaputt")}
+    result = _run("liteparse", source, {"server_url": server.url}, folder)
+    assert result["status"] == "error" and "unklar" not in result["error"]

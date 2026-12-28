@@ -1,9 +1,9 @@
 {
   "aex_version": "1.1",
   "id": "meeting-transcribe",
-  "name": "Local Meeting Transcriber",
+  "name": "Meeting-Mitschrift",
   "version": "1.0.0",
-  "description": "Lokale Meeting-Transkription & Protokoll-Extraktion ohne Cloud-Bot (inkl. §201-StGB-Einwilligungs-Gate).",
+  "description": "Macht aus einer Besprechungsaufnahme eine Mitschrift mit Zeitangaben, über einen Whisper-Server auf deinem Rechner. Wer spricht, erkennt der Baustein nicht.",
   "category": "media",
   "license": "MIT",
   "enabled": false,
@@ -15,24 +15,15 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "http",
-    "protocol": "rest",
+    "type": "python_module",
     "auth_type": "none",
-    "command": [],
-    "endpoint": "http://127.0.0.1:8080/inference",
-    "openapi_url": "",
-    "module_path": "",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "",
-    "timeout_sec": 300,
-    "network": "local",
-    "omniroute_proxy": false
+    "module_path": "backend.arcx_local.speech_to_text",
+    "timeout_sec": 3600,
+    "network": "local"
   },
   "safety": {
     "side_effects": "read_only",
-    "require_hitl": true,
+    "require_hitl": false,
     "require_passkey": false,
     "dry_run_supported": true,
     "simulate_first": false
@@ -51,44 +42,53 @@
     ]
   },
   "settings": {
+    "server_url": "",
+    "model": "whisper-1",
     "language": "de",
-    "require_stgb201_consent": true,
-    "diarize": true
+    "timestamps": true,
+    "require_consent": true
   },
   "inputs": {
-    "audio_file": {
+    "file_path": {
       "type": "media_audio",
       "required": true,
-      "description": "Lokale Audio-/Meeting-Aufnahme",
+      "description": "Aufnahme in einem freigegebenen Projektordner",
       "filename": "",
-      "default": null
+      "default": ""
     },
     "consent_confirmed": {
       "type": "text",
       "required": true,
-      "description": "Einwilligung aller Teilnehmer (§ 201 StGB)",
+      "description": "„ja“, wenn alle Teilnehmer der Aufnahme zugestimmt haben (§ 201 StGB)",
       "filename": "",
-      "default": "yes"
+      "default": ""
     }
   },
   "outputs": {
-    "transcript": {
+    "transcript_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Mitschrift als Datei",
+      "filename": "",
+      "default": ""
+    },
+    "content": {
       "type": "text",
       "required": false,
-      "description": "",
-      "filename": "meeting_transcript.md",
-      "default": null
+      "description": "Mitschrift mit Zeitangaben",
+      "filename": "",
+      "default": ""
     }
   },
   "source": {
     "repo_url": "",
     "commit_sha": "",
     "homepage": "",
-    "author": "Archon Local Media Stack"
+    "author": ""
   },
   "verification": {
-    "state": "broken",
+    "state": "simulated",
     "needs": "lokaler Whisper-Server",
-    "note": "Der Aufruf schickt keine Tondatei mit. Die Reparatur ist in Arbeit."
+    "note": "whisper.cpp hat die Aufnahme angenommen, den fertigen Text lieferte im Test nur ein Ersatz-Server."
   }
 }

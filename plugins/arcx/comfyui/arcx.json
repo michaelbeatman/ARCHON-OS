@@ -3,7 +3,7 @@
   "id": "comfyui",
   "name": "ComfyUI Local Image Pipeline",
   "version": "1.0.0",
-  "description": "Lokale Bild- und Workflow-Generierung über eine selbst gehostete ComfyUI-Instanz (Zero-Egress-tauglich).",
+  "description": "Erzeugt Bilder oder andere Medien mit deinem lokalen ComfyUI, mit dem Standardablauf für FLUX.1 schnell oder einem eigenen Ablauf.",
   "category": "media",
   "license": "GPL-3.0",
   "enabled": false,
@@ -16,26 +16,17 @@
     "ui_surface"
   ],
   "adapter": {
-    "type": "http",
-    "protocol": "",
+    "type": "python_module",
     "auth_type": "none",
-    "command": [],
-    "endpoint": "http://host.docker.internal:8188/prompt",
-    "openapi_url": "",
-    "module_path": "",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "",
-    "timeout_sec": 300,
-    "network": "local",
-    "omniroute_proxy": false
+    "module_path": "backend.arcx_local.comfyui",
+    "timeout_sec": 900,
+    "network": "local"
   },
   "safety": {
     "side_effects": "read_only",
     "require_hitl": false,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false
   },
   "credentials": [],
@@ -61,8 +52,9 @@
     }
   },
   "settings": {
-    "checkpoint": "flux1-schnell.safetensors",
-    "steps": 8,
+    "server_url": "http://host.docker.internal:8188",
+    "checkpoint": "flux1-schnell-fp8.safetensors",
+    "steps": 4,
     "width": 1024,
     "height": 1024
   },
@@ -70,25 +62,32 @@
     "prompt": {
       "type": "text",
       "required": true,
-      "description": "Positiver Bild-Prompt",
+      "description": "Bildbeschreibung",
       "filename": "",
       "default": ""
     },
     "workflow_json": {
       "type": "json",
       "required": false,
-      "description": "Optionales ComfyUI-API-Workflow-JSON",
+      "description": "Eigener Ablauf aus ComfyUI, gespeichert mit „Export (API)“. %prompt% wird ersetzt.",
       "filename": "",
-      "default": "{}"
+      "default": ""
     }
   },
   "outputs": {
-    "image": {
+    "file_path": {
       "type": "file_path",
       "required": false,
-      "description": "Pfad zum generierten Bild",
-      "filename": "comfy_output.png",
-      "default": null
+      "description": "Erste fertige Datei",
+      "filename": "",
+      "default": ""
+    },
+    "files": {
+      "type": "json",
+      "required": false,
+      "description": "Alle fertigen Dateien",
+      "filename": "",
+      "default": ""
     }
   },
   "source": {
@@ -98,8 +97,8 @@
     "author": ""
   },
   "verification": {
-    "state": "broken",
-    "needs": "ComfyUI",
-    "note": "Der Aufruf hat das falsche Format. Die Reparatur ist in Arbeit."
+    "state": "real",
+    "needs": "laufendes ComfyUI mit einem Bildmodell",
+    "note": "Mit einem eigenen Ablauf geprüft, noch nicht mit einem Bildmodell."
   }
 }

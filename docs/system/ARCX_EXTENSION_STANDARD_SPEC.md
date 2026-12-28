@@ -22,7 +22,7 @@ Jede Extension besteht aus einem Verzeichnis unter `plugins/arcx/<id>/`:
 | `adapter.type` | Protokoll / Ausführung | Typische Einsatzgebiete | Zero-Dependency / Sandbox |
 |---|---|---|---|
 | **`cli`** | Lokale Binaries & CLI-Agenten (`shell=False`, Argv-Templates, OmniRoute-Proxy) | `ffmpeg`, `opencode`, `kinocut`, `scrapling`, `graphify`, `remotion` | Prozess-Isolation, kein Auto-Confirm (`-y`/`--force` geblockt) |
-| **`http`** | `rest`, `jsonrpc`, `graphql`, `openapi`, `webhook` + Auth (`bearer`, `api_key`, `basic`, `oauth2`, `mtls`) | **ERP-Konnektoren** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`), `comfyui`, `omnivoice`, `okria-ocr`, `timesfm`, `yue2-music` | SSRF-Schutz (`safe_http.py`), Zero-Egress-Guard, `.env`-Credentials |
+| **`http`** | `rest`, `jsonrpc`, `graphql`, `openapi`, `webhook` + Auth (`bearer`, `api_key`, `basic`, `oauth2`, `mtls`) | **ERP-Konnektoren** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`), `timesfm` (lokale Programme wie `comfyui` laufen über `python_module`, `backend/arcx_local/`) | SSRF-Schutz (`safe_http.py`), Zero-Egress-Guard, `.env`-Credentials |
 | **`mcp`** | Model Context Protocol via `backend/tool_runtime.py` | Externe MCP-Tool-Server | PolicyEngine & Warrant-Gate |
 | **`python_module`** | Verifizierte Python-Adapter (`backend.*` / `plugins.*` mit `run_aex()`) | `erp-datev-zugferd` & interne Workflow-Bausteine | Namespace-Whitelist |
 | **`wasm`** | Echte M115 `wasmtime`-Sandbox (`backend/wasm_sandbox.py`) | Plattformunabhängige Drittanbieter-Plugins | Fuel- & RAM-Limit, 0 WASI-FS/Netz |

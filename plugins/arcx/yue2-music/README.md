@@ -1,3 +1,5 @@
-# YuE2 Local Music Studio (M147)
+# YuE2 Musik
 
-Erzeugt Musik-Tracks und Hintergrund-Audio komplett lokal auf deiner eigenen GPU — ohne Abo und ohne Cloud-Upload.
+Läuft im lokalen ComfyUI ab Version 0.36 mit dem offiziellen Ablauf „YuE2: Text to Music“.
+
+Das Modell `yue2_3b_int8_convrot.safetensors` gehört nach `models/checkpoints` ([Download](https://huggingface.co/Comfy-Org/YuE2)). Eine Grafikkarte ist nötig.

@@ -58,6 +58,9 @@ class Api:
     private: bool = False
     # Weitere Geheimnisse ausser den Kopfzeilen, die in keiner Meldung stehen duerfen.
     secrets: Tuple[str, ...] = ()
+    timeout: float = 30
+    # False fuer lokale Rechenprogramme: Dort entsteht kein Beleg, den man nach einem Abbruch suchen muesste.
+    records: bool = True
 
     async def get(self, path: str, query: Optional[Mapping[str, Any]] = None, *, accept: str = "application/json") -> bytes:
         clean = {k: v for k, v in (query or {}).items() if v not in (None, "")}
@@ -72,20 +75,29 @@ class Api:
         headers = {"Accept": "application/json", "Content-Type": "application/json"}
         return self._json(await self._send("POST", path, data, headers, _READ_TRIES if reads else 1))
 
+    async def post_raw(self, path: str, body: Any) -> bytes:
+        """JSON hin, Datei zurueck."""
+        data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        return await self._send("POST", path, data, {"Accept": "*/*", "Content-Type": "application/json"}, 1)
+
     async def post_form(self, path: str, fields: Mapping[str, str]) -> Any:
         """Nur fuer die Anmeldung: legt nichts an und darf deshalb wiederholt werden."""
         headers = {"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"}
         return self._json(await self._send("POST", path, urlencode(fields).encode("utf-8"), headers, _READ_TRIES))
 
     async def post_file(self, path: str, file: Path, fields: Mapping[str, str]) -> Any:
+        return self._json(await self.post_file_raw(path, file, fields, accept="application/json"))
+
+    async def post_file_raw(
+        self, path: str, file: Path, fields: Mapping[str, str], *, field_name: str = "file", accept: str = "*/*",
+    ) -> bytes:
         boundary = uuid.uuid4().hex
         name = "".join(c for c in file.name if c.isprintable() and c not in '"\\')
         parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items()]
         kind = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
-        head = f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: {kind}\r\n\r\n'
+        head = f'--{boundary}\r\nContent-Disposition: form-data; name="{field_name}"; filename="{name}"\r\nContent-Type: {kind}\r\n\r\n'
         body = b"".join([*parts, head.encode("utf-8"), await asyncio.to_thread(file.read_bytes), f"\r\n--{boundary}--\r\n".encode()])
-        headers = {"Accept": "application/json", "Content-Type": f"multipart/form-data; boundary={boundary}"}
-        return self._json(await self._send("POST", path, body, headers, 1))
+        return await self._send("POST", path, body, {"Accept": accept, "Content-Type": f"multipart/form-data; boundary={boundary}"}, 1)
 
     def _json(self, raw: bytes) -> Any:
         if not raw.strip():
@@ -104,7 +116,7 @@ class Api:
                     raise self._refused(method, exc) from exc
             except (OSError, ValueError) as exc:
                 if attempt == tries:
-                    unclear = "" if method == "GET" or tries > 1 else (
+                    unclear = "" if method == "GET" or tries > 1 or not self.records else (
                         f" Ob {self.name} den Auftrag noch ausgeführt hat, ist unklar. Bitte dort nachsehen, bevor du ihn wiederholst.")
                     raise ConnectorError("CONNECTOR_UNREACHABLE", f"{self.name} ist nicht erreichbar: {exc}.{unclear}") from exc
             await asyncio.sleep(2 * attempt)
@@ -115,7 +127,7 @@ class Api:
 
         target: Dict[str, Any] = {"allowed": [urlsplit(self.base).hostname or ""]} if self.private else {"public_only": True}
         return safe_http_request(
-            f"{self.base}/{path}", method=method, data=data, timeout=30, max_bytes=_MAX_RESPONSE,
+            f"{self.base}/{path}", method=method, data=data, timeout=self.timeout, max_bytes=_MAX_RESPONSE,
             headers={"User-Agent": "Archon-OS", **headers}, **target)[2]
 
     def _refused(self, method: str, exc: urllib.error.HTTPError) -> ConnectorError:
@@ -126,7 +138,7 @@ class Api:
         for secret in (*self.headers.values(), *self.secrets):
             detail = detail.replace(secret.split(" ")[-1], "***")
         hint = _HINTS.get(exc.code, "").format(name=self.name)
-        unclear = " Ob der Auftrag ausgeführt wurde, ist unklar. Bitte dort nachsehen." if method != "GET" and exc.code >= 500 else ""
+        unclear = " Ob der Auftrag ausgeführt wurde, ist unklar. Bitte dort nachsehen." if self.records and method != "GET" and exc.code >= 500 else ""
         text = f"{self.name} meldet Fehler {exc.code}. {hint}{unclear}".strip()
         return ConnectorError("CONNECTOR_REFUSED", f"{text} Antwort: {detail[:500]}" if detail else text)
 

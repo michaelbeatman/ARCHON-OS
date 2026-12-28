@@ -43,7 +43,7 @@ Instead of locking users into proprietary ecosystems or bundling bloated monolit
 | Adapter | Protocols / Execution | Examples in ARCHON-NEXUS |
 |---|---|---|
 | **`cli`** | Local binaries (`shell=False`, no auto-confirm flags) | `ffmpeg-transcode`, `opencode-agent`, `kinocut`, `scrapling-fetch`, `graphify-index`, `remotion-render` |
-| **`http`** | REST, JSON-RPC, GraphQL, OpenAPI, Webhooks | **ERP Connectors:** `erp-odoo`, `erp-lexoffice`, `erp-sevdesk` · Media/OCR: `comfyui`, `okria-ocr`, `omnivoice`, `timesfm-forecast`, `yue2-music`, `n8n-webhook` |
+| **`http`** | REST, JSON-RPC, GraphQL, OpenAPI, Webhooks | **ERP Connectors:** `erp-odoo`, `erp-lexoffice`, `erp-sevdesk` · `n8n-webhook`, `timesfm-forecast` |
 | **`mcp`** | Model Context Protocol via Archon PolicyEngine | External MCP servers with signed tool warrants |
 | **`python_module`** | Audited local Python adapters (`run_aex()`) | `erp-datev-zugferd`, `paper-orchestra`, `meeting-transcribe` |
 | **`wasm`** | `wasmtime` sandbox (fuel & RAM caps, 0 FS/net) | Untrusted third-party compute plugins |

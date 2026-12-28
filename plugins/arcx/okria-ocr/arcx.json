@@ -1,9 +1,9 @@
 {
   "aex_version": "1.1",
   "id": "okria-ocr",
-  "name": "Okria Local PDF-OCR",
+  "name": "Texterkennung (LiteParse)",
   "version": "1.0.0",
-  "description": "Schnelles, 100 % lokales PDF- & Scan-OCR (Zero-Egress) für Rechnungen, Verträge und Obsidian-Vault-Belege.",
+  "description": "Liest Text aus PDF und Bildern über einen LiteParse-Server auf deinem Rechner.",
   "category": "knowledge",
   "license": "Apache-2.0",
   "enabled": false,
@@ -15,20 +15,11 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "http",
-    "protocol": "rest",
+    "type": "python_module",
     "auth_type": "none",
-    "command": [],
-    "endpoint": "http://127.0.0.1:8081/ocr",
-    "openapi_url": "",
-    "module_path": "",
-    "wasm_path": "",
-    "topic": "",
-    "ros_action": "",
-    "core_plugin_id": "",
-    "timeout_sec": 180,
-    "network": "local",
-    "omniroute_proxy": false
+    "module_path": "backend.arcx_local.liteparse",
+    "timeout_sec": 600,
+    "network": "local"
   },
   "safety": {
     "side_effects": "read_only",
@@ -51,36 +42,43 @@
     ]
   },
   "settings": {
-    "language": "de+en",
-    "output_format": "markdown"
+    "server_url": "http://host.docker.internal:5707",
+    "ocr_language": "deu"
   },
   "inputs": {
     "file_path": {
       "type": "file_path",
       "required": true,
-      "description": "Pfad zur lokalen PDF- oder Bilddatei",
+      "description": "PDF oder Bild in einem freigegebenen Projektordner",
       "filename": "",
       "default": null
     }
   },
   "outputs": {
-    "markdown": {
+    "markdown_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Text als Markdown-Datei",
+      "filename": "",
+      "default": ""
+    },
+    "content": {
       "type": "text",
       "required": false,
-      "description": "",
-      "filename": "ocr_result.md",
-      "default": null
+      "description": "Erkannter Text",
+      "filename": "",
+      "default": ""
     }
   },
   "source": {
-    "repo_url": "",
+    "repo_url": "https://github.com/run-llama/liteparse-server",
     "commit_sha": "",
     "homepage": "",
-    "author": "Community / Okria Nano One"
+    "author": ""
   },
   "verification": {
-    "state": "broken",
-    "needs": "LiteParse-Server",
-    "note": "Den angegebenen Dienst gibt es nicht. Der Umbau auf LiteParse ist in Arbeit."
+    "state": "real",
+    "needs": "lokaler LiteParse-Server",
+    "note": ""
   }
 }

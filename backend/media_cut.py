@@ -147,3 +147,8 @@ def _pauses_or_none(source: str) -> List[float]:
         return _pauses(source)
     except MediaError:  # Video ohne Tonspur
         return []
+
+
+def to_speech_wav(source: str, target: str) -> None:
+    """Whisper-Server lesen sicher nur WAV mit 16 kHz und einem Kanal."""
+    _run(["ffmpeg", "-y", "-v", "error", "-i", source, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", target], 900)

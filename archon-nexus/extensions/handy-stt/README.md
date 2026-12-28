@@ -1,3 +1,8 @@
-# Handy Local STT (M147)
+# Lokale Spracherkennung (Whisper)
 
-Lokale Spracherkennung (Whisper/Parakeet) über `127.0.0.1:8080` — 100 % DSGVO-konform.
+Macht aus einer Audio- oder Videodatei Text. Nichts verlässt den Rechner.
+
+Der Server muss lokal laufen, zum Beispiel [whisper.cpp](https://github.com/ggml-org/whisper.cpp):
+`whisper-server -m models/ggml-large-v3-turbo.bin --host 0.0.0.0 --port 8080`
+
+Andere Server mit dem OpenAI-Weg gehen auch, dann bei `server_url` die Adresse mit `/v1/audio/transcriptions` eintragen. Ist `server_url` leer, gilt `LOCAL_STT_URL`.

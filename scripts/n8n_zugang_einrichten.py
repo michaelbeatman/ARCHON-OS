@@ -4,7 +4,8 @@
 Aufruf auf dem Rechner, auf dem Docker laeuft: ``python scripts/n8n_zugang_einrichten.py``.
 Der Schluessel darf nur die Aufrufe aus ``archon/services/automation_token.py`` und wird nie
 angezeigt. Ein erneuter Aufruf erneuert ihn. Geaendert werden nur die mitgelieferten
-Workflows, und darin nur der Schluessel. Eigene Workflows bleiben unberuehrt.
+Workflows, und darin nur der Schluessel. Eigene Workflows bleiben unberuehrt. Ausnahme: Der
+Empfaenger fuer Archons eigene Aufrufe wird ersetzt, solange er noch die kaputte erste Fassung ist.
 """
 from __future__ import annotations
 
@@ -54,10 +55,26 @@ def replace_token(workflow: Dict[str, Any], token: str) -> int:
     return changed
 
 
+def repair_receiver(workflow: Dict[str, Any]) -> bool:
+    """Die erste Fassung hatte einen Antwortmodus, den n8n nicht kennt. Dann gilt die mitgelieferte Vorlage."""
+    broken = any(
+        node.get("type") == "n8n-nodes-base.webhook" and (node.get("parameters") or {}).get("responseMode") == "response"
+        for node in workflow.get("nodes") or [])
+    if not broken:
+        return False
+    bundle = json.loads((ROOT / "scripts" / "n8n_workflows_bundle.json").read_text(encoding="utf-8"))
+    template = next((w for w in bundle if w["id"] == workflow.get("id")), None)
+    if template is None:
+        return False
+    workflow.update(nodes=template["nodes"], connections=template["connections"])
+    return True
+
+
 def select(workflows: List[Dict[str, Any]], token: str) -> List[Dict[str, Any]]:
     ids = known_ids()
-    chosen = [w for w in workflows if str(w.get("id")) in ids and replace_token(w, token)]
-    if not chosen:
+    keyed = [w for w in workflows if str(w.get("id")) in ids and replace_token(w, token)]
+    chosen = keyed + [w for w in workflows if str(w.get("id")) in ids and w not in keyed and repair_receiver(w)]
+    if not keyed:
         raise SetupError("In n8n wurde kein Archon-Workflow gefunden. Zuerst scripts/import_n8n_workflows.py ausfuehren.")
     # Der Import schaltet Workflows aus, das Aktivieren danach schaltet alle ein.
     off = [str(w.get("name")) for w in workflows if str(w.get("id")) in ids and not w.get("active")]
@@ -87,7 +104,7 @@ def main() -> int:
     finally:
         # Der Export enthaelt Schluessel. /tmp im Container uebersteht einen Neustart.
         subprocess.run(["docker", "exec", N8N, "rm", "-f", TMP], capture_output=True, check=False)
-    print(f"Fertig. Neuer Schluessel in {len(chosen)} Workflows eingetragen, n8n neu gestartet.")
+    print(f"Fertig. {len(chosen)} Workflows aktualisiert, n8n neu gestartet.")
     return 0
 
 

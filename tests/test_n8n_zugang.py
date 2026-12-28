@@ -6,6 +6,7 @@ import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from fastapi import HTTPException
@@ -32,6 +33,10 @@ def zugang(monkeypatch, tmp_path):
     return tmp_path
 
 
+def _as(user) -> Any:
+    return SimpleNamespace(state=SimpleNamespace(user=user), headers={})
+
+
 def _call(method, path, token=TOKEN, **headers):
     seen = {}
 
@@ -39,7 +44,7 @@ def _call(method, path, token=TOKEN, **headers):
         seen["user"] = request.state.user
         return JSONResponse({"ok": True})
 
-    request = SimpleNamespace(
+    request: Any = SimpleNamespace(
         url=SimpleNamespace(path=path), method=method, cookies={}, state=SimpleNamespace(user=None),
         headers={"x-archon-service-token": token, **headers},
     )
@@ -54,7 +59,7 @@ def _call(method, path, token=TOKEN, **headers):
 def test_erlaubte_aufrufe_kommen_durch(zugang, method, path):
     status, user = _call(method, path)
     assert status == 200
-    assert require_admin(SimpleNamespace(state=SimpleNamespace(user=user), headers={}))["username"] == "n8n"
+    assert require_admin(_as(user))["username"] == "n8n"
 
 
 @pytest.mark.parametrize(("method", "path"), [
@@ -69,7 +74,7 @@ def test_alles_andere_bleibt_gesperrt(zugang, method, path):
 def test_kein_mandantenwechsel_und_keine_freigaben(zugang):
     assert _call("GET", "/api/crm/contacts", **{"x-tenant-id": "andere"})[0] == 403
     with pytest.raises(HTTPException) as exc:
-        require_session_actor(SimpleNamespace(state=SimpleNamespace(user=automation_token.principal()), headers={}))
+        require_session_actor(_as(automation_token.principal()))
     assert exc.value.status_code == 403
 
 
@@ -114,6 +119,16 @@ def test_einrichtung_aendert_nur_archon_aufrufe():
     assert flows[0]["nodes"][-1]["parameters"]["headerParameters"]["parameters"][0]["value"] == "alt"
     assert TOKEN not in json.dumps(own)
     assert len(chosen) == 8 and {w["id"] for w in chosen} <= module.known_ids()
+
+
+def test_einrichtung_ersetzt_nur_den_kaputten_empfaenger():
+    module, flows = _script(), _workflows()
+    receiver = next(w for w in flows if w["id"] == "a7c3f1e9b2d84f6a")
+    assert receiver not in module.select(flows, TOKEN)
+    good = json.loads(json.dumps(receiver["nodes"]))
+    receiver["nodes"][0]["parameters"]["responseMode"] = "response"
+    assert receiver in module.select(flows, TOKEN)
+    assert receiver["nodes"] == good
 
 
 def test_einrichtung_schaltet_nichts_ungefragt_ein():

@@ -1013,9 +1013,15 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
             "expected_output": str(raw.get("expected_output") or "").strip(),
             "depends_on": [str(d).strip() for d in deps if str(d).strip()],
             "require_hitl": bool(raw.get("require_hitl") or ntype == "gate"),
-            "max_retries": int(raw.get("max_retries") or 1),
+            "max_retries": int(raw.get("max_retries") or raw.get("retries") or 1),
             "timeout_sec": int(raw.get("timeout_sec") or 300),
         }
+        # Namen aus dem Matrix-Editor auf die Felder des Runners abbilden.
+        raw = {**raw, "model": raw.get("model") or raw.get("model_override")}
+        if not isinstance(raw.get("plugin_params"), dict) and isinstance(raw.get("params"), dict):
+            raw["plugin_params"] = raw["params"]
+        if isinstance(raw.get("position"), dict) and raw.get("x") is None:
+            raw.update(x=raw["position"].get("x"), y=raw["position"].get("y"))
         for opt_str in ("channel", "model", "plugin_id", "search_query", "schema_mode"):
             if raw.get(opt_str):
                 node_obj[opt_str] = str(raw[opt_str]).strip()

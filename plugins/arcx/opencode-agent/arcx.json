@@ -1,9 +1,9 @@
 {
   "aex_version": "1.1",
   "id": "opencode-agent",
-  "name": "OpenCode CLI Agent (OmniRoute-Proxy)",
-  "version": "1.0.0",
-  "description": "Bindet den externen OpenCode-CLI-Agenten gekapselt über Archons lokalen OmniRoute-Proxy ein.",
+  "name": "OpenCode",
+  "version": "1.1.0",
+  "description": "Lässt OpenCode an einer Kopie deines Ordners arbeiten und liefert Antwort und Patch. Mit Freigabe, Kostengrenze und Archons Modell-Zugang.",
   "category": "coding",
   "license": "MIT",
   "enabled": true,
@@ -16,12 +16,13 @@
   ],
   "adapter": {
     "type": "cli",
-    "protocol": "",
+    "protocol": "opencode_run",
     "auth_type": "none",
     "command": [
       "opencode",
       "run",
-      "{{inputs.prompt}}"
+      "--format",
+      "json"
     ],
     "endpoint": "",
     "openapi_url": "",
@@ -35,10 +36,10 @@
     "omniroute_proxy": true
   },
   "safety": {
-    "side_effects": "read_only",
-    "require_hitl": false,
+    "side_effects": "write_reversible",
+    "require_hitl": true,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false
   },
   "credentials": [],
@@ -51,38 +52,65 @@
   },
   "settings": {
     "default_model": "auto",
-    "max_turns": 25,
-    "auto_commit": false
+    "max_tokens": 400000
   },
   "inputs": {
     "prompt": {
       "type": "text",
       "required": true,
-      "description": "Klar abgegrenzter Coding-Auftrag",
+      "description": "Was soll OpenCode tun?",
       "filename": "",
       "default": null
     },
     "workspace_dir": {
       "type": "directory",
       "required": true,
-      "description": "Zielverzeichnis im isolierten Projekt-Workspace",
+      "description": "Ordner, an dessen Kopie OpenCode arbeitet",
       "filename": "",
       "default": null
+    },
+    "model": {
+      "type": "text",
+      "required": false,
+      "description": "Modell aus Archon, leer = Standard des Bausteins",
+      "filename": "",
+      "default": null
+    },
+    "max_cost_eur": {
+      "type": "text",
+      "required": false,
+      "description": "Kostengrenze in Euro. Beim Erreichen wird OpenCode beendet.",
+      "filename": "",
+      "default": "0.50"
     }
   },
   "outputs": {
-    "result": {
-      "type": "json",
+    "content": {
+      "type": "text",
       "required": false,
-      "description": "Strukturierte Zusammenfassung der ausgeführten Änderungen",
+      "description": "Antwort und Liste der geänderten Dateien",
+      "filename": "",
+      "default": null
+    },
+    "patch": {
+      "type": "text",
+      "required": false,
+      "description": "Alle Änderungen als Patch",
+      "filename": "",
+      "default": null
+    },
+    "patch_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Pfad der Patch-Datei",
       "filename": "",
       "default": null
     }
   },
   "source": {
-    "repo_url": "https://github.com/opencode-ai/opencode",
+    "repo_url": "https://github.com/anomalyco/opencode",
     "commit_sha": "",
-    "homepage": "",
-    "author": ""
+    "homepage": "https://opencode.ai",
+    "author": "Anomaly"
   }
 }

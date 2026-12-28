@@ -394,7 +394,7 @@
       "backend/scheduling_bulkheads.py": 1,
       "backend/session_taint_guard.py": 1,
       "backend/task_sizing.py": 1,
-      "backend/workflow_node_plugins.py": 9,
+      "backend/workflow_node_plugins.py": 8,
       "backend/workflow_nodes/quality.py": 1,
       "backend/workflow_nodes/schema_contract.py": 1,
       "backend/workflow_templates.py": 2,
@@ -418,7 +418,7 @@
     "type_ignores_meta": {
       "files": 76,
       "note": "2026-12-21: backend/wasm_sandbox.py 2 -> 0 (unused type: ignore entfernt); Gesamtzahl 362 -> 360 in 73 Dateien.",
-      "total": 348
+      "total": 347
     }
   },
   "audit_context": {

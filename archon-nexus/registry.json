@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-21T14:50:29+00:00",
+  "generated_at": "2026-12-28T10:30:20+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 27,
+  "count": 28,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -93,6 +93,47 @@
       "manifest_path": "extensions/calendar-publish/arcx.json",
       "readme_path": "extensions/calendar-publish/README.md",
       "sha256": "c6868bfd125301cf8a0f73384eee319cafaa38f2bec256b21ad67b7e09567470"
+    },
+    {
+      "id": "ceo-cadre-governance",
+      "name": "CEO Cadre & Model Governance (HITL)",
+      "version": "1.0.0",
+      "description": "Erlaubt dem CEO-Agenten (Jenson), Profil-Aktivierungen und LLM-Modell-Zuweisungen über das HITL-Freigabe-Gate (Autonomie & Freigaben) vorzuschlagen. Änderungen werden erst nach menschlicher 1-Klick-Freigabe atomar angewendet. Ausnahme: Stufe-1-Profile aktivieren und deaktivieren andere Profile direkt.",
+      "category": "governance",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": false,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": ""
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/ceo-cadre-governance/arcx.json",
+      "readme_path": "extensions/ceo-cadre-governance/README.md",
+      "sha256": "878ef29854a64188cd4ed983165287034031313440d24cac519048393976a67f"
     },
     {
       "id": "comfyui",
@@ -825,19 +866,19 @@
     },
     {
       "id": "opencode-agent",
-      "name": "OpenCode CLI Agent (OmniRoute-Proxy)",
-      "version": "1.0.0",
-      "description": "Bindet den externen OpenCode-CLI-Agenten gekapselt über Archons lokalen OmniRoute-Proxy ein.",
+      "name": "OpenCode",
+      "version": "1.1.0",
+      "description": "Lässt OpenCode an einer Kopie deines Ordners arbeiten und liefert Antwort und Patch. Mit Freigabe, Kostengrenze und Archons Modell-Zugang.",
       "category": "coding",
       "license": "MIT",
       "adapter_type": "cli",
-      "protocol": "",
+      "protocol": "opencode_run",
       "trust_tier": "sandboxed",
       "safety": {
-        "side_effects": "read_only",
-        "require_hitl": false,
+        "side_effects": "write_reversible",
+        "require_hitl": true,
         "require_passkey": false,
-        "dry_run_supported": false,
+        "dry_run_supported": true,
         "simulate_first": false
       },
       "ui": {
@@ -852,17 +893,17 @@
       "ui_surface_slot": "none",
       "ui_surface_label": "",
       "source": {
-        "repo_url": "https://github.com/opencode-ai/opencode",
+        "repo_url": "https://github.com/anomalyco/opencode",
         "commit_sha": "",
-        "homepage": "",
-        "author": ""
+        "homepage": "https://opencode.ai",
+        "author": "Anomaly"
       },
       "credentials_required": [],
       "community_adapter": true,
       "official_vendor": false,
       "manifest_path": "extensions/opencode-agent/arcx.json",
       "readme_path": "extensions/opencode-agent/README.md",
-      "sha256": "a07e439e6276a4355d7730b73a114819b9372c47048e328cc93a73e634af6349"
+      "sha256": "e56a0ecabf95f10a5c4973d178f0ab9c56cbf55b3c0d4ff9c04b2a186b4ec8ae"
     },
     {
       "id": "paper-orchestra",

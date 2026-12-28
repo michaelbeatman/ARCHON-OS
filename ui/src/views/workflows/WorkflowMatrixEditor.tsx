@@ -100,6 +100,10 @@ function templateToMatrix(tpl: WorkflowTemplate | null): {
       prompt: String(n.prompt || ""),
       tool_preset: String(n.tool_preset || "research"),
       require_hitl: Boolean(n.require_hitl || n.type === "gate"),
+      model_override: n.model ? String(n.model) : undefined,
+      timeout_sec: n.timeout_sec ? Number(n.timeout_sec) : undefined,
+      retries: n.max_retries ? Number(n.max_retries) : undefined,
+      params: n.plugin_params as MatrixNode["params"],
       x: snap(x),
       y: snap(y),
     };

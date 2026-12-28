@@ -33,6 +33,27 @@ Jede Extension besteht aus einem Verzeichnis unter `plugins/arcx/<id>/`:
 
 ---
 
+## 2a. Agenten-Programme als Baustein (Harness)
+
+Ein Agenten-Programm wie OpenCode läuft über `adapter.type: "cli"` mit eigenem Protokoll. Der gemeinsame Rahmen (`backend/arcx_harness.py`) übernimmt für jedes Programm dasselbe:
+
+| Schritt | Umsetzung |
+|---|---|
+| Freigabe | `safety.require_hitl: true`. Der Workflow-Runner hält vor dem Start am vorhandenen Haltepunkt (`workflow_hitl_gate`), der Text nennt die echten Eingaben. Baustein-Parameter können keine Freigabe erteilen. |
+| Arbeitskopie | Das Programm sieht nur eine Kopie des Ordners, ohne Geheimnisse, `.git`, Verknüpfungen und eigene Agenten-Konfigurationen. |
+| Budget | Reservierung in der `BudgetBank`, Abbruch beim Erreichen von `max_cost_eur` oder `max_tokens`, danach Buchung des Verbrauchs, auch bei Fehlern. |
+| Umgebung | Nur wenige Systemvariablen. Archons Schlüssel kommen nicht mit. Das gilt für alle `cli`-Bausteine; weitere Schlüssel müssen unter `credentials` stehen. |
+| Ergebnis | `content`, `patch` und `patch_path`. Das Original bleibt unverändert. |
+
+**Neues Programm anschließen:**
+1. Treiber schreiben, der `HarnessDriver` erfüllt: Startbefehl, Umgebung und Auswertung einer Ausgabezeile (Vorbild `backend/arcx_harness_opencode.py`).
+2. Protokollnamen in `AdapterProtocol` (`backend/arcx_loader.py`) und Treiber in `_HARNESS_DRIVERS` (`backend/arcx_runtime.py`) eintragen.
+3. Manifest unter `plugins/arcx/<id>/arcx.json` anlegen und `python scripts/build_nexus_registry.py` ausführen.
+
+Pfad-Eingaben müssen einen Namen aus `PATH_ARG_KEYS` (`backend/tool_warrants.py`) tragen, zum Beispiel `workspace_dir`. Sonst lehnt die Pfadsperre den Baustein ab.
+
+---
+
 ## 3. Einheitliches Sicherheits- & Zugangsdaten-Modell
 
 ### 3.1 `safety`-Block (inkl. Robotik- & ERP-Schutz)

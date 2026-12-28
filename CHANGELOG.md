@@ -2,6 +2,9 @@
 
 ## [v0.7.4] — 2026-12-28 (MCP-Steuerung, YouTube-Radar, neue Optik & Härtung)
 
+- **OpenCode als Baustein im Workflow-Planer:** bearbeitet die Kopie eines Ordners und liefert einen Patch. Archon hält vor dem Start zur Freigabe an, reserviert das Budget und beendet das Programm an der Kostengrenze ([Technik](docs/system/ARCX_EXTENSION_STANDARD_SPEC.md)).
+  - **Beim Update beachten:** Alle `cli`-Bausteine sehen Archons Umgebungsvariablen nicht mehr. Braucht ein Baustein einen Schlüssel, muss er im Manifest unter `credentials` stehen. Bausteine mit `require_hitl` halten im Workflow jetzt immer zur Freigabe an.
+  - Behoben: Der Workflow-Planer verlor beim Speichern die Eingaben, das Modell und die Wiederholungen eines Bausteins. Gesperrte Bausteine galten als erledigt.
 - **MCP-Server ausgebaut:** spricht MCP `2026-07-28` und ältere Fassungen, 17 neue Werkzeuge zum Steuern (Aufgaben, Agenten, Läufe, Themen). Freigaben laufen über die vorhandene Engine ([Anleitung](docs/system/ARCHON_MCP_SERVER_GUIDE.md)).
   - **Beim Update beachten:** `scripts/archon_mcp_server.py --stdio` und `--call` brauchen jetzt `ARCHON_MCP_API_KEY` und ein laufendes Archon. Vorher liefen sie ohne Rechteprüfung. `/mcp` nimmt nur noch lokale Hostnamen an, weitere über `ARCHON_MCP_ALLOWED_HOSTS`.
   - Über MCP angelegte Aufgaben landen jetzt im Board. Vorher schrieb der Server in eine andere Datenbank.

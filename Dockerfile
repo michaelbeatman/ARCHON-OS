@@ -36,6 +36,27 @@ RUN set -eu; \
     rm -f /tmp/litestream /tmp/litestream.tar.gz; \
     /usr/local/bin/litestream version
 
+# OpenCode fuer den ARCX-Baustein "opencode-agent" (rund 200 MB, abschaltbar mit
+# ARCHON_WITH_OPENCODE=0). Offizielles npm-Paket, Version und SHA-256 gepinnt.
+# "baseline" laeuft auch auf Prozessoren ohne AVX2.
+ARG ARCHON_WITH_OPENCODE=1
+ARG OPENCODE_VERSION=1.19.6
+ARG OPENCODE_SHA256_AMD64=99493c1b96d102faa5e3807c5f2e20f7f1dfc2e5915f0c03c37663adc308a5be
+ARG OPENCODE_SHA256_ARM64=a5931cbf47a2ddd72b966e2e46b7752902026f54d088736337a524ee198232e3
+RUN set -eu; \
+    [ "${ARCHON_WITH_OPENCODE}" = "1" ] || exit 0; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64|x86_64) OC_PKG="opencode-linux-x64-baseline"; OC_SHA="${OPENCODE_SHA256_AMD64}" ;; \
+      arm64|aarch64) OC_PKG="opencode-linux-arm64"; OC_SHA="${OPENCODE_SHA256_ARM64}" ;; \
+      *) echo "opencode: unsupported TARGETARCH ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://registry.npmjs.org/${OC_PKG}/-/${OC_PKG}-${OPENCODE_VERSION}.tgz" -o /tmp/opencode.tgz; \
+    echo "${OC_SHA}  /tmp/opencode.tgz" | sha256sum -c -; \
+    tar -xz -C /tmp -f /tmp/opencode.tgz package/bin/opencode; \
+    install -m 0755 /tmp/package/bin/opencode /usr/local/bin/opencode; \
+    rm -rf /tmp/package /tmp/opencode.tgz; \
+    /usr/local/bin/opencode --version
+
 # Non-root runtime user & group
 RUN groupadd -g 1000 streamlitgroup && \
     useradd -u 1000 -g streamlitgroup -m -s /bin/bash streamlituser

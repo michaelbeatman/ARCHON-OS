@@ -31,7 +31,7 @@ PATH_ARG_KEYS = (
     "notebook_path", "source_path", "destination_path", "workspace",
     "uri", "target", "src", "dst", "image_path", "url",
     "input_path", "output_path", "output_dir", "input_dir", "media_path",
-    "source_dir", "target_dir", "workdir", "cwd",
+    "source_dir", "target_dir", "workdir", "cwd", "workspace_dir",
 )
 AMOUNT_ARG_KEYS = ("amount", "value", "total", "price", "betrag")
 # Tools, bei denen eine max_amount-Constraint einen Betrag erzwingt. Ein

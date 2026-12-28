@@ -26,6 +26,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
+from backend.arcx_harness import HarnessDriver, foreign_process_env, run_harness
+from backend.arcx_harness_opencode import OpenCodeDriver
 from backend.arcx_loader import (
     AEX_ROOT_DIR,
     WORKSPACE_DIR,
@@ -36,6 +38,9 @@ from backend.arcx_loader import (
 )
 
 logger = logging.getLogger("archon_os")
+
+# adapter.protocol -> Treiber. Weitere Programme brauchen nur einen Treiber und ein Manifest.
+_HARNESS_DRIVERS: Dict[str, HarnessDriver] = {"opencode_run": OpenCodeDriver()}
 
 _PLACEHOLDER_RE = re.compile(r"\{\{\s*(inputs|outputs|settings)\.([a-zA-Z0-9_-]+)\s*\}\}")
 _SAFE_SLUG_RE = re.compile(r"[^a-zA-Z0-9._-]+")
@@ -301,6 +306,87 @@ async def _rosbridge_ws_send(ws_url: str, message_obj: Dict[str, Any], *, timeou
             pass
 
 
+async def _run_cli_adapter(
+    manifest: AexManifest,
+    merged_inputs: Dict[str, Any],
+    node: Dict[str, Any],
+    output_paths: Dict[str, str],
+    artifact_dir: Path,
+    timeout_sec: int,
+    *,
+    dry_run: bool,
+) -> Dict[str, Any]:
+    """Lokales Programm starten. Agenten-Programme laufen ueber ihren Harness-Treiber."""
+    mf_sha = compute_manifest_sha256(manifest)
+    if not manifest.adapter.command:
+        return {"status": "error", "error": "AEX CLI-Adapter hat keinen Startbefehl.", "content": ""}
+    argv = _resolve_command_args(
+        manifest.adapter.command,
+        inputs=merged_inputs,
+        outputs=output_paths,
+        settings=manifest.settings,
+    )
+    if dry_run:
+        return {
+            "status": "ok",
+            "dry_run": True,
+            "adapter": "cli",
+            "argv": argv,
+            "content": f"[DRY-RUN] CLI-Befehl validiert: {' '.join(argv)}",
+            "aex_id": manifest.id,
+        }
+    driver = _HARNESS_DRIVERS.get(manifest.adapter.protocol)
+    if driver is not None:
+        res = await run_harness(
+            driver, inputs=merged_inputs, settings=manifest.settings, node=node,
+            artifact_dir=artifact_dir, timeout_sec=timeout_sec,
+        )
+        _record_aex_audit(manifest.id, "ok" if res["status"] == "ok" else "failed", {
+            "adapter": "cli", "harness": driver.program, "sha256": mf_sha[:16],
+            "error_code": res.get("error_code", ""), "cost_usd": res.get("cost_usd"),
+        })
+        return {**res, "aex_id": manifest.id, "aex_sha256": mf_sha}
+    omni_url = os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128/v1")
+    extra_env = build_external_agent_env(
+        manifest,
+        omniroute_url=omni_url,
+        artifact_dir=str(artifact_dir),
+    )
+    proc_env = foreign_process_env(extra_env)
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *argv,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            cwd=str(artifact_dir),
+            env=proc_env,
+        )
+        stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_sec)
+        stdout_txt = stdout_b.decode("utf-8", errors="replace")[:32_000]
+        stderr_txt = stderr_b.decode("utf-8", errors="replace")[:8_000]
+        ok = proc.returncode == 0
+        _record_aex_audit(
+            manifest.id,
+            "ok" if ok else "failed",
+            {"adapter": "cli", "sha256": mf_sha[:16], "returncode": proc.returncode},
+        )
+        return {
+            "status": "ok" if ok else "error",
+            "returncode": proc.returncode,
+            "content": stdout_txt.strip() or stderr_txt.strip(),
+            "stderr": stderr_txt.strip(),
+            "artifact_dir": str(artifact_dir),
+            "outputs": output_paths,
+            "aex_id": manifest.id,
+            "aex_sha256": mf_sha,
+        }
+    except asyncio.TimeoutError:
+        _record_aex_audit(manifest.id, "timeout", {"timeout_sec": timeout_sec})
+        return {"status": "error", "error": f"AEX '{manifest.id}' Timeout nach {timeout_sec}s.", "content": ""}
+    except FileNotFoundError:
+        return {"status": "error", "error": f"CLI-Programm '{argv[0]}' für AEX '{manifest.id}' nicht installiert.", "content": ""}
+
+
 async def execute_aex_plugin(
     aex_id: str,
     params: Dict[str, Any],
@@ -349,8 +435,9 @@ async def execute_aex_plugin(
 
     # Sicherheits-Gate (AEX v1.1 Safety-Profil — greift fuer ERP-Write & Robotik!)
     if not effective_dry_run:
-        hitl_approved = bool(node.get("hitl_approved") or params.get("_hitl_approved"))
-        passkey_verified = bool(node.get("passkey_verified") or params.get("_passkey_verified"))
+        # Nur der Workflow-Runner setzt diese Felder, nie ein Parameter des Bausteins.
+        hitl_approved = bool(node.get("hitl_approved"))
+        passkey_verified = bool(node.get("passkey_verified"))
         if manifest.safety.side_effects == "physical_actuation" and (not hitl_approved or not passkey_verified):
             _record_aex_audit(manifest.id, "blocked_physical_safety", {"side_effects": "physical_actuation"})
             return {
@@ -383,68 +470,14 @@ async def execute_aex_plugin(
         output_paths[out_key] = str(artifact_dir / fname)
 
     adapter_type = manifest.adapter.type
-    mf_sha = compute_manifest_sha256(manifest)
     timeout_sec = int(node.get("timeout_sec") or manifest.adapter.timeout_sec or 120)
     cred_values = resolve_aex_credential_values(manifest)
 
     # 1) CLI-Adapter
     if adapter_type == "cli":
-        if not manifest.adapter.command:
-            return {"status": "error", "error": "AEX CLI-Adapter hat keinen Startbefehl.", "content": ""}
-        argv = _resolve_command_args(
-            manifest.adapter.command,
-            inputs=merged_inputs,
-            outputs=output_paths,
-            settings=manifest.settings,
+        return await _run_cli_adapter(
+            manifest, merged_inputs, node, output_paths, artifact_dir, timeout_sec, dry_run=dry_run,
         )
-        if dry_run:
-            return {
-                "status": "ok",
-                "dry_run": True,
-                "adapter": "cli",
-                "argv": argv,
-                "content": f"[DRY-RUN] CLI-Befehl validiert: {' '.join(argv)}",
-                "aex_id": manifest.id,
-            }
-        omni_url = os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128/v1")
-        extra_env = build_external_agent_env(
-            manifest,
-            omniroute_url=omni_url,
-            artifact_dir=str(artifact_dir),
-        )
-        proc_env = {**os.environ, **extra_env}
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                *argv,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=str(artifact_dir),
-                env=proc_env,
-            )
-            stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_sec)
-            stdout_txt = stdout_b.decode("utf-8", errors="replace")[:32_000]
-            stderr_txt = stderr_b.decode("utf-8", errors="replace")[:8_000]
-            ok = proc.returncode == 0
-            _record_aex_audit(
-                manifest.id,
-                "ok" if ok else "failed",
-                {"adapter": "cli", "sha256": mf_sha[:16], "returncode": proc.returncode},
-            )
-            return {
-                "status": "ok" if ok else "error",
-                "returncode": proc.returncode,
-                "content": stdout_txt.strip() or stderr_txt.strip(),
-                "stderr": stderr_txt.strip(),
-                "artifact_dir": str(artifact_dir),
-                "outputs": output_paths,
-                "aex_id": manifest.id,
-                "aex_sha256": mf_sha,
-            }
-        except asyncio.TimeoutError:
-            _record_aex_audit(manifest.id, "timeout", {"timeout_sec": timeout_sec})
-            return {"status": "error", "error": f"AEX '{manifest.id}' Timeout nach {timeout_sec}s.", "content": ""}
-        except FileNotFoundError:
-            return {"status": "error", "error": f"CLI-Programm '{argv[0]}' für AEX '{manifest.id}' nicht installiert.", "content": ""}
 
     # 2) HTTP / REST / JSON-RPC / GraphQL / OpenAPI / Webhook-Adapter
     if adapter_type == "http":

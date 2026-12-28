@@ -31,6 +31,8 @@ import urllib.request
 import uuid
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
+from backend.node_plugin_params import merged_plugin_params, resolve_upstream_templates
+
 logger = logging.getLogger("archon.workflow_node_plugins")
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,50 +115,6 @@ def _safe_media_input_path(raw_path: str) -> str:
     except Exception:
         pass
     return safe_path_within(p, roots, allow_dirs=False)
-
-
-def resolve_upstream_templates(params: Dict[str, Any], upstream: Dict[str, Any]) -> Dict[str, Any]:
-    """Loest {{upstream.<node_id>.<field>}} und {{upstream.<field>}} in Plugin-Parametern auf."""
-    if not isinstance(params, dict):
-        return {}
-    up = upstream if isinstance(upstream, dict) else {}
-
-    def _lookup(expr: str) -> Optional[str]:
-        parts = [x.strip() for x in expr.split(".") if x.strip()]
-        if not parts or parts[0] != "upstream":
-            return None
-        if len(parts) == 2:
-            key = parts[1]
-            for val in up.values():
-                if isinstance(val, dict) and key in val and val[key] is not None:
-                    return str(val[key])
-        if len(parts) >= 3:
-            node_id = parts[1]
-            cur: Any = up.get(node_id)
-            for k in parts[2:]:
-                if isinstance(cur, dict) and k in cur:
-                    cur = cur[k]
-                else:
-                    cur = None
-                    break
-            if cur is not None:
-                return str(cur)
-        return None
-
-    def _subst(val: Any) -> Any:
-        if isinstance(val, str):
-            return re.sub(
-                r"\{\{\s*(upstream\.[a-zA-Z0-9_.-]+)\s*\}\}",
-                lambda m: _lookup(m.group(1)) if _lookup(m.group(1)) is not None else m.group(0),  # type: ignore[arg-type, return-value]
-                val,
-            )
-        if isinstance(val, list):
-            return [_subst(x) for x in val]
-        if isinstance(val, dict):
-            return {k: _subst(v) for k, v in val.items()}
-        return val
-
-    return _subst(params)
 
 
 # =====================================================================
@@ -862,13 +820,7 @@ async def execute_workflow_node_plugin(
         return {"status": "error", "error": gate.get("reason", "Node-Plugin durch ToolRuntime blockiert"), "content": ""}
 
     # Defaults aus Schema + User-Werte + Upstream-Templates aufloesen
-    merged: Dict[str, Any] = {}
-    for pdef in spec.get("params_schema") or []:
-        if isinstance(pdef, dict) and pdef.get("key"):
-            merged[pdef["key"]] = pdef.get("default")
-    if isinstance(node.get("plugin_params"), dict):
-        merged.update(node["plugin_params"])
-    resolved_params = resolve_upstream_templates(merged, upstream or {})
+    resolved_params = merged_plugin_params(spec, node, upstream or {})
 
     handler = _CORE_HANDLERS.get(spec["plugin_id"])
     if handler:

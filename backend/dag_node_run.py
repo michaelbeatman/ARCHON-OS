@@ -18,6 +18,7 @@ from backend.dag_validation import (
     _shape_upstream_output,
     gate_ancestors_for_node,
 )
+from backend.node_plugin_params import node_plugin_requires_hitl
 
 logger = logging.getLogger("archon.workflow_dag")
 
@@ -58,7 +59,7 @@ def _build_node_call(
 ) -> _DagNodeCall:
     """Löst Freigabepflicht und Ausführungskontext eines Nodes auf."""
     ntype = str(node.get("type") or "agent").lower()
-    requires_gate = ntype == "gate" or bool(node.get("require_hitl"))
+    requires_gate = ntype == "gate" or bool(node.get("require_hitl")) or node_plugin_requires_hitl(ntype)
     # N02-F03: ein privilegiertes Tool braucht die Freigabe EINES
     # Gate-Vorfahren. Ein Gate bloss „irgendwo“ im Plan reicht nicht.
     tool_name = str(node.get("tool") or node.get("plugin_id") or "")
@@ -80,6 +81,9 @@ def _build_node_call(
         # D02/M1: effektiver Node-Cap = restliches Run-Budget (fail-closed).
         "_dag_run_cap_remaining_eur": remaining_cap,
         "_root_ticket_id": run.root_ticket,
+        # Einzige Quelle der Freigabe fuer Bausteine; ueberschreibt Werte aus der DAG-Definition.
+        "hitl_approved": run.approvals.get(nid) is True,
+        "passkey_verified": False,
     }
     return _DagNodeCall(
         nid=nid, node=node, ntype=ntype, upstream=upstream, fingerprint=fp,

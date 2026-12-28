@@ -66,6 +66,7 @@ from backend.dag_validation import (
     _extract_edge_map,
     compute_node_fingerprint,
 )
+from backend.node_plugin_params import describe_node_plugin_run, node_plugin_requires_hitl
 
 logger = logging.getLogger("archon.workflow_dag")
 
@@ -347,6 +348,8 @@ async def _hold_or_reject_at_gate(
     if run.approvals.get(nid) is False:
         await asyncio.to_thread(_update_kanban_task_status, node.get("kanban_task_id"), "blocked", result=rejected_text, block_kind="hitl_rejected")
         return {"approved": False, "status": "rejected"}, "rejected"
+    if node_plugin_requires_hitl(call.ntype):
+        node = {**node, "prompt": describe_node_plugin_run(node, call.upstream)}
     deci_id = await asyncio.to_thread(
         _register_hitl_gate_decision, rid, run.wf_id, node, call.upstream, run.db_path,
         tenant_id=run.tenant_id,

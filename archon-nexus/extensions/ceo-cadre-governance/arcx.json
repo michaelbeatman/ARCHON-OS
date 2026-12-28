@@ -1,0 +1,58 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "ceo-cadre-governance",
+  "name": "CEO Cadre & Model Governance (HITL)",
+  "version": "1.0.0",
+  "description": "Erlaubt dem CEO-Agenten (Jenson), Profil-Aktivierungen und LLM-Modell-Zuweisungen über das HITL-Freigabe-Gate (Autonomie & Freigaben) vorzuschlagen. Änderungen werden erst nach menschlicher 1-Klick-Freigabe atomar angewendet. Ausnahme: Stufe-1-Profile aktivieren und deaktivieren andere Profile direkt.",
+  "category": "governance",
+  "license": "MIT",
+  "enabled": true,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 120,
+    "network": "none",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": false,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "",
+    "banner_color": "",
+    "logo_url": "",
+    "docs_url": "",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {},
+  "inputs": {},
+  "outputs": {},
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "",
+    "author": ""
+  }
+}

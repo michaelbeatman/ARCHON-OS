@@ -50,6 +50,10 @@ async def execute_plugin_node(
             node_type, pexc, exc_info=pexc,
         )
         pres = {"status": "error", "error": f"Plugin-Ausfuehrungsfehler: {pexc}", "content": ""}
+    if str(pres.get("status") or "").lower() == "blocked":
+        # Der Runner kennt nur "error" als Fehlschlag. Ein gesperrter Baustein darf
+        # nicht als erledigt gelten und die Folgeschritte mit leerem Ergebnis starten.
+        pres = {**pres, "status": "error", "blocked": True, "needs_human": True}
     p_err = str(pres.get("status") or "success").lower() in ("error", "failed", "blocked")
     await asyncio.to_thread(
         kanban_update,

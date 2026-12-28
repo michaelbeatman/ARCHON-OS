@@ -108,7 +108,7 @@ export function ForYouGateView({
         if (upload) await saveUploadMeta(taskId, { ...upload, title: upload.title.trim() || item.topic || "Kurzvideo" });
       }
       setBusy("Wird übernommen …");
-      await decideForYou(taskId, decision);
+      await decideForYou(taskId, decision, { contentHash: item.content_hash });
       onDone(
         decision === "reject"
           ? "Der Lauf ist beendet."

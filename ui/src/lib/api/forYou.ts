@@ -25,6 +25,17 @@ export interface ForYouItem {
   parts: ForYouPart[];
   ready: boolean;
   warnings: number;
+  created_at?: string;
+  decision_typ?: string;
+  ref_id?: string;
+  who?: string;
+  exact_text?: string;
+  exact_is_code?: boolean;
+  where?: string;
+  cost?: string;
+  reversible?: string;
+  requires_passkey?: boolean;
+  content_hash?: string;
 }
 
 export interface ForYouScene {
@@ -143,9 +154,22 @@ export const decideTopic = (id: string, action: "start" | "park" | "discard") =>
     timeoutMs: DECIDE_TIMEOUT_MS,
   });
 
-export const decideForYou = (taskId: string, decision: "approve" | "reject") =>
-  apiFetch("/api/decisions/decide", {
+export const decideForYou = (
+  taskId: string,
+  decision: "approve" | "reject",
+  opts?: { contentHash?: string; passkeyProofToken?: string | null },
+) =>
+  apiFetch<{ status?: string; ergebnis?: string }>("/api/decisions/decide", {
     method: "POST",
-    body: { task_id: taskId, decision },
+    body: {
+      task_id: taskId,
+      decision,
+      ...(opts?.contentHash ? { content_hash: opts.contentHash } : {}),
+      ...(opts?.passkeyProofToken ? { passkey_proof_token: opts.passkeyProofToken } : {}),
+    },
+    headers: {
+      ...(opts?.contentHash ? { "x-content-hash": opts.contentHash } : {}),
+      ...(opts?.passkeyProofToken ? { "x-passkey-proof": opts.passkeyProofToken } : {}),
+    },
     timeoutMs: DECIDE_TIMEOUT_MS,
   });

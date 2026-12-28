@@ -72,7 +72,7 @@ export function PendingRequestsPanel({ t, onChanged }: PendingRequestsPanelProps
       setError(null);
       setNotice(null);
       try {
-        await approveRequest(req.id);
+        await approveRequest(req.id, req.content_hash);
         setNotice(
           t("view.approval_policies.approve_ok", "Freigabe für „{title}“ wurde erteilt.", {
             title: req.title || req.id,

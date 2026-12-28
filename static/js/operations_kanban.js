@@ -3104,13 +3104,18 @@
                 // HITL: nur Freigaben der Proof-Typen brauchen einen Passkey.
                 // Kein Proof -> KEIN Fetch (fail-closed). Bei reject nie nötig.
                 let proofToken = null;
+                let contentHash = '';
                 if (decision === 'approve' && (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe')) {
                   if (typeof window.archonDecisionProofContext !== 'function') {
                     throw new Error('Passkey-Modul nicht geladen — Freigabe abgebrochen.');
                   }
-                  const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id);
+                  const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id, task.id);
+                  contentHash = ctx.contentHash || '';
                   if (ctx.needed) {
-                    const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid);
+                    const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
+                      contentHash,
+                      taskId: task.id,
+                    });
                     if (!hitl || !String(hitl.proof_token || '').trim()) {
                       throw new Error('Passkey-Proof fehlt — Freigabe abgebrochen.');
                     }
@@ -3119,9 +3124,10 @@
                 }
                 const headers = { 'Content-Type': 'application/json' };
                 if (proofToken) headers['x-passkey-proof'] = proofToken;
+                if (contentHash) headers['x-content-hash'] = contentHash;
                 const r = await fetch('/api/decisions/decide', {
                   method: 'POST', headers,
-                  body: JSON.stringify({ task_id: task.id, decision, von: 'kanban' }),
+                  body: JSON.stringify({ task_id: task.id, decision, von: 'kanban', ...(contentHash ? { content_hash: contentHash } : {}) }),
                   signal: AbortSignal.timeout(40000)
                 });
                 const d = await r.json().catch(() => ({}));
@@ -3454,13 +3460,18 @@
             // ref_id ist bei Gates die gate-ID (NICHT die task_id) und bei
             // Missionen task-/evt-ID — daher zwingend aus den Metadaten nutzen.
             let proofToken = null;
+            let contentHash = '';
             if (dec2 === 'approve' && (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe')) {
               if (typeof window.archonDecisionProofContext !== 'function') {
                 throw new Error('Passkey-Modul nicht geladen — Freigabe abgebrochen.');
               }
-              const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id);
+              const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id, currentOpsDetailTaskId);
+              contentHash = ctx.contentHash || '';
               if (ctx.needed) {
-                const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid);
+                const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
+                  contentHash,
+                  taskId: currentOpsDetailTaskId,
+                });
                 if (!hitl || !String(hitl.proof_token || '').trim()) {
                   throw new Error('Passkey-Proof fehlt — Freigabe abgebrochen.');
                 }
@@ -3469,10 +3480,11 @@
             }
             const headers2 = { 'Content-Type': 'application/json' };
             if (proofToken) headers2['x-passkey-proof'] = proofToken;
+            if (contentHash) headers2['x-content-hash'] = contentHash;
             const r2 = await fetch('/api/decisions/decide', {
               method: 'POST',
               headers: headers2,
-              body: JSON.stringify({ task_id: currentOpsDetailTaskId, decision: dec2, von: 'kanban' }),
+              body: JSON.stringify({ task_id: currentOpsDetailTaskId, decision: dec2, von: 'kanban', ...(contentHash ? { content_hash: contentHash } : {}) }),
               signal: AbortSignal.timeout(40000)
             });
             const d2 = await r2.json().catch(() => ({}));

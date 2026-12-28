@@ -393,6 +393,40 @@ def _cleanup_challenges() -> None:
         _PROOF_TOKENS.pop(k, None)
 
 
+def _content_hash_matches(bound: str, expected: str) -> bool:
+    want = str(expected or "").strip().lower()
+    have = str(bound or "").strip().lower()
+    if not want:
+        return True
+    if not have:
+        return False
+    return hmac.compare_digest(have, want)
+
+
+def check_hitl_proof_content_hash(token: Optional[str], expected_content_hash: str) -> bool:
+    """Prueft ohne Verbrauch, ob ein Proof-Token zu `expected_content_hash` passt.
+
+    Bei Abweichung wird das veraltete Proof-Token sofort verworfen (fail-closed).
+    """
+    want = str(expected_content_hash or "").strip().lower()
+    raw = str(token or "").strip()
+    if not want or not raw:
+        return True
+    with _LOCK:
+        _cleanup_challenges()
+        entry = _PROOF_TOKENS.get(raw)
+        if not entry:
+            return True
+        bound = str(entry.get("content_hash") or "").strip().lower()
+        if not bound:
+            return True
+        if hmac.compare_digest(bound, want):
+            return True
+        _PROOF_TOKENS.pop(raw, None)
+    _archon_exc_logger.warning("[passkey_hitl] Proof content_hash mismatch — verworfen.")
+    return False
+
+
 def consume_hitl_proof_token(
     token: Optional[str],
     user_id: str,
@@ -401,6 +435,7 @@ def consume_hitl_proof_token(
     resource: str = "",
     *,
     consume: bool = True,
+    content_hash: str = "",
 ) -> bool:
     """Prueft und verbraucht ein Einmal-Passkey-Proof-Token.
 
@@ -457,6 +492,9 @@ def consume_hitl_proof_token(
         if want_resource and (not bound_resource or not hmac.compare_digest(want_resource, bound_resource)):
             _archon_exc_logger.warning("[passkey_hitl] Proof-Resource mismatch — abgelehnt.")
             return False
+    if content_hash and not _content_hash_matches(str(entry.get("content_hash") or ""), content_hash):
+        _archon_exc_logger.warning("[passkey_hitl] Proof-Content-Hash mismatch — abgelehnt.")
+        return False
     return True
 
 
@@ -840,6 +878,24 @@ def _credential_matches_identity(
     return True
 
 
+def _build_hitl_challenge(
+    rp_id: str,
+    uid: str,
+    action_label: str,
+    resource: str,
+    content_hash: str,
+    challenge_b64: str = "",
+) -> str:
+    if challenge_b64:
+        return challenge_b64
+    ch_hash = str(content_hash or "").strip().lower()
+    if not ch_hash:
+        return _b64u_encode(secrets.token_bytes(32))
+    nonce = secrets.token_bytes(16)
+    seed = f"{rp_id}|{uid}|{action_label}|{resource}|{ch_hash}|".encode("utf-8") + nonce
+    return _b64u_encode(hashlib.sha256(seed).digest())
+
+
 def create_hitl_assertion_options(
     user_id: str,
     rp_id: str,
@@ -849,6 +905,7 @@ def create_hitl_assertion_options(
     *,
     challenge_b64: str = "",
     expected_origin: Optional[str] = None,
+    content_hash: str = "",
 ) -> Dict[str, Any]:
     """Erzeugt die Assertion-Optionen; ``challenge_b64`` bindet einen Action-Hash (M66)."""
     uid = str(user_id or "admin").strip() or "admin"
@@ -860,7 +917,10 @@ def create_hitl_assertion_options(
     ]
     if not allow:
         raise ValueError("Kein Passkey fuer diese Adresse registriert.")
-    challenge_b64 = challenge_b64 or _b64u_encode(secrets.token_bytes(32))
+    ch_hash = str(content_hash or "").strip().lower()
+    challenge_b64 = _build_hitl_challenge(
+        rp_id, uid, str(action_label or ""), str(resource or ""), ch_hash, challenge_b64
+    )
     with _LOCK:
         _cleanup_challenges()
         _CHALLENGES[challenge_b64] = {
@@ -871,6 +931,7 @@ def create_hitl_assertion_options(
             "category": category,
             "action_label": str(action_label or ""),
             "resource": str(resource or ""),
+            "content_hash": ch_hash,
             "created_ts": time.time(),
         }
     return {
@@ -879,6 +940,42 @@ def create_hitl_assertion_options(
         "timeout": 60000,
         "userVerification": "required" if (category in _HIGH_RISK_CATEGORIES or category == "all") else "preferred",
         "allowCredentials": allow,
+    }
+
+
+def _issue_hitl_proof_entry(
+    *,
+    uid: str,
+    credential_id: str,
+    cat: str,
+    uv_ok: bool,
+    bound_action: str,
+    bound_resource: str,
+    ch: Dict[str, Any],
+) -> Dict[str, Any]:
+    proof_token = secrets.token_urlsafe(32)
+    bound_content_hash = str(ch.get("content_hash") or "").strip().lower()
+    _cleanup_challenges()
+    _PROOF_TOKENS[proof_token] = {
+        "user_id": uid,
+        "credential_id": credential_id,
+        "category": cat,
+        "uv_verified": uv_ok,
+        "created_ts": time.time(),
+        "action": bound_action,
+        "resource": bound_resource,
+        "content_hash": bound_content_hash,
+    }
+    return {
+        "verified": True,
+        "uv_verified": uv_ok,
+        "proof_token": proof_token,
+        "user_id": uid,
+        "credential_id": credential_id,
+        "category": cat,
+        "action_label": ch.get("action_label") or "",
+        "content_hash": bound_content_hash,
+        "verified_at": datetime.datetime.now().isoformat(),
     }
 
 
@@ -986,27 +1083,12 @@ def verify_hitl_assertion(
         cred["sign_count"] = max(sign_count, stored_count)
         cred["last_used_at"] = datetime.datetime.now().isoformat()
         _save_store(store)
-
-        proof_token = secrets.token_urlsafe(32)
-        _cleanup_challenges()
-        _PROOF_TOKENS[proof_token] = {
-            "user_id": uid,
-            "credential_id": credential_id,
-            "category": cat,
-            "uv_verified": uv_ok,
-            "created_ts": time.time(),
-            # C8: Bindung an Aktion + Ressource aus der Challenge uebernehmen.
-            "action": bound_action,
-            "resource": bound_resource,
-        }
-
-    return {
-        "verified": True,
-        "uv_verified": uv_ok,
-        "proof_token": proof_token,
-        "user_id": uid,
-        "credential_id": credential_id,
-        "category": cat,
-        "action_label": ch.get("action_label") or "",
-        "verified_at": datetime.datetime.now().isoformat(),
-    }
+        return _issue_hitl_proof_entry(
+            uid=uid,
+            credential_id=credential_id,
+            cat=cat,
+            uv_ok=uv_ok,
+            bound_action=bound_action,
+            bound_resource=bound_resource,
+            ch=ch,
+        )

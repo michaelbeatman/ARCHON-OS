@@ -82,6 +82,9 @@ export interface ApprovalRequestItem {
   requester_id?: string | null;
   created_by?: string | null;
   payload_json?: string | null;
+  content_hash?: string;
+  requires_passkey?: boolean;
+  decision_task_id?: string;
 }
 
 

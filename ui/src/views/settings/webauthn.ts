@@ -172,6 +172,7 @@ export async function registerPasskey(
 interface HitlOptionsResponse {
   status?: string;
   required?: boolean;
+  content_hash?: string;
   options?: {
     challenge: string;
     allowCredentials?: Array<{ id: string; type?: string; transports?: string[] }>;
@@ -183,13 +184,14 @@ interface HitlOptionsResponse {
 
 interface HitlVerifyResponse {
   status?: string;
-  proof?: { proof_token?: string };
+  proof?: { proof_token?: string; content_hash?: string };
 }
 
 export interface HitlProof {
   required: boolean;
   verified: boolean;
   proofToken: string | null;
+  contentHash?: string;
 }
 
 /**
@@ -204,6 +206,7 @@ export async function requirePasskeyProof(
   actionLabel: string,
   resource: string,
   force = false,
+  extra?: { contentHash?: string; taskId?: string; requestId?: string },
 ): Promise<HitlProof> {
   const optionsRes = await apiFetch<HitlOptionsResponse>(PASSKEY_HITL_OPTIONS_API, {
     method: "POST",
@@ -213,11 +216,19 @@ export async function requirePasskeyProof(
       action_label: actionLabel,
       resource: resource || userId,
       force,
+      ...(extra?.contentHash ? { content_hash: extra.contentHash } : {}),
+      ...(extra?.taskId ? { task_id: extra.taskId } : {}),
+      ...(extra?.requestId ? { request_id: extra.requestId } : {}),
     },
   });
 
   if (!optionsRes.required) {
-    return { required: false, verified: true, proofToken: null };
+    return {
+      required: false,
+      verified: true,
+      proofToken: null,
+      contentHash: optionsRes.content_hash ?? extra?.contentHash,
+    };
   }
   if (!optionsRes.options) {
     throw new Error("Passkey-Verifizierung erforderlich, aber keine Optionen erhalten.");
@@ -259,5 +270,6 @@ export async function requirePasskeyProof(
     required: true,
     verified: true,
     proofToken: verified.proof?.proof_token ?? null,
+    contentHash: verified.proof?.content_hash ?? optionsRes.content_hash ?? extra?.contentHash,
   };
 }

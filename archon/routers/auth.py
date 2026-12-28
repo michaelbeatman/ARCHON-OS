@@ -144,6 +144,9 @@ class PasskeyHitlOptionsRequest(_AuthRequestBase):
     force: bool = False
     action_label: str = ""
     resource: str = ""
+    content_hash: str = ""
+    task_id: str = ""
+    request_id: str = ""
 
 
 class PasskeyHitlVerifyRequest(_AuthRequestBase):
@@ -839,14 +842,50 @@ def api_passkey_delete_credential(cred_id: str, request: Request, user_id: Optio
     return {"status": "success", **cfg}
 
 
+def _resolve_hitl_content_hash(data: Dict[str, Any]) -> str:
+    import hmac as _hmac
+
+    client_ch = str(data.get("content_hash") or "").strip().lower()
+    task_id = str(data.get("task_id") or "").strip()
+    request_id = str(data.get("request_id") or "").strip()
+    resource = str(data.get("resource") or "").strip()
+    action_label = str(data.get("action_label") or "").strip()
+    server_ch = ""
+    try:
+        from backend.approval_content_hash import (
+            resolve_decision_content_hash,
+            resolve_request_content_hash,
+        )
+
+        if task_id:
+            server_ch = resolve_decision_content_hash(task_id)
+        elif request_id:
+            server_ch = resolve_request_content_hash(request_id)
+        elif resource and action_label.startswith("Gate-Freigabe "):
+            server_ch = resolve_request_content_hash(resource)
+    except Exception:
+        server_ch = ""
+    if client_ch and server_ch and not _hmac.compare_digest(client_ch, server_ch):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "content_changed",
+                "message": "Der Inhalt dieser Freigabe hat sich geändert. Bitte neu laden und erneut freigeben.",
+                "content_hash": server_ch,
+            },
+        )
+    return server_ch or client_ch
+
+
 @router.post("/api/auth/passkey/hitl/options")
 def api_passkey_hitl_options(request: Request, payload: PasskeyHitlOptionsRequest = Body(default=PasskeyHitlOptionsRequest())):
     data = payload.model_dump()
     from backend.passkey_hitl import create_hitl_assertion_options, is_passkey_required
     target_id, _ = _resolve_target_passkey_user(request, data.get("user_id"))
     category = str(data.get("category") or "all")
+    content_hash = _resolve_hitl_content_hash(data)
     if not is_passkey_required(target_id, category) and not data.get("force"):
-        return {"status": "success", "required": False}
+        return {"status": "success", "required": False, "content_hash": content_hash}
     rp_id, origin = _request_rp_id_and_origin(request)
     try:
         opts = create_hitl_assertion_options(
@@ -856,8 +895,9 @@ def api_passkey_hitl_options(request: Request, payload: PasskeyHitlOptionsReques
             action_label=str(data.get("action_label") or ""),
             resource=str(data.get("resource") or ""),
             expected_origin=origin,
+            content_hash=content_hash,
         )
-        return {"status": "success", "required": True, "options": opts}
+        return {"status": "success", "required": True, "options": opts, "content_hash": content_hash}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 

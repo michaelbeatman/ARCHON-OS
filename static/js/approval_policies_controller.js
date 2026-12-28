@@ -257,7 +257,7 @@ async function loadApprovalRequests() {
           <td class="py-2 px-2 text-right">
             ${isPending ? `
               <div class="flex items-center justify-end gap-1">
-                <button type="button" data-id="${_apEscapeHtml(r.id)}" onclick="approveRequest(this.dataset.id)" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[10.5px] font-bold transition cursor-pointer" title="Freigeben">
+                <button type="button" data-id="${_apEscapeHtml(r.id)}" data-hash="${_apEscapeHtml(r.content_hash || '')}" onclick="approveRequest(this.dataset.id, this.dataset.hash)" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[10.5px] font-bold transition cursor-pointer" title="Freigeben">
                   Freigeben
                 </button>
                 <button type="button" data-id="${_apEscapeHtml(r.id)}" onclick="openRejectDialog(this.dataset.id)" class="px-2 py-1 rounded border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 font-mono text-[10.5px] transition cursor-pointer" title="Ablehnen">
@@ -278,19 +278,35 @@ async function loadApprovalRequests() {
   }
 }
 
-async function approveRequest(reqId) {
+async function approveRequest(reqId, contentHash = "") {
   try {
+    const baseHeaders = contentHash ? { "x-content-hash": contentHash } : {};
     const send = (extra = {}) => fetch(`/api/operations/approvals/requests/${reqId}/approve`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...extra },
+      headers: { "Content-Type": "application/json", ...baseHeaders, ...extra },
       body: JSON.stringify({ approver_id: _activeApprovalActor() })
     });
     let res = await send();
+    if (res.status === 409) {
+      await loadApprovalRequests();
+      throw new Error("Inhalt hat sich geändert — Liste aktualisiert, bitte erneut prüfen.");
+    }
     // Welche Anfragen einen Passkey brauchen, entscheidet allein der Server.
     if (res.status === 403 && (await res.clone().text()).includes("Passkey")) {
       const ctx = await window.archonDecisionProofContext("permission_gate", reqId);
-      const pk = await window.requirePasskeyForHitl("all", ctx.actionLabel, true, ctx.ref, ctx.sessionUid);
-      res = await send({ "x-passkey-proof": pk.proof_token || "" });
+      const effectiveHash = contentHash || ctx.contentHash || "";
+      const pk = await window.requirePasskeyForHitl("all", ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
+        contentHash: effectiveHash,
+        requestId: reqId,
+      });
+      res = await send({
+        "x-passkey-proof": pk.proof_token || "",
+        ...(effectiveHash ? { "x-content-hash": effectiveHash } : {}),
+      });
+      if (res.status === 409) {
+        await loadApprovalRequests();
+        throw new Error("Inhalt hat sich geändert — Liste aktualisiert, bitte erneut prüfen.");
+      }
     }
     if (!res.ok) throw new Error("Freigabe fehlgeschlagen");
     await loadApprovalRequests();

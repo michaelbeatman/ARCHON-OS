@@ -511,16 +511,28 @@ def create_decision(
 
 
 @router.get("/api/decisions/proof-action")
-def api_decision_proof_action(typ: str, ref: str) -> Dict[str, str]:
+def api_decision_proof_action(typ: str, ref: str, task_id: str = "") -> Dict[str, str]:
     """B5: SSOT-Endpunkt fuer die HITL-Proof-Aktion.
 
     Das Frontend erzeugt den Aktionsstring NICHT mehr lokal, sondern liest
     ihn hier. Decide-Endpoint und Gate-Executor rufen dieselbe Funktion;
     damit existiert genau eine Quelle fuer die Aktionsbindung.
     """
+    from backend.approval_content_hash import (
+        resolve_decision_content_hash,
+        resolve_request_content_hash,
+    )
     from backend.passkey_hitl import decision_proof_action
 
-    return {"action": decision_proof_action(typ, ref)}
+    content_hash = ""
+    if str(task_id or "").strip():
+        content_hash = resolve_decision_content_hash(task_id)
+    elif str(typ or "").strip() == "permission_gate" and str(ref or "").strip():
+        content_hash = resolve_request_content_hash(ref)
+    out: Dict[str, str] = {"action": decision_proof_action(typ, ref)}
+    if content_hash:
+        out["content_hash"] = content_hash
+    return out
 
 
 async def _followup_synthesis(pid: str, dossier: str, dec: dict) -> str:

@@ -13,6 +13,9 @@ import { ThemeProvider } from "@/lib/theme";
 const ExtensionSurfaceView = lazy(() =>
   import("@/views/plugins/ExtensionSurfaceView").then((m) => ({ default: m.ExtensionSurfaceView })),
 );
+const MobilShell = lazy(() =>
+  import("@/views/mobil/MobilShell").then((m) => ({ default: m.MobilShell })),
+);
 
 function currentPath(): string {
   const raw = window.location.pathname;
@@ -136,6 +139,7 @@ function AppShell() {
     setPath(normalized);
   }, []);
 
+  const isMobil = path === "/mobil" || path.startsWith("/mobil/");
   const isDashboard = path === DASHBOARD.path || path === "/";
   const extSurfaceId = path.startsWith("/ext/") ? path.slice("/ext/".length).split("/")[0] || "" : "";
   const navItem = NAV_ITEMS.find((i) => i.path === path);
@@ -144,6 +148,31 @@ function AppShell() {
   const moduleStates = useModuleStates();
   const moduleId = NAV_PILLARS.find((p) => p.items.some((i) => i.id === key))?.moduleId;
   const moduleOff = moduleId !== undefined && moduleStates?.get(moduleId) !== true;
+
+  if (isMobil) {
+    return (
+      <div
+        style={{
+          height: "100%",
+          overflow: "hidden",
+          background: "var(--background, #ffffff)",
+          fontFamily: "var(--ds-font-sans)",
+        }}
+      >
+        <ErrorBoundary resetKey={`mobil:${authEpoch}`}>
+          <Suspense fallback={<div style={{ padding: 24, fontSize: 15, color: "var(--text-muted)" }}>Archon wird geladen …</div>}>
+            <MobilShell
+              key={authEpoch}
+              authState={authState}
+              onOpenLogin={() => setShowLogin(true)}
+              onLoggedOut={() => setAuthState("unauthenticated")}
+            />
+          </Suspense>
+        </ErrorBoundary>
+        <LoginDialog open={showLogin} onClose={() => setShowLogin(false)} onSuccess={handleLoginSuccess} />
+      </div>
+    );
+  }
 
   return (
     <div

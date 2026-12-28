@@ -1,0 +1,497 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Activity, Inbox, Menu, Mic, Plus } from "lucide-react";
+import type { ForYouGate, UploadMeta } from "@/lib/api/forYou";
+import {
+  approveWaitingItem,
+  askQuestionOnItem,
+  ContentChangedError,
+  formatClockDe,
+  loadMobilDashboard,
+  loadMobilGateDetail,
+  loadPasskeyStatus,
+  logoutDevice,
+  MobilOfflineError,
+  openPendingItem,
+  rejectWaitingItem,
+  stopAgent,
+  stopAllAgents,
+  type MobilBudgetSummary,
+  type MobilDashboardData,
+  type MobilDecisionReceipt,
+  type MobilPasskeyStatus,
+  type MobilRunningItem,
+  type MobilWaitingItem,
+} from "@/lib/mobil/aktionen";
+import { BelegScreen } from "./BelegScreen";
+import { FreigabeScreen } from "./FreigabeScreen";
+import { JetztScreen } from "./JetztScreen";
+import { LaeuftScreen } from "./LaeuftScreen";
+import { MehrScreen } from "./MehrScreen";
+import { PlatzhalterScreen } from "./PlatzhalterScreen";
+import { VideoAbnahmeScreen } from "./VideoAbnahmeScreen";
+import "./mobil.css";
+
+type MobilTab = "jetzt" | "laeuft" | "jarvis" | "senden" | "mehr";
+type MobilScreen = MobilTab | "freigabe" | "video" | "beleg";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+}
+
+interface MobilShellProps {
+  authState: "checking" | "authenticated" | "unauthenticated";
+  onOpenLogin: () => void;
+  onLoggedOut: () => void;
+}
+
+const EMPTY_BUDGET: MobilBudgetSummary = {
+  spentEur: null,
+  limitEur: null,
+  label: "Tagesbudget nicht angegeben",
+};
+
+export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellProps) {
+  const [screen, setScreen] = useState<MobilScreen>("jetzt");
+  const [waiting, setWaiting] = useState<MobilWaitingItem[]>([]);
+  const [running, setRunning] = useState<MobilRunningItem[]>([]);
+  const [budget, setBudget] = useState<MobilBudgetSummary>(EMPTY_BUDGET);
+  const [passkeyStatus, setPasskeyStatus] = useState<MobilPasskeyStatus>({
+    enabled: false,
+    hasCredentials: false,
+    count: 0,
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [offline, setOffline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine === false : false,
+  );
+  const [offlineSince, setOfflineSince] = useState<Date | null>(() =>
+    typeof navigator !== "undefined" && navigator.onLine === false ? new Date() : null,
+  );
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [selectedItem, setSelectedItem] = useState<MobilWaitingItem | null>(null);
+  const [gateDetail, setGateDetail] = useState<ForYouGate | null>(null);
+  const [loadingGate, setLoadingGate] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [stopBusyId, setStopBusyId] = useState<string | null>(null);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [receipt, setReceipt] = useState<MobilDecisionReceipt | null>(null);
+
+  const installPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
+  const [canInstallPwa, setCanInstallPwa] = useState(false);
+
+  const markOffline = useCallback(() => {
+    setOffline(true);
+    setOfflineSince((prev) => prev ?? new Date());
+  }, []);
+
+  const refresh = useCallback(async (): Promise<MobilDashboardData | null> => {
+    if (authState === "unauthenticated") {
+      setLoading(false);
+      return null;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      markOffline();
+      setLoading(false);
+      return null;
+    }
+    try {
+      const [dash, pk] = await Promise.all([loadMobilDashboard(), loadPasskeyStatus()]);
+      setWaiting(dash.waiting);
+      setRunning(dash.running);
+      setBudget(dash.budget);
+      setPasskeyStatus(pk);
+      setLastSyncedAt(dash.fetchedAt);
+      setOffline(false);
+      setOfflineSince(null);
+      setErrorMsg(null);
+      return dash;
+    } catch (err) {
+      if (err instanceof MobilOfflineError) {
+        markOffline();
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : "Daten konnten nicht geladen werden.");
+      }
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [authState, markOffline]);
+
+  // Service Worker fuer die App-Huelle registrieren (nur unter /app/mobil)
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/app/sw-mobil.js", { scope: "/app/" }).catch(() => {
+      /* In unsicheren Kontexten oder Tests ohne SW still ignorieren */
+    });
+  }, []);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      installPromptRef.current = e as BeforeInstallPromptEvent;
+      setCanInstallPwa(true);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  useEffect(() => {
+    const onOffline = () => markOffline();
+    const onOnline = () => {
+      setOffline(false);
+      setOfflineSince(null);
+      void refresh();
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [markOffline, refresh]);
+
+  useEffect(() => {
+    if (authState === "checking") return;
+    void refresh();
+    const iv = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 15_000);
+    return () => window.clearInterval(iv);
+  }, [authState, refresh]);
+
+  const handleOpenItem = useCallback((item: MobilWaitingItem) => {
+    setErrorMsg(null);
+    setGateDetail(null);
+    openPendingItem(item, ({ screen: targetScreen, item: targetItem }) => {
+      setSelectedItem(targetItem);
+      setScreen(targetScreen);
+      if (targetItem.sourceKind === "for_you" && targetItem.taskId && targetItem.forYouItem?.source === "workflow") {
+        setLoadingGate(true);
+        void loadMobilGateDetail(targetItem.taskId)
+          .then((g) => setGateDetail(g))
+          .catch((err) => {
+            if (err instanceof MobilOfflineError) markOffline();
+            else setErrorMsg(err instanceof Error ? err.message : "Details konnten nicht geladen werden.");
+          })
+          .finally(() => setLoadingGate(false));
+      }
+    });
+  }, [markOffline]);
+
+  const handleApprove = useCallback(
+    async (uploadMeta?: UploadMeta | null) => {
+      if (!selectedItem || offline) return;
+      setActionBusy(true);
+      setErrorMsg(null);
+      try {
+        const res = await approveWaitingItem(selectedItem, { uploadMeta, gate: gateDetail });
+        setReceipt(res);
+        setWaiting((prev) => prev.filter((w) => w.id !== selectedItem.id));
+        setScreen("beleg");
+        void refresh();
+      } catch (err) {
+        if (err instanceof MobilOfflineError) {
+          markOffline();
+          setErrorMsg(err.message);
+        } else if (err instanceof ContentChangedError) {
+          setErrorMsg(err.message);
+          const dash = await refresh();
+          const updated = dash?.waiting.find((w) => w.id === selectedItem.id);
+          if (updated) setSelectedItem(updated);
+        } else {
+          setErrorMsg(err instanceof Error ? err.message : "Freigabe fehlgeschlagen.");
+        }
+      } finally {
+        setActionBusy(false);
+      }
+    },
+    [selectedItem, offline, gateDetail, refresh, markOffline, waiting],
+  );
+
+  const handleReject = useCallback(
+    async (reason: string) => {
+      if (!selectedItem || offline) return;
+      setActionBusy(true);
+      setErrorMsg(null);
+      try {
+        const res = await rejectWaitingItem(selectedItem, reason);
+        setReceipt(res);
+        setWaiting((prev) => prev.filter((w) => w.id !== selectedItem.id));
+        setScreen("beleg");
+        void refresh();
+      } catch (err) {
+        if (err instanceof MobilOfflineError) {
+          markOffline();
+        }
+        setErrorMsg(err instanceof Error ? err.message : "Ablehnung fehlgeschlagen.");
+      } finally {
+        setActionBusy(false);
+      }
+    },
+    [selectedItem, offline, refresh, markOffline],
+  );
+
+  const handleStopOne = useCallback(
+    async (target: MobilRunningItem) => {
+      if (offline) return;
+      setStopBusyId(target.id);
+      setErrorMsg(null);
+      try {
+        await stopAgent(target);
+        await refresh();
+      } catch (err) {
+        if (err instanceof MobilOfflineError) markOffline();
+        setErrorMsg(err instanceof Error ? err.message : "Beenden fehlgeschlagen.");
+      } finally {
+        setStopBusyId(null);
+      }
+    },
+    [offline, refresh, markOffline],
+  );
+
+  const handleStopAll = useCallback(async () => {
+    if (offline) return;
+    setStopBusyId("__all__");
+    setErrorMsg(null);
+    try {
+      await stopAllAgents(running);
+      await refresh();
+    } catch (err) {
+      if (err instanceof MobilOfflineError) markOffline();
+      setErrorMsg(err instanceof Error ? err.message : "Beenden fehlgeschlagen.");
+    } finally {
+      setStopBusyId(null);
+    }
+  }, [offline, running, refresh, markOffline]);
+
+  const handleLogout = useCallback(async () => {
+    setLogoutBusy(true);
+    try {
+      await logoutDevice();
+      onLoggedOut();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Abmelden fehlgeschlagen.");
+    } finally {
+      setLogoutBusy(false);
+    }
+  }, [onLoggedOut]);
+
+  const handleInstallPwa = useCallback(async () => {
+    const promptEvt = installPromptRef.current;
+    if (!promptEvt) return;
+    await promptEvt.prompt();
+    installPromptRef.current = null;
+    setCanInstallPwa(false);
+  }, []);
+
+  const showTabs = screen === "jetzt" || screen === "laeuft" || screen === "jarvis" || screen === "senden" || screen === "mehr";
+  const tabs: Array<{ id: MobilTab; label: string; icon: typeof Inbox; badge?: number }> = [
+    { id: "jetzt", label: "Jetzt", icon: Inbox, badge: waiting.length > 0 ? waiting.length : undefined },
+    { id: "laeuft", label: "Läuft", icon: Activity },
+    { id: "jarvis", label: "Jarvis", icon: Mic },
+    { id: "senden", label: "Senden", icon: Plus },
+    { id: "mehr", label: "Mehr", icon: Menu },
+  ];
+
+  const offlineBannerText = offlineSince
+    ? `Archon ist seit ${formatClockDe(offlineSince).replace(" Uhr", "")} nicht erreichbar. Du siehst den letzten Stand. Freigeben geht erst wieder mit Verbindung.`
+    : "Archon ist nicht erreichbar. Du siehst den letzten Stand. Freigeben geht erst wieder mit Verbindung.";
+
+  return (
+    <div className="archon-mobil-root" data-testid="archon-mobil-root">
+      <div className="archon-mobil-frame">
+        {offline && (
+          <div
+            role="status"
+            style={{
+              flex: "none",
+              padding: "14px 20px",
+              background: "var(--mobil-warnbg)",
+              color: "var(--mobil-warn)",
+              fontSize: 14,
+              fontWeight: 500,
+            }}
+          >
+            {offlineBannerText}
+          </div>
+        )}
+
+        {authState === "unauthenticated" ? (
+          <main
+            className="archon-mobil-scroll"
+            style={{ padding: "48px 20px 24px", display: "flex", flexDirection: "column", gap: 20, justifyContent: "center" }}
+          >
+            <h1 style={{ margin: 0, fontSize: 32, lineHeight: 1.15, fontWeight: 700 }}>Anmeldung nötig</h1>
+            <p style={{ margin: 0, fontSize: 16, color: "var(--mobil-mid)" }}>
+              Melde dich an, um offene Freigaben und laufende Agenten zu sehen.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              style={{
+                height: 56,
+                border: 0,
+                borderRadius: 14,
+                background: "var(--mobil-btn)",
+                color: "var(--mobil-btnfg)",
+                fontSize: 17,
+                fontWeight: 600,
+              }}
+            >
+              Jetzt anmelden
+            </button>
+          </main>
+        ) : (
+          <>
+            {screen === "jetzt" && (
+              <JetztScreen
+                waiting={waiting}
+                running={running}
+                loading={loading}
+                offline={offline}
+                lastSyncedAt={lastSyncedAt}
+                errorMsg={errorMsg}
+                onOpenItem={handleOpenItem}
+                onRefresh={() => void refresh()}
+              />
+            )}
+
+            {screen === "freigabe" && selectedItem && (
+              <FreigabeScreen
+                item={selectedItem}
+                gate={gateDetail}
+                offline={offline}
+                busy={actionBusy}
+                errorMsg={errorMsg}
+                onBack={() => {
+                  setErrorMsg(null);
+                  setScreen("jetzt");
+                }}
+                onApprove={() => void handleApprove()}
+                onReject={(reason) => void handleReject(reason)}
+                onAskQuestion={(txt) => askQuestionOnItem(selectedItem, txt)}
+              />
+            )}
+
+            {screen === "video" && selectedItem && (
+              <VideoAbnahmeScreen
+                item={selectedItem}
+                gate={gateDetail}
+                loadingGate={loadingGate}
+                offline={offline}
+                busy={actionBusy}
+                errorMsg={errorMsg}
+                onBack={() => {
+                  setErrorMsg(null);
+                  setScreen("jetzt");
+                }}
+                onApprove={(meta) => void handleApprove(meta)}
+                onRequestChanges={(reason) => void handleReject(reason)}
+              />
+            )}
+
+            {screen === "beleg" && receipt && (
+              <BelegScreen
+                receipt={receipt}
+                remainingCount={waiting.length}
+                onDone={() => {
+                  setReceipt(null);
+                  setSelectedItem(null);
+                  setScreen("jetzt");
+                }}
+              />
+            )}
+
+            {screen === "laeuft" && (
+              <LaeuftScreen
+                running={running}
+                budget={budget}
+                offline={offline}
+                busyId={stopBusyId}
+                errorMsg={errorMsg}
+                onStopOne={(it) => void handleStopOne(it)}
+                onStopAll={() => void handleStopAll()}
+              />
+            )}
+
+            {(screen === "jarvis" || screen === "senden") && (
+              <PlatzhalterScreen kind={screen} onBackToJetzt={() => setScreen("jetzt")} />
+            )}
+
+            {screen === "mehr" && (
+              <MehrScreen
+                offline={offline}
+                passkeyStatus={passkeyStatus}
+                canInstallPwa={canInstallPwa}
+                logoutBusy={logoutBusy}
+                onInstallPwa={() => void handleInstallPwa()}
+                onLogout={() => void handleLogout()}
+              />
+            )}
+
+            {showTabs && (
+              <nav aria-label="Hauptbereiche" className="archon-mobil-tabbar">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const active = screen === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        setErrorMsg(null);
+                        setScreen(tab.id);
+                      }}
+                      style={{
+                        position: "relative",
+                        border: 0,
+                        background: "none",
+                        color: active ? "var(--mobil-red)" : "var(--mobil-mute)",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 4,
+                        fontSize: 12,
+                        fontWeight: 500,
+                      }}
+                    >
+                      <Icon size={24} aria-hidden="true" />
+                      <span>{tab.label}</span>
+                      {tab.badge !== undefined && (
+                        <span
+                          style={{
+                            position: "absolute",
+                            top: 8,
+                            left: "calc(50% + 4px)",
+                            minWidth: 20,
+                            height: 20,
+                            padding: "0 5px",
+                            boxSizing: "border-box",
+                            borderRadius: 10,
+                            background: "var(--mobil-red)",
+                            color: "#ffffff",
+                            fontSize: 12,
+                            fontWeight: 700,
+                            lineHeight: "20px",
+                            textAlign: "center",
+                          }}
+                        >
+                          {tab.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

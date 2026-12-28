@@ -64,7 +64,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
     setToastMsg(null);
     try {
       if (action === "approve") {
-        await approveRequest(req.id);
+        await approveRequest(req.id, req.content_hash);
       } else {
         await apiFetch(`${APPROVALS_API}/requests/${encodeURIComponent(req.id)}/reject`, {
           method: "POST",

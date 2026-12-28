@@ -1,12 +1,15 @@
 import { useCallback } from "react";
 import {
+  ApiError,
   apiFetch,
   type KanbanBulkResponse,
   type KanbanCreateTaskResponse,
   type KanbanMetaResponse,
   type KanbanQualityReviewResponse,
   type KanbanStatusUpdateResponse,
+  type KanbanTaskDetailResponse,
 } from "@/lib/api";
+import { requirePasskeyProof } from "@/views/settings/webauthn";
 import {
   ACTION_TIMEOUT_MS,
   BULK_API,
@@ -133,16 +136,62 @@ export function useKanbanActions(host: KanbanActionsHost) {
     (taskId: string, decision: "approve" | "reject") =>
       run(
         async () => {
-          const res = await apiFetch<{ status?: string; ergebnis?: string }>("/api/decisions/decide", {
-            method: "POST",
-            body: { task_id: taskId, decision },
-            timeoutMs: ACTION_TIMEOUT_MS,
-          });
-          setNotice(
-            decision === "approve"
-              ? res?.ergebnis || "Freigabe erteilt."
-              : res?.ergebnis || "Entscheidung abgelehnt (Workflow-Lauf beendet).",
-          );
+          let contentHash = "";
+          let proofToken: string | null = null;
+          if (decision === "approve") {
+            const detail = await apiFetch<KanbanTaskDetailResponse>(
+              `${TASKS_API}/${encodeURIComponent(taskId)}`,
+              { timeoutMs: ACTION_TIMEOUT_MS },
+            );
+            const rec = (detail?.task ?? {}) as Record<string, unknown>;
+            const dec = (rec.decision && typeof rec.decision === "object"
+              ? (rec.decision as Record<string, unknown>)
+              : null);
+            const typ = String(dec?.typ ?? "");
+            const refId = String(dec?.ref_id ?? taskId);
+            if (typ && refId) {
+              const query = new URLSearchParams({ typ, ref: refId, task_id: taskId });
+              const meta = await apiFetch<{ action: string; content_hash?: string }>(
+                `/api/decisions/proof-action?${query}`,
+              );
+              contentHash = meta.content_hash ?? "";
+              if (["permission_gate", "mission_freigabe", "boardroom_no_consensus", "synthesis_freigabe"].includes(typ)) {
+                const me = await apiFetch<{ user?: { id?: string; username?: string } }>("/api/auth/me");
+                const uid = String(me.user?.id || me.user?.username || "").trim();
+                const proof = await requirePasskeyProof(uid, "all", meta.action, refId, false, {
+                  contentHash,
+                  taskId,
+                });
+                proofToken = proof.proofToken;
+              }
+            }
+          }
+          try {
+            const res = await apiFetch<{ status?: string; ergebnis?: string }>("/api/decisions/decide", {
+              method: "POST",
+              body: {
+                task_id: taskId,
+                decision,
+                ...(contentHash ? { content_hash: contentHash } : {}),
+                ...(proofToken ? { passkey_proof_token: proofToken } : {}),
+              },
+              headers: {
+                ...(contentHash ? { "x-content-hash": contentHash } : {}),
+                ...(proofToken ? { "x-passkey-proof": proofToken } : {}),
+              },
+              timeoutMs: ACTION_TIMEOUT_MS,
+            });
+            setNotice(
+              decision === "approve"
+                ? res?.ergebnis || "Freigabe erteilt."
+                : res?.ergebnis || "Entscheidung abgelehnt (Workflow-Lauf beendet).",
+            );
+          } catch (err) {
+            if (err instanceof ApiError && err.status === 409) {
+              throw new Error("Der Inhalt dieser Freigabe hat sich geändert. Aufgabe wurde neu geladen — bitte erneut prüfen.");
+            }
+            throw err;
+          }
         },
         { refreshDetail: true },
       ),

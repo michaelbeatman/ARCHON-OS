@@ -505,13 +505,18 @@
           if (!dec) throw new Error('Kein Decision-Block gefunden — Freigabe abgebrochen.');
         }
         let proofToken = null;
+        let contentHash = '';
         if (decision === 'approve' && (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe')) {
           if (typeof window.archonDecisionProofContext !== 'function') {
             throw new Error('Passkey-Modul nicht geladen — Freigabe abgebrochen.');
           }
-          const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id);
+          const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id, taskId);
+          contentHash = ctx.contentHash || '';
           if (ctx.needed) {
-            const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid);
+            const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
+              contentHash,
+              taskId,
+            });
             if (!hitl || !String(hitl.proof_token || '').trim()) {
               throw new Error('Passkey-Proof fehlt — Freigabe abgebrochen.');
             }
@@ -520,11 +525,12 @@
         }
         const headers = { 'Content-Type': 'application/json' };
         if (proofToken) headers['x-passkey-proof'] = proofToken;
+        if (contentHash) headers['x-content-hash'] = contentHash;
         const res = await fetch('/api/decisions/decide', {
           method: 'POST',
           headers,
           signal: AbortSignal.timeout(25000),
-          body: JSON.stringify({ task_id: taskId, decision, von: 'mc-startseite' })
+          body: JSON.stringify({ task_id: taskId, decision, von: 'mc-startseite', ...(contentHash ? { content_hash: contentHash } : {}) })
         });
         if (typeof showNotification === 'function') {
           if (res.ok) showNotification(mcT('ui.mission_control_cockpit.decision_title', 'Entscheidung'), `${taskId} → ${decision}`, 'success');

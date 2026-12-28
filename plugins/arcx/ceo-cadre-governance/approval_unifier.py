@@ -51,17 +51,36 @@ def list_unified_requests(
             if domain_filter and domain_filter != "system":
                 continue
             seen_ids.add(gid)
+            g_payload = g.get("payload") if isinstance(g.get("payload"), dict) else {}
+            install_cmd = ""
+            if g.get("kind") == "paket_installation" and g_payload.get("permission_id"):
+                try:
+                    from backend.tool_permission_manager import ToolPermissionManager
+
+                    for prop in ToolPermissionManager().list_proposals():
+                        if str(prop.get("id") or "") == str(g_payload.get("permission_id")):
+                            install_cmd = str(prop.get("command") or "")
+                            break
+                except Exception:
+                    install_cmd = ""
             out.insert(0, {
                 "id": gid,
                 "domain": "system",
                 "title": str(g.get("detail") or f"Permission Gate ({g.get('kind') or 'tools'})"),
                 "amount": 0.0,
                 "reference_id": gid,
+                "decision_task_id": str(g.get("decision_task_id") or ""),
                 "status": g_status,
                 "requester_id": str(g.get("requested_by") or "agent:ui-owner"),
                 "created_at": str(g.get("created_at") or ""),
                 "payload_json": json.dumps(
-                    {"source": "permission_gate", "kind": g.get("kind"), "detail": g.get("detail")},
+                    {
+                        "source": "permission_gate",
+                        "kind": g.get("kind"),
+                        "detail": g.get("detail"),
+                        "payload": g_payload,
+                        "command": install_cmd,
+                    },
                     ensure_ascii=False,
                 ),
             })
@@ -130,7 +149,7 @@ def list_unified_requests(
                 kconn = _get_kanban_connection()
                 try:
                     krows = kconn.execute(
-                        "SELECT id, title, assignee, status, created_at FROM tasks "
+                        "SELECT id, title, body, assignee, status, created_at FROM tasks "
                         "WHERE block_kind = 'approval' AND status IN ('blocked', 'awaiting_approval', 'todo') "
                         "ORDER BY rowid DESC LIMIT 25"
                     ).fetchall()
@@ -154,7 +173,12 @@ def list_unified_requests(
                         "requester_id": assignee,
                         "created_at": str(kr["created_at"] or ""),
                         "payload_json": json.dumps(
-                            {"source": "kanban_autonomy", "task_id": ktid, "assignee": assignee},
+                            {
+                                "source": "kanban_autonomy",
+                                "task_id": ktid,
+                                "assignee": assignee,
+                                "body": str(kr["body"] or ""),
+                            },
                             ensure_ascii=False,
                         ),
                     })
@@ -279,6 +303,7 @@ def decide_unified_request(
             _approve_kanban_task_db(ktask_id)
             try:
                 import asyncio
+
                 from archon.core.task_registry import spawn as _spawn_tracked
                 try:
                     loop = asyncio.get_running_loop()

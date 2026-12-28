@@ -185,6 +185,24 @@ def api_approve_policy_change_proposal(request: Request, proposal_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _enrich_approval_items(items: list) -> list:
+    from backend.approval_content_hash import resolve_request_content_hash
+
+    out = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        rec = dict(item)
+        rid = str(rec.get("id") or "")
+        if not rec.get("content_hash") and rid:
+            rec["content_hash"] = resolve_request_content_hash(rid)
+        if "requires_passkey" not in rec:
+            dom = str(rec.get("domain") or "").strip().lower()
+            rec["requires_passkey"] = _is_rights_gate(rid) or (dom == "system" and not rid.startswith("gate-"))
+        out.append(rec)
+    return out
+
+
 @router.get("/approvals/requests")
 def api_get_approval_requests(request: Request, status: Optional[str] = None, domain: Optional[str] = None):
     """Gibt Freigabeanfragen aus der Warteschlange zurück (inkl. Permission-Gates & Decision-Tasks)."""
@@ -193,7 +211,7 @@ def api_get_approval_requests(request: Request, status: Optional[str] = None, do
         from backend.approval_policy_engine import approval_engine
         from plugins.arcx.ceo_cadre_governance_bridge import list_unified_requests
         requests = list_unified_requests(approval_engine.get_requests(status=status, domain=domain), status=status, domain=domain)
-        return {"status": "success", "requests": requests}
+        return {"status": "success", "requests": _enrich_approval_items(requests)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -245,12 +263,49 @@ def _is_rights_gate(request_id: str) -> bool:
     return any(g.get("id") == request_id and g.get("kind") in _PASSKEY_GATE_KINDS for g in gates)
 
 
+def _verify_request_content_hash(request: Request, request_id: str, proof_token: str = "") -> None:
+    import hmac as _hmac
+
+    client_ch = str(request.headers.get("x-content-hash") or "").strip().lower()
+    proof = str(proof_token or request.headers.get("x-passkey-proof") or "").strip()
+    if not client_ch and not proof:
+        return
+    try:
+        from backend.approval_content_hash import resolve_request_content_hash
+        from backend.passkey_hitl import check_hitl_proof_content_hash
+
+        expected_ch = resolve_request_content_hash(request_id)
+    except Exception:
+        return
+    if not expected_ch:
+        return
+    if client_ch and not _hmac.compare_digest(client_ch, expected_ch):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "content_changed",
+                "message": "Der Inhalt dieser Freigabe hat sich geändert. Bitte neu prüfen und erneut freigeben.",
+                "content_hash": expected_ch,
+            },
+        )
+    if proof and not check_hitl_proof_content_hash(proof, expected_ch):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "content_changed",
+                "message": "Der Inhalt hat sich seit der Passkey-Bestätigung geändert. Bitte neu prüfen und erneut freigeben.",
+                "content_hash": expected_ch,
+            },
+        )
+
+
 def _approve_rights_gate(request: Request, gate_id: str) -> dict:
     """Derselbe Weg wie im Kanban: Passkey pruefen, dann der zentrale Gate-Executor."""
     from archon.routers._decision_api import _decision_hitl_proof
     from archon.routers._decision_followups import _FOLGE_OK
     from archon.routers.decisions import _followup_permission_gate
 
+    _verify_request_content_hash(request, gate_id)
     proof, uid = _decision_hitl_proof(request, {}, "permission_gate", gate_id)
     ergebnis = asyncio.run(_followup_permission_gate(gate_id, proof, uid))
     if not ergebnis.startswith(_FOLGE_OK):
@@ -266,6 +321,7 @@ def api_approve_request(request: Request, request_id: str):
     try:
         if _is_rights_gate(request_id):
             return _approve_rights_gate(request, request_id)
+        _verify_request_content_hash(request, request_id)
         from plugins.arcx.ceo_cadre_governance_bridge import decide_unified_request
         if (unified := decide_unified_request(request_id, "approve", actor=approver_id)) is not None:
             return {"status": "success", "result": unified}

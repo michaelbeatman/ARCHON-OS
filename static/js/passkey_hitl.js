@@ -207,7 +207,7 @@
   }
   window.deleteUserPasskey = deleteUserPasskey;
 
-  async function requirePasskeyForHitl(category = 'all', actionLabel = 'HITL-Freigabe', force = false, resource = '', userIdOverride = '') {
+  async function requirePasskeyForHitl(category = 'all', actionLabel = 'HITL-Freigabe', force = false, resource = '', userIdOverride = '', extra = {}) {
     // Optionaler UID-Override (5. Parameter, rueckwaertskompatibel): bei
     // Decision-Freigaben ist der Session-Actor die einzige Autoritaet fuer den
     // Proof. `#passkey-user-select` ist nur die Admin-Konfigurationsauswahl und
@@ -216,12 +216,16 @@
     const uid = String(userIdOverride || '').trim()
       || document.getElementById('passkey-user-select')?.value
       || 'admin';
+    const optBody = { user_id: uid, category, action_label: actionLabel, force, resource: resource || uid };
+    if (extra && extra.contentHash) optBody.content_hash = String(extra.contentHash);
+    if (extra && extra.taskId) optBody.task_id = String(extra.taskId);
+    if (extra && extra.requestId) optBody.request_id = String(extra.requestId);
     const optRes = await fetch('/api/auth/passkey/hitl/options', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // Aktion UND Ressource müssen in der Challenge gebunden werden, sonst
       // kann ein Proof für Ziel A später für Ziel B verwendet werden.
-      body: JSON.stringify({ user_id: uid, category, action_label: actionLabel, force, resource: resource || uid }),
+      body: JSON.stringify(optBody),
     });
     const optData = await optRes.json();
     if (!optRes.ok) throw new Error(optData.detail || 'Passkey-Optionen fehlgeschlagen');
@@ -285,25 +289,29 @@
   // `required:false`, wenn der Session-Actor keinen Passkey konfiguriert hat —
   // dann darf die Freigabe ohne Proof laufen (sonst Sackgasse in Installationen
   // ohne Credentials). Der Entscheidungs-Endpoint prueft identisch fail-closed.
-  async function isDecisionPasskeyRequired(uid, actionLabel, resource) {
+  async function isDecisionPasskeyRequired(uid, actionLabel, resource, extra = {}) {
+    const body = {
+      user_id: uid,
+      // 'all' statt 'system': Gate-Freigaben können backendseitig
+      // 'system' ODER 'destructive_actions' prüfen (profil_loeschen).
+      // Ein 'all'-Proof wird von beiden akzeptiert und bleibt zusätzlich
+      // an action_label + resource + UV gebunden.
+      category: 'all',
+      action_label: actionLabel,
+      force: false,
+      resource: resource,
+    };
+    if (extra && extra.contentHash) body.content_hash = String(extra.contentHash);
+    if (extra && extra.taskId) body.task_id = String(extra.taskId);
+    if (extra && extra.requestId) body.request_id = String(extra.requestId);
     const res = await fetch('/api/auth/passkey/hitl/options', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(10000),
-      body: JSON.stringify({
-        user_id: uid,
-        // 'all' statt 'system': Gate-Freigaben können backendseitig
-        // 'system' ODER 'destructive_actions' prüfen (profil_loeschen).
-        // Ein 'all'-Proof wird von beiden akzeptiert und bleibt zusätzlich
-        // an action_label + resource + UV gebunden.
-        category: 'all',
-        action_label: actionLabel,
-        force: false,
-        resource: resource,
-      }),
+      body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || 'Passkey-Konfiguration nicht lesbar.');
+    if (!res.ok) throw new Error((data.detail && data.detail.message) || data.detail || 'Passkey-Konfiguration nicht lesbar.');
     return !!data.required;
   }
   window.isDecisionPasskeyRequired = isDecisionPasskeyRequired;
@@ -312,9 +320,10 @@
   // `decision_proof_action()` (via GET /api/decisions/proof-action). Eine
   // lokale Rekonstruktion des Strings ist verboten — sie war die Ursache
   // fuer 403 bei jeder HITL-Freigabe.
-  async function fetchDecisionProofAction(typ, ref) {
-    const url = '/api/decisions/proof-action?typ=' + encodeURIComponent(String(typ || '')) +
-                '&ref=' + encodeURIComponent(String(ref || ''));
+  async function fetchDecisionProofMeta(typ, ref, taskId = '') {
+    let url = '/api/decisions/proof-action?typ=' + encodeURIComponent(String(typ || '')) +
+              '&ref=' + encodeURIComponent(String(ref || ''));
+    if (taskId) url += '&task_id=' + encodeURIComponent(String(taskId));
     const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) {
       throw new Error('HITL-Proof-Aktion nicht ermittelbar (HTTP ' + res.status + ').');
@@ -322,14 +331,19 @@
     const data = await res.json().catch(() => ({}));
     const action = String(data.action || '').trim();
     if (!action) throw new Error('HITL-Proof-Aktion leer — Freigabe abgebrochen.');
-    return action;
+    return { action, contentHash: String(data.content_hash || '').trim() };
+  }
+  async function fetchDecisionProofAction(typ, ref) {
+    const meta = await fetchDecisionProofMeta(typ, ref);
+    return meta.action;
   }
   window.fetchDecisionProofAction = fetchDecisionProofAction;
+  window.fetchDecisionProofMeta = fetchDecisionProofMeta;
 
   // Liefert die Proof-Kontext-Daten fuer die Decide-Aufrufstellen. `ref` ist
   // die Decision-ref_id (bei Gates die gate-ID, bei Missionen task-/evt-ID),
   // niemals einfach die task_id. Der actionLabel stammt aus der SSOT.
-  async function archonDecisionProofContext(typ, ref) {
+  async function archonDecisionProofContext(typ, ref, taskId = '') {
     if (typeof window.requirePasskeyForHitl !== 'function') {
       throw new Error('Passkey-Modul nicht geladen — Freigabe aus Sicherheitsgruenden abgebrochen.');
     }
@@ -338,9 +352,12 @@
       throw new Error('Entscheidung ohne ref_id — Freigabe aus Sicherheitsgruenden abgebrochen.');
     }
     const sessionUid = await getArchonSessionUid();
-    const actionLabel = await fetchDecisionProofAction(typ, rid);
-    const needed = await isDecisionPasskeyRequired(sessionUid, actionLabel, rid);
-    return { needed, sessionUid, actionLabel, ref: rid };
+    const meta = await fetchDecisionProofMeta(typ, rid, taskId);
+    const needed = await isDecisionPasskeyRequired(sessionUid, meta.action, rid, {
+      contentHash: meta.contentHash,
+      taskId: taskId || undefined,
+    });
+    return { needed, sessionUid, actionLabel: meta.action, ref: rid, contentHash: meta.contentHash };
   }
   window.archonDecisionProofContext = archonDecisionProofContext;
 

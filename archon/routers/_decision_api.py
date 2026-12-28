@@ -275,6 +275,54 @@ def _decision_session_actor_uid(request: Request) -> str:
     return uid
 
 
+def _extract_client_content_hash(request: Request, body: Any) -> str:
+    raw_body = body.get("content_hash") if isinstance(body, dict) else ""
+    hdrs = getattr(request, "headers", None)
+    raw_hdr = hdrs.get("x-content-hash") if hdrs else ""
+    return str(raw_body or raw_hdr or "").strip().lower()
+
+
+def _verify_decision_content_hash(
+    request: Request,
+    body: Any,
+    task_id: str,
+    dec_local: Dict[str, Any],
+    proof_token: str = "",
+) -> None:
+    """Prueft, dass angezeigter Inhalt und Passkey-Nachweis zum aktuellen Stand passen."""
+    client_ch = _extract_client_content_hash(request, body)
+    proof = str(proof_token or "").strip()
+    if not client_ch and not proof:
+        return
+    try:
+        from backend.approval_content_hash import resolve_decision_content_hash
+        from backend.passkey_hitl import check_hitl_proof_content_hash
+
+        expected_ch = resolve_decision_content_hash(task_id, dec_local)
+    except Exception:
+        return
+    if not expected_ch:
+        return
+    if client_ch and not hmac.compare_digest(client_ch, expected_ch):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "content_changed",
+                "message": "Der Inhalt dieser Freigabe hat sich geändert. Bitte neu prüfen und erneut freigeben.",
+                "content_hash": expected_ch,
+            },
+        )
+    if proof and not check_hitl_proof_content_hash(proof, expected_ch):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "content_changed",
+                "message": "Der Inhalt hat sich seit der Passkey-Bestätigung geändert. Bitte neu prüfen und erneut freigeben.",
+                "content_hash": expected_ch,
+            },
+        )
+
+
 def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tuple:
     """Prueft den HITL-Proof einer Decision-Freigabe (fail-closed).
 

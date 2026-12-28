@@ -123,6 +123,16 @@ def _hitl_proof_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[di
     return None
 
 
+def _content_hash_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
+    try:
+        _decision_api._verify_decision_content_hash(
+            turn.request, turn.body, turn.task_id, dec_local, turn.proof_token
+        )
+    except HTTPException as ch_err:
+        return {"_error": "content_changed", "status": ch_err.status_code, "detail": ch_err.detail}
+    return None
+
+
 def _workflow_waiting_claim_error(dec_local: dict) -> Optional[dict]:
     from backend.workflow_gate_context import check_workflow_gate_waiting
 
@@ -189,6 +199,8 @@ def _cas_claim(turn: _DecisionTurn) -> dict:
             error = _authority_claim_error(turn, dec_local)
         if not error and approve and str(dec_local.get("typ") or "") in _DECISION_HITL_TYPEN:
             error = _hitl_proof_claim_error(turn, dec_local)
+        if not error and approve:
+            error = _content_hash_claim_error(turn, dec_local)
         if not error and str(dec_local.get("typ") or "") == "workflow_hitl_gate":
             error = _workflow_waiting_claim_error(dec_local)
         if not error:
@@ -209,6 +221,8 @@ def _raise_claim_error(claim: dict, task_id: str) -> None:
         raise HTTPException(status_code=409, detail=claim.get("detail") or "Workflow wartet nicht an diesem Haltepunkt.")
     if claim.get("_error") == "authority_violation":
         raise HTTPException(status_code=int(claim.get("status") or 403), detail=claim.get("detail"))
+    if claim.get("_error") == "content_changed":
+        raise HTTPException(status_code=int(claim.get("status") or 409), detail=claim.get("detail"))
 
 
 async def _patch_decided_status(turn: _DecisionTurn) -> str:

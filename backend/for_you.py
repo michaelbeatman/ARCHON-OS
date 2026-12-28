@@ -273,7 +273,66 @@ def _load_open_tasks() -> List[Dict[str, Any]]:
     return out
 
 
+def _gate_card_details(ref_id: str, who: str, exact_text: str, where: str) -> Tuple[str, str, bool, str]:
+    exact_is_code = False
+    try:
+        from archon.core.permissions import load_permission_gates
+
+        gates = (load_permission_gates() or {}).get("gates") or []
+        gate = next((g for g in gates if str(g.get("id") or "") == ref_id), None)
+        if not isinstance(gate, dict):
+            return who, exact_text, exact_is_code, where
+        who = str(gate.get("requested_by") or who).strip()
+        payload = gate.get("payload") if isinstance(gate.get("payload"), dict) else {}
+        if gate.get("kind") == "paket_installation" and payload.get("permission_id"):
+            from backend.tool_permission_manager import ToolPermissionManager
+
+            prop = next(
+                (p for p in ToolPermissionManager().list_proposals() if str(p.get("id") or "") == str(payload.get("permission_id"))),
+                None,
+            )
+            if prop:
+                exact_text = str(prop.get("command") or exact_text)
+                exact_is_code = bool(prop.get("command"))
+        elif payload:
+            exact_text = exact_text or json.dumps(payload, indent=2, ensure_ascii=False)
+        where = where or str(payload.get("profile_id") or payload.get("id") or "").strip()
+    except Exception:
+        pass
+    return who, exact_text, exact_is_code, where
+
+
+def _card_details(task: Dict[str, Any], decision: Dict[str, Any]) -> Dict[str, Any]:
+    """Liest ehrliche Metadaten fuer Karten-Freigaben ohne KI-Zusammenfassung."""
+    from backend.approval_content_hash import resolve_decision_content_hash
+
+    typ = str(decision.get("typ") or "").strip()
+    ref_id = str(decision.get("ref_id") or "").strip()
+    extra = decision.get("extra") if isinstance(decision.get("extra"), dict) else {}
+    who = str(decision.get("created_by") or extra.get("requested_by") or "").strip()
+    exact_text = str(decision.get("body") or "").strip()
+    exact_is_code = False
+    where = str(extra.get("wo") or extra.get("where") or "").strip()
+    if typ == "permission_gate" and ref_id:
+        who, exact_text, exact_is_code, where = _gate_card_details(ref_id, who, exact_text, where)
+    hitl_types = {"permission_gate", "mission_freigabe", "boardroom_no_consensus", "synthesis_freigabe"}
+    return {
+        "decision_typ": typ,
+        "ref_id": ref_id,
+        "who": who,
+        "exact_text": exact_text,
+        "exact_is_code": exact_is_code,
+        "where": where,
+        "cost": str(extra.get("kosten") or extra.get("cost") or "").strip(),
+        "reversible": str(extra.get("rueckgaengig") or extra.get("reversible") or "").strip(),
+        "requires_passkey": typ in hitl_types,
+        "content_hash": resolve_decision_content_hash(task["id"], decision) if decision else "",
+    }
+
+
 def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
+    from backend.approval_content_hash import content_hash_for_decision
+
     run_id, _, node_id = ref_id.partition(":")
     context = load_workflow_gate_context(ref_id)
     gate = _gate_definition(context.get("workflow_id") or "", node_id)
@@ -291,6 +350,9 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
             clips = [n for n in list_clips(session) if n <= scenes_total]
             parts.append({"action": "clips", "label": "Clips", "done": len(clips), "total": scenes_total})
         parts.sort(key=lambda p: gate["actions"].index(p["action"]))
+    decision = task.get("decision") or {}
+    facts = context.get("facts") or []
+    cost_fact = next((str(f.get("value") or "") for f in facts if "kosten" in str(f.get("label") or "").lower()), "")
     item = {
         "id": task["id"],
         "source": "workflow",
@@ -301,6 +363,12 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
         "parts": parts,
         "ready": all(p["total"] > 0 and p["done"] >= p["total"] for p in parts),
         "warnings": len(context.get("warnings") or []),
+        "decision_typ": GATE_TYP,
+        "ref_id": ref_id,
+        "who": str(decision.get("created_by") or "").strip(),
+        "cost": cost_fact,
+        "requires_passkey": False,
+        "content_hash": content_hash_for_decision(task["id"], decision, gate_context=context),
         **gate,
     }
     topic = script["titel"] or _topic_from_title(task["title"])
@@ -325,6 +393,7 @@ def list_for_you() -> List[Dict[str, Any]]:
                 items.append(_gate_item(task, ref_id)[0])
             continue
         action = "entscheiden" if decision else "freigeben"
+        details = _card_details(task, decision)
         items.append(
             {
                 "id": task["id"],
@@ -341,6 +410,7 @@ def list_for_you() -> List[Dict[str, Any]]:
                 "parts": [],
                 "ready": True,
                 "warnings": 0,
+                **details,
             }
         )
     return items

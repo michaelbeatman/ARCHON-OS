@@ -269,15 +269,23 @@ def isolate_network() -> None:
         IocpProactor.connect = guarded
 
 
+def _norm_container_path(raw_text: str) -> str:
+    text = raw_text.replace("\\", "/").lower()
+    if os.name == "nt":
+        text = os.path.abspath(text).replace("\\", "/").lower()
+        if len(text) >= 2 and text[1] == ":":
+            text = text[2:]
+    return text
+
+
 def is_container_path(path: object) -> bool:
     try:
         raw = os.fspath(path)  # type: ignore[arg-type]
     except TypeError:
         return False
-    text = os.fsdecode(raw).replace("\\", "/").lower()
-    if os.name == "nt":
-        text = os.path.abspath(text).replace("\\", "/")[2:]
-    return any(text == root or text.startswith(root + "/") for root in CONTAINER_ROOTS)
+    text = _norm_container_path(os.fsdecode(raw))
+    roots = tuple(_norm_container_path(r) for r in CONTAINER_ROOTS)
+    return any(text == root or text.startswith(root + "/") for root in roots)
 
 
 def isolate_files() -> None:

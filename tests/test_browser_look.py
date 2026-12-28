@@ -14,6 +14,7 @@ def client(tmp_path, monkeypatch):
     app = FastAPI()
     app.include_router(theme.router)
     app.dependency_overrides[theme._check_admin] = lambda: None
+    app.dependency_overrides[theme._forbid_viewer_writes] = lambda: None
     return TestClient(app)
 
 

@@ -61,7 +61,7 @@ def test_free_tier_sandbox_blocks_sensitive_allows_general():
 
 
 def test_apollo_voice_engine_respects_zero_egress_gate():
-    from apollo_voice_engine import ApolloVoiceEngine
+    from backend.apollo_voice_engine import ApolloVoiceEngine
 
     engine = ApolloVoiceEngine()
     with patch(

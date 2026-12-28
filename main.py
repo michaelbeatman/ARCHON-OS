@@ -726,7 +726,7 @@ from backend.platform_paths import agent_log_path as agent_log_path
 from backend.platform_paths import profile_dir as profile_dir
 from backend.platform_paths import soul_path as soul_path
 from backend.post_task_pipeline import project_folder_name
-from dossier_builder import build_dossier_from_report
+from backend.dossier_builder import build_dossier_from_report
 from telegram_notify import send_telegram_document, send_telegram_message
 from utils.docker_client import DockerError as DockerError
 from utils.docker_client import docker_client as docker_client

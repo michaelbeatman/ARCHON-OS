@@ -181,11 +181,10 @@ jobs:
           python -m compileall -q archon backend scripts tools utils \
             main.py core_dispatcher.py api_provider.py views_core.py \
             core_skills_engine.py watchdog_daemon.py local_security_guard.py \
-            backup_archon.py dossier_builder.py jev_router.py \
-            local_memory_bridge.py oracle_news_radar.py archon_crm_mcp.py \
-            apollo_voice_engine.py create_lang_pages.py \
+            backup_archon.py jev_router.py \
+            local_memory_bridge.py archon_crm_mcp.py \
             research_engine.py research_engine_v2.py \
-            seo_execution_agent.py telegram_notify.py update_dist.py
+            telegram_notify.py
 
       - name: Import-Layer-Contracts (lint-imports, D09-M2, HARTES GATE)
         # Beide Contracts aus .importlinter (backend UND archon.core) werden
@@ -272,7 +271,7 @@ jobs:
           backend/workflow_scheduler.py
           backend/workflow_templates.py
           local_memory_bridge.py
-          oracle_news_radar.py
+          backend/oracle_news_radar.py
           scripts/deploy_v036_and_backup.py
           scripts/deploy_v038_and_backup.py
           scripts/litestream_manager.py
@@ -820,11 +819,10 @@ jobs:
           bandit -q -lll -r \
             main.py core_dispatcher.py api_provider.py views_core.py \
             core_skills_engine.py watchdog_daemon.py local_security_guard.py \
-            backup_archon.py dossier_builder.py jev_router.py \
-            local_memory_bridge.py oracle_news_radar.py archon_crm_mcp.py \
-            apollo_voice_engine.py create_lang_pages.py \
+            backup_archon.py jev_router.py \
+            local_memory_bridge.py archon_crm_mcp.py \
             research_engine.py research_engine_v2.py \
-            seo_execution_agent.py telegram_notify.py update_dist.py \
+            telegram_notify.py \
             backend archon -x tests,scripts
 
   quality-gates:
@@ -879,11 +877,10 @@ jobs:
             archon backend scripts tools utils \
             main.py core_dispatcher.py api_provider.py views_core.py \
             core_skills_engine.py watchdog_daemon.py local_security_guard.py \
-            backup_archon.py dossier_builder.py jev_router.py \
-            local_memory_bridge.py oracle_news_radar.py archon_crm_mcp.py \
-            apollo_voice_engine.py create_lang_pages.py \
+            backup_archon.py jev_router.py \
+            local_memory_bridge.py archon_crm_mcp.py \
             research_engine.py research_engine_v2.py \
-            seo_execution_agent.py telegram_notify.py update_dist.py
+            telegram_notify.py
 
       - name: Doku-Versionsabgleich gegen config/version.json (HARTES GATE, F12)
         run: python scripts/check_doc_version_sync.py

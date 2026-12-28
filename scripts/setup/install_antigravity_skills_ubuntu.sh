@@ -3,6 +3,7 @@
 # ANTIGRAVITY SKILLS & CONFIGURATION INSTALLER (UBUNTU LINUX)
 # =================================================================
 set -euo pipefail
+cd "$(dirname "$0")/../.."
 
 echo "========================================================"
 echo "   INSTALLIERE ANTIGRAVITY SKILLS & SYSTEM-KONFIGURATION "

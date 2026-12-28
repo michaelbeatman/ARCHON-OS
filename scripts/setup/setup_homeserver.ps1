@@ -2,6 +2,7 @@
 # AgenticOS / Archon OS 2026 — Automated Setup Script for Windows PowerShell
 # ==============================================================================
 $ErrorActionPreference = "Stop"
+Set-Location (Join-Path $PSScriptRoot "..\..")
 
 Write-Host "🚀 Starting AgenticOS 2026 Setup for Windows..." -ForegroundColor Cyan
 

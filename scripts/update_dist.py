@@ -1,6 +1,6 @@
 import shutil, os
 
-src_dir = r'.'
+src_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _env_targets = [t.strip() for t in os.environ.get("ARCHON_DIST_TARGETS", "").split(os.pathsep) if t.strip()]
 targets = _env_targets
 dirs_to_copy = ['archon', 'backend', 'static', 'scripts', 'config', 'docs']
@@ -16,7 +16,6 @@ files_to_copy = [
     'watchdog_daemon.py',
     'process_catalog.py',
     'views_core.py',
-    'dossier_builder.py',
     'telegram_notify.py',
     'agent_profiles.json',
     'roles.json'

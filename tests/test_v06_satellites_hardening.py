@@ -90,8 +90,8 @@ def test_v06_extension_has_sender_check_filter_escaping_and_modal_debounce():
 
 
 def test_v06_setup_script_protects_data_dir_and_update_dist_includes_archon():
-    setup_sh = (REPO_ROOT / "setup_new_machine.sh").read_text(encoding="utf-8")
+    setup_sh = (REPO_ROOT / "scripts" / "setup" / "setup_new_machine.sh").read_text(encoding="utf-8")
     assert "chmod -R u+rwX,go-rwx data pocketbase pocketbase-media" in setup_sh
-    update_py = (REPO_ROOT / "update_dist.py").read_text(encoding="utf-8")
+    update_py = (REPO_ROOT / "scripts" / "update_dist.py").read_text(encoding="utf-8")
     assert "'archon'" in update_py
     assert "ARCHON_DIST_TARGETS" in update_py

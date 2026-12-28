@@ -280,14 +280,13 @@ def test_gateway_stop_meldet_fehler_und_aendert_den_zustand_nicht(
 # ------------------------------------------------------------------- D-10
 
 def test_oracle_feed_meldet_fehler_als_httpfehler(monkeypatch):
-    import sys as _sys
 
     class _FakeRadar:
         def __init__(self):
             raise RuntimeError("kein Radar")
 
-    monkeypatch.setitem(_sys.modules, "oracle_news_radar",
-                        type("_M", (), {"OracleNewsRadar": _FakeRadar}))
+    monkeypatch.setattr("backend.oracle_news_radar",
+                        type("_M", (), {"OracleNewsRadar": _FakeRadar}), raising=False)
 
     with pytest.raises(HTTPException) as exc:
         app_main.api_get_oracle_feed()
@@ -302,9 +301,8 @@ def test_oracle_triage_ohne_signal_id_ist_400(monkeypatch):
         def triage_to_task(self, sid):
             return {"ok": True}
 
-    import sys as _sys
-    monkeypatch.setitem(_sys.modules, "oracle_news_radar",
-                        type("_M", (), {"OracleNewsRadar": _FakeRadar}))
+    monkeypatch.setattr("backend.oracle_news_radar",
+                        type("_M", (), {"OracleNewsRadar": _FakeRadar}), raising=False)
 
     with pytest.raises(HTTPException) as exc:
         app_main.api_triage_oracle_signal({})  # type: ignore[arg-type]

@@ -331,7 +331,7 @@ def test_m4_promtail_regex_extracts_span_label():
 
 
 def test_m5_dossier_writes_validated_trace_frontmatter(tmp_path):
-    from dossier_builder import build_dossier_from_report
+    from backend.dossier_builder import build_dossier_from_report
 
     out = tmp_path / "dossier"
     html_path = build_dossier_from_report(

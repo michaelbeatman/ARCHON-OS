@@ -10,7 +10,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-ORACLE_SRC = REPO_ROOT / "oracle_news_radar.py"
+ORACLE_SRC = REPO_ROOT / "backend" / "oracle_news_radar.py"
 
 
 def test_p2_oracle_uses_central_safe_http_client():
@@ -23,7 +23,7 @@ def test_p2_oracle_uses_central_safe_http_client():
 
 
 def test_p2_oracle_fetch_url_returns_json_and_is_public_only(monkeypatch):
-    import oracle_news_radar
+    from backend import oracle_news_radar
 
     captured = {}
 
@@ -43,7 +43,7 @@ def test_p2_oracle_fetch_url_returns_json_and_is_public_only(monkeypatch):
 
 
 def test_p2_oracle_fetch_url_returns_none_on_error(monkeypatch, capsys):
-    import oracle_news_radar
+    from backend import oracle_news_radar
 
     def boom(url, **kwargs):
         raise RuntimeError("Netzwerk nicht erreichbar")
@@ -57,7 +57,7 @@ def test_p2_oracle_fetch_url_returns_none_on_error(monkeypatch, capsys):
 
 def test_p2_oracle_github_query_uses_dynamic_30_day_cutoff(monkeypatch):
     """Die GitHub-Suche darf kein hart codiertes Datum enthalten."""
-    import oracle_news_radar
+    from backend import oracle_news_radar
 
     urls = []
 

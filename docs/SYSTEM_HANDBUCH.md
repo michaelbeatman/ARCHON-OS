@@ -1068,7 +1068,7 @@ Wird bei jedem `git commit` automatisch aufgerufen. Prüft alle gestagten Dateie
 - Scannt Zeileninhalte nach typischen API-Key- und Token-Mustern.
 
 ### 3.2 Pre-Push Audit in Sync-Skripten
-In `sync-push.bat`, `scripts/push_to_github.bat` und `scripts/push_to_github.sh` ist ein harter Check integriert:
+In `scripts/push_to_github.bat` und `scripts/push_to_github.sh` ist ein harter Check integriert:
 ```bash
 python scripts/audit_secrets.py --staged
 if errorlevel 1 (
@@ -3140,7 +3140,7 @@ Ruft die Ergebnisse des letzten Testlaufs als Audit-Nachweis ab.
 ### V.18 Ansible Infrastruktur-Automatisierung
 # Ansible Infrastructure as Code Guide (Archon OS 2026)
 
-Dieser Leitfaden beschreibt die wiederholbare und automatisierte Bereitstellung von Archon OS Nodes mittels Ansible. Er ersetzt manuelle Setup-Skripte (`setup_homeserver.sh`, `setup_new_machine.sh`) durch deklarative Infrastructure-as-Code Playbooks.
+Dieser Leitfaden beschreibt die wiederholbare und automatisierte Bereitstellung von Archon OS Nodes mittels Ansible. Er ersetzt manuelle Setup-Skripte (`scripts/setup/setup_homeserver.sh`, `scripts/setup/setup_new_machine.sh`) durch deklarative Infrastructure-as-Code Playbooks.
 
 ---
 

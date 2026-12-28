@@ -13,12 +13,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-SEO_AGENT_SRC = REPO_ROOT / "seo_execution_agent.py"
+SEO_AGENT_SRC = REPO_ROOT / "backend" / "seo_execution_agent.py"
 ORACLE_SEO_SRC = REPO_ROOT / "archon" / "routers" / "oracle_seo.py"
 
 
 def _agent():
-    from seo_execution_agent import SEOExecutionAgent
+    from backend.seo_execution_agent import SEOExecutionAgent
 
     return SEOExecutionAgent()
 
@@ -99,7 +99,7 @@ def test_p2_seo_fallback_marks_template_and_not_analyzed():
 
 
 def test_p2_seo_pipeline_never_auto_publishes(tmp_path, monkeypatch):
-    import seo_execution_agent as seo_mod
+    from backend import seo_execution_agent as seo_mod
 
     monkeypatch.setattr(seo_mod, "CONTENT_DIR", tmp_path)
     calls = {}
@@ -134,7 +134,7 @@ def test_p2_seo_pipeline_never_auto_publishes(tmp_path, monkeypatch):
 
 
 def test_p2_seo_pipeline_default_skips_n8n(tmp_path, monkeypatch):
-    import seo_execution_agent as seo_mod
+    from backend import seo_execution_agent as seo_mod
 
     monkeypatch.setattr(seo_mod, "CONTENT_DIR", tmp_path)
 

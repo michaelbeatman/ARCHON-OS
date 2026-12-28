@@ -13,7 +13,7 @@ import datetime
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE_DIR / "data"
 CONTENT_DIR = BASE_DIR / "obsidian_vault" / "05_Content"
 CONTENT_DIR.mkdir(parents=True, exist_ok=True)

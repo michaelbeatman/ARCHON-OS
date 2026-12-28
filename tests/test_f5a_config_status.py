@@ -37,7 +37,7 @@ E401_LEGACY = (
     "scripts/translate_ja_offline.py",
     "scripts/translate_nl_local.py",
     "scripts/translate_zh_offline.py",
-    "update_dist.py",
+    "scripts/update_dist.py",
 )
 E702_LEGACY = (
     "scripts/build_pt_docs.py",

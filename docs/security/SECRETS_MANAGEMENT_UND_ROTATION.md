@@ -34,7 +34,7 @@ Wird bei jedem `git commit` automatisch aufgerufen. Prüft alle gestagten Dateie
 - Scannt Zeileninhalte nach typischen API-Key- und Token-Mustern.
 
 ### 3.2 Pre-Push Audit in Sync-Skripten
-In `sync-push.bat`, `scripts/push_to_github.bat` und `scripts/push_to_github.sh` ist ein harter Check integriert:
+In `scripts/push_to_github.bat` und `scripts/push_to_github.sh` ist ein harter Check integriert:
 ```bash
 python scripts/audit_secrets.py --staged
 if errorlevel 1 (

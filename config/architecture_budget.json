@@ -273,7 +273,7 @@
         "count": 8,
         "line": 0
       },
-      "oracle_news_radar.py|var-annotated|Need type annotation for \"items\" (hint: \"items: list[<type>] = ...\")": {
+      "backend/oracle_news_radar.py|var-annotated|Need type annotation for \"items\" (hint: \"items: list[<type>] = ...\")": {
         "count": 3,
         "line": 0
       },

@@ -112,10 +112,8 @@ def _load_fabric_patterns_data() -> List[Dict[str, Any]]:
         return _FABRIC_CACHE
 
     paths = [
-        "/app/fabric_patterns_de.csv",
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "fabric_patterns_de.csv"),
-        "./fabric_patterns_de.csv",
-        "/app/data/fabric_patterns_de.csv"
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config", "templates", "fabric_patterns_de.csv"),
+        "/app/data/fabric_patterns_de.csv",
     ]
     records = []
     for p in paths:

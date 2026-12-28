@@ -176,10 +176,10 @@ def test_r3_15_05_all_prompt_tool_declarations_match_isolation():
 # 09-01 — Voice-Create-Task nutzt den öffentlichen Mutator
 # ---------------------------------------------------------------------------
 def test_r3_09_01_apollo_voice_uses_mission_control_mutator(monkeypatch):
-    import apollo_voice_engine as av
+    from backend import apollo_voice_engine as av
     import archon.core.mission_control as mc_core
 
-    source = _src("apollo_voice_engine.py")
+    source = _src("backend/apollo_voice_engine.py")
     assert "save_mission_control_data" not in source
     assert "load_mission_control_data" not in source
     assert "update_mission_control_data" in source
@@ -203,7 +203,7 @@ def test_r3_09_01_apollo_voice_uses_mission_control_mutator(monkeypatch):
     budget = _json("config/architecture_budget.json")
     allow = budget["allowlists"]["mypy_errors"]
     assert not any(
-        key.startswith("apollo_voice_engine.py|attr-defined|Module ")
+        key.startswith("backend/apollo_voice_engine.py|attr-defined|Module ")
         for key in allow
     )
     assert budget["allowlists"]["mypy_meta"]["total_errors"] == sum(

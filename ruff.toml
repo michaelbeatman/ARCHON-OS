@@ -47,7 +47,7 @@ ignore = [
 "scripts/translate_ja_offline.py" = ["E401"]
 "scripts/translate_nl_local.py" = ["E401", "E702"]
 "scripts/translate_zh_offline.py" = ["E401", "E702"]
-"update_dist.py" = ["E401"]
+"scripts/update_dist.py" = ["E401"]
 # E702 — multiple statements on one line (39 Verstöße / 4 Dateien).
 # Die vier Dateien stehen oben bereits kombiniert mit E401; keine weiteren
 # Ausnahmen. Alle Angaben sind gegen `.venv/Scripts/ruff.exe 0.17.6` gemessen.

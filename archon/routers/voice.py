@@ -59,7 +59,7 @@ async def api_voice_speak(request: Request, payload: VoiceSpeakRequest):
     if not text:
         raise HTTPException(status_code=400, detail="Text ist erforderlich")
     try:
-        from apollo_voice_engine import ApolloVoiceEngine
+        from backend.apollo_voice_engine import ApolloVoiceEngine
         engine = ApolloVoiceEngine()
         audio_bytes = await engine.synthesize_speech(text, voice)
         return Response(content=audio_bytes, media_type="audio/mpeg")
@@ -74,7 +74,7 @@ async def api_voice_command(request: Request, payload: VoiceCommandRequest):
     if not transcript:
         raise HTTPException(status_code=400, detail="Transkript ist erforderlich")
     try:
-        from apollo_voice_engine import ApolloVoiceEngine
+        from backend.apollo_voice_engine import ApolloVoiceEngine
         engine = ApolloVoiceEngine()
         return await engine.process_voice_command(transcript)
     except Exception as e:

@@ -40,18 +40,12 @@ REQUIRED_ROOT_MODULES = (
 ALL_ROOT_MODULES = REQUIRED_ROOT_MODULES + (
     "main.py",
     "core_dispatcher.py",
-    "dossier_builder.py",
     "jev_router.py",
     "local_memory_bridge.py",
-    "oracle_news_radar.py",
     "archon_crm_mcp.py",
-    "apollo_voice_engine.py",
-    "create_lang_pages.py",
     "research_engine.py",
     "research_engine_v2.py",
-    "seo_execution_agent.py",
     "telegram_notify.py",
-    "update_dist.py",
 )
 
 

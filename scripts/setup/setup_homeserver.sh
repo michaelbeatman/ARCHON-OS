@@ -3,6 +3,7 @@
 # AgenticOS / Archon OS 2026 — Automated Setup Script for Linux/macOS
 # ==============================================================================
 set -e
+cd "$(dirname "$0")/../.."
 
 echo "🚀 Starting AgenticOS 2026 Setup..."
 

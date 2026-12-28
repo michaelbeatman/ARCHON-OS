@@ -1725,7 +1725,7 @@ def _tg_ping_synthesis(
         from telegram_notify import send_telegram_message as send_msg
     if build_dossier is None:
         try:
-            from dossier_builder import build_dossier_from_report as build_dossier
+            from backend.dossier_builder import build_dossier_from_report as build_dossier
         except Exception:
             build_dossier = None
 
@@ -1816,7 +1816,7 @@ async def _run_synthesis_cascade(
             ) from exc
     if build_dossier is None:
         try:
-            from dossier_builder import build_dossier_from_report as build_dossier
+            from backend.dossier_builder import build_dossier_from_report as build_dossier
         except Exception:
             build_dossier = None
     if create_decision is None:

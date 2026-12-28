@@ -306,7 +306,7 @@ async def _report_delegation_result(
             _doss = None
             if _doss_dir and (result or "").strip():
                 try:
-                    from dossier_builder import build_dossier_from_report
+                    from backend.dossier_builder import build_dossier_from_report
                     _doss = build_dossier_from_report(
                         f"{'Review' if status == 'review' else 'Blockiert'}: {final_title}",
                         result, _doss_dir, f"{clean_tid}_{status}",

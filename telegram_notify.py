@@ -311,7 +311,7 @@ def notify_task_status(task_id: str, status: str, title: str, result: str = "",
         # darum bewusst OHNE parse_mode und ohne den langen Text-Auszug)
         if dossier_dir and (result or "").strip():
             try:
-                from dossier_builder import build_dossier_from_report
+                from backend.dossier_builder import build_dossier_from_report
                 dpath = build_dossier_from_report(
                     f"{'Review' if status == 'review' else 'Blockiert'}: {title}",
                     result,

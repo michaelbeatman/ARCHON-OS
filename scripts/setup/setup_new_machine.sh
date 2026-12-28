@@ -3,6 +3,7 @@
 # ARCHON OS / AGENTIC OS - UBUNTU 24.04 BOOTSTRAP & SETUP SKRIPT
 # =================================================================
 set -euo pipefail
+cd "$(dirname "$0")/../.."
 
 echo "========================================================"
 echo "    ARCHON OS - SETUP & INBETRIEBNAHME (UBUNTU 24.04)    "
@@ -67,7 +68,7 @@ fi
 echo "[5/6] Setze Datei- und Docker-Socket Berechtigungen..."
 chmod -R u+rwX,go-rwx data pocketbase pocketbase-media 2>/dev/null || true
 chmod -R u+rwX,go+rX static manifests 2>/dev/null || true
-chmod +x export_state.sh setup_new_machine.sh 2>/dev/null || true
+chmod +x export_state.sh scripts/setup/setup_new_machine.sh 2>/dev/null || true
 
 # 7. Starten der Container im Entwicklermodus mit Hot-Reloading
 echo "[6/6] Baue und starte Archon OS (Entwickler-Stack mit Hot-Reloading)..."

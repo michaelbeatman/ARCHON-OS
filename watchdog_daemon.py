@@ -536,7 +536,7 @@ class WatchdogDaemon:
 
                     def _run_oracle_bg():
                         try:
-                            import oracle_news_radar
+                            from backend import oracle_news_radar
                             oracle_news_radar.OracleNewsRadar().run_radar_cycle()
                             logger.info("Autonomous Oracle News Radar cycle executed.")
                         except Exception as oe:

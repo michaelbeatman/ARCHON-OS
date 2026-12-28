@@ -41,7 +41,7 @@ class SeoGenerateRequest(BaseModel):
 @router.get("/api/oracle/feed")
 def api_get_oracle_feed(limit: int = 50):
     try:
-        import oracle_news_radar
+        from backend import oracle_news_radar
 
         radar = oracle_news_radar.OracleNewsRadar()
         return {"status": "success", "feed": radar.get_feed(limit)}
@@ -52,7 +52,7 @@ def api_get_oracle_feed(limit: int = 50):
 @router.post("/api/oracle/run")
 def api_run_oracle_cycle():
     try:
-        import oracle_news_radar
+        from backend import oracle_news_radar
 
         radar = oracle_news_radar.OracleNewsRadar()
         return radar.run_radar_cycle()
@@ -65,7 +65,7 @@ def api_triage_oracle_signal(payload: OracleTriageRequest):
     if isinstance(payload, dict):  # direkte Aufrufe (Tests/Interop) weiterhin moeglich
         payload = OracleTriageRequest.model_validate(payload)
     try:
-        import oracle_news_radar
+        from backend import oracle_news_radar
 
         radar = oracle_news_radar.OracleNewsRadar()
         signal_id = payload.id or payload.signal_id
@@ -94,7 +94,7 @@ async def api_seo_generate(request: Request, payload: SeoGenerateRequest):
     if not topic:
         raise HTTPException(status_code=400, detail={"code": "oracle_topic_required", "params": {}})
     try:
-        from seo_execution_agent import SEOExecutionAgent
+        from backend.seo_execution_agent import SEOExecutionAgent
 
         agent = SEOExecutionAgent()
         return await agent.execute_content_pipeline(

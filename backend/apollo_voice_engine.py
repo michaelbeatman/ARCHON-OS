@@ -12,7 +12,7 @@ import asyncio
 from pathlib import Path
 from typing import Dict, Any, Optional
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 AUDIO_CACHE_DIR = BASE_DIR / "data" / "audio_cache"
 AUDIO_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -84,7 +84,7 @@ class ApolloVoiceEngine:
         result_details = {}
         if action == "run_oracle":
             try:
-                import oracle_news_radar
+                from backend import oracle_news_radar
                 radar = oracle_news_radar.OracleNewsRadar()
                 cycle_res = radar.run_radar_cycle()
                 spoken_reply = f"Oracle News Radar abgeschlossen. {cycle_res.get('new_signals_count', 0)} neue Signale erfasst."

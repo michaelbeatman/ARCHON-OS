@@ -259,14 +259,19 @@ def test_m2_single_apex_and_orchestrator_alias_points_to_default():
 # D15-M3: Status-SSOT und Budget-Gate
 # ---------------------------------------------------------------------------
 
-def test_m3_status_projection_and_budget_gate():
+def test_m3_status_projection_and_budget_gate(tmp_path):
+    from ausgelieferter_stand import ausgeliefert
+
     from archon.core.profiles import validate_status_budget_ssot
 
-    result = validate_status_budget_ssot()
+    profiles = json.loads(ausgeliefert("agent_profiles.json"))
+    org = json.loads(ausgeliefert("config/org_hierarchy.json"))
+    org_path = tmp_path / "org_hierarchy.json"
+    org_path.write_text(json.dumps(org), encoding="utf-8")
+
+    result = validate_status_budget_ssot(profiles, org_path=str(org_path))
     assert result["status_mismatches"] == [], result
     assert result["budget_violations"] == [], result
-    profiles = _load_profiles()
-    org = _load_org()
     assert sum(p["status"] == "standby" for p in profiles) == sum(
         n.get("status") == "standby" for n in org["nodes"]
     )

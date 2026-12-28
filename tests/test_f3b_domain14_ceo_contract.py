@@ -199,11 +199,13 @@ def test_gate_record_traegt_decision_task_id_und_button_vertrag(monkeypatch, tmp
 
 
 def test_button_callbacks_zeigen_auf_decision_task():
+    from ausgelieferter_stand import ausgeliefert
+
     quelle = (REPO / "archon" / "core" / "permissions.py").read_text(encoding="utf-8")
     assert 'gate:approve:{decision_task_id}' in quelle
     assert 'gate:reject:{decision_task_id}' in quelle
     assert "send_telegram_message" not in quelle
-    config = json.loads((REPO / "config" / "permission_gates.json").read_text(encoding="utf-8"))
+    config = json.loads(ausgeliefert("config/permission_gates.json"))
     assert config["gates"] == []
     assert "decision_task_id" in json.dumps(config)
 

@@ -180,7 +180,7 @@ export function ProfileEditorPanel({
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 pl-14 pr-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pl-24 pr-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {locked && (
             <Badge tone="info" className="text-xs">

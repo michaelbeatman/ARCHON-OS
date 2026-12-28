@@ -391,6 +391,9 @@ const inputCls =
 const selectCls =
   "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono font-sans! text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
+/** Die Übersetzungen tragen die Abschnittsnummer teils selbst; sie steht sonst doppelt. */
+const withoutNumber = (title: string) => title.replace(/^\d+\.\s*/, "");
+
 export function HermesConfigTab() {
   const { t, setLang } = useI18n();
   const [values, setValues] = useState<Values>({});
@@ -884,7 +887,7 @@ export function HermesConfigTab() {
               {SECTIONS.map((sec) => (
                 <Panel
                   key={sec.num}
-                  title={`${sec.num}. ${t(sec.titleKey, sec.titleFallback)}`}
+                  title={`${sec.num}. ${withoutNumber(t(sec.titleKey, sec.titleFallback))}`}
                   actions={
                     sec.badgeKey ? (
                       <span className="rounded border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
@@ -921,7 +924,7 @@ export function HermesConfigTab() {
 
               {/* Sektion 5 (Allowlist) wird über die SECTIONS-Lücke gerendert */}
               <Panel
-                title={`5. ${t("settings.kernel.5_befehls_allowlist_code_execution_limits", "Befehls-Allowlist & Code-Execution Limits (command_allowlist & code_execution)")}`}
+                title={`5. ${withoutNumber(t("settings.kernel.5_befehls_allowlist_code_execution_limits", "Befehls-Allowlist & Code-Execution Limits (command_allowlist & code_execution)"))}`}
                 actions={
                   <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
                     {t("settings.kernel.zero_trust_ausfuehrungsberechtigungen", "Zero-Trust Ausführungsberechtigungen")}
@@ -997,7 +1000,7 @@ export function HermesConfigTab() {
 
       {/* Sektion 15: Break-Glass */}
       <Panel
-        title={`15. ${t("settings.kernel.15_notfallzugang_verschluesselter_break_gl", "Notfallzugang & Verschlüsselter Break-Glass Vault (t-8efcf3)")}`}
+        title={`15. ${withoutNumber(t("settings.kernel.15_notfallzugang_verschluesselter_break_gl", "Notfallzugang & Verschlüsselter Break-Glass Vault (t-8efcf3)"))}`}
         description={t(
           "settings.kernel.kryptografisch_gesicherter_notfallzugang_b",
           "Kryptografisch gesicherter Notfallzugang bei Betreiberausfall (PBKDF2-200k + SHA256)",

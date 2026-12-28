@@ -189,7 +189,10 @@ export function AgentProfilesView() {
     onTabChange("overview");
   };
 
-  const paneClass = (id: ShellTab) => (tab === id ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "hidden");
+  // Der große Avatar hängt aus dem Kopf in die Arbeitsfläche. Die Übersicht rückt dafür ihre
+  // erste Zeile ein, alle anderen Reiter beginnen darunter.
+  const paneClass = (id: ShellTab) =>
+    tab !== id ? "hidden" : cn("flex min-h-0 flex-1 flex-col overflow-hidden", id !== "overview" && "pt-9");
 
   return (
     <PageShell

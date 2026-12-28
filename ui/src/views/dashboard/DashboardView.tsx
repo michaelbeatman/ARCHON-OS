@@ -105,7 +105,7 @@ const css = `
   .balken{height:4px;background:var(--mulde);border-radius:999px;margin-top:6px;overflow:hidden}
   .balken i{display:block;height:100%;background:var(--moos);border-radius:999px}
   .mulde{background:var(--mulde);border-radius:var(--radius);padding:12px 16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.08)}
-  .process{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:12px}
+  .process{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:12px}
   .process .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:800}
   .process strong{font-size:12px}
   .token{background:var(--karte);border-radius:var(--radius);padding:12px 16px}
@@ -208,7 +208,7 @@ export function DashboardView() {
   const [sparkSince, setSparkSince] = useState<string | undefined>(undefined);
   const [sparkRes, setSparkRes] = useState<TokenResolution>(0);
   const [sparkResManual, setSparkResManual] = useState(false);
-  const [sys, setSys] = useState({ daemon: "", slots: "", slotsSub: "", tokens: "", puffer: "", tpm: "", peak: "" });
+  const [sys, setSys] = useState({ slots: "", slotsSub: "", tokens: "", puffer: "", tpm: "", peak: "" });
   const [eingeklappt, setEingeklappt] = useState(false);
   const [toast, setToast] = useState("");
   const [detail, setDetail] = useState<[string, string] | null>(null);
@@ -357,7 +357,6 @@ export function DashboardView() {
       const laufend = (Array.isArray(cols.in_progress) ? (cols.in_progress as Rec[]) : []).length;
       const g = asRec(guardian);
       setSys({
-        daemon: health ? `● Daemon ${sStr(healthRec, "status") === "healthy" ? t("dashboard.daemon_nominal", "nominal") : sStr(healthRec, "status") || "?"}` : `● ${t("dashboard.daemon_unknown", "Daemon unbekannt")}`,
         slots: t("dashboard.slots_value", "{n} / 10 belegt", { n: laufend }),
         slotsSub: t("dashboard.slots_sub", "laufende Tasks aus Kanban (in_progress)"),
         tokens: `${(tokens / 1000).toFixed(1)}k / ${sNum(g, "context_limit") ? sNum(g, "context_limit").toLocaleString("de-DE") : "—"}`,
@@ -642,12 +641,6 @@ export function DashboardView() {
           {showZones && (
             <div className="mulde" aria-label={t("dashboard.process_label", "Aktiver Prozess")}>
               <div className="process">
-                <div>
-                  <div className="lbl">Process Heartbeat</div>
-                  <strong>{live ? sys.daemon : "● …"}</strong>
-                  <br />
-                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{t("dashboard.heartbeat_sub", "Watchdog 120 s · Auto-Recovery")}</span>
-                </div>
                 <div>
                   <div className="lbl">Tool Concurrency</div>
                   <strong>{live ? sys.slots : "…"}</strong>

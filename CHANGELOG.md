@@ -2,6 +2,7 @@
 
 ## [v0.7.4] — 2026-12-28 (MCP-Steuerung, YouTube-Radar, neue Optik & Härtung)
 
+- **Claude Code als Baustein im Workflow-Planer:** läuft mit deiner eigenen Anmeldung, sonst wie OpenCode. Ab Werk nicht im Image, einschalten mit `ARCHON_WITH_CLAUDE_CODE=1` ([Einrichtung](plugins/arcx/claude-code/README.md)).
 - **OpenCode als Baustein im Workflow-Planer:** bearbeitet die Kopie eines Ordners und liefert einen Patch. Archon hält vor dem Start zur Freigabe an, reserviert das Budget und beendet das Programm an der Kostengrenze ([Technik](docs/system/ARCX_EXTENSION_STANDARD_SPEC.md)).
   - **Beim Update beachten:** Alle `cli`-Bausteine sehen Archons Umgebungsvariablen nicht mehr. Braucht ein Baustein einen Schlüssel, muss er im Manifest unter `credentials` stehen. Bausteine mit `require_hitl` halten im Workflow jetzt immer zur Freigabe an.
   - Behoben: Der Workflow-Planer verlor beim Speichern die Eingaben, das Modell und die Wiederholungen eines Bausteins. Gesperrte Bausteine galten als erledigt.

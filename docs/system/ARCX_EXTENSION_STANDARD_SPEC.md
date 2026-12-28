@@ -46,7 +46,7 @@ Ein Agenten-Programm wie OpenCode läuft über `adapter.type: "cli"` mit eigenem
 | Ergebnis | `content`, `patch` und `patch_path`. Das Original bleibt unverändert. |
 
 **Neues Programm anschließen:**
-1. Treiber schreiben, der `HarnessDriver` erfüllt: Startbefehl, Umgebung und Auswertung einer Ausgabezeile (Vorbild `backend/arcx_harness_opencode.py`).
+1. Treiber von `HarnessDriver` ableiten: Startbefehl, Umgebung und Auswertung einer Ausgabezeile. Vorbild mit Archons Modell-Zugang: `backend/arcx_harness_opencode.py`. Vorbild mit eigener Anmeldung (`own_account`): `backend/arcx_harness_claude.py`. Dort hält das Programm die Kostengrenze selbst ein, und ein Abo wird mit 0 € gebucht.
 2. Protokollnamen in `AdapterProtocol` (`backend/arcx_loader.py`) und Treiber in `_HARNESS_DRIVERS` (`backend/arcx_runtime.py`) eintragen.
 3. Manifest unter `plugins/arcx/<id>/arcx.json` anlegen und `python scripts/build_nexus_registry.py` ausführen.
 

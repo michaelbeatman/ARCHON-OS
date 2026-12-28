@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List
 
-from backend.arcx_harness import HarnessJob, HarnessUsage
+from backend.arcx_harness import HarnessDriver, HarnessJob, HarnessUsage
 
 _PERMISSION: Dict[str, Any] = {
     "*": "deny",
@@ -19,7 +19,7 @@ _PERMISSION: Dict[str, Any] = {
 }
 
 
-class OpenCodeDriver:
+class OpenCodeDriver(HarnessDriver):
     program = "opencode"
     install_hint = "Installation: npm install -g opencode-ai@1.19.6"
 

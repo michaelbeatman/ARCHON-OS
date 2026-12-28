@@ -57,6 +57,28 @@ RUN set -eu; \
     rm -rf /tmp/package /tmp/opencode.tgz; \
     /usr/local/bin/opencode --version
 
+# Claude Code fuer den ARCX-Baustein "claude-code" (rund 320 MB, ab Werk aus, an mit
+# ARCHON_WITH_CLAUDE_CODE=1). Unveraendertes Originalpaket, Version und SHA-256 gepinnt.
+# Wer ein Image damit weitergibt, braucht Anthropics Commercial Terms:
+# https://code.claude.com/docs/en/legal-and-compliance
+ARG ARCHON_WITH_CLAUDE_CODE=0
+ARG CLAUDE_CODE_VERSION=2.1.358
+ARG CLAUDE_CODE_SHA256_AMD64=2da49c7c61ec87f27789f9f2e0cbd40b39a1dffa156f10df74c3e674cd83368a
+ARG CLAUDE_CODE_SHA256_ARM64=481284aeba50821b2ba3dbd10a9e94e348f85ccc3133b9b8b50ac80123693844
+RUN set -eu; \
+    [ "${ARCHON_WITH_CLAUDE_CODE}" = "1" ] || exit 0; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64|x86_64) CC_PKG="claude-code-linux-x64"; CC_SHA="${CLAUDE_CODE_SHA256_AMD64}" ;; \
+      arm64|aarch64) CC_PKG="claude-code-linux-arm64"; CC_SHA="${CLAUDE_CODE_SHA256_ARM64}" ;; \
+      *) echo "claude-code: unsupported TARGETARCH ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://registry.npmjs.org/@anthropic-ai/${CC_PKG}/-/${CC_PKG}-${CLAUDE_CODE_VERSION}.tgz" -o /tmp/claude.tgz; \
+    echo "${CC_SHA}  /tmp/claude.tgz" | sha256sum -c -; \
+    tar -xz -C /tmp -f /tmp/claude.tgz package/claude; \
+    install -m 0755 /tmp/package/claude /usr/local/bin/claude; \
+    rm -rf /tmp/package /tmp/claude.tgz; \
+    /usr/local/bin/claude --version
+
 # Non-root runtime user & group
 RUN groupadd -g 1000 streamlitgroup && \
     useradd -u 1000 -g streamlitgroup -m -s /bin/bash streamlituser
@@ -97,7 +119,9 @@ RUN cp /app/agents.json /app/agent_workspace/agents.json && \
     chown -R streamlituser:streamlitgroup /app/agent_workspace /app/data
 
 ARG ARCHON_BUILD_COMMIT=""
+# Claude Code legt Anmeldung und Zustand hier ab, damit sie einen Neustart ueberstehen.
 ENV PYTHONUNBUFFERED=1 \
+    CLAUDE_CONFIG_DIR=/app/data/claude-code \
     ARCHON_BUILD_COMMIT=${ARCHON_BUILD_COMMIT}
 
 VOLUME ["/app/data", "/app/agent_workspace"]

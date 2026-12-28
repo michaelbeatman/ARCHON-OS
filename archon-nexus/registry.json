@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-28T10:30:20+00:00",
+  "generated_at": "2026-12-28T14:15:28+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 28,
+  "count": 29,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -134,6 +134,47 @@
       "manifest_path": "extensions/ceo-cadre-governance/arcx.json",
       "readme_path": "extensions/ceo-cadre-governance/README.md",
       "sha256": "878ef29854a64188cd4ed983165287034031313440d24cac519048393976a67f"
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "version": "1.0.0",
+      "description": "Lässt Claude Code an einer Kopie deines Ordners arbeiten und liefert Antwort und Patch. Mit Freigabe, Kostengrenze und deiner eigenen Anmeldung.",
+      "category": "coding",
+      "license": "Proprietary",
+      "adapter_type": "cli",
+      "protocol": "claude_print",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "💻",
+        "banner_color": "#1e293b",
+        "logo_url": "",
+        "docs_url": "https://code.claude.com/docs/en/headless",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "https://github.com/anomalyco/opencode",
+        "commit_sha": "",
+        "homepage": "https://opencode.ai",
+        "author": "Anomaly"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/claude-code/arcx.json",
+      "readme_path": "extensions/claude-code/README.md",
+      "sha256": "fc36536dd34cf3414bbc7a61d81e4ae1ae8f08c7b7ae2360a74468f21991b507"
     },
     {
       "id": "comfyui",

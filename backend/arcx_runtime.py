@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 from backend.arcx_harness import HarnessDriver, foreign_process_env, run_harness
+from backend.arcx_harness_claude import ClaudeCodeDriver
 from backend.arcx_harness_opencode import OpenCodeDriver
 from backend.arcx_loader import (
     AEX_ROOT_DIR,
@@ -40,7 +41,10 @@ from backend.arcx_loader import (
 logger = logging.getLogger("archon_os")
 
 # adapter.protocol -> Treiber. Weitere Programme brauchen nur einen Treiber und ein Manifest.
-_HARNESS_DRIVERS: Dict[str, HarnessDriver] = {"opencode_run": OpenCodeDriver()}
+_HARNESS_DRIVERS: Dict[str, HarnessDriver] = {
+    "claude_print": ClaudeCodeDriver(),
+    "opencode_run": OpenCodeDriver(),
+}
 
 _PLACEHOLDER_RE = re.compile(r"\{\{\s*(inputs|outputs|settings)\.([a-zA-Z0-9_-]+)\s*\}\}")
 _SAFE_SLUG_RE = re.compile(r"[^a-zA-Z0-9._-]+")

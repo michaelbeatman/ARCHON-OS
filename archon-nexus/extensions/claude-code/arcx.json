@@ -1,0 +1,118 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "claude-code",
+  "name": "Claude Code",
+  "version": "1.0.0",
+  "description": "Lässt Claude Code an einer Kopie deines Ordners arbeiten und liefert Antwort und Patch. Mit Freigabe, Kostengrenze und deiner eigenen Anmeldung.",
+  "category": "coding",
+  "license": "Proprietary",
+  "enabled": true,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "sandboxed",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "cli",
+    "protocol": "claude_print",
+    "auth_type": "none",
+    "command": [
+      "claude",
+      "-p",
+      "--output-format",
+      "stream-json"
+    ],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 600,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "💻",
+    "banner_color": "#1e293b",
+    "logo_url": "",
+    "docs_url": "https://code.claude.com/docs/en/headless",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {
+    "default_model": "sonnet",
+    "max_tokens": 1000000
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Was soll Claude Code tun?",
+      "filename": "",
+      "default": null
+    },
+    "workspace_dir": {
+      "type": "directory",
+      "required": true,
+      "description": "Ordner, an dessen Kopie Claude Code arbeitet",
+      "filename": "",
+      "default": null
+    },
+    "model": {
+      "type": "text",
+      "required": false,
+      "description": "Claude-Modell, zum Beispiel sonnet oder opus. Leer = sonnet",
+      "filename": "",
+      "default": null
+    },
+    "max_cost_eur": {
+      "type": "text",
+      "required": false,
+      "description": "Kostengrenze in Euro. Beim Abo gilt sie als Gegenwert.",
+      "filename": "",
+      "default": "0.50"
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Antwort und Liste der geänderten Dateien",
+      "filename": "",
+      "default": null
+    },
+    "patch": {
+      "type": "text",
+      "required": false,
+      "description": "Alle Änderungen als Patch",
+      "filename": "",
+      "default": null
+    },
+    "patch_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Pfad der Patch-Datei",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "https://github.com/anomalyco/opencode",
+    "commit_sha": "",
+    "homepage": "https://opencode.ai",
+    "author": "Anomaly"
+  }
+}

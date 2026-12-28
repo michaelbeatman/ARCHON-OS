@@ -7,7 +7,7 @@ Blockiert unbefugte Zugriffe auf `.env`, SSH-Keys, Systemverzeichnisse oder frem
 
 import logging
 import os
-from typing import Dict, Any, List
+from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +86,7 @@ FORBIDDEN_SYSTEM_PREFIXES = ("/etc/", "/root/", "/proc/", "/sys/", "c:/windows",
 # beliebige Privileg-Warrants selbst signieren.
 SENSITIVE_FILENAMES = (
     ".env", "id_rsa", "id_ed25519", "shadow", "passwd", "credentials.json",
+    ".credentials.json",  # Anmeldung von Claude Code
     "warrant_hmac.key",
 )
 

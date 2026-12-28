@@ -59,6 +59,7 @@ AdapterProtocol = Literal[
     "mqtt311",
     "rosbridge",
     "hook",
+    "claude_print",  # cli: Agenten-Programm mit Treiber in backend/arcx_harness.py
     "opencode_run",  # cli: Agenten-Programm mit Treiber in backend/arcx_harness.py
 ]
 

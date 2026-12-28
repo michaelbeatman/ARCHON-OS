@@ -1,4 +1,4 @@
-"""ARCX-Harness: fremde Agenten-Programme (OpenCode, spaeter Claude Code, Codex) als Baustein.
+"""ARCX-Harness: fremde Agenten-Programme (OpenCode, Claude Code, spaeter Codex) als Baustein.
 
 Gemeinsamer Rahmen fuer alle Programme: Arbeitskopie statt Original, Reservierung in der
 BudgetBank, Abbruch beim Erreichen der Kosten- oder Token-Grenze, Ergebnis als Patch.
@@ -20,7 +20,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Protocol
+from typing import Any, Dict, List, Mapping, Optional, Set
 
 logger = logging.getLogger("archon_os")
 
@@ -65,6 +65,7 @@ class HarnessJob:
     home: Path
     gateway_url: str
     gateway_key: str
+    max_cost_usd: float
 
 
 @dataclass
@@ -73,21 +74,37 @@ class HarnessUsage:
     output_tokens: int = 0
     text: List[str] = field(default_factory=list)
     error: str = ""
+    error_code: str = "HARNESS_FAILED"
+    # Nur bei Programmen mit eigener Anmeldung: deren eigene Abrechnung.
+    reported_cost_usd: Optional[float] = None
+    seen: Set[str] = field(default_factory=set)
 
     @property
     def tokens(self) -> int:
         return self.input_tokens + self.output_tokens
 
 
-class HarnessDriver(Protocol):
+class HarnessDriver:
+    """Uebersetzt Start und Ausgabe eines Programms."""
+
     program: str
     install_hint: str
+    # True: eigene Anmeldung und eigene Modelle. Das Programm haelt ``max_cost_usd`` selbst ein
+    # und meldet seine Kosten. False: Archons Modell-Zugang, Archon rechnet mit.
+    own_account = False
 
-    def command(self, job: HarnessJob) -> List[str]: ...
+    def command(self, job: HarnessJob) -> List[str]:
+        raise NotImplementedError
 
-    def environment(self, job: HarnessJob) -> Dict[str, str]: ...
+    def environment(self, job: HarnessJob) -> Dict[str, str]:
+        raise NotImplementedError
 
-    def read_line(self, line: str, usage: HarnessUsage) -> None: ...
+    def read_line(self, line: str, usage: HarnessUsage) -> None:
+        raise NotImplementedError
+
+    def prepaid(self, binary: str) -> bool:
+        """Laeuft die Anmeldung ueber ein Abo? Ohne Anmeldung ``HarnessError``."""
+        return False
 
 
 def foreign_process_env(extra: Mapping[str, str], *, keep_home: bool = True) -> Dict[str, str]:
@@ -230,12 +247,27 @@ class _Limits:
     price: _Price
     cost_eur: float
     tokens: int
+    self_limited: bool = False
+
+    @property
+    def cost_usd(self) -> float:
+        from backend.daily_budget import USD_TO_EUR_RATE
+
+        return self.cost_eur / USD_TO_EUR_RATE
+
+    def spent_usd(self, usage: HarnessUsage) -> float:
+        if not self.self_limited:
+            return self.price.cost_usd(usage)
+        if usage.reported_cost_usd is not None:
+            return usage.reported_cost_usd
+        # Vor der eigenen Abrechnung beendet: vorsichtshalber gilt die ganze Grenze.
+        return self.cost_usd if usage.tokens else 0.0
 
     def exceeded(self, usage: HarnessUsage) -> Optional[HarnessError]:
         from backend.daily_budget import USD_TO_EUR_RATE
 
         spent = self.price.cost_usd(usage) * USD_TO_EUR_RATE
-        if spent >= self.cost_eur:
+        if not self.self_limited and spent >= self.cost_eur:
             return HarnessError(
                 "TASK_EUR_BUDGET_EXCEEDED",
                 f"Kostengrenze erreicht: {spent:.2f} € von {self.cost_eur:.2f} €. Das Programm wurde beendet.",
@@ -305,7 +337,7 @@ async def _drive(
         await proc.wait()
     if code != 0 or usage.error:
         detail = (usage.error or stderr[-600:] or f"Exit-Code {code}")
-        raise HarnessError("HARNESS_FAILED", f"{driver.program} meldet einen Fehler: {detail}")
+        raise HarnessError(usage.error_code, f"{driver.program} meldet einen Fehler: {detail}")
 
 
 # ----------------------------------------------------------------------
@@ -367,7 +399,7 @@ async def _work_in_copy(
         job = HarnessJob(
             binary=binary, model=limits.model, workdir=work, home=home,
             gateway_url=os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128/v1").rstrip("/"),
-            gateway_key=os.environ.get("OMNIROUTE_API_KEY", "").strip(),
+            gateway_key=os.environ.get("OMNIROUTE_API_KEY", "").strip(), max_cost_usd=limits.cost_usd,
         )
         await _drive(driver, job, prompt, usage, limits, timeout)
         return await asyncio.to_thread(collect_changes, before, work, result_dir)
@@ -396,9 +428,12 @@ async def run_harness(
     """Ein kompletter Lauf: Budget reservieren, arbeiten lassen, abrechnen, Patch ablegen."""
     from backend.role_budget_engine import budget_bank
 
-    model = str(inputs.get("model") or node.get("model") or settings.get("default_model") or "auto").strip()
+    own = driver.own_account
+    # Das Modell der Station stammt aus Archons Liste. Programme mit eigener Anmeldung kennen es nicht.
+    model = str(inputs.get("model") or (None if own else node.get("model")) or settings.get("default_model") or "auto").strip()
     limits = _Limits(
-        model=model, price=await asyncio.to_thread(_Price.load, model), cost_eur=cost_cap_eur(inputs, node),
+        model=model, price=_Price(0.0, 0.0, False) if own else await asyncio.to_thread(_Price.load, model),
+        cost_eur=cost_cap_eur(inputs, node), self_limited=own,
         tokens=int(_positive(settings.get("max_tokens"), DEFAULT_MAX_TOKENS)),
     )
     try:
@@ -408,14 +443,17 @@ async def run_harness(
                 "Der strenge Datenschutz-Modus ist an. Fremde Agenten dürfen dann keine Dateien verarbeiten.",
             )
         source = _source_folder(inputs.get("workspace_dir"))
-        _binary(driver)
+        if own and limits.cost_eur <= 0:
+            raise HarnessError("TASK_EUR_BUDGET_EXCEEDED", "Das Budget dieses Laufs ist verbraucht.")
+        prepaid = await asyncio.to_thread(driver.prepaid, _binary(driver))
     except HarnessError as exc:
         return _failure(exc.code, str(exc))
 
-    # Kostenlose und lokale Modelle duerfen auch bei verbrauchtem Tagesbudget laufen.
+    billable = not prepaid and (own or limits.price.input_1m or limits.price.output_1m)
+    # Abo, kostenlose und lokale Modelle duerfen auch bei verbrauchtem Tagesbudget laufen.
     hold = await asyncio.to_thread(
         budget_bank.reserve, str(node.get("agent_id") or "default"), str(node.get("kanban_task_id") or "") or None,
-        0, limits.cost_eur if limits.price.input_1m or limits.price.output_1m else 0.0, str(node.get("id") or "") or None, timeout_sec + 120,
+        0, limits.cost_eur if billable else 0.0, str(node.get("id") or "") or None, timeout_sec + 120,
     )
     if not hold.get("allowed"):
         return _failure(str(hold.get("error_code") or "BUDGET_BLOCKED"), str(hold.get("reason") or "Budget erschöpft."))
@@ -435,12 +473,14 @@ async def run_harness(
         logger.exception("[Harness] %s: Dateifehler", driver.program)
         outcome = _failure("HARNESS_FAILED", f"Dateifehler: {exc}")
     finally:
-        cost = limits.price.cost_usd(usage)
+        spent = limits.spent_usd(usage)
+        cost = 0.0 if prepaid else spent
         # Direkt und nicht im Thread: muss auch beim Abbruch des Laufs gebucht werden.
         booked = budget_bank.settle(hold["reservation_id"], usage.tokens, cost)
         if booked.get("status") != "settled":
             logger.error("[Harness] Verbrauch nicht gebucht: %s", booked)
     return {
         **outcome, "model": model, "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens,
-        "cost_usd": round(cost, 6), "cost_unverified": limits.price.unverified,
+        "cost_usd": round(cost, 6), "cost_unverified": limits.price.unverified or (own and usage.reported_cost_usd is None),
+        **({"plan_value_usd": round(spent, 6)} if prepaid else {}),
     }

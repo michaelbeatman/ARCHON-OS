@@ -82,6 +82,7 @@ Mit `ARCHON_DOMAIN` gilt `config/caddy/server/Caddyfile`:
 - Zertifikat und Umleitung auf HTTPS macht Caddy selbst. Für Namen im Heimnetz oder VPN `ARCHON_TLS_ISSUER=internal` setzen und Caddys Stammzertifikat auf den Geräten installieren.
 - Erreichbar ist nur Archon selbst. n8n, Grafana, PocketBase, OmniRoute und das Hermes-Gateway bleiben intern; Authelia ist nur für `localhost` eingerichtet.
 - `/metrics`, `/livez` und `/readyz` antworten von außen mit 404.
+- `/mcp` nimmt von außen erst Anfragen an, wenn die Domain in `ARCHON_MCP_ALLOWED_HOSTS` steht.
 - `ARCHON_BIND_IP` auf `127.0.0.1` lassen. Ein direkt ins Netz gebundener Port 8501 umgeht HTTPS und gibt `/metrics` frei.
 
 ---

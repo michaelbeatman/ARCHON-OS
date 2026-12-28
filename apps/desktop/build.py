@@ -1,9 +1,14 @@
-"""Baut den Windows-Installer der Archon-Desktop-App, auch unter Linux.
+"""Baut die Archon-Desktop-App für Windows, Linux und macOS.
 
-Voraussetzungen: uv, Node, Rust und NSIS (unter Linux zusätzlich mingw-w64).
+Gebaut wird für das eigene System. Der Windows-Installer entsteht auch unter Linux.
+Voraussetzungen: uv, Node, Rust, dazu je Ziel
+    windows   NSIS (unter Linux zusätzlich mingw-w64)
+    linux     libwebkit2gtk-4.1-dev
+    macos     Xcode-Befehlszeilenwerkzeuge, nur Apple-Prozessoren
 
-    python apps/desktop/build.py                    # alles bauen
-    python apps/desktop/build.py programm python    # nur einzelne Schritte
+    python apps/desktop/build.py                              # alles bauen
+    python apps/desktop/build.py --ziel windows               # für ein anderes System
+    python apps/desktop/build.py programm python              # nur einzelne Schritte
 """
 from __future__ import annotations
 
@@ -14,13 +19,31 @@ import os
 import re
 import shutil
 import subprocess
+import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TAURI = ROOT / "apps" / "desktop" / "src-tauri"
 BUNDLE = TAURI / "paket"
-PYTHON = "cpython-3.13-windows-x86_64-none"
-TARGET = "x86_64-pc-windows-gnu" if os.name != "nt" else "x86_64-pc-windows-msvc"
+
+
+@dataclass(frozen=True)
+class Target:
+    rust: str
+    python: str
+    wheels: str
+    bundles: str
+
+
+TARGETS = {
+    "windows": Target("x86_64-pc-windows-msvc" if os.name == "nt" else "x86_64-pc-windows-gnu",
+                      "windows-x86_64-none", "x86_64-pc-windows-msvc", "nsis"),
+    "linux": Target("x86_64-unknown-linux-gnu", "linux-x86_64-gnu", "x86_64-manylinux_2_28", "deb,rpm"),
+    # Für Intel-Macs gibt es cryptography nicht mehr fertig gebaut.
+    "macos": Target("aarch64-apple-darwin", "macos-aarch64-none", "aarch64-apple-darwin", "app,dmg"),
+}
+HOST = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
 
 FOLDERS = ("archon", "backend", "utils", "plugins", "archon-nexus", "config", "scripts",
            "static", "templates", "tools", "views", "souls", ".agents/skills")
@@ -41,7 +64,7 @@ def version() -> str:
     return match.group(1)
 
 
-def build_program() -> None:
+def build_program(_: Target) -> None:
     """Stellt das Programm nur aus Dateien im Git-Stand zusammen, nie aus Laufzeitdaten."""
     target = BUNDLE / "programm"
     shutil.rmtree(target, ignore_errors=True)
@@ -64,31 +87,49 @@ def build_program() -> None:
     shutil.copy2(ROOT / "apps" / "desktop" / "server" / "archon_desktop.py", BUNDLE / "archon_desktop.py")
 
 
-def build_python() -> None:
+def build_python(goal: Target) -> None:
     target = BUNDLE / "python"
     shutil.rmtree(target, ignore_errors=True)
     cache = TAURI / "target" / "python"
-    run("uv", "python", "install", PYTHON, env={**os.environ, "UV_PYTHON_INSTALL_DIR": str(cache)})
-    found = [p for p in cache.glob("cpython-3.13.*-windows-x86_64-none") if p.is_dir()]
+    run("uv", "python", "install", f"cpython-3.13-{goal.python}",
+        env={**os.environ, "UV_PYTHON_INSTALL_DIR": str(cache)})
+    found = [p for p in cache.glob(f"cpython-3.13.*-{goal.python}") if p.is_dir()]
     shutil.copytree(max(found, key=lambda p: int(p.name.split("-")[1].split(".")[2])), target,
-                    ignore_dangling_symlinks=True)  # "python" zeigt auf einen Unix-Pfad
-    for unused in ("tcl", "include", "libs", "Lib/test", "Lib/idlelib", "Lib/tkinter", "Lib/ensurepip"):
-        shutil.rmtree(target / unused, ignore_errors=True)
-    run("uv", "pip", "install", "--quiet", "--python-platform", "x86_64-pc-windows-msvc", "--python-version", "3.13",
-        "--only-binary", ":all:", "--target", str(target / "Lib" / "site-packages"), "-r", "requirements.lock.txt")
+                    symlinks="windows" not in goal.python, ignore_dangling_symlinks=True)
+    if "windows" in goal.python:
+        library = target / "Lib"
+        surplus = ["tcl", "include", "libs"]
+    else:
+        library = target / "lib" / "python3.13"
+        surplus = ["include", "share", *(p.relative_to(target).as_posix() for p in (target / "lib").glob("*")
+                                         if re.match(r"(itcl|tcl|tk|thread|libtcl|libtk|pkgconfig)", p.name))]
+        # Eine echte Datei statt Verweisen: Die Paketformate behandeln Verweise verschieden.
+        program = (target / "bin" / "python3.13").read_bytes()
+        shutil.rmtree(target / "bin")
+        (target / "bin").mkdir()
+        (target / "bin" / "python3").write_bytes(program)
+        (target / "bin" / "python3").chmod(0o755)
+    packages = library / "site-packages"
+    run("uv", "pip", "install", "--quiet", "--python-platform", goal.wheels, "--python-version", "3.13",
+        "--only-binary", ":all:", "--target", str(packages), "-r", "requirements.lock.txt")
     # Ohne mitgelieferten Browser ist Playwright (113 MB) nutzlos; der Aufrufer meldet es als fehlend.
-    for unused in ("bin", "pip", "playwright"):
-        shutil.rmtree(target / "Lib" / "site-packages" / unused, ignore_errors=True)
+    for unused in (*(target / name for name in surplus),
+                   *(library / name for name in ("test", "idlelib", "tkinter", "ensurepip")),
+                   *(packages / name for name in ("bin", "pip", "playwright"))):
+        if unused.is_dir():
+            shutil.rmtree(unused)
+        else:
+            unused.unlink(missing_ok=True)
 
 
-def build_installer() -> None:
-    number = version()
-    override = json.dumps({"version": number})
+def build_installer(goal: Target) -> None:
+    override = json.dumps({"version": version()})
     npx = shutil.which("npx") or "npx"
-    run(npx, "--yes", "@tauri-apps/cli@2.13.1", "build", "--target", TARGET, "--bundles", "nsis",
+    run(npx, "--yes", "@tauri-apps/cli@2.13.1", "build", "--target", goal.rust, "--bundles", goal.bundles,
         "--config", override, cwd=TAURI)
-    for installer in (TAURI / "target" / TARGET / "release" / "bundle" / "nsis").glob("*.exe"):
-        print(installer, f"{installer.stat().st_size / 1e6:.0f} MB")
+    for installer in (TAURI / "target" / goal.rust / "release" / "bundle").glob("*/*"):
+        if installer.suffix in {".exe", ".deb", ".rpm", ".dmg"}:
+            print(installer, f"{installer.stat().st_size / 1e6:.0f} MB")
 
 
 STEPS = {"programm": build_program, "python": build_python, "installer": build_installer}
@@ -96,9 +137,11 @@ STEPS = {"programm": build_program, "python": build_python, "installer": build_i
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("steps", nargs="*", metavar="Schritt", help=", ".join(STEPS))
-    chosen = parser.parse_args().steps or list(STEPS)
+    parser.add_argument("--ziel", choices=TARGETS, default=HOST)
+    args = parser.parse_args()
+    chosen = args.steps or list(STEPS)
     if unknown := set(chosen) - set(STEPS):
         parser.error(f"unbekannt: {', '.join(sorted(unknown))}")
     for name, step in STEPS.items():
         if name in chosen:
-            step()
+            step(TARGETS[args.ziel])

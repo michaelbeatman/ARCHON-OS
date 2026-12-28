@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Archon Mobil</string>
+    <string name="notification_listener_label">Archon Mobil (Systembenachrichtigungen)</string>
+    <string name="channel_approvals_name">Archon Freigaben</string>
+    <string name="channel_approvals_desc">Sparsame Hinweise auf wartende Freigaben und Video-Abnahmen in Archon OS.</string>
+</resources>

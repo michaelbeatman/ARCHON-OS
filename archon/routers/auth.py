@@ -1295,3 +1295,63 @@ def api_mobil_push_delete_device(device_id: str, request: Request):
     if is_current:
         resp.delete_cookie(key="archon_session")
     return resp
+
+
+def _require_mobil_system_approver(request: Request) -> str:
+    """Rollenzaun fuer Handy-Systembenachrichtigungen (nur admin/operator)."""
+    from backend.needs_me_panel import is_agent_identity
+
+    user = get_current_user_from_request(request)
+    if bool(user.get("is_service")):
+        raise HTTPException(status_code=403, detail="Service-Tokens duerfen diesen Endpunkt nicht nutzen.")
+    role = str(user.get("role") or "").strip().lower()
+    if role == "anonymous":
+        raise HTTPException(status_code=401, detail="Nicht angemeldet.")
+    if role not in {"admin", "operator"}:
+        raise HTTPException(status_code=403, detail="Nur Administratoren oder Operatoren erlaubt.")
+    actor = str(
+        user.get("username") or user.get("user_id") or user.get("sub") or user.get("email") or ""
+    ).strip()
+    if not actor:
+        raise HTTPException(status_code=401, detail="Nicht angemeldet.")
+    if is_agent_identity(actor):
+        raise HTTPException(status_code=403, detail="Agentenidentitaet nicht erlaubt.")
+    return actor
+
+
+@router.post("/api/mobil/system-notifications")
+def api_mobil_post_system_notifications(
+    request: Request,
+    payload: Any = Body(...),
+):
+    """Nimmt gelesene Android-Systembenachrichtigungen als untrusted Daten entgegen."""
+    from pydantic import ValidationError
+
+    from backend import mobile_notifications
+
+    actor = _require_mobil_system_approver(request)
+    try:
+        return mobile_notifications.validate_and_ingest(actor, payload)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors()) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/mobil/system-notifications")
+def api_mobil_get_system_notifications(request: Request, limit: int = 50):
+    """Liefert gespeicherte Handy-Benachrichtigungen des Nutzers als reine Daten."""
+    from backend import mobile_notifications
+
+    actor = _require_mobil_system_approver(request)
+    return mobile_notifications.list_notifications(actor, limit=limit)
+
+
+@router.delete("/api/mobil/system-notifications")
+def api_mobil_delete_system_notifications(request: Request):
+    """Loescht gespeicherte Handy-Benachrichtigungen des Nutzers sofort."""
+    from backend import mobile_notifications
+
+    actor = _require_mobil_system_approver(request)
+    return mobile_notifications.delete_notifications(actor)
+

@@ -1,0 +1,17 @@
+# Kompilierte Artefakte, Caches und lokale SDK-Pfade niemals committen
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+captures/
+.cxx/
+.kotlin/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

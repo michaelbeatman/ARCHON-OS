@@ -19,7 +19,7 @@ import logging
 from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -100,6 +100,8 @@ def require_approver(request: Request) -> str:
     if bool(user.get("is_service")):
         raise HTTPException(status_code=403, detail="Service-Tokens duerfen keine Gates entscheiden.")
     role = str(user.get("role") or "").strip().lower()
+    if role == "anonymous":
+        raise HTTPException(status_code=401, detail="Nicht angemeldet.")
     if role not in _ALLOWED_ROLES:
         raise HTTPException(
             status_code=403,
@@ -630,3 +632,45 @@ def api_mobil_send(request: Request, body: MobilSendBody) -> dict[str, Any]:
         "assignee": assignee,
         "material": material,
     }
+
+
+# --------------------------------------------------------------------------
+# Paket 6 (Variante B): Gelesene Android-Systembenachrichtigungen (nur Daten).
+# Stets untrusted_android_notification + triggers_action=False.
+# --------------------------------------------------------------------------
+@router.post("/mobil/system-notifications")
+def api_needs_me_post_system_notifications(
+    request: Request,
+    payload: Any = Body(...),
+) -> dict[str, Any]:
+    """Nimmt ein einzelnes Event oder eine Liste entgegen (nur Datenablage)."""
+    from pydantic import ValidationError
+
+    from backend import mobile_notifications
+
+    actor = require_approver(request)
+    try:
+        return mobile_notifications.validate_and_ingest(actor, payload)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors()) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/mobil/system-notifications")
+def api_needs_me_get_system_notifications(request: Request, limit: int = 50) -> dict[str, Any]:
+    """Liefert gespeicherte Handy-Benachrichtigungen als reine Daten."""
+    from backend import mobile_notifications
+
+    actor = require_approver(request)
+    return mobile_notifications.list_notifications(actor, limit=limit)
+
+
+@router.delete("/mobil/system-notifications")
+def api_needs_me_delete_system_notifications(request: Request) -> dict[str, Any]:
+    """Loescht gespeicherte Handy-Benachrichtigungen sofort."""
+    from backend import mobile_notifications
+
+    actor = require_approver(request)
+    return mobile_notifications.delete_notifications(actor)
+

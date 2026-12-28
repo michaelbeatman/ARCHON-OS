@@ -1,0 +1,607 @@
+package de.archon.mobil
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+
+class MainActivity : Activity() {
+
+    private lateinit var webView: WebView
+    private lateinit var titleView: TextView
+
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingMicRequest: PermissionRequest? = null
+    private var pendingSharePayload: PendingShare? = null
+    private var pendingSharedUri: Uri? = null
+
+    private data class PendingShare(
+        val title: String,
+        val text: String,
+        val url: String
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        ArchonNotifier.ensureChannel(this)
+        buildRootLayout()
+        configureWebView()
+
+        handleIncomingIntent(intent, loadImmediately = false)
+
+        val serverUrl = ArchonPrefs.getServerUrl(this)
+        if (serverUrl == null) {
+            showServerUrlDialog(isFirstSetup = true)
+        } else {
+            ensureNotificationPermissionIfNeeded()
+            ArchonPollWorker.schedulePeriodic(this)
+            ArchonPollWorker.runNow(this)
+            loadInitialPage(serverUrl)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent, loadImmediately = true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        CookieManager.getInstance().flush()
+        if (ArchonPrefs.getServerUrl(this) != null) {
+            ArchonPollWorker.runNow(this)
+        }
+    }
+
+    override fun onPause() {
+        CookieManager.getInstance().flush()
+        super.onPause()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (this::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            @Suppress("DEPRECATION")
+            super.onBackPressed()
+        }
+    }
+
+    private fun buildRootLayout() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0A0E17"))
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.parseColor("#111827"))
+            setPadding(dp(12), dp(6), dp(8), dp(6))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(46)
+            )
+        }
+
+        titleView = TextView(this).apply {
+            text = getString(R.string.app_name)
+            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val refreshBtn = Button(this).apply {
+            text = "Neu"
+            setTextColor(Color.parseColor("#22D3EE"))
+            setBackgroundColor(Color.TRANSPARENT)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setOnClickListener {
+                val url = ArchonPrefs.getServerUrl(this@MainActivity)
+                if (url != null) webView.reload() else showServerUrlDialog(isFirstSetup = true)
+            }
+        }
+
+        val settingsBtn = Button(this).apply {
+            text = "Einstellungen"
+            setTextColor(Color.parseColor("#F8FAFC"))
+            setBackgroundColor(Color.TRANSPARENT)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setOnClickListener { showSettingsDialog() }
+        }
+
+        topBar.addView(titleView)
+        topBar.addView(refreshBtn)
+        topBar.addView(settingsBtn)
+
+        webView = WebView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            setBackgroundColor(Color.parseColor("#0A0E17"))
+        }
+
+        root.addView(topBar)
+        root.addView(webView)
+        setContentView(root)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configureWebView() {
+        val cookieMgr = CookieManager.getInstance()
+        cookieMgr.setAcceptCookie(true)
+        cookieMgr.setAcceptThirdPartyCookies(webView, false)
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = false
+            allowContentAccess = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            useWideViewPort = true
+            loadWithOverviewMode = true
+        }
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val target = request?.url?.toString() ?: return false
+                val base = ArchonPrefs.getServerUrl(this@MainActivity) ?: return false
+                if (ArchonPrefs.isSameServerOrigin(target, base)) {
+                    return false
+                }
+                openExternalUrl(target)
+                return true
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                CookieManager.getInstance().flush()
+                injectPendingShareIfReady(url)
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val base = ArchonPrefs.getServerUrl(this@MainActivity)
+                if (!ArchonPrefs.isSameServerOrigin(request.origin?.toString(), base)) {
+                    request.deny()
+                    return
+                }
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE !in request.resources) {
+                    request.deny()
+                    return
+                }
+                if (hasRecordAudioPermission()) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    pendingMicRequest?.deny()
+                    pendingMicRequest = request
+                    ActivityCompat.requestPermissions(
+                        this@MainActivity,
+                        arrayOf(Manifest.permission.RECORD_AUDIO),
+                        REQ_RECORD_AUDIO
+                    )
+                }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+
+                val sharedUri = pendingSharedUri
+                if (sharedUri != null) {
+                    pendingSharedUri = null
+                    this@MainActivity.filePathCallback?.onReceiveValue(arrayOf(sharedUri))
+                    this@MainActivity.filePathCallback = null
+                    return true
+                }
+
+                val accept = fileChooserParams?.acceptTypes
+                    ?.firstOrNull { it.isNotBlank() }
+                    ?: "*/*"
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = if (accept.contains("/")) accept else "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                    if (fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                }
+                return try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(
+                        Intent.createChooser(intent, "Datei fuer Archon waehlen"),
+                        REQ_FILE_CHOOSER
+                    )
+                    true
+                } catch (_: Throwable) {
+                    this@MainActivity.filePathCallback?.onReceiveValue(null)
+                    this@MainActivity.filePathCallback = null
+                    false
+                }
+            }
+        }
+    }
+
+    private fun handleIncomingIntent(intent: Intent?, loadImmediately: Boolean) {
+        if (intent == null) return
+        val serverUrl = ArchonPrefs.getServerUrl(this)
+
+        val deepLinkTask = intent.getStringExtra(ArchonNotifier.EXTRA_TASK_ID)?.trim()
+        if (!deepLinkTask.isNullOrEmpty()) {
+            intent.removeExtra(ArchonNotifier.EXTRA_TASK_ID)
+            if (loadImmediately && serverUrl != null) {
+                webView.loadUrl("$serverUrl/app/mobil?task=${Uri.encode(deepLinkTask)}")
+            }
+            return
+        }
+
+        if (intent.action == Intent.ACTION_SEND) {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim() ?: ""
+            val sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim() ?: ""
+            val sharedStream = extractStreamUri(intent)
+
+            if (sharedStream != null) {
+                pendingSharedUri = sharedStream
+                Toast.makeText(
+                    this,
+                    "Geteilte Datei bereit: Im Senden-Tab Datei waehlen antippen.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            if (sharedText.isNotEmpty() || sharedTitle.isNotEmpty()) {
+                val urlMatch = Regex("https?://[^\\s<>\"{}|\\\\^`\\[\\]]+", RegexOption.IGNORE_CASE)
+                    .find(sharedText)?.value ?: ""
+                pendingSharePayload = PendingShare(
+                    title = sharedTitle,
+                    text = sharedText,
+                    url = urlMatch
+                )
+            }
+
+            if (loadImmediately && serverUrl != null) {
+                webView.loadUrl("$serverUrl/app/mobil?tab=senden")
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractStreamUri(intent: Intent): Uri? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+    }
+
+    private fun loadInitialPage(serverUrl: String) {
+        val deepLinkTask = intent?.getStringExtra(ArchonNotifier.EXTRA_TASK_ID)?.trim()
+        val url = when {
+            !deepLinkTask.isNullOrEmpty() -> "$serverUrl/app/mobil?task=${Uri.encode(deepLinkTask)}"
+            pendingSharePayload != null || pendingSharedUri != null -> "$serverUrl/app/mobil?tab=senden"
+            else -> "$serverUrl/app/mobil"
+        }
+        webView.loadUrl(url)
+    }
+
+    private fun injectPendingShareIfReady(loadedUrl: String?) {
+        val payload = pendingSharePayload ?: return
+        if (loadedUrl.isNullOrBlank() || !loadedUrl.contains("/app/mobil")) return
+        pendingSharePayload = null
+
+        val jsonObj = JSONObject().apply {
+            put("title", payload.title)
+            put("text", payload.text)
+            put("url", payload.url)
+            put("receivedAt", System.currentTimeMillis())
+        }.toString()
+
+        val script = """
+            (function() {
+              try {
+                var data = $jsonObj;
+                var req = indexedDB.open("archon-mobil-share", 1);
+                req.onupgradeneeded = function() {
+                  var db = req.result;
+                  if (!db.objectStoreNames.contains("pending")) db.createObjectStore("pending");
+                };
+                req.onsuccess = function() {
+                  var db = req.result;
+                  var tx = db.transaction("pending", "readwrite");
+                  tx.objectStore("pending").put(data, "latest");
+                  tx.oncomplete = function() {
+                    db.close();
+                    if (window.location.search.indexOf("tab=senden") === -1) {
+                      window.location.replace("/app/mobil?tab=senden");
+                    } else {
+                      window.location.reload();
+                    }
+                  };
+                };
+              } catch (e) {}
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(script, null)
+    }
+
+    private fun showServerUrlDialog(isFirstSetup: Boolean) {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            hint = "https://keller-notebook.tail5aeffb.ts.net"
+            setText(ArchonPrefs.getServerUrl(this@MainActivity) ?: "")
+            setSingleLine(true)
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(4))
+            addView(
+                TextView(this@MainActivity).apply {
+                    text = "Bitte die private Archon-Server-URL eingeben (HTTPS oder http://localhost)."
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setPadding(0, 0, 0, dp(10))
+                }
+            )
+            addView(input)
+        }
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle(if (isFirstSetup) "Archon-Server einrichten" else "Server-URL aendern")
+            .setView(container)
+            .setCancelable(!isFirstSetup)
+            .setPositiveButton("Speichern", null)
+
+        if (!isFirstSetup) {
+            builder.setNegativeButton("Abbrechen", null)
+        }
+
+        val dialog = builder.create()
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val saved = ArchonPrefs.setServerUrl(this, input.text?.toString() ?: "")
+            if (saved == null) {
+                input.error = "Nur https://... (oder http://localhost) erlaubt."
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            ensureNotificationPermissionIfNeeded()
+            ArchonPollWorker.schedulePeriodic(this)
+            ArchonPollWorker.runNow(this)
+            loadInitialPage(saved)
+        }
+    }
+
+    @SuppressLint("UseSwitchCompatOrMaterialCode")
+    private fun showSettingsDialog() {
+        val currentUrl = ArchonPrefs.getServerUrl(this) ?: "nicht gesetzt"
+        val listenerActive = isNotificationListenerGranted()
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(8))
+        }
+
+        val serverInfo = TextView(this).apply {
+            text = "Server: $currentUrl\nAndroid-Benachrichtigungszugriff: ${if (listenerActive) "Aktiv" else "Nicht erteilt"}"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setPadding(0, 0, 0, dp(12))
+        }
+        layout.addView(serverInfo)
+
+        val deviceInput = EditText(this).apply {
+            hint = "Geraetename (z. B. S24 Ultra)"
+            setText(ArchonPrefs.getDeviceLabel(this@MainActivity))
+            setSingleLine(true)
+        }
+        layout.addView(deviceInput)
+
+        val forwardingSwitch = Switch(this).apply {
+            text = "Systembenachrichtigungen lesen & an Archon senden (Variante B, Opt-in)"
+            isChecked = ArchonPrefs.isNotificationForwardingEnabled(this@MainActivity)
+            setPadding(0, dp(12), 0, dp(6))
+        }
+        layout.addView(forwardingSwitch)
+
+        val safetyHint = TextView(this).apply {
+            text = "Banking-, TAN-, Passwort- & Authenticator-Apps sowie Archon selbst werden lokal & serverseitig ignoriert. Gelesene Meldungen loesen nie eigenstaendig Aktionen aus."
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, 0, 0, dp(12))
+        }
+        layout.addView(safetyHint)
+
+        val pollingSwitch = Switch(this).apply {
+            text = "Native Archon-Aufgabenmeldungen (Hintergrund-Check)"
+            isChecked = ArchonPrefs.isArchonPollingEnabled(this@MainActivity)
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        layout.addView(pollingSwitch)
+
+        val listenerBtn = Button(this).apply {
+            text = "Android-Benachrichtigungszugriff oeffnen"
+            setOnClickListener { openNotificationListenerSettings() }
+        }
+        layout.addView(listenerBtn)
+
+        val serverBtn = Button(this).apply {
+            text = "Server-URL aendern"
+            setOnClickListener { showServerUrlDialog(isFirstSetup = false) }
+        }
+        layout.addView(serverBtn)
+
+        val browserBtn = Button(this).apply {
+            text = "Im HTTPS-Browser oeffnen (z. B. fuer Passkey)"
+            setOnClickListener {
+                val base = ArchonPrefs.getServerUrl(this@MainActivity)
+                if (base != null) openExternalUrl("$base/app/mobil")
+            }
+        }
+        layout.addView(browserBtn)
+
+        val scroll = ScrollView(this).apply { addView(layout) }
+
+        AlertDialog.Builder(this)
+            .setTitle("Archon Mobil Einstellungen")
+            .setView(scroll)
+            .setPositiveButton("Speichern") { _, _ ->
+                ArchonPrefs.setDeviceLabel(this, deviceInput.text?.toString() ?: "")
+                ArchonPrefs.setNotificationForwardingEnabled(this, forwardingSwitch.isChecked)
+                ArchonPrefs.setArchonPollingEnabled(this, pollingSwitch.isChecked)
+                if (forwardingSwitch.isChecked && !isNotificationListenerGranted()) {
+                    Toast.makeText(
+                        this,
+                        "Bitte noch im Android-Systemmenue den Benachrichtigungszugriff fuer Archon Mobil erlauben.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .setNegativeButton("Schliessen", null)
+            .show()
+    }
+
+    private fun isNotificationListenerGranted(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
+            ?: return false
+        val expected = ComponentName(this, ArchonNotificationListener::class.java).flattenToString()
+        return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
+    }
+
+    private fun openNotificationListenerSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        } catch (_: Throwable) {
+            Toast.makeText(this, "Systemmenue konnte nicht geoeffnet werden.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openExternalUrl(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            startActivity(intent)
+        } catch (_: Throwable) {
+            Toast.makeText(this, "Kein Browser verfuegbar.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun hasRecordAudioPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun ensureNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !ArchonNotifier.hasNotificationPermission(this)
+        ) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                REQ_POST_NOTIFICATIONS
+            )
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_RECORD_AUDIO) {
+            val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            val req = pendingMicRequest
+            pendingMicRequest = null
+            if (req != null) {
+                if (granted) req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                else req.deny()
+            }
+        } else if (requestCode == REQ_POST_NOTIFICATIONS) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                ArchonPollWorker.runNow(this)
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_FILE_CHOOSER) return
+        val callback = filePathCallback
+        filePathCallback = null
+        if (callback == null) return
+
+        if (resultCode != RESULT_OK || data == null) {
+            callback.onReceiveValue(null)
+            return
+        }
+        val uris = mutableListOf<Uri>()
+        val clip = data.clipData
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i)?.uri?.let { uris.add(it) }
+            }
+        } else {
+            data.data?.let { uris.add(it) }
+        }
+        callback.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
+    }
+
+    private fun dp(value: Int): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value.toFloat(),
+            resources.displayMetrics
+        ).toInt()
+
+    companion object {
+        private const val REQ_FILE_CHOOSER = 1001
+        private const val REQ_RECORD_AUDIO = 1002
+        private const val REQ_POST_NOTIFICATIONS = 1003
+    }
+}

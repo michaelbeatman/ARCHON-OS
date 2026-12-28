@@ -74,10 +74,11 @@ def merged_plugin_params(
 
 def _arcx_spec(node_type: str) -> Dict[str, Any]:
     wanted = str(node_type or "").strip().lower()
-    if not wanted.startswith("aex:"):
+    if not wanted:
         return {}
     for entry in discover_aex_manifests():
-        if entry.get("valid") and f"aex:{entry['manifest']['id']}" == wanted:
+        # Manche Bausteine laufen in Workflows unter einem eigenen Namen (``workflow_node_id``).
+        if entry.get("valid") and wanted in (f"aex:{entry['manifest']['id']}", str(entry["manifest"].get("workflow_node_id") or "").lower()):
             return to_workflow_node_spec(AexManifest.model_validate(entry["manifest"]))
     return {}
 

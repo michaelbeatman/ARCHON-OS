@@ -289,7 +289,7 @@ def test_aex_v11_credentials_vault_never_leaks_and_enforces_schema(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_aex_v11_ros2_safety_gate_mqtt_packets_and_datev_bridge(tmp_path):
+async def test_aex_v11_ros2_safety_gate_mqtt_packets_and_a2a(tmp_path):
     from backend.arcx_runtime import build_mqtt_publish_packets, execute_aex_plugin
 
     # 1) ROS 2 physical_actuation: Dry-Run erlaubt, Live ohne HITL+Passkey hart blockiert
@@ -330,13 +330,9 @@ async def test_aex_v11_ros2_safety_gate_mqtt_packets_and_datev_bridge(tmp_path):
     mqtt_res = await execute_aex_plugin("mqtt-iot-bridge", {"payload": {"temp": 21.5}}, dry_run=True, artifact_base_dir=tmp_path)
     assert mqtt_res["status"] == "ok" and mqtt_res["adapter"] == "mqtt"
 
-    # 3) A2A Dry-Run + DATEV/ZUGFeRD Python-Bridge
+    # 3) A2A Dry-Run
     a2a_res = await execute_aex_plugin("a2a-peer-agent", {"prompt": "Status prüfen"}, dry_run=True, artifact_base_dir=tmp_path)
     assert a2a_res["status"] == "ok" and a2a_res["adapter"] == "a2a"
-
-    datev_res = await execute_aex_plugin("erp-datev-zugferd", {"period": "2026-12"}, artifact_base_dir=tmp_path)
-    assert datev_res["status"] == "ok"
-    assert "ZUGFeRD" in datev_res["content"]
 
 
 def test_archon_nexus_registry_load_install_and_tamper_detection(tmp_path):

@@ -348,3 +348,54 @@ async def test_jtl_anmeldung(server):
     server.answers[f"{JTL}/authentication/r-1"] = {"Token": None}
     with pytest.raises(base.ConnectorError):
         await register("http://192.168.1.20:5883", wait=lambda _text: None)
+
+
+# ---- LinkedIn und DATEV (ab Werk eingeschaltet) ----
+async def test_linkedin(server, tmp_path, monkeypatch):
+    async def go(approved=True, **params):
+        return await execute_aex_plugin("linkedin-publish", params, {"id": "s", "hitl_approved": approved}, artifact_base_dir=tmp_path)
+
+    # Der alte Bausteinname in bestehenden Workflows braucht die Freigabe auch.
+    assert node_plugin_requires_hitl("linkedin_publish", {})
+    monkeypatch.delenv("LINKEDIN_ACCESS_TOKEN", raising=False)
+    assert (await go(post_text="Hallo"))["error_code"] == "CREDENTIALS_MISSING"
+    monkeypatch.setenv("LINKEDIN_ACCESS_TOKEN", "li-geheim")
+    assert (await go(approved=False, post_text="Hallo"))["error_code"] == "HITL_APPROVAL_REQUIRED"
+    for wrong in ({}, {"post_text": "x" * 3001}, {"post_text": "a", "visibility": "alle"}, {"post_text": "a", "attachment_path": "/x.pdf"}):
+        assert (await go(**wrong))["error_code"] == "INPUT_INVALID"
+    assert not server.calls
+    server.answers["/v2/userinfo"] = {"sub": "abc", "name": "Inge"}
+    server.answers["/v2/ugcPosts"] = b""
+    res = await go(post_text="Hallo", visibility="CONNECTIONS")
+    body = server.body()
+    assert res["status"] == "ok" and body["author"] == "urn:li:person:abc"
+    assert body["visibility"] == {"com.linkedin.ugc.MemberNetworkVisibility": "CONNECTIONS"}
+    assert "Inge" in (await go(approved=False, action="check_account"))["content"]
+
+
+async def test_datev_und_e_rechnung(tmp_path, monkeypatch):
+    import backend.erp_manager as erp
+
+    monkeypatch.setattr(erp, "TENANTS_BASE_DIR", str(tmp_path / "tenants"))
+    manager = erp.ERPManager()
+    monkeypatch.setattr(erp, "erp_manager", manager)
+    monkeypatch.setattr("backend.tenant_context.tenant_context.get_active_tenant_id", lambda: "arcx-test")
+    contact = manager.save_entity({"display_name": "Muster GmbH", "is_customer": 1, "street": "Weg 1", "postal_code": "50667",
+                                   "city": "Köln", "country_code": "DE"}, company_id="arcx-test")
+    doc = manager.save_document({"doc_type": "invoice", "status": "booked", "entity_id": contact["entity"]["id"], "issue_date": "2026-12-05", "lines": [
+        {"title": "Beratung", "quantity": 2, "unit_price_net": 90.5, "tax_rate_pct": 19.0}]}, company_id="arcx-test")
+
+    async def go(tenant="arcx-test", **params):
+        return await execute_aex_plugin("erp-datev-zugferd", params, {"id": "s", "_dag_tenant_id": tenant}, artifact_base_dir=tmp_path / "art")
+
+    assert "anderen Firma" in (await go(tenant="fremd", period="2026-12"))["error"]
+
+    res = await go(action="datev_csv", period="2026-12")
+    assert res["status"] == "ok", res
+    text = open(res["file_path"], encoding="utf-8-sig").read()
+    assert "1 Buchungen" in res["content"] and text.startswith('"EXTF"') and "215,39" in text
+    assert "keine Buchungen" in (await go(period="2025-01"))["error"]
+    assert open((await go(action="zugferd_pdf", document=doc["doc_number"]))["file_path"], "rb").read().startswith(b"%PDF")
+    assert "Beratung" in open((await go(action="xrechnung_xml", document=doc["id"]))["file_path"], encoding="utf-8").read()
+    for wrong in ({"action": "zugferd_pdf"}, {"action": "zugferd_pdf", "document": "gibt-es-nicht"}, {"period": "Dezember"}, {"action": "export_summary"}):
+        assert (await go(**wrong))["error_code"] == "EXPORT_FAILED"

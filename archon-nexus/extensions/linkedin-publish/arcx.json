@@ -2,9 +2,9 @@
   "aex_version": "1.1",
   "arcx_version": "1.1",
   "id": "linkedin-publish",
-  "name": "LinkedIn Post & Carousel",
-  "version": "1.0.0",
-  "description": "Bereitet LinkedIn-Beiträge und Dokument-Carousels inkl. HITL-Freigabe zur Veröffentlichung vor.",
+  "name": "LinkedIn-Beitrag",
+  "version": "2.0.0",
+  "description": "Veröffentlicht einen Textbeitrag in deinem LinkedIn-Profil. Nur mit Freigabe.",
   "category": "automation",
   "license": "MIT",
   "enabled": true,
@@ -16,64 +16,77 @@
     "agent_tool"
   ],
   "adapter": {
-    "type": "http",
+    "type": "python_module",
     "protocol": "",
     "auth_type": "none",
     "command": [],
-    "endpoint": "https://api.linkedin.com/v2/ugcPosts",
+    "endpoint": "",
     "openapi_url": "",
-    "module_path": "",
+    "module_path": "backend.arcx_connectors.linkedin",
     "wasm_path": "",
     "topic": "",
     "ros_action": "",
     "core_plugin_id": "",
-    "timeout_sec": 60,
+    "timeout_sec": 120,
     "network": "allowlist",
     "omniroute_proxy": false
   },
   "safety": {
-    "side_effects": "read_only",
-    "require_hitl": false,
+    "side_effects": "write_reversible",
+    "require_hitl": true,
     "require_passkey": false,
-    "dry_run_supported": false,
+    "dry_run_supported": true,
     "simulate_first": false,
-    "read_actions": []
+    "read_actions": [
+      "check_account"
+    ]
   },
-  "credentials": [],
+  "credentials": [
+    {
+      "env_key": "LINKEDIN_ACCESS_TOKEN",
+      "label": "Zugriffstoken",
+      "required": true,
+      "description": "LinkedIn-App mit den Rechten openid, profile und w_member_social",
+      "auth_header": ""
+    }
+  ],
   "ui": {
     "icon": "💼",
     "banner_color": "#0a66c2",
     "logo_url": "",
-    "docs_url": "",
+    "docs_url": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin",
     "tags": [],
     "surface": null
   },
-  "settings": {
-    "visibility": "PUBLIC",
-    "require_hitl_approval": true,
-    "default_hashtags": ""
-  },
+  "settings": {},
   "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "Lesen: check_account. Schreiben: create_post",
+      "filename": "",
+      "default": "create_post"
+    },
     "post_text": {
       "type": "text",
-      "required": true,
-      "description": "Beitragstext",
-      "filename": "",
-      "default": ""
-    },
-    "attachment_path": {
-      "type": "file_path",
       "required": false,
-      "description": "Optionales PDF-Carousel oder Bild",
+      "description": "Beitragstext, höchstens 3000 Zeichen",
       "filename": "",
-      "default": ""
+      "default": null
+    },
+    "visibility": {
+      "type": "text",
+      "required": false,
+      "description": "PUBLIC oder CONNECTIONS",
+      "filename": "",
+      "default": "PUBLIC"
     }
   },
   "outputs": {
-    "publish_receipt": {
-      "type": "json",
+    "content": {
+      "type": "text",
       "required": false,
-      "description": "Veröffentlichungs- oder Entwurfs-Quittung",
+      "description": "Ergebnis mit Link zum Beitrag",
       "filename": "",
       "default": null
     }

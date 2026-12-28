@@ -3,7 +3,7 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-28T15:09:11+00:00",
+  "generated_at": "2026-12-28T15:12:44+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
   "count": 36,
   "extensions": [
@@ -373,9 +373,9 @@
     },
     {
       "id": "erp-datev-zugferd",
-      "name": "DATEV & ZUGFeRD Bridge",
-      "version": "1.0.0",
-      "description": "Verbindet Workflows mit Archons nativen ZUGFeRD-2.2-, XRechnung- und DATEV-CSV-Exporten (100 % lokal).",
+      "name": "DATEV & E-Rechnung",
+      "version": "2.0.0",
+      "description": "Erstellt aus Archons Buchhaltung einen DATEV-Buchungsstapel (CSV), ZUGFeRD-PDF oder XRechnung als Datei. Ohne Internet.",
       "category": "erp",
       "license": "MIT",
       "adapter_type": "python_module",
@@ -416,7 +416,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/erp-datev-zugferd/arcx.json",
       "readme_path": "extensions/erp-datev-zugferd/README.md",
-      "sha256": "cdfde8752cdfe873d53328cfffb86860c38be8dc6abc65a3f259030b8b4eaf4c"
+      "sha256": "201fb6296ee4fff2361f8476cb732788f3c5739f5ee7254230d6af558433c1d4"
     },
     {
       "id": "erp-jtl",
@@ -995,27 +995,29 @@
     },
     {
       "id": "linkedin-publish",
-      "name": "LinkedIn Post & Carousel",
-      "version": "1.0.0",
-      "description": "Bereitet LinkedIn-Beiträge und Dokument-Carousels inkl. HITL-Freigabe zur Veröffentlichung vor.",
+      "name": "LinkedIn-Beitrag",
+      "version": "2.0.0",
+      "description": "Veröffentlicht einen Textbeitrag in deinem LinkedIn-Profil. Nur mit Freigabe.",
       "category": "automation",
       "license": "MIT",
-      "adapter_type": "http",
+      "adapter_type": "python_module",
       "protocol": "",
       "trust_tier": "sandboxed",
       "safety": {
-        "side_effects": "read_only",
-        "require_hitl": false,
+        "side_effects": "write_reversible",
+        "require_hitl": true,
         "require_passkey": false,
-        "dry_run_supported": false,
+        "dry_run_supported": true,
         "simulate_first": false,
-        "read_actions": []
+        "read_actions": [
+          "check_account"
+        ]
       },
       "ui": {
         "icon": "💼",
         "banner_color": "#0a66c2",
         "logo_url": "",
-        "docs_url": "",
+        "docs_url": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin",
         "tags": [],
         "surface": null
       },
@@ -1028,12 +1030,14 @@
         "homepage": "",
         "author": ""
       },
-      "credentials_required": [],
+      "credentials_required": [
+        "LINKEDIN_ACCESS_TOKEN"
+      ],
       "community_adapter": true,
       "official_vendor": false,
       "manifest_path": "extensions/linkedin-publish/arcx.json",
       "readme_path": "extensions/linkedin-publish/README.md",
-      "sha256": "1fa6058ea64fc92f50bd6ee6c849f04b2e7cf3f7419acc7b18fdaac2f75466ca"
+      "sha256": "2bc60241adce484303a7329ee71fe52d7201d68ecfd574b82ae63ceb29f0f172"
     },
     {
       "id": "meeting-transcribe",

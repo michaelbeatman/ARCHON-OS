@@ -1,9 +1,9 @@
 {
   "aex_version": "1.1",
   "id": "erp-datev-zugferd",
-  "name": "DATEV & ZUGFeRD Bridge",
-  "version": "1.0.0",
-  "description": "Verbindet Workflows mit Archons nativen ZUGFeRD-2.2-, XRechnung- und DATEV-CSV-Exporten (100 % lokal).",
+  "name": "DATEV & E-Rechnung",
+  "version": "2.0.0",
+  "description": "Erstellt aus Archons Buchhaltung einen DATEV-Buchungsstapel (CSV), ZUGFeRD-PDF oder XRechnung als Datei. Ohne Internet.",
   "category": "erp",
   "license": "MIT",
   "enabled": true,
@@ -50,33 +50,43 @@
       "gobd"
     ]
   },
-  "settings": {
-    "format": "ZUGFeRD-2.2-EN16931",
-    "skr_frame": "SKR04",
-    "dry_run_default": true
-  },
+  "settings": {},
   "inputs": {
     "action": {
       "type": "text",
       "required": false,
-      "description": "export_summary | datev_csv | zugferd_pdf",
+      "description": "datev_csv, zugferd_pdf oder xrechnung_xml",
       "filename": "",
-      "default": "export_summary"
+      "default": "datev_csv"
     },
     "period": {
       "type": "text",
       "required": false,
-      "description": "Buchungsperiode (YYYY-MM)",
+      "description": "Nur für datev_csv: Monat wie 2026-12, leer = laufender Monat",
       "filename": "",
-      "default": "2026-12"
+      "default": null
+    },
+    "document": {
+      "type": "text",
+      "required": false,
+      "description": "Nur für E-Rechnungen: Belegnummer",
+      "filename": "",
+      "default": null
     }
   },
   "outputs": {
-    "export_report": {
-      "type": "json",
+    "content": {
+      "type": "text",
       "required": false,
-      "description": "",
-      "filename": "datev_zugferd_export.json",
+      "description": "Ergebnis als Text",
+      "filename": "",
+      "default": null
+    },
+    "file_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Die erstellte Datei",
+      "filename": "",
       "default": null
     }
   },

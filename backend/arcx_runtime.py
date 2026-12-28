@@ -515,7 +515,7 @@ async def execute_aex_plugin(
                 "protocol": proto,
                 "endpoint": endpoint,
                 "auth_configured": bool(headers.get("Authorization") or any(k not in ("Content-Type", "User-Agent") for k in headers)),
-                "content": f"[DRY-RUN] HTTP ({proto}) → {endpoint} bereit.",
+                "content": f"[DRY-RUN] Es wurde nichts gesendet und nicht geprüft, ob das Ziel antwortet: {endpoint}",
                 "aex_id": manifest.id,
             }
 

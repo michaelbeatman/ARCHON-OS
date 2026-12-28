@@ -88,6 +88,8 @@ class Api:
         return self._json(await self._send("POST", path, body, headers, 1))
 
     def _json(self, raw: bytes) -> Any:
+        if not raw.strip():
+            return {}
         try:
             return json.loads(raw)
         except ValueError as exc:

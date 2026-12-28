@@ -406,6 +406,8 @@ def main(argv: list[str] | None = None) -> int:
     listener = open_port(data)
     port = listener.getsockname()[1]
     token = secrets.token_urlsafe(32)
+    os.environ["ARCHON_INTERNAL_PORT"] = str(port)
+    os.environ["ARCHON_DESKTOP_GATE_TOKEN"] = token
 
     import uvicorn
 

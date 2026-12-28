@@ -713,15 +713,18 @@ def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datet
 
     merged_inputs = {**(sched.get("inputs") or {}), **(extra_inputs or {})}
     try:
-        from backend.runtime_hooks import resolve_hook
-        launch_workflow_run = resolve_hook("backend.workflow_templates", "launch_workflow_run")
+        if tpl_id.startswith(_FIXED_ENDPOINT_PREFIX):
+            res = _invoke_fixed_system_endpoint(tpl_id[len(_FIXED_ENDPOINT_PREFIX):])
+        else:
+            from backend.runtime_hooks import resolve_hook
+            launch_workflow_run = resolve_hook("backend.workflow_templates", "launch_workflow_run")
 
-        res = launch_workflow_run(
-            tpl_id=tpl_id,
-            inputs=merged_inputs,
-            cron_schedule=sched.get("cron_expr") or None,
-            n8n_webhook_url=sched.get("n8n_webhook_url") or None,
-        )
+            res = launch_workflow_run(
+                tpl_id=tpl_id,
+                inputs=merged_inputs,
+                cron_schedule=sched.get("cron_expr") or None,
+                n8n_webhook_url=sched.get("n8n_webhook_url") or None,
+            )
         new_count = sched["run_count"] + 1
         next_run = parse_cron_next(sched.get("cron_expr") or "", now) if ("cron" in sched["trigger_type"] and sched.get("cron_expr")) else ""
         should_disable = (
@@ -1785,8 +1788,99 @@ async def run_integration_maintenance_cycle() -> Dict[str, Any]:
     return {"tenant_count": len(tenant_ids), "tenants": per_tenant, "telemetry": telemetry}
 
 
+_FIXED_ENDPOINT_PREFIX = "system_endpoint:"
+
+FIXED_SYSTEM_SCHEDULES: Tuple[Dict[str, str], ...] = (
+    {
+        "id": "sys-briefing-weekdays",
+        "name": "Morgen-Briefing (Mo–Fr 07:30)",
+        "cron_expr": "30 7 * * 1-5",
+        "endpoint": "/api/system/standup/run",
+    },
+    {
+        "id": "sys-backup-db-weekly",
+        "name": "Datenbank-Sicherung (Sonntag 23:00)",
+        "cron_expr": "0 23 * * 0",
+        "endpoint": "/api/system/backup-db",
+    },
+    {
+        "id": "sys-rss-hourly",
+        "name": "RSS & Inbox-Scan (stündlich)",
+        "cron_expr": "0 * * * *",
+        "endpoint": "/api/inbox-watcher/scan-now",
+    },
+    {
+        "id": "sys-topics-daily",
+        "name": "Themenvorschläge (täglich 08:00)",
+        "cron_expr": "0 8 * * *",
+        "endpoint": "/api/needs-me/topics/daily",
+    },
+)
+
+FIXED_SYSTEM_ENDPOINTS = frozenset(item["endpoint"] for item in FIXED_SYSTEM_SCHEDULES)
+
+
+def _fixed_endpoint_headers(endpoint: str) -> Dict[str, str]:
+    headers: Dict[str, str] = {"Content-Type": "application/json", "Accept": "application/json"}
+    gate_token = os.environ.get("ARCHON_DESKTOP_GATE_TOKEN", "").strip()
+    if gate_token:
+        headers["Cookie"] = f"archon_desktop={gate_token}"
+    if endpoint == "/api/needs-me/topics/daily":
+        from backend.short_video_upload import upload_key
+        headers["x-archon-upload-key"] = upload_key()
+        return headers
+    svc_token = os.environ.get("ARCHON_SERVICE_TOKEN", "").strip()
+    if svc_token:
+        headers["Authorization"] = f"Bearer {svc_token}"
+        headers["X-Archon-Service-Token"] = svc_token
+    return headers
+
+
+def _invoke_fixed_system_endpoint(endpoint: str, *, timeout_sec: float = 30.0) -> Dict[str, Any]:
+    """Ruft einen der 4 festen lokalen System-Endpunkte über 127.0.0.1 auf (ersetzt n8n im Einzelplatz)."""
+    import urllib.request
+
+    if endpoint not in FIXED_SYSTEM_ENDPOINTS:
+        raise ValueError(f"Unbekannter fester System-Endpunkt: {endpoint}")
+    port_raw = os.environ.get("ARCHON_INTERNAL_PORT") or os.environ.get("ARCHON_PORT") or "8501"
+    port = int(port_raw)
+    url = f"http://127.0.0.1:{port}{endpoint}"
+    req = urllib.request.Request(url, data=b"{}", method="POST", headers=_fixed_endpoint_headers(endpoint))
+    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+        status_code = int(getattr(resp, "status", 200))
+        if status_code >= 400:
+            raise RuntimeError(f"HTTP {status_code} bei {endpoint}")
+    return {"run_id": f"sys-{uuid.uuid4().hex[:10]}", "status": "ok", "endpoint": endpoint}
+
+
+def ensure_fixed_system_schedules() -> List[str]:
+    """Legt die 4 festen System-Zeitpläne idempotent an, falls sie noch fehlen."""
+    init_schedules_db()
+    existing_ids = {s["id"] for s in list_schedules(tenant_id="default")}
+    created: List[str] = []
+    for item in FIXED_SYSTEM_SCHEDULES:
+        if item["id"] in existing_ids:
+            continue
+        upsert_schedule({
+            "id": item["id"],
+            "tenant_id": "default",
+            "template_id": f"{_FIXED_ENDPOINT_PREFIX}{item['endpoint']}",
+            "name": item["name"],
+            "trigger_type": "cron",
+            "cron_expr": item["cron_expr"],
+            "enabled": True,
+        })
+        created.append(item["id"])
+    return created
+
+
 async def workflow_scheduler_background_loop() -> None:
     await asyncio.sleep(8)
+    if os.environ.get("ARCHON_SOLO_MODE") == "1" or os.environ.get("ARCHON_FIXED_SCHEDULES") == "1":
+        try:
+            await asyncio.to_thread(ensure_fixed_system_schedules)
+        except Exception as exc:
+            logger.error(f"[WorkflowScheduler] Feste System-Zeitpläne konnten nicht angelegt werden: {exc}")
     while True:
         try:
             await asyncio.to_thread(evaluate_due_schedules)

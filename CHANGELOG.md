@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- **MCP-Server ausgebaut:** spricht MCP `2026-07-28` und ältere Fassungen, 17 neue Werkzeuge zum Steuern (Aufgaben, Agenten, Läufe, Themen). Freigaben laufen über die vorhandene Engine ([Anleitung](docs/system/ARCHON_MCP_SERVER_GUIDE.md)).
+  - **Beim Update beachten:** `scripts/archon_mcp_server.py --stdio` und `--call` brauchen jetzt `ARCHON_MCP_API_KEY` und ein laufendes Archon. Vorher liefen sie ohne Rechteprüfung. `/mcp` nimmt nur noch lokale Hostnamen an, weitere über `ARCHON_MCP_ALLOWED_HOSTS`.
+  - Über MCP angelegte Aufgaben landen jetzt im Board. Vorher schrieb der Server in eine andere Datenbank.
+
 ## [v0.7.3] — 2026-12-22 (Human Interaction, Kurzvideo-Vorlage, Websuche mit Quellen & Tagesbudget für alle Agenten)
 
 - **Human Interaction (Operations → erster Tab, Kachel auf dem Dashboard):**

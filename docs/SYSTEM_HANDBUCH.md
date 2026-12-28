@@ -1717,111 +1717,113 @@ In diesem Anhang sind alle 21 technischen Betriebs-, Infrastruktur- und Integrat
 # Archon OS als MCP-Server (Model Context Protocol)
 
 ## Überblick
-Archon OS stellt einen vollwertigen, dem MCP-Standard (`2024-11-05` & `2025-03-26` Streamable HTTP + SSE) entsprechenden **MCP-Server** bereit:
-- **HTTP/SSE Gateway (M48):** `POST /mcp`, `GET /mcp` (`/mcp/sse`), `DELETE /mcp` und `GET /mcp/info` (`archon/routers/mcp_gateway.py` + `backend/mcp_gateway.py`).
-- **Lokaler stdio-Server:** `scripts/archon_mcp_server.py`.
+Über MCP kann ein KI-Client wie Claude, Cursor oder VS Code Archon lesen und steuern. Es gibt einen Endpunkt und eine Brücke:
+- **`POST /mcp`** (`archon/routers/mcp_gateway.py`, `backend/mcp_gateway.py`): spricht MCP `2026-07-28` (zustandslos) und für ältere Clients `2025-11-25`, `2025-06-18`, `2025-03-26` und `2024-11-05`.
+- **stdio-Brücke** (`scripts/archon_mcp_server.py --stdio`): für Clients, die nur lokale Befehle starten. Sie reicht jeden Aufruf an `POST /mcp` weiter und führt selbst nichts aus.
 
-Damit können externe Clients wie **Claude Desktop**, **Cursor**, **VS Code**, **Antigravity** oder **Hermes** direkt auf die Kernfähigkeiten des Betriebssystems zugreifen (inkl. Scoped API-Keys `read_only` / `kanban_rw` / `agent_execute` / `admin_full` und HITL-Freigabe-Gate):
-- Erstellen und Verwalten von Kanban-Aufgaben
-- Auflisten und Delegieren an die 71 Profile (`archon__list_specialists`, `archon__ask_specialist`)
-- Durchsuchen des lokalen Obsidian-Vaults (`archon__search_vault`)
-- CRM- und Kontaktrecherche in PocketBase
-- Auslesen der Triage-Inbox (E-Mails, Telegram, Systemmeldungen)
-- Anstoßen strukturierter Debatten im AI Boardroom (HITL-geschützt)
-- Abfrage von System- und Observability-Metriken (`resources/list`, `prompts/list`)
-
-> **Tipp:** Rufen Sie `GET /mcp/info` auf Ihrer laufenden Instanz auf, um fertige Copy-Paste-Konfigurationen für **Claude Desktop**, **Cursor** und **VS Code** (Streamable HTTP + `Authorization: Bearer archon_live_...`) zu erhalten.
+`GET /mcp/info` liefert fertige Konfigurationen zum Kopieren.
 
 ---
 
-## 1. Verfügbare MCP-Werkzeuge (Tools)
+## 1. Zugang
 
-| Tool-Name | Beschreibung | Wichtige Parameter |
-|---|---|---|
-| `archon__create_task` | Legt eine neue Aufgabe im Operations Kanban Board an. | `title` (erforderlich), `body`, `assignee`, `priority` (1-4) |
-| `archon__list_tasks` | Liest Aufgaben gefiltert nach Spalte/Status aus `ops.db`. | `status` (`ready`, `in_progress`, `review`, `done`, `all`), `limit` |
-| `archon__update_task_status` | Verschiebt eine Aufgabe im Kanban Board. | `task_id` (z. B. `t-123456`), `status` |
-| `archon__search_crm_contacts` | Durchsucht die PocketBase-Kontakte nach Name, E-Mail oder Firma. | `query` (Suchbegriff), `limit` |
-| `archon__get_inbox_messages` | Liest eingehende Nachrichten aus dem Posteingang. | `category` (`all`, `emails`, `telegram`, `internal`), `limit` |
-| `archon__trigger_boardroom_debate` | Startet eine strukturierte Debatte im AI Boardroom. | `topic` (erforderlich), `framework`, `budget` |
-| `archon__get_system_metrics` | Liefert Live-Metriken (Queue-Tiefe, Kosten, Fehlerrate, Betriebszeit). | *keine* |
+1. In Archon unter **API-KEYS & ACCESS** einen Schlüssel anlegen. Der Klartext erscheint nur einmal.
+2. Die Stufe bestimmt, was der Client darf. Jede Stufe enthält die davor:
+
+| Stufe | Erlaubt |
+|---|---|
+| `read_only` | Lesen |
+| `kanban_rw` | dazu Aufgaben anlegen, verschieben, kommentieren |
+| `agent_execute` | dazu Agenten und Läufe starten, jeweils mit Freigabe |
+| `admin_full` | dazu Aufgaben abbrechen sowie Status und Modell von Agenten ändern |
+
+**Nur lokal:** `/mcp` nimmt nur Anfragen an, deren `Host` und `Origin` dieser Rechner sind. Weitere Namen erlaubt `ARCHON_MCP_ALLOWED_HOSTS` (kommagetrennt), zum Beispiel für einen Server hinter HTTPS.
 
 ---
 
-## 2. Einbindung in Claude Desktop & Cursor
+## 2. Freigaben
 
-Tragen Sie die folgende Konfiguration in Ihre `claude_desktop_config.json` ein:
+MCP nutzt dieselbe Freigabe-Engine wie der Rest von Archon:
+
+1. Der Client ruft ein Werkzeug mit `hitlRequired` auf. Er erhält `pending_hitl_approval` und eine `request_id`.
+2. Der Antrag erscheint mit Werkzeug und Angaben in der Freigabeliste und in „Braucht mich“. Telegram meldet ihn, entschieden wird in Archon.
+3. Nach der Freigabe ruft der Client dasselbe Werkzeug mit denselben Angaben und `hitl_approval_id` erneut auf.
+
+Eine Freigabe gilt genau einmal, für genau diesen Schlüssel und genau diese Angaben. Anträge der Domain `system` entscheiden nur Admins.
+
+Es gibt bewusst kein Werkzeug, das Freigaben erteilt, Schlüssel oder Benutzer verwaltet, veröffentlicht, löscht oder Container-Befehle ausführt. Aufgaben, die auf eine menschliche Entscheidung warten, kann MCP weder starten noch verschieben noch abbrechen.
+
+---
+
+## 3. Werkzeuge
+
+| Werkzeug | Zweck | Stufe | Freigabe |
+|---|---|---|---|
+| `archon__get_overview` | Was läuft, was wartet auf einen Menschen | `read_only` | nein |
+| `archon__list_tasks`, `archon__get_task` | Aufgaben im Board, eine Aufgabe mit Ergebnis und Verlauf | `read_only` | nein |
+| `archon__list_agents` | Agenten mit Status und Modell | `read_only` | nein |
+| `archon__list_workflow_templates`, `archon__list_workflow_runs`, `archon__get_workflow_run` | Vorlagen und Läufe | `read_only` | nein |
+| `archon__list_topics` | Themenvorschläge | `read_only` | nein |
+| `archon__list_my_approvals`, `archon__get_job` | Eigene Anträge, Ergebnis langer Aufrufe | `read_only` | nein |
+| `archon__create_task` | Aufgabe anlegen, ohne sie zu starten | `kanban_rw` | nein |
+| `archon__update_task_status`, `archon__add_task_comment` | Aufgabe verschieben, kommentieren | `kanban_rw` | nein |
+| `archon__start_task` | Aufgabe vom Agenten bearbeiten lassen | `agent_execute` | ja |
+| `archon__chat_with_agent` | Einen Agenten etwas fragen | `agent_execute` | ja |
+| `archon__resume_workflow_run`, `archon__refresh_topics` | Lauf fortsetzen, Themensuche starten | `agent_execute` | ja |
+| `archon__trigger_boardroom_debate` | Debatte im Boardroom | `agent_execute` | ja |
+| `archon__cancel_task` | Aufgabe abbrechen | `admin_full` | nein |
+| `archon__set_agent_status`, `archon__set_agent_model` | Agent aktivieren oder Modell wechseln | `admin_full` | ja (Admin) |
+
+Dazu kommen die Werkzeuge für CRM, Posteingang, Metriken, Vault, Spezialisten und Workflow-Vorlagen. Die vollständige Liste liefert `tools/list`.
+
+Dauert ein Aufruf länger als 45 Sekunden (`ARCHON_MCP_JOB_WAIT_SECONDS`), kommt eine `job_id` zurück. `archon__get_job` holt das Ergebnis bis zu einer Stunde lang ab.
+
+---
+
+## 4. Einbindung
+
+Claude Code:
+
+```bash
+claude mcp add --transport http archon-os http://127.0.0.1:8501/mcp --header "Authorization: Bearer archon_live_..."
+```
+
+Claude Desktop (`claude_desktop_config.json`), mit Python auf demselben Rechner:
 
 ```json
 {
   "mcpServers": {
     "archon-os": {
       "command": "python",
-      "args": [
-        "/path/to/archon-os",
-        "--stdio"
-      ],
+      "args": ["/pfad/zu/archon-os/scripts/archon_mcp_server.py", "--stdio"],
       "env": {
-        "WORKSPACE_DIR": "/path/to/archon-os"
+        "ARCHON_MCP_API_KEY": "archon_live_...",
+        "ARCHON_MCP_URL": "http://127.0.0.1:8501/mcp"
       }
     }
   }
 }
 ```
 
-Für Unix/Docker-Umgebungen:
-```json
-{
-  "mcpServers": {
-    "archon-os": {
-      "command": "docker",
-      "args": [
-        "exec", "-i", "ARCHON-OS", "python3", "scripts/archon_mcp_server.py", "--stdio"
-      ]
-    }
-  }
-}
-```
+`ARCHON_MCP_URL` muss auf diesen Rechner zeigen oder `https` sein, sonst startet die Brücke nicht.
 
 ---
 
-## 3. CLI- und Direkttest-Befehle
-
-Der Server kann direkt im Terminal inspiziert oder getestet werden:
+## 5. Testen im Terminal
 
 ```bash
-# 1. Server-Informationen und Werkzeugliste anzeigen
-python scripts/archon_mcp_server.py
-
-# 2. JSON-Schema aller Werkzeuge ausgeben
+# Werkzeugliste, auch ohne laufendes Archon
 python scripts/archon_mcp_server.py --tools
 
-# 3. Einzelnes Werkzeug direkt ausführen
-python scripts/archon_mcp_server.py --call archon__get_system_metrics "{}"
-python scripts/archon_mcp_server.py --call archon__list_tasks '{"status": "ready", "limit": 5}'
-
-# 4. Standardmäßigen JSON-RPC 2.0 stdio-Modus starten
-python scripts/archon_mcp_server.py --stdio
+# Ein Werkzeug über das Gateway aufrufen (ARCHON_MCP_API_KEY gesetzt)
+python scripts/archon_mcp_server.py --call archon__get_overview
 ```
 
 ---
 
-## 4. REST-Brücke
+## 6. REST-Aufruf für Admins
 
-Für Web-Clients und externe Services sind identische Endpunkte über die FastAPI Operations API verfügbar:
-
-- `GET /api/operations/mcp/tools`: Liefert Metadaten und Schemas aller registrierten Werkzeuge.
-- `POST /api/operations/mcp/call`: Führt ein Werkzeug synchron aus.
-  ```json
-  {
-    "name": "archon__create_task",
-    "arguments": {
-      "title": "Dokumentenprüfung Kaufvertrag",
-      "assignee": "commercial_jurist_contracts",
-      "priority": 3
-    }
-  }
-  ```
+Angemeldete Admins können die Basis-Werkzeuge auch ohne MCP aufrufen: `GET /api/operations/mcp/tools` und `POST /api/operations/mcp/call` mit `{"name": "...", "arguments": {...}}`.
 
 ---
 

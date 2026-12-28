@@ -53,7 +53,8 @@ Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "archon": {
       "command": "archon-mcp",
-      "args": ["--stdio"]
+      "args": ["--stdio"],
+      "env": { "ARCHON_MCP_API_KEY": "archon_live_..." }
     }
   }
 }
@@ -61,20 +62,23 @@ Claude Desktop (`claude_desktop_config.json`):
 
 Cursor (`.cursor/mcp.json`) — same shape.
 
-## Data paths
+## Connection
 
-The server looks for the Archon data directory in this order, falling back to creating it:
+The bridge forwards every call to the MCP gateway of a running Archon OS, where scopes and human approvals apply.
+It never touches Archon's data itself.
 
-1. `/opt/data` (the Docker container layout)
-2. `<workspace>/data` (a source checkout)
-3. `~/.hermes`
+- `ARCHON_MCP_API_KEY`: API key created in Archon under API keys & access. Its scope decides what the client may do.
+- `ARCHON_MCP_URL`: gateway address, default `http://127.0.0.1:8501/mcp`. Must be `https` unless it is this machine.
+
+Without a key, `tools/list` shows the core tools and every call returns an error. With a key, the client sees the
+full tool list of your Archon version.
 
 ## Scope
 
 This package is the **MCP bridge only**. It does not ship the Archon OS application, the web UI, the
 orchestrator or the agent runtime — those live in the
 [main repository](https://github.com/michaelbeatman/ARCHON-OS) and install via Docker or `install.sh`.
-Run Archon OS first; point this server at its data directory.
+Run Archon OS first; point this bridge at its gateway.
 
 ## License
 

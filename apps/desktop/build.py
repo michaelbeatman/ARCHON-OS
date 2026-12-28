@@ -61,7 +61,11 @@ def version() -> str:
     match = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     if not match:
         raise SystemExit("Keine Version in pyproject.toml gefunden")
-    return match.group(1)
+    raw = match.group(1).strip()
+    parts = raw.split(".")
+    if len(parts) == 4 and all(p.isdigit() for p in parts):
+        return f"{parts[0]}.{parts[1]}.{parts[2]}+{parts[3]}"
+    return raw
 
 
 def build_program(_: Target) -> None:

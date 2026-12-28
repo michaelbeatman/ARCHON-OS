@@ -283,6 +283,59 @@ def admin_rbac_bypass(monkeypatch: pytest.MonkeyPatch) -> Dict[str, Any]:
     return dict(_TEST_ADMIN_USER)
 
 
+# Datenschutzmodus der Testlaeufe: der ausgelieferte Stand, nie der des Betreibers.
+_TEST_PRIVACY = {
+    "zero_egress_strict": False,
+    "sensitive_local_routing": True,
+    "hard_block_on_local_offline": True,
+    "block_crm_erp_prefetch_on_cloud": True,
+    "fallback_to_eu": False,
+}
+_TEST_GOVERNANCE = {
+    **_TEST_PRIVACY,
+    "sensitive_local_routing": False,
+    "hard_block_on_local_offline": False,
+    "allow_operator_disable": True,
+}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _einstellungen_nur_als_kopie(tmp_path_factory: pytest.TempPathFactory):
+    """Tests lesen und schreiben Kopien der Einstellungen, nie die echten Dateien.
+
+    Vorher schalteten Testlaeufe den Datenschutzmodus in der echten
+    ``settings.json`` um, und Tests wurden je nach Einstellung des Betreibers rot.
+    """
+    from backend import autonomy_settings, privacy_router, prompt_registry
+
+    ordner = tmp_path_factory.mktemp("einstellungen")
+
+    settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
+    settings["privacy"] = {**(settings.get("privacy") or {}), "zero_egress": False}
+    settings["zero_egress_governance"] = {
+        **(settings.get("zero_egress_governance") or {}), **_TEST_GOVERNANCE,
+    }
+    settings_kopie = ordner / "settings.json"
+    settings_kopie.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    routing_echt = ROOT / "data" / "privacy_routing.json"
+    routing = json.loads(routing_echt.read_text(encoding="utf-8")) if routing_echt.is_file() else {}
+    routing_kopie = ordner / "privacy_routing.json"
+    routing_kopie.write_text(
+        json.dumps({**routing, **_TEST_PRIVACY}, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    profile_kopie = ordner / "agent_profiles.json"
+    shutil.copyfile(ROOT / "agent_profiles.json", profile_kopie)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(autonomy_settings, "SETTINGS_FILE", str(settings_kopie))
+        mp.setattr(privacy_router, "ROOT_SETTINGS_FILE", str(settings_kopie))
+        mp.setattr(privacy_router, "PRIVACY_CFG_FILE", str(routing_kopie))
+        mp.setattr(prompt_registry, "PROFILES_FILE", str(profile_kopie))
+        yield
+
+
 _FLAG = os.getenv("ARCHON_TEST_DB_ISOLATION", "").strip().lower()
 _OPT_OUT = _FLAG in ("0", "false", "no", "off")
 

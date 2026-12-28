@@ -242,6 +242,18 @@ async def run_tenant_context_middleware(
     return response
 
 
+_PROXY_HEADERS = ("x-forwarded-for", "x-forwarded-host", "x-real-ip", "forwarded")
+
+
+def _is_proxied_metrics(request: Request) -> bool:
+    """/metrics ist nur fuer direkte lokale Abnehmer (Prometheus) offen.
+
+    Caddy setzt X-Forwarded-For immer selbst; ueber die Server-Adresse gilt
+    damit die normale Anmeldung.
+    """
+    return request.url.path == "/metrics" and any(h in request.headers for h in _PROXY_HEADERS)
+
+
 async def run_auth_gate_middleware(
     request: Request,
     call_next: Callable[[Request], Any],
@@ -260,7 +272,7 @@ async def run_auth_gate_middleware(
         return await call_next(request)
 
     path = request.url.path
-    is_forced_api = path.startswith(deps.auth_api_prefixes)
+    is_forced_api = path.startswith(deps.auth_api_prefixes) or _is_proxied_metrics(request)
     if path == "/.well-known/agent-card.json" and os.environ.get("ARCHON_A2A_CARD_PUBLIC", "").strip() == "1":
         return await call_next(request)
     if path in ("/mcp", "/mcp/sse", "/mcp/messages"):

@@ -99,6 +99,16 @@ services:
       # ueber ENVIRONMENT; dieser Schalter deckt zusaetzlich Mesh-Deployments
       # im Development-Modus ab. Default false = akzeptierter lokaler Dev-Fall.
       - ARCHON_REQUIRE_AUTH=${ARCHON_REQUIRE_AUTH:-false}
+      # Serverbetrieb: ARCHON_DOMAIN erzwingt die Anmeldung und bindet Passkeys an
+      # https://<Domain>. Leer = lokaler Betrieb auf localhost, unveraendert.
+      - ARCHON_DOMAIN=${ARCHON_DOMAIN:-}
+      - ARCHON_PASSKEY_RP_ID=${ARCHON_PASSKEY_RP_ID:-${ARCHON_DOMAIN:-}}
+      - ARCHON_PASSKEY_ORIGIN=${ARCHON_PASSKEY_ORIGIN:-${ARCHON_DOMAIN:+https://${ARCHON_DOMAIN}}}
+      - ARCHON_PASSKEY_TRUSTED_HOSTS=${ARCHON_PASSKEY_TRUSTED_HOSTS:-}
+      - ARCHON_PASSKEY_AAGUID_ALLOWLIST=${ARCHON_PASSKEY_AAGUID_ALLOWLIST:-}
+      # Hinter Caddy zaehlen Anmeldesperre und Rate-Limit die echte Client-IP.
+      - ARCHON_RATE_LIMIT_TRUST_FORWARDED=${ARCHON_RATE_LIMIT_TRUST_FORWARDED:-${ARCHON_DOMAIN:+1}}
+      - ARCHON_RATE_LIMIT_TRUSTED_PROXIES=${ARCHON_RATE_LIMIT_TRUSTED_PROXIES:-${ARCHON_DOMAIN:+caddy}}
       - ARCHON_CONTENT_PUBLISH_WEBHOOK=${ARCHON_CONTENT_PUBLISH_WEBHOOK:-}
       # Watchdog-Killswitch: im Container darf localhost NICHT auf den
       # Archon-Prozess selbst zeigen — echte Service-Namen verwenden.
@@ -1104,11 +1114,15 @@ services:
     profiles: ["gateway", "proxy", "all"]
     networks:
       - agentic_mesh
+    environment:
+      - ARCHON_DOMAIN=${ARCHON_DOMAIN:-}
+      - ARCHON_TLS_ISSUER=${ARCHON_TLS_ISSUER:-acme}
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./config/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Ohne ARCHON_DOMAIN gilt die lokale Datei, mit ARCHON_DOMAIN server/Caddyfile.
+      - ./config/caddy/${ARCHON_DOMAIN:+server/}Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     # P08/10-05: Caddy bindet 80/443 und braucht deshalb NET_BIND_SERVICE —

@@ -6,58 +6,12 @@
     auto_https off
 }
 
-# F1a/MED: Port 443 war veröffentlicht, aber ohne TLS-Listener tot. Die
-# Routen werden EINMAL definiert und von :80 und :443 importiert, damit
-# HTTPS dieselben Dienste (inkl. /health-Bypass) bedient. `tls internal`
-# erzeugt eine lokale CA — kein externes Zertifikat im Repo. Für echte
-# Public-TLS den Betreiber `tls <cert> <key>` setzen lassen.
-:80 {
-    # Logging
-    log {
-        output stdout
-        format console
-        level INFO
-    }
-
-    # Sicherheits-Header (Zero Trust) — HSTS NUR ueber TLS, siehe :443.
-    header {
-        X-Content-Type-Options "nosniff"
-        X-Frame-Options "SAMEORIGIN"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        -Server
-    }
-
-    import gateway_routes
-}
-
-:443 {
-    log {
-        output stdout
-        format console
-        level INFO
-    }
-
-    tls internal
-
-    header {
-        X-Content-Type-Options "nosniff"
-        X-Frame-Options "SAMEORIGIN"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        Strict-Transport-Security "max-age=31536000; includeSubDomains"
-        -Server
-    }
-
-    import gateway_routes
-}
-
-# Gemeinsame Routen für beide Listener.
+# Gemeinsame Routen für beide Listener. Caddy verlangt die Definition VOR dem import.
 (gateway_routes) {
 
-    # Öffentliche Endpunkte (Healthchecks & Prometheus Scrapes ohne Auth)
-    @public {
-        path /health /metrics /api/operations/metrics
-    }
-    handle @public {
+    # Öffentlich ist nur der Healthcheck. Prometheus holt /metrics direkt im
+    # Docker-Netz ab; über den Proxy verlangt Archon dafür eine Anmeldung.
+    handle /health {
         reverse_proxy archon-os:8501
     }
 
@@ -136,4 +90,48 @@
     handle {
         reverse_proxy archon-os:8501
     }
+}
+
+# F1a/MED: Port 443 war veröffentlicht, aber ohne TLS-Listener tot. Die
+# Routen werden EINMAL definiert und von :80 und :443 importiert, damit
+# HTTPS dieselben Dienste (inkl. /health-Bypass) bedient. `tls internal`
+# erzeugt eine lokale CA — kein externes Zertifikat im Repo. Mit gesetztem
+# ARCHON_DOMAIN nimmt docker-compose stattdessen server/Caddyfile.
+:80 {
+    # Logging
+    log {
+        output stdout
+        format console
+        level INFO
+    }
+
+    # Sicherheits-Header (Zero Trust) — HSTS NUR ueber TLS, siehe :443.
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    import gateway_routes
+}
+
+:443 {
+    log {
+        output stdout
+        format console
+        level INFO
+    }
+
+    tls internal
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        -Server
+    }
+
+    import gateway_routes
 }

@@ -24,7 +24,7 @@ Konfiguration über Umgebung:
   ARCHON_RATE_LIMIT_DEFAULT=600      Requests/Minute pro Client (Standard)
   ARCHON_RATE_LIMIT_STRICT=20        Requests/Minute für STRICT_PREFIXES
   ARCHON_RATE_LIMIT_TRUST_FORWARDED=1  X-Forwarded-For auswerten (nur hinter Proxy)
-  ARCHON_RATE_LIMIT_TRUSTED_PROXIES=10.0.0.0/8,192.0.2.7
+  ARCHON_RATE_LIMIT_TRUSTED_PROXIES=10.0.0.0/8,192.0.2.7,caddy
                                    explizite SSOT vertrauenswuerdiger Proxys.
                                    Ohne Wert wird XFF IMMER ignoriert — eine
                                    private IP des Peer allein ist kein Vertrauensbeweis.
@@ -35,6 +35,8 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import os
+import re
+import socket
 import threading
 import time
 from typing import Dict, Iterable, List, Optional, Tuple
@@ -45,7 +47,7 @@ from starlette.responses import JSONResponse
 
 from archon.core.config import config
 
-__all__ = ["RateLimitMiddleware", "STRICT_PREFIXES", "EXEMPT_PREFIXES"]
+__all__ = ["RateLimitMiddleware", "STRICT_PREFIXES", "EXEMPT_PREFIXES", "client_ip"]
 
 # Teure oder gefaehrliche Ziele: enges Limit.
 STRICT_PREFIXES: Tuple[str, ...] = (
@@ -122,12 +124,38 @@ EXEMPT_READ_ASSET_PREFIXES: Tuple[str, ...] = (
 )
 
 _TRUSTED_PROXY_ENV = "ARCHON_RATE_LIMIT_TRUSTED_PROXIES"
+_PROXY_NAME_CACHE: Dict[str, Tuple[float, List[str]]] = {}
 
 
 def _trusted_proxy_entries() -> List[str]:
     """Explizit konfigurierte Proxy-IPs/CIDRs — keine Heuristik ueber Privatnetze."""
     raw = str(os.environ.get(_TRUSTED_PROXY_ENV, "") or "").strip()
-    return [item.strip().lower() for item in raw.split(",") if item.strip()]
+    entries: List[str] = []
+    for item in raw.split(","):
+        entry = item.strip().lower()
+        if re.fullmatch(r"[a-z][a-z0-9_-]*", entry) and entry != "localhost":
+            entries.extend(_resolve_proxy_name(entry))
+        elif entry:
+            entries.append(entry)
+    return entries
+
+
+def _resolve_proxy_name(name: str) -> List[str]:
+    """Aktuelle IPs eines Docker-Dienstnamens (z. B. ``caddy``), 30 s gemerkt.
+
+    So muss nur der eine Proxy-Container vertraut werden, nicht das ganze
+    Docker-Netz. Ein nicht aufloesbarer Name fuehrt nie zu Vertrauen.
+    """
+    now = time.monotonic()
+    cached = _PROXY_NAME_CACHE.get(name)
+    if cached and now - cached[0] < 30.0:
+        return cached[1]
+    try:
+        ips = sorted({str(info[4][0]) for info in socket.getaddrinfo(name, None)})
+    except OSError:
+        ips = []
+    _PROXY_NAME_CACHE[name] = (now, ips)
+    return ips
 
 
 def _is_trusted_proxy_ip(client: str) -> bool:
@@ -176,6 +204,26 @@ def _enabled() -> bool:
 
 def _trust_forwarded() -> bool:
     return config.rate_limit_trust_forwarded
+
+
+def client_ip(request: Request) -> str:
+    """Client-IP; X-Forwarded-For zaehlt nur von einem vertrauten Proxy."""
+    client = request.client.host if request.client else "unknown"
+    if _trust_forwarded() and _is_trusted_proxy_ip(client):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+        if hops:
+            # N04-F02: der LETZTE Hop stammt vom vertrauenswuerdigen Proxy
+            # und ist damit nicht clientgesteuert. Der erste Hop ist frei
+            # waehlbar und darf niemals den Bucket bestimmen.
+            candidate = hops[-1]
+            try:
+                ipaddress.ip_address(candidate)
+            except ValueError:
+                # Kein IP-Literal (Hostname/Spoof) -> Peer-IP als Key.
+                return client
+            return candidate
+    return client
 
 
 def _verified_principal(request: Request) -> str:
@@ -258,22 +306,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     @staticmethod
     def _client_key(request: Request) -> str:
-        client = request.client.host if request.client else "unknown"
-        if _trust_forwarded() and _is_trusted_proxy_ip(client):
-            forwarded = request.headers.get("x-forwarded-for", "")
-            hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
-            if hops:
-                # N04-F02: der LETZTE Hop stammt vom vertrauenswuerdigen Proxy
-                # und ist damit nicht clientgesteuert. Der erste Hop ist frei
-                # waehlbar und darf niemals den Bucket bestimmen.
-                candidate = hops[-1]
-                try:
-                    ipaddress.ip_address(candidate)
-                except ValueError:
-                    # Kein IP-Literal (Hostname/Spoof) -> Peer-IP als Key.
-                    return client
-                return candidate
-        return client
+        return client_ip(request)
 
     def _prune(self) -> None:
         """Entfernt leere Buckets, damit der Speicher nicht monoton waechst."""

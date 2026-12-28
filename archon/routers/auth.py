@@ -20,6 +20,7 @@ from archon.core.config import config
 from archon.core.paths import SETTINGS_FILE
 from archon.core.runtime import atomic_write_json, logger
 from backend.auth_service import auth_service
+from utils.rate_limit import client_ip as _client_ip
 
 router = APIRouter(tags=["auth"])
 
@@ -44,7 +45,7 @@ def _audit_auth_event(
         is_audit_strict,
     )
 
-    client_ip = request.client.host if request is not None and request.client else ""
+    client_ip = _client_ip(request) if request is not None and request.client else ""
     user_agent = request.headers.get("user-agent", "") if request is not None else ""
     # Defense-in-depth: auch versehentlich übergebene Secrets nie signieren.
     _SENSITIVE = (
@@ -415,7 +416,7 @@ def api_auth_login(request: Request, payload: AuthLoginRequest = Body(...)):
     data = payload.model_dump()
     username = data.get("username", "")
     password = data.get("password", "")
-    client_ip = request.client.host if request.client else ""
+    client_ip = _client_ip(request) if request.client else ""
     user_agent = request.headers.get("user-agent", "")
     try:
         session = auth_service.authenticate(username, password, ip_address=client_ip, user_agent=user_agent)

@@ -232,6 +232,10 @@ class AuthService:
         ).strip().lower()
         if env_name in ("production", "prod", "live"):
             return True
+        # Serverbetrieb hinter Caddy: der Port bleibt auf 127.0.0.1 gebunden,
+        # Archon ist aber ueber die Domain aus dem Netz erreichbar.
+        if str(os.environ.get("ARCHON_DOMAIN") or "").strip():
+            return True
         bind = str(os.environ.get("ARCHON_BIND_IP") or "").strip()
         local_binds = {"127.0.0.1", "localhost", "::1", "[::1]"}
         # 0.0.0.0 und jede LAN-/oeffentliche IP sind kein Localhost.

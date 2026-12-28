@@ -17,7 +17,7 @@ Zur Erfüllung von **Säule 6 (Governance & Security by Design / Zero Trust)** k
                         │      Caddy Gateway (:80/:443)  │
                         └───────┬───────────────┬───────┘
                                 │               │
-          [Health/Metrics/Public]               │ [Admin & Dashboards]
+          [Health]                              │ [Admin & Dashboards]
                                 │               ▼
                                 │    ┌─────────────────────┐
                                 │    │   Authelia (2FA)    │
@@ -41,8 +41,8 @@ Zur Erfüllung von **Säule 6 (Governance & Security by Design / Zero Trust)** k
 ## 2. Richtlinien & Zero-Trust Regeln
 
 1. **Bypass (Öffentlich):**
-   - `/health`, `/metrics`, `/api/operations/metrics`
-   - Diese Endpunkte sind ungeschützt erreichbar, damit externe Monitoringsysteme (Uptime Kuma, Prometheus) Healthchecks ohne Session durchführen können.
+   - `/health`
+   - Prometheus holt `/metrics` direkt im Docker-Netz ab. Über den Proxy verlangt Archon dafür eine Anmeldung.
 2. **One-Factor (Benutzername & Passwort):**
    - Basiszugriff auf das Operations Kanban Board.
 3. **Two-Factor (2FA: TOTP oder Passkey / FIDO2):**
@@ -70,7 +70,24 @@ Nach dem Start:
 
 ---
 
-## 4. Konfigurationsdateien
+## 4. Serverbetrieb mit eigener Domain
+
+1. DNS-Eintrag der Domain auf den Server zeigen lassen, Ports 80 und 443 öffnen.
+2. In der `.env` `ARCHON_DOMAIN=archon.example.org` setzen (ohne `https://`).
+3. `docker compose --profile gateway up -d archon-os caddy`
+4. Unter `https://<Domain>` anmelden und den Passkey dort neu registrieren. Ein Passkey gilt immer nur für die Adresse, auf der er angelegt wurde. Solange `ARCHON_DOMAIN` gesetzt ist, funktionieren Passkeys deshalb nicht über `http://localhost`.
+
+Mit `ARCHON_DOMAIN` gilt `config/caddy/server/Caddyfile`:
+
+- Zertifikat und Umleitung auf HTTPS macht Caddy selbst. Für Namen im Heimnetz oder VPN `ARCHON_TLS_ISSUER=internal` setzen und Caddys Stammzertifikat auf den Geräten installieren.
+- Erreichbar ist nur Archon selbst. n8n, Grafana, PocketBase, OmniRoute und das Hermes-Gateway bleiben intern; Authelia ist nur für `localhost` eingerichtet.
+- `/metrics`, `/livez` und `/readyz` antworten von außen mit 404.
+- `ARCHON_BIND_IP` auf `127.0.0.1` lassen. Ein direkt ins Netz gebundener Port 8501 umgeht HTTPS und gibt `/metrics` frei.
+
+---
+
+## 5. Konfigurationsdateien
 - [`config/caddy/Caddyfile`](../../config/caddy/Caddyfile): Upstream-Proxy-Definitionen, Security-Header (HSTS, No-Sniff, Referrer-Policy).
+- [`config/caddy/server/Caddyfile`](../../config/caddy/server/Caddyfile): Serverbetrieb mit `ARCHON_DOMAIN`.
 - [`config/authelia/configuration.yml`](../../config/authelia/configuration.yml): Rollen, Schwellenwerte, Brute-Force-Schutz (Ban nach 5 Fehlversuchen).
 - [`config/authelia/users_database.yml`](../../config/authelia/users_database.yml): Benutzerkonten mit Argon2id-Kennwort-Hashes.

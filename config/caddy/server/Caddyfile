@@ -1,0 +1,44 @@
+# config/caddy/server/Caddyfile
+# Serverbetrieb: gilt, sobald ARCHON_DOMAIN in der .env gesetzt ist.
+#
+# Caddy holt und erneuert das Zertifikat selbst und leitet Port 80 auf HTTPS um.
+# ARCHON_TLS_ISSUER=acme (Standard) braucht eine öffentliche Domain, die auf den
+# Server zeigt, und offene Ports 80/443. ARCHON_TLS_ISSUER=internal ist für reine
+# Heimnetz-/VPN-Namen; dann muss jedes Gerät Caddys Stammzertifikat vertrauen.
+#
+# Nur Archon selbst ist erreichbar. n8n, PocketBase, Grafana, OmniRoute und das
+# Hermes-Gateway bleiben bewusst intern: Authelia ist nur für localhost eingerichtet.
+
+{
+    admin off
+}
+
+{$ARCHON_DOMAIN} {
+    tls {
+        issuer {$ARCHON_TLS_ISSUER:acme}
+    }
+
+    log {
+        output stdout
+        format console
+        level INFO
+    }
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+
+    # Betriebsdaten gehören nicht ins Netz; /health bleibt für externe Wächter offen.
+    @intern path /metrics /metrics/* /livez /readyz
+    handle @intern {
+        respond 404
+    }
+
+    handle {
+        reverse_proxy archon-os:8501
+    }
+}

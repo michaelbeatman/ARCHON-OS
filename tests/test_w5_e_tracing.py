@@ -62,8 +62,12 @@ def _cors_client() -> Any:
 # ---------------------------------------------------------------------------
 
 
-def test_container_ops_outbound_uses_forked_child_span(monkeypatch):
+def test_container_ops_outbound_uses_forked_child_span(monkeypatch, tmp_path):
     """Produktivpfad: gesendeter traceparent traegt die geforkte Child-ID."""
+    # Eigene Budget-DB: Sonst sperrt eine Budget-Pause aus einem anderen Test diesen Aufruf.
+    from backend import role_budget_engine as rbe
+
+    monkeypatch.setattr(rbe.budget_bank, "db_path", str(tmp_path / "budget.db"))
     from archon.routers import container_ops as co
     from backend import trace_context as tc
 

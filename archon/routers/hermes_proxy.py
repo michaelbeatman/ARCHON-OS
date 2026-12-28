@@ -81,10 +81,48 @@ async def close_all_hermes_clients() -> int:
     return closed
 
 
+# Hermes waehlt sein Modell selbst, Archon sieht das Ziel nicht. Bei strengem
+# Datenschutz gehen deshalb nur Schreibzugriffe durch, die nachweislich keinen
+# Modellaufruf ausloesen; neue Hermes-Pfade sind damit automatisch gesperrt.
+_LOCAL_ONLY_WRITES = frozenset({
+    "/api/session/new", "/api/session/update", "/api/session/rename", "/api/session/delete",
+    "/api/session/archive", "/api/session/move", "/api/session/pin", "/api/session/draft",
+    "/api/session/truncate", "/api/session/clear", "/api/session/undo", "/api/session/duplicate",
+    "/api/session/branch", "/api/session/import", "/api/chat/cancel",
+    "/api/projects/create", "/api/projects/rename", "/api/projects/delete",
+    "/api/crons/pause", "/api/crons/delete", "/api/client-events/log",
+    "/api/settings",
+})
+
+
+async def _zero_egress_block(method: str, path: str) -> Optional[JSONResponse]:
+    if method not in _PROXY_WRITE_METHODS or path.rstrip("/") in _LOCAL_ONLY_WRITES:
+        return None
+    from backend.privacy_router import get_privacy_config
+
+    cfg = await asyncio.to_thread(get_privacy_config)
+    if not cfg.get("zero_egress_strict"):
+        return None
+    logger.warning("[Hermes-Proxy] Zero-Egress streng: %s %s gesperrt.", method, path)
+    return JSONResponse(
+        status_code=403,
+        content={
+            "error": "zero_egress_blocked",
+            "detail": (
+                "Strenger Datenschutz (Zero-Egress) ist an. Hermes wählt sein Modell selbst "
+                "und könnte Daten in die Cloud senden, deshalb ist diese Aktion gesperrt."
+            ),
+        },
+    )
+
+
 async def forward_to_hermes(request: Request) -> Response:
     path_to_use = request.url.path
     if path_to_use.startswith("/static/hermes-webui"):
         path_to_use = path_to_use[len("/static/hermes-webui"):]
+    blocked = await _zero_egress_block(request.method, path_to_use)
+    if blocked is not None:
+        return blocked
     query_str = f"?{str(request.query_params)}" if request.query_params else ""
 
     base_candidates = [

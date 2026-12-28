@@ -247,7 +247,8 @@ _HEIGHT_FIX_MARK = "fix_hoehen_20261224"
 def _drop_rule_prop(path: str, data: Any, selectors, prop: str, prefix: str, mark: str, suffix: str) -> Any:
     """Entfernt einmalig eine Eigenschaft (mit diesem Anfang) aus den genannten Regeln."""
     rules = data.get("rules") if isinstance(data, dict) else None
-    if not isinstance(rules, dict) or data.get(mark):
+    # Das Einbrennen leert die Datei samt Merker; die Sicherung daneben bleibt als Beleg.
+    if not isinstance(rules, dict) or data.get(mark) or os.path.exists(path + suffix):
         return data
     hits = [
         key

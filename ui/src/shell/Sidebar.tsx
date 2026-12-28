@@ -1,6 +1,6 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, Cpu, Moon, Palette, Puzzle, Settings, SlidersHorizontal, Sun } from "lucide-react";
-import { DASHBOARD, NAV_PILLARS, type NavItem, type NavPillar } from "../nav/navigation";
+import { appHref, DASHBOARD, NAV_PILLARS, type NavItem, type NavPillar } from "../nav/navigation";
 import { setModuleEnabled, useModuleStates } from "../lib/modules";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
 import { useTheme } from "@/lib/theme";
@@ -19,6 +19,11 @@ const COLLAPSE_KEY = "archon_sidebar_collapsed";
 const HIDDEN_KEY = "archon_sidebar_hidden";
 const WIRTSCHAFT_VISIBLE_KEY = "archon_sidebar_wirtschaft_visible_v3";
 const MONO = "var(--ds-font-sans)";
+
+/** Strg-, Cmd-, Umschalt- und Mittelklick überlässt der Link dem Browser. */
+function opensNewTab(e: React.MouseEvent): boolean {
+  return e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1;
+}
 
 function readSet(key: string, defaultValues: readonly string[] = []): Set<string> {
   try {
@@ -361,14 +366,13 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
       >
         <a
           id={`nav-${item.id}`}
-          href={item.path}
+          href={appHref(item.path)}
           onClick={(e) => {
-            // Strg+Klick / Mittelklick / Meta+Klick öffnet nativ im neuen Tab/Fenster
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+            if (opensNewTab(e)) return;
             e.preventDefault();
             onNavigate(item.path);
           }}
-          title={`${item.subtitle} (Strg+Klick oder ↗ für neues Fenster)`}
+          title={`${item.subtitle} (Strg+Klick oder ↗: neuer Tab, Umschalt+Klick: neues Fenster)`}
           style={{
             width: "100%",
             display: "flex",
@@ -428,7 +432,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           </span>
         </a>
         <a
-          href={item.path}
+          href={appHref(item.path)}
           target="_blank"
           rel="noopener noreferrer"
           title={`${item.title} in neuem Tab / Fenster öffnen`}
@@ -456,8 +460,13 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         flexShrink: 0,
       }}
     >
-      <div
-        onClick={() => onNavigate(DASHBOARD.path)}
+      <a
+        href={appHref(DASHBOARD.path)}
+        onClick={(e) => {
+          if (opensNewTab(e)) return;
+          e.preventDefault();
+          onNavigate(DASHBOARD.path);
+        }}
         title="Dashboard / Mission Control"
         style={{
           boxSizing: "border-box",
@@ -477,7 +486,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           alt="Archon OS"
           style={{ width: "100%", height: "100%", objectFit: "contain" }}
         />
-      </div>
+      </a>
 
       <nav
         aria-label="Hauptnavigation"

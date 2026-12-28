@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
-import { DASHBOARD, NAV_ITEMS, NAV_PILLARS } from "@/nav/navigation";
+import { appHref, BASE_PATH, DASHBOARD, NAV_ITEMS, NAV_PILLARS } from "@/nav/navigation";
 import { useModuleStates } from "@/lib/modules";
 import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
@@ -13,8 +13,6 @@ import { ThemeProvider } from "@/lib/theme";
 const ExtensionSurfaceView = lazy(() =>
   import("@/views/plugins/ExtensionSurfaceView").then((m) => ({ default: m.ExtensionSurfaceView })),
 );
-
-const BASE_PATH = "/app";
 
 function currentPath(): string {
   const raw = window.location.pathname;
@@ -134,7 +132,7 @@ function AppShell() {
 
   const navigate = useCallback((next: string) => {
     const normalized = next.startsWith("/") ? next : `/${next}`;
-    window.history.pushState(null, "", `${BASE_PATH}${normalized}`);
+    window.history.pushState(null, "", appHref(normalized));
     setPath(normalized);
   }, []);
 
@@ -231,7 +229,7 @@ function AppShell() {
 
       <GlobalApprovalOverlay
         enabled={authState === "authenticated"}
-        onOpenApprovals={() => navigate("/approval-policies")}
+        onOpenApprovals={() => navigate("/autonomie")}
       />
       <LoginDialog open={showLogin} onClose={() => setShowLogin(false)} onSuccess={handleLoginSuccess} />
     </div>

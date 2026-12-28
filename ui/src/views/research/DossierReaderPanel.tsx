@@ -83,9 +83,9 @@ export function DossierReaderPanel({
     } catch {
       /* ignore */
     }
-    window.dispatchEvent(new CustomEvent("archon:navigate", { detail: { path: "/boardroom" } }));
+    window.dispatchEvent(new CustomEvent("archon:navigate", { detail: { path: "/ai-boardroom" } }));
     if (window.location.pathname.startsWith("/app")) {
-      window.history.pushState({}, "", "/app/boardroom");
+      window.history.pushState({}, "", "/app/ai-boardroom");
       window.dispatchEvent(new PopStateEvent("popstate"));
     }
   }, [markdown, headline, filename]);

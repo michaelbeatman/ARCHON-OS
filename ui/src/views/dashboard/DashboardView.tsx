@@ -507,7 +507,11 @@ export function DashboardView() {
                 id="btn-settings"
                 title={t("dashboard.settings_title", "Einstellungen")}
                 aria-label={t("dashboard.settings_label", "Einstellungen")}
-                onClick={() => navigate("/app/settings")}
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent("archon:open-dialog", { detail: { name: "openSystemSettingsModal", args: [] } }),
+                  )
+                }
               >
                 ⚙
               </Button>
@@ -538,7 +542,7 @@ export function DashboardView() {
               {t("dashboard.active_agents", "Aktive Agenten")} <span className="n">{live ? t("dashboard.agents_active_count", "{count} aktiv", { count: agenten.length }) : "…"}</span>
             </h2>
             {agenten.map((a, i) => (
-              <button type="button" className="agent" key={`ag-${i}`} onClick={() => navigate("/app/agent-profiles")}>
+              <button type="button" className="agent" key={`ag-${i}`} onClick={() => navigate("/app/agenten-kader")}>
                 <span className={`punkt ${a.cls}`} /> {a.name}
               </button>
             ))}

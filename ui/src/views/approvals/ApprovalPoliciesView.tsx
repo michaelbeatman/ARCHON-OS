@@ -5,6 +5,7 @@ import { Badge, PageHeader, PageShell, SyncHeaderButton, type TabItem, Tabs } fr
 import { apiFetch, ApiError, type AuditVerifyResponse } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
+import { useTabInUrl } from "@/lib/tabUrl";
 import { AuditChainPanel } from "@/views/approvals/AuditChainPanel";
 import { DelegationCard } from "@/views/approvals/DelegationCard";
 import { PendingRequestsPanel } from "@/views/approvals/PendingRequestsPanel";
@@ -35,6 +36,7 @@ export function ApprovalPoliciesView() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+  useTabInUrl(layout);
   const [refreshToken, setRefreshToken] = useState<number>(0);
   const [integrityOk, setIntegrityOk] = useState<boolean | null>(null);
   const [checking, setChecking] = useState<boolean>(false);

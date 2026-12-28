@@ -192,6 +192,14 @@ export const DASHBOARD = {
   icon: LayoutDashboard,
 } as const;
 
+/** Unter dieser Adresse liefert der Server die Oberfläche aus. */
+export const BASE_PATH = "/app";
+
+/** Vollständige Adresse einer Ansicht für Links (neuer Tab, neues Fenster, Lesezeichen). */
+export function appHref(path: string): string {
+  return `${BASE_PATH}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 export const NAV_ITEMS: NavItem[] = NAV_PILLARS.flatMap((p) => p.items);
 
 export function findNavItemByPath(pathname: string): NavItem | undefined {

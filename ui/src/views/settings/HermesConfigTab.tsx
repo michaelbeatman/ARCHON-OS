@@ -1088,7 +1088,7 @@ export function HermesConfigTab() {
             variant="ghost"
             onClick={() =>
               window.dispatchEvent(
-                new CustomEvent("archon:settings-navigate", { detail: { path: "/app/approval-policies?tab=autonomy" } }),
+                new CustomEvent("archon:settings-navigate", { detail: { path: "/app/autonomie?tab=autonomy" } }),
               )
             }
           >

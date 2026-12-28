@@ -184,6 +184,20 @@ function startStaticServer() {
   });
 }
 
+/** Fest eingetragene `/app/…`-Adressen im Quelltext, zu denen es keine Ansicht gibt. */
+function deadAppLinks(routes) {
+  const known = new Set([...routes, "/dashboard"]);
+  const src = path.join(UI_ROOT, "src");
+  return fs
+    .readdirSync(src, { recursive: true })
+    .filter((f) => /\.tsx?$/.test(f))
+    .flatMap((f) =>
+      [...fs.readFileSync(path.join(src, f), "utf-8").matchAll(/["'`]\/app(\/[a-z0-9-]+)/g)]
+        .filter((m) => m[1] !== "/logs" && !known.has(m[1])) // /app/logs ist ein Ordner im Container
+        .map((m) => `${f}: /app${m[1]} hat keine Ansicht`),
+    );
+}
+
 async function main() {
   if (!fs.existsSync(path.join(DIST_DIR, "index.html"))) {
     throw new Error(`Missing ${DIST_DIR}/index.html — run "npm run build" first.`);
@@ -257,6 +271,57 @@ async function main() {
       );
     });
 
+    // Jeder Menü-Link muss auch in einem neuen Tab und Fenster seine Ansicht zeigen.
+    const linkErrors = deadAppLinks(routes);
+    const expected = ["/dashboard", ...routes.filter((r) => r !== "/dashboard")].map((r) => `/app${r}`);
+    const hrefs = await page.$$eval("aside a[href]", (as) => as.map((a) => a.getAttribute("href")));
+    for (const target of expected) {
+      const wanted = target === "/app/dashboard" ? 1 : 2;
+      const found = hrefs.filter((h) => h === target).length;
+      if (found !== wanted) linkErrors.push(`${target}: ${found} statt ${wanted} Links`);
+    }
+    const openAndCheck = async (label, target, click) => {
+      const [popup] = await Promise.all([context.waitForEvent("page", { timeout: 10000 }), click()]);
+      await popup.waitForSelector("main", { timeout: 10000 });
+      const shown = await popup.evaluate(() => ({
+        pathname: window.location.pathname,
+        path: document.querySelector("main")?.getAttribute("data-archon-path"),
+      }));
+      if (shown.pathname !== target || `/app${shown.path}` !== target) {
+        linkErrors.push(`${label} ${target}: zeigt ${shown.pathname}`);
+      }
+      await popup.close();
+    };
+    for (const target of expected) {
+      const link = page.locator(`aside a[href="${target}"]`);
+      await openAndCheck("Strg+Klick", target, () => link.first().click({ modifiers: ["Control"] }));
+      await openAndCheck("Umschalt+Klick", target, () => link.first().click({ modifiers: ["Shift"] }));
+      if (target !== "/app/dashboard") {
+        await link.first().hover();
+        await openAndCheck("Pfeil", target, () => link.last().click());
+      }
+    }
+
+    // Der gewählte Reiter bleibt nach dem Neuladen offen.
+    for (const [view, tabId, index] of [
+      ["operations", "kanban", 3],
+      ["autonomie", "audit", 3],
+    ]) {
+      await page.goto(`${baseUrl}/app/${view}`, { waitUntil: "networkidle" });
+      await page.locator('main [role="tab"]').nth(index).click({ timeout: 5000 });
+      await page.waitForFunction((id) => new URLSearchParams(window.location.search).get("tab") === id, tabId, {
+        timeout: 5000,
+      }).catch(() => linkErrors.push(`${view}: Adresse ohne ?tab=${tabId}`));
+      await page.reload({ waitUntil: "networkidle" });
+      const selected = await page.locator('main [role="tab"]').nth(index).getAttribute("aria-selected");
+      if (selected !== "true") linkErrors.push(`${view}: Reiter ${tabId} nach Neuladen nicht offen`);
+    }
+    await page.goto(`${baseUrl}/app/dashboard`, { waitUntil: "networkidle" });
+    await page.locator("#btn-settings").click();
+    await page.locator("#btn-settings-fullscreen").waitFor({ timeout: 5000 })
+      .catch(() => linkErrors.push("Dashboard: Zahnrad öffnet die Einstellungen nicht"));
+    failed += linkErrors.length;
+
     console.log(`\nArchon OS React UI Smoke Suite — ${routes.length} routes\n`);
     console.log("STATUS | ROUTE              | MS   | CHARS | HEADING");
     console.log("-------|--------------------|------|-------|----------------------------------------");
@@ -271,6 +336,8 @@ async function main() {
     const routePasses = results.filter((r) => r.ok).length;
     console.log(`\nSidebar check:  ${sidebarScrollOk ? "PASS" : "FAIL"}`);
     if (!sidebarScrollOk) failed += 1;
+    console.log(`Links & Reiter: ${linkErrors.length === 0 ? "PASS" : "FAIL"}`);
+    for (const e of linkErrors) console.log(`   ${e}`);
     console.log(`Summary: ${routePasses}/${routes.length} routes passed, failures=${failed}\n`);
   } finally {
     await browser.close();

@@ -25,6 +25,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { UserRound } from "lucide-react";
 import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
+import { useTabInUrl } from "@/lib/tabUrl";
 import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
 import { ForYouProvider, useForYou } from "@/views/foryou/ForYouContext";
 import { ForYouView } from "@/views/foryou/ForYouView";
@@ -69,6 +70,7 @@ function PanelFallback() {
 
 export function OperationsShellView() {
   const [tab, setTab] = useState<OpsShellTab>(() => tabFromUrl() ?? (hasInboxPending() ? "chat" : "projects"));
+  useTabInUrl(tab.startsWith("ext:") ? null : tab);
   const showForYou = useCallback(() => setTab("foryou"), []);
   const showCard = useCallback((taskId: string) => {
     setTab("kanban");

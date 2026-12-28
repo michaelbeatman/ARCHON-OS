@@ -21,7 +21,7 @@ import json
 import os
 import secrets
 import threading
-from typing import Callable, Dict, Optional
+from typing import Callable, Optional
 
 from archon.core.runtime import APP_ROOT, add_ticker, logger
 
@@ -209,6 +209,24 @@ def create_permission_gate(kind: str, detail: str, requested_by: str, payload: d
             )
         except Exception as inbox_err:
             logger.error(f"[Gate] CEO-Posteingang nicht erreichbar: {inbox_err}")
+        try:
+            from backend.notification_hub import get_notification_hub
+
+            get_notification_hub().dispatch_notification(
+                title=f"Rechte-Freigabe nötig: {knopf_text}",
+                message=str(detail or gate_id),
+                severity="WARNING",
+                category="approval",
+                metadata={
+                    "push_kind": "approval",
+                    "who": str(requested_by or "Archon"),
+                    "task_id": gate_id,
+                    "dedup_key": f"gate:{gate_id}",
+                    "skip_telegram": True,
+                },
+            )
+        except Exception as nh_exc:
+            logger.debug(f"[Gate] NotificationHub-Dispatch uebersprungen: {nh_exc}")
 
     add_ticker("Rechte-Gate", f"Owner-Bestätigung offen: {knopf_text} ({gate_id})")
     logger.info(f"[Gate] {kind} fuer '{detail}' -> Warte auf Telegram-Bestätigung ({gate_id})")

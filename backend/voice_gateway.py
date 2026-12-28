@@ -298,7 +298,7 @@ def check_jarvis_budget(config: Optional[Dict[str, Any]] = None, db_path: Option
     cfg = config or get_jarvis_config()
     limit_eur = float(cfg.get("daily_budget_eur", DEFAULT_DAILY_BUDGET_EUR))
     spent_eur = get_jarvis_spend_today(db_path=db_path)
-    if limit_eur > 0.0 and spent_eur >= limit_eur:
+    if limit_eur <= 0.0 or spent_eur >= limit_eur:
         return False, spent_eur, limit_eur
     return True, spent_eur, limit_eur
 
@@ -613,6 +613,11 @@ def _jarvis_tools_schema() -> List[Dict[str, Any]]:
     return tools
 
 
+_FIXED_ACTION_LABELS: Dict[str, str] = {
+    "commission_agent": "Agent beauftragen",
+}
+
+
 def _sanitize_suggested_action(raw: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
     action = str(raw.get("action") or "").strip().lower()
     if action in ("approve", "reject", "approve_request", "decide", "passkey"):
@@ -629,8 +634,13 @@ def _sanitize_suggested_action(raw: Mapping[str, Any]) -> Optional[Dict[str, Any
     for key in ("item_id", "task_id", "request_id", "agent_id", "message", "title", "screen"):
         val = src_params.get(key)
         if isinstance(val, str) and val.strip():
-            params[key] = val.strip()[:1000]
-    label = str(raw.get("label") or "").strip()[:60] or "Öffnen"
+            max_len = 4000 if key == "message" else 1000
+            params[key] = val.strip()[:max_len]
+    if action == "commission_agent":
+        params.setdefault("agent_id", "orchestrator")
+        label = _FIXED_ACTION_LABELS["commission_agent"]
+    else:
+        label = str(raw.get("label") or "").strip()[:60] or "Öffnen"
     note = str(raw.get("note") or "").strip()[:180]
     return {"action": action, "label": label, "note": note, "params": params}
 
@@ -643,9 +653,9 @@ def _mutating_tool_to_suggestion(name: str, args: Mapping[str, Any]) -> Dict[str
             msg = f"Aufgabe {args['task_id']} bearbeiten"
         return {
             "action": "commission_agent",
-            "label": f"{agent_id} beauftragen" if agent_id != "orchestrator" else "Auftrag anlegen",
+            "label": _FIXED_ACTION_LABELS["commission_agent"],
             "note": "Aufträge starten erst, wenn du sie antippst.",
-            "params": {"agent_id": agent_id, "message": msg[:1000], "task_id": str(args.get("task_id") or "")},
+            "params": {"agent_id": agent_id, "message": msg[:4000], "task_id": str(args.get("task_id") or "")},
         }
     if name == "archon__cancel_task":
         return {
@@ -1048,12 +1058,39 @@ async def _try_local_chat_turn(
 
 def _build_budget_payload(cfg: Dict[str, Any], db_path: Optional[str] = None) -> Dict[str, Any]:
     allowed, spent_eur, limit_eur = check_jarvis_budget(cfg, db_path=db_path)
-    remaining = max(0.0, round(limit_eur - spent_eur, 4)) if limit_eur > 0 else None
+    remaining = max(0.0, round(limit_eur - spent_eur, 4)) if limit_eur > 0 else 0.0
     return {
         "spent_eur": round(spent_eur, 4),
         "limit_eur": round(limit_eur, 2),
         "remaining_eur": remaining,
         "exhausted": not allowed,
+    }
+
+
+def _disabled_response(
+    transcript: str,
+    session_id: str,
+    cfg: Dict[str, Any],
+    *,
+    db_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    return {
+        "status": "disabled",
+        "session_id": session_id,
+        "transcript": transcript,
+        "answer": "Jarvis ist ausgeschaltet. Du kannst ihn unter „Mehr“ wieder einschalten.",
+        "suggested_action": {
+            "action": "navigate",
+            "label": "Einstellungen öffnen",
+            "note": "Jarvis ist aktuell deaktiviert.",
+            "params": {"screen": "mehr"},
+        },
+        "audio_b64": None,
+        "audio_mime": None,
+        "tts_status": "disabled",
+        "privacy_blocked": False,
+        "budget": _build_budget_payload(cfg, db_path=db_path),
+        "models": {"stt": cfg["stt_model"], "chat": cfg["chat_model"], "tts": cfg["tts_model"]},
     }
 
 
@@ -1178,6 +1215,9 @@ async def run_jarvis_turn(
     clean_session = str(session_id or "default").strip()[:80] or "default"
     want_tts = bool(cfg.get("tts_enabled", True)) if tts_enabled is None else bool(tts_enabled)
     clean_text = str(text or "").strip()
+
+    if not bool(cfg.get("enabled", True)):
+        return _disabled_response(clean_text, clean_session, cfg, db_path=db_path)
 
     strict, privacy_cfg = _privacy_strict_active()
     if strict:

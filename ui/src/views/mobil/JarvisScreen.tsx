@@ -602,9 +602,34 @@ export function JarvisScreen({
 
             {suggestedAction && (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {suggestedAction.action === "commission_agent" && (
+                  <div
+                    data-testid="jarvis-commission-preview"
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 12,
+                      border: "1px solid var(--mobil-line)",
+                      background: "var(--mobil-soft)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 6,
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--mobil-mute)" }}>
+                      Agent: <span style={{ color: "var(--mobil-ink)" }}>{suggestedAction.params.agent_id || "orchestrator"}</span>
+                    </div>
+                    <div style={{ fontSize: 15, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {suggestedAction.params.message || "Kein Auftragstext angegeben"}
+                    </div>
+                  </div>
+                )}
                 <button
                   type="button"
-                  disabled={offline || actionBusy}
+                  disabled={
+                    offline ||
+                    actionBusy ||
+                    (suggestedAction.action === "commission_agent" && !(suggestedAction.params.message || "").trim())
+                  }
                   onClick={() => void handleSuggestedActionTap()}
                   style={{
                     alignSelf: "flex-start",
@@ -618,7 +643,7 @@ export function JarvisScreen({
                     fontWeight: 600,
                   }}
                 >
-                  {suggestedAction.label}
+                  {suggestedAction.action === "commission_agent" ? "Agent beauftragen" : suggestedAction.label}
                 </button>
                 {suggestedAction.note && (
                   <p style={{ margin: 0, fontSize: 14, color: "var(--mobil-mute)" }}>

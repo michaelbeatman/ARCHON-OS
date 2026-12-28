@@ -787,25 +787,36 @@
       const card = document.getElementById('task-card-' + taskId);
       if (card) card.style.opacity = '0.5';
       try {
-        // HITL: Proof an die Decision-ref_id binden (bei Gates die gate-ID,
-        // nicht die task_id). Metadaten per GET laden; bei approve ohne
-        // Metadaten fail-closed. Bei reject ist kein Proof nötig.
-        let dec = null;
-        if (decision === 'approve') {
+        // HITL: Pruefwert aus der angezeigten Liste uebernehmen; bei approve
+        // immer mitschicken (und bei Aenderung abbrechen).
+        const cached = Array.isArray(kanbanTasks)
+          ? kanbanTasks.find(t => t && String(t.id) === String(taskId))
+          : null;
+        let dec = (cached && cached.decision) || null;
+        let contentHash = String((dec && dec.content_hash) || '').trim();
+        if (decision === 'approve' && (!dec || !dec.typ || !dec.ref_id || !contentHash)) {
           const rd = await fetch('/api/operations/kanban/tasks/' + encodeURIComponent(taskId), { signal: AbortSignal.timeout(12000) });
           if (!rd.ok) throw new Error('Decision-Metadaten nicht ladbar — Freigabe abgebrochen.');
           const dd = await rd.json().catch(() => ({}));
-          dec = (dd.task || dd).decision || null;
-          if (!dec) throw new Error('Kein Decision-Block gefunden — Freigabe abgebrochen.');
+          const fetchedDec = (dd.task || dd).decision || null;
+          if (!fetchedDec) throw new Error('Kein Decision-Block gefunden — Freigabe abgebrochen.');
+          const fetchedHash = String(fetchedDec.content_hash || '').trim();
+          if (contentHash && fetchedHash && fetchedHash !== contentHash) {
+            throw new Error('Der Inhalt dieser Freigabe hat sich geändert — bitte neu laden.');
+          }
+          if (!contentHash) contentHash = fetchedHash;
+          dec = fetchedDec;
         }
         let proofToken = null;
-        let contentHash = '';
-        if (decision === 'approve' && (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe')) {
+        if (decision === 'approve' && (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe' || dec.typ === 'boardroom_no_consensus' || dec.typ === 'synthesis_freigabe')) {
           if (typeof window.archonDecisionProofContext !== 'function') {
             throw new Error('Passkey-Modul nicht geladen — Freigabe abgebrochen.');
           }
           const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id, taskId);
-          contentHash = ctx.contentHash || '';
+          if (ctx.contentHash && contentHash && ctx.contentHash !== contentHash) {
+            throw new Error('Der Inhalt dieser Freigabe hat sich geändert — bitte neu laden.');
+          }
+          if (!contentHash) contentHash = ctx.contentHash || '';
           if (ctx.needed) {
             const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
               contentHash,

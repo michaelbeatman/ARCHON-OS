@@ -46,14 +46,33 @@ def test_claim_ohne_passkey_beleg_setzt_keinen_marker(monkeypatch):
 
 
 def test_claim_uebernimmt_den_beleg_und_setzt_den_marker(monkeypatch):
-    monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda von: (True, "org"))
-    monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof", lambda *args: ("tok", "uid"))
-    calls: list = []
-    turn = _turn("approve", _block(), calls)
-    claim = decisions._cas_claim(turn)
-    assert claim["_ok"] is True
-    assert (turn.proof_token, turn.proof_uid) == ("tok", "uid")
-    assert [method for method, _ in calls] == ["GET", "POST"]
+    from backend import passkey_hitl as pk
+    from backend.approval_content_hash import content_hash_for_decision
+
+    block = _block()
+    ch = content_hash_for_decision("t1", block)
+    with pk._LOCK:
+        pk._PROOF_TOKENS["tok"] = {
+            "user_id": "uid", "category": "system", "uv_verified": True,
+            "created_ts": 9e12, "action": "test", "resource": "r1", "content_hash": ch,
+        }
+    try:
+        monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda von: (True, "org"))
+        monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof", lambda *args: ("tok", "uid"))
+        monkeypatch.setattr(
+            "backend.approval_content_hash.resolve_decision_content_hash",
+            lambda tid, dec=None: content_hash_for_decision(tid, dec or block),
+        )
+        calls: list = []
+        turn = _turn("approve", block, calls)
+        turn.body = {"content_hash": ch}
+        claim = decisions._cas_claim(turn)
+        assert claim["_ok"] is True
+        assert (turn.proof_token, turn.proof_uid) == ("tok", "uid")
+        assert [method for method, _ in calls] == ["GET", "POST"]
+    finally:
+        with pk._LOCK:
+            pk._PROOF_TOKENS.pop("tok", None)
 
 
 def test_ablehnung_braucht_keinen_passkey(monkeypatch):

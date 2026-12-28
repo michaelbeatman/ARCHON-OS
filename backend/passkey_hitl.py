@@ -547,22 +547,20 @@ def _content_hash_matches(bound: str, expected: str) -> bool:
 
 
 def check_hitl_proof_content_hash(token: Optional[str], expected_content_hash: str) -> bool:
-    """Prueft ohne Verbrauch, ob ein Proof-Token zu `expected_content_hash` passt.
-
-    Bei Abweichung wird das veraltete Proof-Token sofort verworfen (fail-closed).
-    """
+    """Prueft ohne Verbrauch, ob ein Proof-Token zu `expected_content_hash` passt (fail-closed)."""
     want = str(expected_content_hash or "").strip().lower()
     raw = str(token or "").strip()
     if not want or not raw:
-        return True
+        return False
     with _LOCK:
         _cleanup_challenges()
         entry = _PROOF_TOKENS.get(raw)
         if not entry:
-            return True
+            return False
         bound = str(entry.get("content_hash") or "").strip().lower()
         if not bound:
-            return True
+            _PROOF_TOKENS.pop(raw, None)
+            return False
         if hmac.compare_digest(bound, want):
             return True
         _PROOF_TOKENS.pop(raw, None)

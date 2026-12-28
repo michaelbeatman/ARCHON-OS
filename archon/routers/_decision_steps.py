@@ -123,10 +123,10 @@ def _hitl_proof_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[di
     return None
 
 
-def _content_hash_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
+def _content_hash_claim_error(turn: _DecisionTurn, dec_local: dict, proof_override: str = "") -> Optional[dict]:
     try:
         _decision_api._verify_decision_content_hash(
-            turn.request, turn.body, turn.task_id, dec_local, turn.proof_token
+            turn.request, turn.body, turn.task_id, dec_local, proof_override or turn.proof_token
         )
     except HTTPException as ch_err:
         return {"_error": "content_changed", "status": ch_err.status_code, "detail": ch_err.detail}
@@ -197,10 +197,32 @@ def _cas_claim(turn: _DecisionTurn) -> dict:
         error = _four_eyes_claim_error(turn, dec_local)
         if not error and approve:
             error = _authority_claim_error(turn, dec_local)
-        if not error and approve and str(dec_local.get("typ") or "") in _DECISION_HITL_TYPEN:
-            error = _hitl_proof_claim_error(turn, dec_local)
         if not error and approve:
-            error = _content_hash_claim_error(turn, dec_local)
+            is_hitl_typ = str(dec_local.get("typ") or "") in _DECISION_HITL_TYPEN
+            req_hdrs = getattr(turn.request, "headers", None)
+            raw_proof = (
+                (str((turn.body or {}).get("passkey_proof_token") or "") if isinstance(turn.body, dict) else "").strip()
+                or (str(req_hdrs.get("x-passkey-proof") or "") if req_hdrs else "").strip()
+            )
+            if is_hitl_typ and raw_proof:
+                # Token-Validitaet vor Content-Hash pruefen (403 bei abgelaufenem/fremdem Token),
+                # aber Content-Hash vor endgueltigem Verbrauch (consume=True) pruefen.
+                from backend import passkey_hitl as _pk_mod
+
+                _saved_entry = None
+                with _pk_mod._LOCK:
+                    _pk_mod._cleanup_challenges()
+                    _saved_entry = _pk_mod._PROOF_TOKENS.get(raw_proof)
+                if _saved_entry is not None:
+                    error = _content_hash_claim_error(turn, dec_local, proof_override=raw_proof)
+                if not error:
+                    error = _hitl_proof_claim_error(turn, dec_local)
+            elif is_hitl_typ:
+                error = _hitl_proof_claim_error(turn, dec_local)
+                if not error:
+                    error = _content_hash_claim_error(turn, dec_local)
+            else:
+                error = _content_hash_claim_error(turn, dec_local)
         if not error and str(dec_local.get("typ") or "") == "workflow_hitl_gate":
             error = _workflow_waiting_claim_error(dec_local)
         if not error:

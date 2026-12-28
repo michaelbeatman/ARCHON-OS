@@ -30,8 +30,8 @@ logger = logging.getLogger("archon.approval_policy_engine")
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 try:
-    from backend.approval_policy_loader import PolicyConfigError, normalize_amount_eur
     from backend.approval_policy_loader import load_approval_policy as load_policy_ssot
+    from backend.approval_policy_loader import normalize_amount_eur
     from backend.db_paths import resolve_db
     DB_FILE = resolve_db("agentic_memory.db")
 except Exception:
@@ -1746,6 +1746,27 @@ class ApprovalPolicyEngine:
     # --------------------------------------------------------------------------
     # Request Evaluation & Queue
     # --------------------------------------------------------------------------
+    def _notify_pending_approval(
+        self, req_id: str, domain: str, title: str, who: str
+    ) -> None:
+        try:
+            from backend.notification_hub import get_notification_hub
+
+            get_notification_hub().dispatch_notification(
+                title=f"Freigabe erforderlich: {title[:80]}",
+                message=f"Domain {domain}: {title} ({req_id})",
+                severity="WARNING",
+                category="approval",
+                metadata={
+                    "push_kind": "approval",
+                    "who": who or "Archon",
+                    "task_id": req_id,
+                    "dedup_key": f"approval:{req_id}",
+                },
+            )
+        except Exception as nh_exc:
+            logger.debug("[ApprovalPolicy] NotificationHub-Dispatch uebersprungen: %s", nh_exc)
+
     def evaluate_and_enqueue(self, domain: str, title: str, amount: float = 0.0,
                              reference_id: Optional[str] = None, payload: Optional[dict] = None,
                              requester_id: Optional[str] = None,
@@ -1844,6 +1865,8 @@ class ApprovalPolicyEngine:
 
         # Audit log creation
         self._log_audit_change("system", "ENQUEUE_REQUEST", domain, req_id, "NONE", status)
+        if status in ("pending", "escalated_blocked"):
+            self._notify_pending_approval(req_id, domain, title, requester or owner_approver or "Archon")
         if delegation_active and status in ("pending", "escalated_blocked"):
             esc_action = "DEPUTY_ESCALATION" if escalated_to else "ESCALATION_BLOCKED_FAIL_CLOSED"
             self._log_audit_change(

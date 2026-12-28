@@ -318,7 +318,8 @@ async def _report_delegation_result(
                     logger.warning(f"[Delegation] Dossier fehlgeschlagen: {_de}")
             await asyncio.to_thread(
                 delegation_store._register_decision, task_id, "delegation_review",
-                final_title, result, task_id, _doss, "", None,
+                final_title, result, task_id, _doss, "",
+                {"agent_blocked": True} if status == "blocked" else None,
                 f"01_PROJEKTE/{obsidian_rel}" if obsidian_rel else None,
                 trace_id=_vault_trace["trace_id"],
                 span_id=_vault_trace["span_id"],

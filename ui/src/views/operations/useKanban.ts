@@ -318,7 +318,15 @@ export function useKanban(): KanbanController {
     [detailId, fail, refreshDetail, reload],
   );
 
-  const actions = useKanbanActions({ detailId, run, setNotice, setBulk, markPending });
+  const getDisplayedTask = useCallback(
+    (taskId: string): KanbanTask | undefined => {
+      if (detail?.task?.id === taskId) return detail.task;
+      return data.tasks.find((t) => t.id === taskId);
+    },
+    [data.tasks, detail],
+  );
+
+  const actions = useKanbanActions({ detailId, getDisplayedTask, run, setNotice, setBulk, markPending });
 
   const toggleSelect = useCallback((taskId: string) => {
     setSelection((prev) => {

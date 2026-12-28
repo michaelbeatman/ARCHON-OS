@@ -203,12 +203,19 @@ def test_p02_no_hardcoded_admin_password():
 # ---------------------------------------------------------------- P0-3
 def test_p03_approver_comes_from_session_not_request_body():
     from archon.routers import operations_approvals as mod
+    from backend.approval_content_hash import content_hash_for_approval_request
 
+    req_row = {"id": "req-1", "domain": "finance", "title": "Test", "amount": 100.0, "requester_id": "bob"}
+    ch = content_hash_for_approval_request(req_row)
     request = MagicMock()
+    request.headers = {"x-content-hash": ch}
     # Der Body mit 'approver_id' wurde bewusst entfernt (Body-Actor-Bypass).
 
     with patch.object(mod, "require_admin_or_503"), patch.object(
         mod, "require_session_actor", return_value="alice"
+    ), patch(
+        "backend.approval_policy_engine.approval_engine.get_request",
+        return_value=req_row,
     ), patch(
         "backend.approval_policy_engine.approval_engine.approve_request",
         return_value={"ok": True},

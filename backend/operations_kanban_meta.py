@@ -455,12 +455,24 @@ def fetch_task_details(task_id: str, deps: KanbanMetaDeps) -> Dict[str, Any]:
             "subtasks": children,
         }
         dec_obj = task.get("decision")
-        if isinstance(dec_obj, dict) and str(dec_obj.get("typ") or "") == "workflow_hitl_gate":
-            from backend.workflow_gate_context import load_workflow_gate_context
+        if isinstance(dec_obj, dict):
+            dec_copy = dict(dec_obj)
+            wf_ctx = None
+            if str(dec_copy.get("typ") or "") == "workflow_hitl_gate":
+                from backend.workflow_gate_context import load_workflow_gate_context
 
-            res_payload["workflow_gate_context"] = load_workflow_gate_context(
-                str(dec_obj.get("ref_id") or "")
-            )
+                wf_ctx = load_workflow_gate_context(str(dec_copy.get("ref_id") or ""))
+                res_payload["workflow_gate_context"] = wf_ctx
+            if str(dec_copy.get("status") or "offen").strip().lower() == "offen":
+                try:
+                    from backend.approval_content_hash import resolve_decision_content_hash
+
+                    dec_copy["content_hash"] = resolve_decision_content_hash(
+                        task_id, dec_copy, gate_context=wf_ctx, task_row=task
+                    )
+                except Exception:
+                    dec_copy["content_hash"] = ""
+            task["decision"] = dec_copy
         return res_payload
     finally:
         conn.close()

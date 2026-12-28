@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import sqlite3
+import sys
 from typing import Any, Dict, Mapping, Optional
 
 logger = logging.getLogger("archon.approval_content_hash")
@@ -174,9 +175,18 @@ def _load_ops_task(task_id: str) -> Optional[Dict[str, Any]]:
 
 def _load_kanban_task_row(task_id: str) -> Optional[Dict[str, Any]]:
     try:
-        from backend.operations_api import _get_kanban_connection
+        ops_mod = sys.modules.get("backend.operations_api")
+        if ops_mod is not None and hasattr(ops_mod, "_get_kanban_connection"):
+            conn = ops_mod._get_kanban_connection()
+        else:
+            from backend.db_paths import resolve_db
+            from backend.tenant_context import tenant_context
 
-        conn = _get_kanban_connection()
+            db_path = tenant_context.resolve_active_db("kanban.db", None) or resolve_db("kanban.db")
+            if not db_path or not os.path.isfile(db_path):
+                return None
+            conn = sqlite3.connect(db_path, timeout=5.0)
+            conn.row_factory = sqlite3.Row
         try:
             row = conn.execute("SELECT id, title, body, assignee FROM tasks WHERE id = ?", (task_id,)).fetchone()
             return dict(row) if row else None
@@ -233,15 +243,16 @@ def resolve_decision_content_hash(
     dec: Optional[Mapping[str, Any]] = None,
     *,
     gate_context: Optional[Mapping[str, Any]] = None,
+    task_row: Optional[Mapping[str, Any]] = None,
 ) -> str:
     """Ermittelt den aktuellen serverseitigen Pruefwert fuer eine Decision-Aufgabe."""
     tid = str(task_id or "").strip()
     dec_map = dec
     if dec_map is None and tid:
         try:
-            from backend import operations_api as ops_api
+            from backend.kanban_sidecar import load_kanban_meta
 
-            meta = (ops_api._load_kanban_meta() or {}).get("tasks") or {}
+            meta = (load_kanban_meta() or {}).get("tasks") or {}
             cand = (meta.get(tid) or {}).get("decision")
             if isinstance(cand, Mapping):
                 dec_map = cand
@@ -260,7 +271,7 @@ def resolve_decision_content_hash(
             wf_ctx = load_workflow_gate_context(ref_id)
         except Exception as exc:
             logger.debug("[ContentHash] Workflow-Kontext %s nicht lesbar: %s", ref_id, exc)
-    task_row = _load_kanban_task_row(tid) if tid else None
+    resolved_task = task_row if task_row is not None else (_load_kanban_task_row(tid) if tid else None)
     return content_hash_for_decision(
-        tid, dec_map, gate=gate, gate_context=wf_ctx, task_row=task_row
+        tid, dec_map, gate=gate, gate_context=wf_ctx, task_row=resolved_task
     )

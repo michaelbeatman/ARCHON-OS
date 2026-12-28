@@ -3097,29 +3097,38 @@
             if (decKurzEl) decKurzEl.textContent = dec.kurzfassung || kanT('ui.operations_kanban.no_summary', '(keine Kurzfassung hinterlegt)');
             if (decReader) { decReader.classList.add('hidden'); decReader.innerHTML = ''; }
             [decOkBtn, decNoBtn].forEach(b => { if (b) { b.disabled = !decOffen; b.style.opacity = decOffen ? '1' : '.45'; } });
+            const displayedContentHash = String((dec && dec.content_hash) || '').trim();
+            window._opsDetailDecisionByTask = window._opsDetailDecisionByTask || {};
+            window._opsDetailDecisionByTask[task.id] = dec;
             const entscheiden = async (decision) => {
               if (!decOffen) return;
               if (!confirm(decision === 'approve' ? kanT('ui.operations_kanban.confirm_approve', 'Diese Entscheidung wirklich FREIGEBEN?') : kanT('ui.operations_kanban.confirm_reject', 'Diese Entscheidung wirklich ABLEHNEN?'))) return;
               try {
-                // HITL: nur Freigaben der Proof-Typen brauchen einen Passkey.
-                // Kein Proof -> KEIN Fetch (fail-closed). Bei reject nie nötig.
+                // HITL: Pruefwert kommt aus der Anzeige (task.decision.content_hash).
+                // Bei approve muss contentHash immer mitgeschickt werden; bei
+                // Proof-Typen zusaetzlich Passkey.
                 let proofToken = null;
-                let contentHash = '';
-                if (decision === 'approve' && (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe')) {
-                  if (typeof window.archonDecisionProofContext !== 'function') {
-                    throw new Error('Passkey-Modul nicht geladen — Freigabe abgebrochen.');
-                  }
-                  const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id, task.id);
-                  contentHash = ctx.contentHash || '';
-                  if (ctx.needed) {
-                    const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
-                      contentHash,
-                      taskId: task.id,
-                    });
-                    if (!hitl || !String(hitl.proof_token || '').trim()) {
-                      throw new Error('Passkey-Proof fehlt — Freigabe abgebrochen.');
+                let contentHash = displayedContentHash;
+                if (decision === 'approve') {
+                  if (!contentHash) throw new Error('Inhalts-Prüfwert fehlt in der Anzeige — bitte neu laden.');
+                  if (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe' || dec.typ === 'boardroom_no_consensus' || dec.typ === 'synthesis_freigabe') {
+                    if (typeof window.archonDecisionProofContext !== 'function') {
+                      throw new Error('Passkey-Modul nicht geladen — Freigabe abgebrochen.');
                     }
-                    proofToken = hitl.proof_token;
+                    const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id, task.id);
+                    if (ctx.contentHash && ctx.contentHash !== contentHash) {
+                      throw new Error('Der Inhalt dieser Freigabe hat sich geändert — bitte neu prüfen.');
+                    }
+                    if (ctx.needed) {
+                      const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
+                        contentHash,
+                        taskId: task.id,
+                      });
+                      if (!hitl || !String(hitl.proof_token || '').trim()) {
+                        throw new Error('Passkey-Proof fehlt — Freigabe abgebrochen.');
+                      }
+                      proofToken = hitl.proof_token;
+                    }
                   }
                 }
                 const headers = { 'Content-Type': 'application/json' };
@@ -3447,35 +3456,55 @@
         // aendert sich nur der Status, die Folgeaktion (Synthese-Finalisierung,
         // Gate-Ausfuehrung, Missions-Start) laeuft aber NICHT. Darum ueber den
         // zentralen Entscheidungs-Endpoint: derselbe Schreibpfad wie Telegram.
-        let dec = null;
-        try {
-          const rd = await fetch(`/api/operations/kanban/tasks/${currentOpsDetailTaskId}`, { signal: AbortSignal.timeout(10000) });
-          if (rd.ok) { const dd = await rd.json(); dec = (dd.task || dd).decision || null; }
-        } catch (e) {}
+        let dec = (window._opsDetailDecisionByTask && window._opsDetailDecisionByTask[currentOpsDetailTaskId]) || null;
+        if (!dec && typeof opsKanbanData === 'object' && opsKanbanData && opsKanbanData.columns) {
+          for (const bucket of Object.values(opsKanbanData.columns)) {
+            if (!Array.isArray(bucket)) continue;
+            const found = bucket.find(t => t && String(t.id) === String(currentOpsDetailTaskId));
+            if (found && found.decision) { dec = found.decision; break; }
+          }
+        }
+        let contentHash = String((dec && dec.content_hash) || '').trim();
+        if (!dec || !dec.ref_id) {
+          try {
+            const rd = await fetch(`/api/operations/kanban/tasks/${currentOpsDetailTaskId}`, { signal: AbortSignal.timeout(10000) });
+            if (rd.ok) {
+              const dd = await rd.json();
+              const fetchedDec = (dd.task || dd).decision || null;
+              const fetchedHash = String((fetchedDec && fetchedDec.content_hash) || '').trim();
+              if (contentHash && fetchedHash && fetchedHash !== contentHash) {
+                throw new Error('Der Inhalt dieser Freigabe hat sich geändert — bitte neu prüfen.');
+              }
+              if (!contentHash) contentHash = fetchedHash;
+              dec = fetchedDec;
+            }
+          } catch (e) { if (e && e.message && e.message.includes('geändert')) throw e; }
+        }
         if (dec && (dec.status || 'offen') === 'offen') {
           const aufloesend = { todo: 'approve', in_progress: 'approve', done: 'approve', archived: 'reject' };
           const dec2 = aufloesend[String(newStatus).toLowerCase()];
           if (dec2) {
-            // HITL: dec wurde oben via GET geladen und enthaelt typ + ref_id.
-            // ref_id ist bei Gates die gate-ID (NICHT die task_id) und bei
-            // Missionen task-/evt-ID — daher zwingend aus den Metadaten nutzen.
             let proofToken = null;
-            let contentHash = '';
-            if (dec2 === 'approve' && (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe')) {
-              if (typeof window.archonDecisionProofContext !== 'function') {
-                throw new Error('Passkey-Modul nicht geladen — Freigabe abgebrochen.');
-              }
-              const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id, currentOpsDetailTaskId);
-              contentHash = ctx.contentHash || '';
-              if (ctx.needed) {
-                const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
-                  contentHash,
-                  taskId: currentOpsDetailTaskId,
-                });
-                if (!hitl || !String(hitl.proof_token || '').trim()) {
-                  throw new Error('Passkey-Proof fehlt — Freigabe abgebrochen.');
+            if (dec2 === 'approve') {
+              if (!contentHash) throw new Error('Inhalts-Prüfwert fehlt in der Anzeige — Freigabe abgebrochen.');
+              if (dec.typ === 'permission_gate' || dec.typ === 'mission_freigabe' || dec.typ === 'boardroom_no_consensus' || dec.typ === 'synthesis_freigabe') {
+                if (typeof window.archonDecisionProofContext !== 'function') {
+                  throw new Error('Passkey-Modul nicht geladen — Freigabe abgebrochen.');
                 }
-                proofToken = hitl.proof_token;
+                const ctx = await window.archonDecisionProofContext(dec.typ, dec.ref_id, currentOpsDetailTaskId);
+                if (ctx.contentHash && ctx.contentHash !== contentHash) {
+                  throw new Error('Der Inhalt dieser Freigabe hat sich geändert — bitte neu prüfen.');
+                }
+                if (ctx.needed) {
+                  const hitl = await window.requirePasskeyForHitl('all', ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
+                    contentHash,
+                    taskId: currentOpsDetailTaskId,
+                  });
+                  if (!hitl || !String(hitl.proof_token || '').trim()) {
+                    throw new Error('Passkey-Proof fehlt — Freigabe abgebrochen.');
+                  }
+                  proofToken = hitl.proof_token;
+                }
               }
             }
             const headers2 = { 'Content-Type': 'application/json' };

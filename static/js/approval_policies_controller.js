@@ -295,6 +295,10 @@ async function approveRequest(reqId, contentHash = "") {
     if (res.status === 403 && (await res.clone().text()).includes("Passkey")) {
       const ctx = await window.archonDecisionProofContext("permission_gate", reqId);
       const effectiveHash = contentHash || ctx.contentHash || "";
+      if (contentHash && ctx.contentHash && contentHash !== ctx.contentHash) {
+        await loadApprovalRequests();
+        throw new Error("Inhalt hat sich geändert — Liste aktualisiert, bitte erneut prüfen.");
+      }
       const pk = await window.requirePasskeyForHitl("all", ctx.actionLabel, true, ctx.ref, ctx.sessionUid, {
         contentHash: effectiveHash,
         requestId: reqId,

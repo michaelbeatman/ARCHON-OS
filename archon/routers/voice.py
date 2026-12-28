@@ -339,6 +339,7 @@ def api_voice_studio_get_file(session_id: str, filename: str):
 
 class JarvisConfigUpdatePayload(BaseModel):
     model_config = ConfigDict(extra="ignore")
+    enabled: Optional[bool] = None
     stt_model: Optional[str] = Field(default=None, max_length=120)
     chat_model: Optional[str] = Field(default=None, max_length=120)
     tts_model: Optional[str] = Field(default=None, max_length=120)

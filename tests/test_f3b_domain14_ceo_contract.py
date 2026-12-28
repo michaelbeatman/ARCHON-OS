@@ -12,7 +12,6 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -390,11 +389,24 @@ def test_auditfehler_sperrt_quittung(admin_rbac_bypass, selbst_api, monkeypatch,
     monkeypatch.setattr("archon.routers._decision_api._decision_authority_check", lambda actor: (True, "org_authority"))
     monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-audit", "usr_test_admin"))
-    client = TestClient(main.app)
-    resp = client.post("/api/decisions/decide", json={
-        "task_id": "t-audit", "decision": "approve", "von": CEO})
-    assert resp.status_code == 503, f"{resp.status_code} {resp.text}"
-    assert selbst_api["meta"]["tasks"]["t-audit"]["decision"]["status"] != "freigegeben"
+    from backend import passkey_hitl as _pk
+    from backend.approval_content_hash import resolve_decision_content_hash
+
+    _ch = resolve_decision_content_hash("t-audit", selbst_api["meta"]["tasks"]["t-audit"]["decision"])
+    with _pk._LOCK:
+        _pk._PROOF_TOKENS["proof-audit"] = {
+            "user_id": "usr_test_admin", "category": "system", "uv_verified": True,
+            "created_ts": 9e12, "action": "test", "resource": "ref-1", "content_hash": _ch,
+        }
+    try:
+        client = TestClient(main.app)
+        resp = client.post("/api/decisions/decide", json={
+            "task_id": "t-audit", "decision": "approve", "von": CEO, "content_hash": _ch})
+        assert resp.status_code == 503, f"{resp.status_code} {resp.text}"
+        assert selbst_api["meta"]["tasks"]["t-audit"]["decision"]["status"] != "freigegeben"
+    finally:
+        with _pk._LOCK:
+            _pk._PROOF_TOKENS.pop("proof-audit", None)
 
 
 def test_audit_event_traegt_provenienz(admin_rbac_bypass, selbst_api, monkeypatch,
@@ -416,10 +428,23 @@ def test_audit_event_traegt_provenienz(admin_rbac_bypass, selbst_api, monkeypatc
     # Decide-Tests), statt das Gate zu umgehen.
     monkeypatch.setattr("archon.routers._decision_api._decision_hitl_proof",
                         lambda request, body, typ, ref: ("proof-prov", "usr_test_admin"))
-    client = TestClient(main.app)
-    resp = client.post("/api/decisions/decide", json={
-        "task_id": "t-provenienz", "decision": "approve", "von": CEO})
-    assert resp.status_code == 200, resp.text
+    from backend import passkey_hitl as _pk
+    from backend.approval_content_hash import resolve_decision_content_hash
+
+    _ch = resolve_decision_content_hash("t-provenienz", selbst_api["meta"]["tasks"]["t-provenienz"]["decision"])
+    with _pk._LOCK:
+        _pk._PROOF_TOKENS["proof-prov"] = {
+            "user_id": "usr_test_admin", "category": "system", "uv_verified": True,
+            "created_ts": 9e12, "action": "test", "resource": "ref-1", "content_hash": _ch,
+        }
+    try:
+        client = TestClient(main.app)
+        resp = client.post("/api/decisions/decide", json={
+            "task_id": "t-provenienz", "decision": "approve", "von": CEO, "content_hash": _ch})
+        assert resp.status_code == 200, resp.text
+    finally:
+        with _pk._LOCK:
+            _pk._PROOF_TOKENS.pop("proof-prov", None)
     eintrag = audit_ereignisse[0]
     assert eintrag["category"] == "governance"
     assert eintrag["action"] == "decision_resolved"
@@ -470,8 +495,6 @@ def test_org_ssot_schreibt_atomar(monkeypatch, tmp_path):
         __file__ = str(tmp_path / "main.py")
 
     monkeypatch.setattr("archon.core.provider_registry.get_provider", lambda name: FakeMain())
-
-    echter_dump = json.dump
 
     def kaputter_dump(obj, fp, *args, **kwargs):
         fp.write('{"nodes": [')

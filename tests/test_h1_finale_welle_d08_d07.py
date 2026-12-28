@@ -135,12 +135,27 @@ def test_h1_2_cas_self_calls_are_bounded_and_do_not_hold_global_lock(monkeypatch
         "archon.routers._decision_api._decision_hitl_proof",
         lambda request, body, typ, ref: ("proof-h1", "executive_decision_architect"),
     )
+    from backend import passkey_hitl as _pk
+    from backend.approval_content_hash import resolve_decision_content_hash
 
-    with pytest.raises(HTTPException) as exc:
-        asyncio.run(decisions.api_decide_decision(
-            _Req(), {"task_id": tid, "decision": "approve"}
-        ))
-    assert exc.value.status_code == 502
+    _ch = resolve_decision_content_hash(
+        tid, {"status": "offen", "typ": "synthesis_freigabe", "created_by": "creator-h1"}
+    )
+    with _pk._LOCK:
+        _pk._PROOF_TOKENS["proof-h1"] = {
+            "user_id": "executive_decision_architect", "category": "system",
+            "uv_verified": True, "created_ts": 9e12, "action": "test",
+            "resource": "", "content_hash": _ch,
+        }
+    try:
+        with pytest.raises(HTTPException) as exc:
+            asyncio.run(decisions.api_decide_decision(
+                _Req(), {"task_id": tid, "decision": "approve", "content_hash": _ch}
+            ))
+        assert exc.value.status_code == 502
+    finally:
+        with _pk._LOCK:
+            _pk._PROOF_TOKENS.pop("proof-h1", None)
     assert "decisions_cas_write_failed" in json.dumps(exc.value.detail)
 
     meta_calls = [c for c in calls if c["path"] == meta_path]

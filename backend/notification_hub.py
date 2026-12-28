@@ -14,6 +14,7 @@ import json
 import os
 import sqlite3
 import sys
+import threading
 from typing import Any, Dict, List, Optional, Tuple
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -109,6 +110,7 @@ def _submit_ceo_briefing(text: str, severity: str, title: str, category: str) ->
 class NotificationHub:
     def __init__(self, db_path: str = DB_PATH):
         self.db_path = db_path
+        self._dedup_lock = threading.Lock()
         try:
             os.makedirs(os.path.dirname(os.path.abspath(self.db_path)), exist_ok=True)
         except Exception as exc:
@@ -132,6 +134,7 @@ class NotificationHub:
                     category TEXT NOT NULL DEFAULT 'system',
                     channels_dispatched TEXT,
                     suppressed_by_quiet_hours INTEGER DEFAULT 0,
+                    dedup_key TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -140,6 +143,11 @@ class NotificationHub:
                 conn.execute("ALTER TABLE system_notifications ADD COLUMN suppressed_by_quiet_hours INTEGER DEFAULT 0")
             except Exception as exc:
                 print(f"[NotificationHub] Warnung: Spalten-Migration 'suppressed_by_quiet_hours' übersprungen (vermutlich bereits vorhanden): {exc}", file=sys.stderr)
+            try:
+                conn.execute("ALTER TABLE system_notifications ADD COLUMN dedup_key TEXT")
+            except Exception:
+                pass
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_system_notifications_dedup ON system_notifications(dedup_key)")
             conn.commit()
 
     def _get_policy(self) -> Dict[str, Any]:
@@ -264,6 +272,39 @@ class NotificationHub:
         metadata: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """Verteilt eine Benachrichtigung basierend auf Dringlichkeit und Ruhezeiten."""
+        meta = metadata if isinstance(metadata, dict) else {}
+        dedup_key = str(meta.get("dedup_key") or "").strip()[:180]
+        skip_telegram = bool(meta.get("skip_telegram"))
+        if dedup_key:
+            with self._dedup_lock:
+                with self._get_conn() as conn:
+                    existing = conn.execute(
+                        "SELECT id FROM system_notifications WHERE dedup_key = ? LIMIT 1",
+                        (dedup_key,),
+                    ).fetchone()
+                if existing:
+                    return {
+                        "status": "deduplicated",
+                        "deduplicated": True,
+                        "notification_id": existing["id"],
+                        "severity": severity.upper().strip(),
+                        "channels": [],
+                        "in_quiet_hours": False,
+                        "suppressed_by_quiet_hours": False,
+                        "telegram_delivered": None,
+                        "web_push": {
+                            "sent": 0,
+                            "failed": 0,
+                            "pruned": 0,
+                            "skipped_expired": 0,
+                            "skipped_prefs": 0,
+                            "blocked_zero_egress": False,
+                            "suppressed_by_quiet_hours": False,
+                            "reason": "deduplicated",
+                        },
+                        "title": title,
+                    }
+
         sev = severity.upper().strip()
         is_critical = sev == "CRITICAL"
         policy = self._get_policy()
@@ -280,8 +321,8 @@ class NotificationHub:
         except Exception:
             clean_msg = message
 
-        # Telegram-Entscheidung
-        tg_allowed = policy.get("telegram_enabled", True)
+        # Telegram-Entscheidung (skip_telegram=True verhindert Doppelversand bei direktem Telegram-Pfad)
+        tg_allowed = policy.get("telegram_enabled", True) and not skip_telegram
         if tg_allowed:
             # Relevanz prüfen
             is_critical = (sev == "CRITICAL")
@@ -339,17 +380,37 @@ class NotificationHub:
         )
         was_suppressed = was_suppressed or push_suppressed
 
-        # In SQLite protokollieren
-        with self._get_conn() as conn:
-            cur = conn.cursor()
-            cur.execute("""
-                INSERT INTO system_notifications (
-                    title, message, severity, category, channels_dispatched, 
-                    suppressed_by_quiet_hours, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            """, (title, clean_msg, sev, category, json.dumps(dispatched_channels), 1 if was_suppressed else 0))
-            conn.commit()
-            notif_id = cur.lastrowid
+        # In SQLite protokollieren (unter dedup_key-Lock, damit parallele Aufrufe nicht doppelt schreiben)
+        with self._dedup_lock:
+            if dedup_key:
+                with self._get_conn() as conn:
+                    existing = conn.execute(
+                        "SELECT id FROM system_notifications WHERE dedup_key = ? LIMIT 1",
+                        (dedup_key,),
+                    ).fetchone()
+                if existing:
+                    return {
+                        "status": "deduplicated",
+                        "deduplicated": True,
+                        "notification_id": existing["id"],
+                        "severity": sev,
+                        "channels": [],
+                        "in_quiet_hours": in_quiet,
+                        "suppressed_by_quiet_hours": False,
+                        "telegram_delivered": None,
+                        "web_push": {"sent": 0, "failed": 0, "pruned": 0, "skipped_expired": 0, "skipped_prefs": 0, "blocked_zero_egress": False, "suppressed_by_quiet_hours": False, "reason": "deduplicated"},
+                        "title": title,
+                    }
+            with self._get_conn() as conn:
+                cur = conn.cursor()
+                cur.execute("""
+                    INSERT INTO system_notifications (
+                        title, message, severity, category, channels_dispatched, 
+                        suppressed_by_quiet_hours, dedup_key, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                """, (title, clean_msg, sev, category, json.dumps(dispatched_channels), 1 if was_suppressed else 0, dedup_key or None))
+                conn.commit()
+                notif_id = cur.lastrowid
 
         return {
             "status": "error" if (is_critical and telegram_delivered is False) else "success",

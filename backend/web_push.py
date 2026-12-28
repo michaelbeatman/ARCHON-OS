@@ -210,13 +210,13 @@ def get_public_vapid_key() -> str:
 
 
 def is_zero_egress_strict() -> bool:
-    """Prueft, ob strenger Datenschutz (zero_egress_strict) aktiv ist."""
+    """Prueft, ob strenger Datenschutz (zero_egress_strict) aktiv ist (fail-closed)."""
     try:
         from backend.privacy_router import get_privacy_config
 
         return bool(get_privacy_config().get("zero_egress_strict", False))
     except Exception:
-        return False
+        return True
 
 
 def _sanitize_who(who: Optional[str]) -> str:
@@ -488,6 +488,19 @@ def update_user_preferences(
     return {"enabled": new_enabled, "categories": new_cats}
 
 
+WEBPUSH_TIMEOUT_SECONDS = 8.0
+_WEBPUSH_THREAD_LIMIT = threading.Semaphore(8)
+
+
+def _delete_subscription_by_endpoint(endpoint: str) -> None:
+    clean = str(endpoint or "").strip()
+    if not clean:
+        return
+    with _get_conn() as conn:
+        conn.execute("DELETE FROM web_push_subscriptions WHERE endpoint = ?", (clean,))
+        conn.commit()
+
+
 def _default_sender(
     subscription_info: Dict[str, Any],
     data: str,
@@ -496,13 +509,36 @@ def _default_sender(
 ) -> None:
     from pywebpush import webpush
 
-    webpush(
-        subscription_info=subscription_info,
-        data=data,
-        vapid_private_key=vapid_private_key,
-        vapid_claims=vapid_claims,
-        ttl=300,
-    )
+    endpoint = str(subscription_info.get("endpoint") or "")
+
+    def _run() -> None:
+        try:
+            webpush(
+                subscription_info=subscription_info,
+                data=data,
+                vapid_private_key=vapid_private_key,
+                vapid_claims=vapid_claims,
+                ttl=300,
+                timeout=WEBPUSH_TIMEOUT_SECONDS,
+            )
+        except Exception as exc:
+            status_code = _extract_push_status_code(exc)
+            if status_code in (404, 410):
+                _delete_subscription_by_endpoint(endpoint)
+            else:
+                logger.warning("[WebPush] Hintergrund-Versand fehlgeschlagen (status=%s).", status_code)
+        finally:
+            _WEBPUSH_THREAD_LIMIT.release()
+
+    if not _WEBPUSH_THREAD_LIMIT.acquire(blocking=False):
+        logger.warning("[WebPush] Versand-Limit erreicht — Meldung uebersprungen.")
+        return
+    try:
+        t = threading.Thread(target=_run, daemon=True, name="archon-webpush")
+        t.start()
+    except Exception:
+        _WEBPUSH_THREAD_LIMIT.release()
+        raise
 
 
 def _extract_push_status_code(exc: Exception) -> Optional[int]:

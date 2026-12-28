@@ -316,6 +316,56 @@ def _decision_self_api(method: str, path: str, payload: dict = None, timeout: fl
         return json.loads(raw)
 
 
+def _notify_registered_decision(
+    task_id: str,
+    typ: str,
+    titel: str,
+    kurzfassung: str,
+    ref_id: str,
+    creator: str,
+    extra: Dict[str, Any],
+) -> None:
+    """Leitet neu registrierte Entscheidungen (inkl. Video-Abnahme / Agent-Block) an den NotificationHub."""
+    try:
+        from backend.notification_hub import get_notification_hub
+
+        push_kind = "approval"
+        push_cat = "approval"
+        if typ == "workflow_hitl_gate" and ref_id and ":" in str(ref_id):
+            try:
+                from backend.workflow_gate_context import load_workflow_gate_context
+                from backend.workflow_templates import get_workflow_template
+
+                wf_ctx = load_workflow_gate_context(str(ref_id))
+                wf_id = str((wf_ctx or {}).get("workflow_id") or "")
+                _, _, node_id = str(ref_id).partition(":")
+                nodes = (get_workflow_template(wf_id) or {}).get("nodes") or []
+                node = next((n for n in nodes if str(n.get("id") or "") == node_id), {})
+                if "abnehmen" in (node.get("user_actions") or []):
+                    push_kind = "video"
+                    push_cat = "video"
+            except Exception:
+                pass
+        elif extra.get("agent_blocked"):
+            push_kind = "agent_blocked"
+            push_cat = "agent_blocked"
+        get_notification_hub().dispatch_notification(
+            title=f"Entscheidung nötig: {str(titel or task_id)[:80]}",
+            message=str(kurzfassung or titel or task_id),
+            severity="WARNING",
+            category=push_cat,
+            metadata={
+                "push_kind": push_kind,
+                "who": str(extra.get("von") or creator or "Archon"),
+                "task_id": str(task_id),
+                "dedup_key": f"decision:{task_id}",
+                "skip_telegram": True,
+            },
+        )
+    except Exception as nh_exc:
+        logger.debug(f"[Decision] NotificationHub-Dispatch uebersprungen: {nh_exc}")
+
+
 def register_decision(
     task_id: str,
     typ: str,
@@ -447,6 +497,7 @@ def register_decision(
                     sent = send_telegram_message(caption, reply_markup=markup)
             except Exception as tg_err:
                 logger.warning(f"[Decision] Telegram-Ping fehlgeschlagen: {tg_err}")
+        _notify_registered_decision(task_id, typ, titel, kurzfassung, ref_id, creator, _ex)
         logger.info(f"[Decision] {typ} registriert: Kanban {task_id} (ref={ref_id}), Ping={sent}")
         return {"task_id": task_id, "decision": dec}
     except Exception as e:

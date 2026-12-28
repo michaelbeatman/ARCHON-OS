@@ -248,6 +248,23 @@ def _block_task_budget_allocation_failed_sync(
         conn.close()
     d.sync_to_memory_bridge(task_id, title, assignee, "blocked", detail)
     try:
+        from backend.notification_hub import get_notification_hub
+
+        get_notification_hub().dispatch_notification(
+            title=f"Aufgabe blockiert: {str(title or task_id)[:80]}",
+            message=detail,
+            severity="WARNING",
+            category="agent_blocked",
+            metadata={
+                "push_kind": "agent_blocked",
+                "who": str(assignee or "Archon"),
+                "task_id": str(task_id),
+                "dedup_key": f"blocked:{task_id}:budget_allocation_failed",
+            },
+        )
+    except Exception:
+        pass
+    try:
         from backend.audit_log import chained_audit_log
 
         chained_audit_log.record_event(
@@ -697,6 +714,38 @@ def _update_task_status_db(
         conn.close()
 
 
+def _notify_blocked_kanban_task(
+    task_id: str,
+    old_status: str,
+    new_status: str,
+    info: Dict[str, Any],
+    result: Optional[str],
+    block_kind: Optional[str],
+) -> None:
+    bk = str(block_kind or "blocked")
+    if new_status != "blocked" or old_status == "blocked" or bk in ("hitl_gate", "approval", "hitl_rejected"):
+        return
+    try:
+        from backend.notification_hub import get_notification_hub
+
+        pkind = "budget" if bk == "budget_exhausted" else "agent_blocked"
+        title = str(info.get("title") or task_id)
+        get_notification_hub().dispatch_notification(
+            title=f"Aufgabe blockiert: {title[:80]}",
+            message=str(result or f"Task {task_id} blockiert ({bk})"),
+            severity="WARNING",
+            category=pkind,
+            metadata={
+                "push_kind": pkind,
+                "who": str(info.get("assignee") or "Archon"),
+                "task_id": str(task_id),
+                "dedup_key": f"blocked:{task_id}:{bk}",
+            },
+        )
+    except Exception as nh_exc:
+        logger.debug("[OperationsAPI] NotificationHub-Dispatch fuer blocked uebersprungen: %s", nh_exc)
+
+
 async def update_task_status_impl(
     task_id: str, actor: str, req: TaskStatusUpdateRequest
 ) -> Dict[str, Any]:
@@ -813,6 +862,16 @@ async def update_task_status_impl(
             f"[OperationsAPI] WARNUNG (MEDIUM) update_task_status: Memory-Bridge fehlgeschlagen: {exc}",
             file=sys.stderr,
         )
+
+    await asyncio.to_thread(
+        _notify_blocked_kanban_task,
+        task_id,
+        old_status,
+        new_status,
+        info,
+        req.result,
+        req.block_kind,
+    )
 
     from archon.core.task_registry import spawn as _spawn_tracked
 

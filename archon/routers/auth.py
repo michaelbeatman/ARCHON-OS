@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from typing import Any, Dict, List, Optional
 
@@ -20,6 +21,7 @@ from archon.core.config import config
 from archon.core.paths import SETTINGS_FILE
 from archon.core.runtime import atomic_write_json, logger
 from backend.auth_service import auth_service
+from utils.rate_limit import _resolve_proxy_name
 from utils.rate_limit import client_ip as _client_ip
 
 router = APIRouter(tags=["auth"])
@@ -423,19 +425,28 @@ def _is_trusted_proxy_peer(request: Request) -> bool:
         return False
     explicit = str(os.environ.get("ARCHON_TRUSTED_PROXIES") or "").strip()
     rate_limit_raw = str(os.environ.get("ARCHON_RATE_LIMIT_TRUSTED_PROXIES") or "").strip()
-    entries: List[str] = []
+    raw_entries: List[str] = []
     if explicit:
-        entries.extend(item.strip().lower() for item in explicit.split(",") if item.strip())
+        raw_entries.extend(item.strip().lower() for item in explicit.split(",") if item.strip())
     else:
-        entries.extend(["127.0.0.1", "::1", "localhost"])
+        raw_entries.extend(["127.0.0.1", "::1", "localhost"])
     if rate_limit_raw:
-        entries.extend(item.strip().lower() for item in rate_limit_raw.split(",") if item.strip())
+        raw_entries.extend(item.strip().lower() for item in rate_limit_raw.split(",") if item.strip())
     try:
         from backend.passkey_hitl import get_stored_mobile_access
 
-        entries.extend(get_stored_mobile_access()["trusted_proxies"])
+        raw_entries.extend(get_stored_mobile_access()["trusted_proxies"])
     except Exception:
         pass
+    entries: List[str] = []
+    for item in raw_entries:
+        entry = str(item or "").strip().lower()
+        if not entry:
+            continue
+        if re.fullmatch(r"[a-z][a-z0-9_-]*", entry) and entry != "localhost":
+            entries.extend(_resolve_proxy_name(entry))
+        else:
+            entries.append(entry)
     if peer_raw == "localhost":
         return "localhost" in entries
     try:
@@ -885,6 +896,7 @@ def _resolve_hitl_content_hash(data: Dict[str, Any]) -> str:
     request_id = str(data.get("request_id") or "").strip()
     resource = str(data.get("resource") or "").strip()
     action_label = str(data.get("action_label") or "").strip()
+    needs_hash = bool(task_id or request_id or (resource and action_label.startswith("Gate-Freigabe ")))
     server_ch = ""
     try:
         from backend.approval_content_hash import (
@@ -898,8 +910,24 @@ def _resolve_hitl_content_hash(data: Dict[str, Any]) -> str:
             server_ch = resolve_request_content_hash(request_id)
         elif resource and action_label.startswith("Gate-Freigabe "):
             server_ch = resolve_request_content_hash(resource)
-    except Exception:
+    except Exception as exc:
+        if needs_hash:
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "code": "content_hash_unavailable",
+                    "message": "Inhalts-Prüfwert konnte nicht berechnet werden.",
+                },
+            ) from exc
         server_ch = ""
+    if needs_hash and not server_ch:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "content_hash_unavailable",
+                "message": "Inhalts-Prüfwert der Freigabe nicht ermittelbar — bitte neu laden.",
+            },
+        )
     if client_ch and server_ch and not _hmac.compare_digest(client_ch, server_ch):
         raise HTTPException(
             status_code=409,

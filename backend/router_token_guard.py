@@ -150,6 +150,23 @@ class TokenGuardMixin:
             os.makedirs(os.path.dirname(BUDGET_WARN_MARKER), exist_ok=True)
             with open(BUDGET_WARN_MARKER, "w", encoding="utf-8") as f:
                 json.dump({"date": today, "spend": round(spend, 4)}, f)
+            try:
+                from backend.notification_hub import get_notification_hub
+
+                get_notification_hub().dispatch_notification(
+                    title="Tagesbudget fast aufgebraucht",
+                    message=f"Tagesbudget zu {spend / budget * 100:.0f}% verbraucht (${spend:.2f}/${budget:.2f}).",
+                    severity="WARNING",
+                    category="budget",
+                    metadata={
+                        "push_kind": "budget",
+                        "who": "Kostenwächter",
+                        "dedup_key": f"budget_warn:{today}",
+                        "skip_telegram": True,
+                    },
+                )
+            except Exception as nh_exc:
+                logger.debug(f"[TokenGuard] NotificationHub-Warnung uebersprungen: {nh_exc}")
         except Exception as e:
             logger.warning(f"[TokenGuard] Budget-Warnung nicht gesendet: {e}")
 

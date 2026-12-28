@@ -156,6 +156,7 @@ interface Gate {
   info: string;
   wartezeit: string;
   ok: boolean;
+  contentHash?: string;
 }
 interface Kpi {
   l: string;
@@ -304,6 +305,7 @@ export function DashboardView() {
               info: sStr(r, "reason") || `${t("dashboard.request_label", "Anfrage")} ${sStr(r, "id")}`,
               wartezeit: r.age_minutes != null ? t("dashboard.waiting_minutes", "wartet {m} Min.", { m: sStr(r, "age_minutes") }) : "",
               ok: sNum(r, "age_minutes") < 15,
+              contentHash: sStr(r, "content_hash") || undefined,
             }))
           : [
               {
@@ -411,7 +413,8 @@ export function DashboardView() {
     setGateBusy(id);
     try {
       if (decision === "approve") {
-        await approveRequest(id);
+        const targetGate = gates.find((g) => g.id === id);
+        await approveRequest(id, targetGate?.contentHash);
       } else {
         const r = await fetch(`/api/operations/approvals/requests/${encodeURIComponent(id)}/reject`, {
           method: "POST",

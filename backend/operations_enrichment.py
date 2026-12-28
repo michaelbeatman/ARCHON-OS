@@ -401,13 +401,21 @@ def _enrich_task(
     task_dict["depends_on"] = tmeta.get("depends_on") or None
     task_dict["trusted_input"] = bool(tmeta.get("trusted_input"))
     _dec = tmeta.get("decision") or None
-    task_dict["decision"] = (
-        {
+    if isinstance(_dec, dict):
+        dec_out: Dict[str, Any] = {
             "typ": _dec.get("typ"),
             "status": _dec.get("status") or "offen",
             "titel": _dec.get("titel"),
+            "ref_id": _dec.get("ref_id"),
         }
-        if isinstance(_dec, dict)
-        else None
-    )
+        if str(dec_out["status"]).strip().lower() == "offen" and tid:
+            try:
+                from backend.approval_content_hash import resolve_decision_content_hash
+
+                dec_out["content_hash"] = resolve_decision_content_hash(str(tid), _dec, task_row=task_dict)
+            except Exception:
+                dec_out["content_hash"] = ""
+        task_dict["decision"] = dec_out
+    else:
+        task_dict["decision"] = None
     return task_dict

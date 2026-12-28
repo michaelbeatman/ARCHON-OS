@@ -7,6 +7,7 @@ import {
   type KanbanMetaResponse,
   type KanbanQualityReviewResponse,
   type KanbanStatusUpdateResponse,
+  type KanbanTask,
   type KanbanTaskDetailResponse,
 } from "@/lib/api";
 import { requirePasskeyProof } from "@/views/settings/webauthn";
@@ -29,6 +30,7 @@ import type { BulkOutcome } from "@/views/operations/useKanban";
  */
 export interface KanbanActionsHost {
   detailId: string | null;
+  getDisplayedTask?: (taskId: string) => KanbanTask | undefined;
   /** Setzt busy, faengt Fehler, laedt Board + Detail neu. */
   run: <T>(
     request: () => Promise<T>,
@@ -40,7 +42,7 @@ export interface KanbanActionsHost {
 }
 
 export function useKanbanActions(host: KanbanActionsHost) {
-  const { detailId, run, setNotice, setBulk, markPending } = host;
+  const { detailId, getDisplayedTask, run, setNotice, setBulk, markPending } = host;
 
   const moveTask = useCallback(
     async (taskId: string, column: ColumnId, status: string) => {
@@ -136,25 +138,44 @@ export function useKanbanActions(host: KanbanActionsHost) {
     (taskId: string, decision: "approve" | "reject") =>
       run(
         async () => {
-          let contentHash = "";
+          const displayedTask = getDisplayedTask?.(taskId);
+          const displayedDec =
+            displayedTask?.decision && typeof displayedTask.decision === "object"
+              ? displayedTask.decision
+              : null;
+          let contentHash = String(displayedDec?.content_hash ?? "").trim();
           let proofToken: string | null = null;
           if (decision === "approve") {
-            const detail = await apiFetch<KanbanTaskDetailResponse>(
-              `${TASKS_API}/${encodeURIComponent(taskId)}`,
-              { timeoutMs: ACTION_TIMEOUT_MS },
-            );
-            const rec = (detail?.task ?? {}) as Record<string, unknown>;
-            const dec = (rec.decision && typeof rec.decision === "object"
-              ? (rec.decision as Record<string, unknown>)
-              : null);
-            const typ = String(dec?.typ ?? "");
-            const refId = String(dec?.ref_id ?? taskId);
+            let typ = String(displayedDec?.typ ?? "");
+            let refId = String(displayedDec?.ref_id ?? "");
+            if (!typ || !refId || !contentHash) {
+              const detail = await apiFetch<KanbanTaskDetailResponse>(
+                `${TASKS_API}/${encodeURIComponent(taskId)}`,
+                { timeoutMs: ACTION_TIMEOUT_MS },
+              );
+              const rec = (detail?.task ?? {}) as Record<string, unknown>;
+              const dec = (rec.decision && typeof rec.decision === "object"
+                ? (rec.decision as Record<string, unknown>)
+                : null);
+              const loadedHash = String(dec?.content_hash ?? "").trim();
+              if (contentHash && loadedHash && loadedHash !== contentHash) {
+                throw new Error("Der Inhalt dieser Freigabe hat sich geändert. Bitte neu laden und erneut prüfen.");
+              }
+              if (!contentHash) contentHash = loadedHash;
+              typ = typ || String(dec?.typ ?? "");
+              refId = refId || String(dec?.ref_id ?? taskId);
+            }
+            if (!contentHash) {
+              throw new Error("Inhalts-Prüfwert fehlt in der Anzeige — bitte Board neu laden.");
+            }
             if (typ && refId) {
               const query = new URLSearchParams({ typ, ref: refId, task_id: taskId });
               const meta = await apiFetch<{ action: string; content_hash?: string }>(
                 `/api/decisions/proof-action?${query}`,
               );
-              contentHash = meta.content_hash ?? "";
+              if (meta.content_hash && meta.content_hash !== contentHash) {
+                throw new Error("Der Inhalt dieser Freigabe hat sich geändert. Aufgabe wurde neu geladen — bitte erneut prüfen.");
+              }
               if (["permission_gate", "mission_freigabe", "boardroom_no_consensus", "synthesis_freigabe"].includes(typ)) {
                 const me = await apiFetch<{ user?: { id?: string; username?: string } }>("/api/auth/me");
                 const uid = String(me.user?.id || me.user?.username || "").trim();
@@ -195,7 +216,7 @@ export function useKanbanActions(host: KanbanActionsHost) {
         },
         { refreshDetail: true },
       ),
-    [run, setNotice],
+    [getDisplayedTask, run, setNotice],
   );
 
   /**

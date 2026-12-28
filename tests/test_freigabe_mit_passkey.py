@@ -37,11 +37,14 @@ def _gates():
 
 
 def _proof(gate_id):
+    from backend.approval_content_hash import resolve_request_content_hash
+
     token = f"proof-{time.time_ns()}"
     with pk._LOCK:
         pk._PROOF_TOKENS[token] = {
             "user_id": "owner", "category": "all", "uv_verified": True, "created_ts": time.time(),
             "action": decision_proof_action("permission_gate", gate_id), "resource": gate_id,
+            "content_hash": resolve_request_content_hash(gate_id),
         }
     return token
 
@@ -164,8 +167,12 @@ def test_systemantrag_braucht_passkey_andere_nicht(systemantrag):
     with pytest.raises(HTTPException):  # Nachweis gilt genau einmal
         operations_approvals.api_approve_request(_request({"x-passkey-proof": proof}), "apr-1")
 
+    from backend.approval_content_hash import resolve_request_content_hash
+
     satz["domain"] = "agent_dispatch"
-    operations_approvals.api_approve_request(_request(), "apr-1")
+    operations_approvals.api_approve_request(
+        _request({"x-content-hash": resolve_request_content_hash("apr-1")}), "apr-1"
+    )
     assert freigegeben == ["apr-1", "apr-1"]
 
 

@@ -65,6 +65,8 @@ export interface KanbanDecision {
   typ?: string;
   status?: string;
   titel?: string;
+  ref_id?: string;
+  content_hash?: string;
 }
 
 

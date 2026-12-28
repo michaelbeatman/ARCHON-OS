@@ -268,17 +268,27 @@ def _verify_request_content_hash(request: Request, request_id: str, proof_token:
 
     client_ch = str(request.headers.get("x-content-hash") or "").strip().lower()
     proof = str(proof_token or request.headers.get("x-passkey-proof") or "").strip()
-    if not client_ch and not proof:
-        return
     try:
         from backend.approval_content_hash import resolve_request_content_hash
         from backend.passkey_hitl import check_hitl_proof_content_hash
 
         expected_ch = resolve_request_content_hash(request_id)
-    except Exception:
-        return
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "content_hash_unavailable",
+                "message": "Inhalts-Prüfwert konnte nicht berechnet werden — Freigabe abgebrochen.",
+            },
+        ) from exc
     if not expected_ch:
-        return
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "content_hash_unavailable",
+                "message": "Kein Inhalts-Prüfwert ermittelbar — Freigabe abgebrochen.",
+            },
+        )
     if client_ch and not _hmac.compare_digest(client_ch, expected_ch):
         raise HTTPException(
             status_code=409,
@@ -288,12 +298,22 @@ def _verify_request_content_hash(request: Request, request_id: str, proof_token:
                 "content_hash": expected_ch,
             },
         )
-    if proof and not check_hitl_proof_content_hash(proof, expected_ch):
+    if proof:
+        if not check_hitl_proof_content_hash(proof, expected_ch):
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "content_changed",
+                    "message": "Der Passkey-Nachweis passt nicht zum aktuellen Inhalt. Bitte neu prüfen und erneut freigeben.",
+                    "content_hash": expected_ch,
+                },
+            )
+    elif not client_ch:
         raise HTTPException(
             status_code=409,
             detail={
-                "code": "content_changed",
-                "message": "Der Inhalt hat sich seit der Passkey-Bestätigung geändert. Bitte neu prüfen und erneut freigeben.",
+                "code": "content_hash_required",
+                "message": "Inhalts-Prüfwert der Anzeige fehlt — bitte neu laden und erneut freigeben.",
                 "content_hash": expected_ch,
             },
         )
@@ -305,8 +325,8 @@ def _approve_rights_gate(request: Request, gate_id: str) -> dict:
     from archon.routers._decision_followups import _FOLGE_OK
     from archon.routers.decisions import _followup_permission_gate
 
-    _verify_request_content_hash(request, gate_id)
     proof, uid = _decision_hitl_proof(request, {}, "permission_gate", gate_id)
+    _verify_request_content_hash(request, gate_id, proof)
     ergebnis = asyncio.run(_followup_permission_gate(gate_id, proof, uid))
     if not ergebnis.startswith(_FOLGE_OK):
         raise HTTPException(status_code=502, detail=ergebnis)
@@ -321,13 +341,21 @@ def api_approve_request(request: Request, request_id: str):
     try:
         if _is_rights_gate(request_id):
             return _approve_rights_gate(request, request_id)
-        _verify_request_content_hash(request, request_id)
+        from archon.routers._approval_passkey import _needs_passkey, require_passkey
+        from backend.approval_policy_engine import approval_engine
         from plugins.arcx.ceo_cadre_governance_bridge import decide_unified_request
+
+        raw_proof = str(request.headers.get("x-passkey-proof") or "").strip()
+        req_row = approval_engine.get_request(request_id)
+        if _needs_passkey(req_row):
+            # Erst gueltigen/nicht-abgelaufenen Passkey pruefen (403), dann Content-Hash (409), dann verbrauchen.
+            require_passkey(request, req_row, consume=False)
+            _verify_request_content_hash(request, request_id, raw_proof)
+            require_passkey(request, req_row, consume=True)
+        else:
+            _verify_request_content_hash(request, request_id, raw_proof)
         if (unified := decide_unified_request(request_id, "approve", actor=approver_id)) is not None:
             return {"status": "success", "result": unified}
-        from archon.routers._approval_passkey import require_passkey
-        from backend.approval_policy_engine import approval_engine
-        require_passkey(request, approval_engine.get_request(request_id))
         # Audit D04/D14: Vier-Augen auch hier. Der Engine-Check in
         # approve_request() gehoert einem anderen Agenten (Handoff); dieser
         # Router suedert zusaetzlich gegen identischen Ersteller/Genehmiger.

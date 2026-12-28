@@ -43,8 +43,10 @@ class ConfigValidator:
         try:
             from backend.privacy_router import get_privacy_config, verify_zero_egress_config
             ze_report = verify_zero_egress_config(get_privacy_config())
+            # Ohne Datenschutz-Modus nutzt Archon das lokale Modell nicht: dann nur ein Hinweis.
+            local_required = ze_report["zero_egress_strict"] or ze_report["sensitive_local_routing"]
             for issue in ze_report.get("issues", []):
-                if issue.startswith("Kritisch:"):
+                if issue.startswith("Kritisch:") and local_required:
                     errors.append(f"privacy_router: {issue}")
                 else:
                     warnings.append(f"privacy_router: {issue}")

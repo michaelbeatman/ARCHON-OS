@@ -5,7 +5,7 @@
   "build": { "frontendDist": "start" },
   "app": {
     "windows": [],
-    "security": { "csp": "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'", "capabilities": [] }
+    "security": { "csp": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'", "capabilities": [] }
   },
   "bundle": {
     "active": true,

@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Union
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from archon.routers._rbac import forbid_viewer_writes, is_configured, require_admin_or_503
+from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
 from backend import onboarding_wizard
 
 logger = logging.getLogger("archon.routers.onboarding")
@@ -182,6 +182,34 @@ def api_onboarding_complete(
     except Exception as exc:
         logger.error("[Onboarding] Complete failed: %s", exc, exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to persist onboarding configuration.") from exc
+
+
+class ServiceInstallRequest(BaseModel):
+    service: str = Field(..., description="Dienst-ID: ollama, hermes oder omniroute")
+
+
+@router.get("/api/onboarding/services-status")
+def api_onboarding_services_status(request: Request) -> Dict[str, Any]:
+    """Prüft lokal installierte/laufende Begleitdienste (Ollama, Hermes, OmniRoute)."""
+    _require_admin(request)
+    from backend.desktop_service_installer import list_services_status
+    return {"status": "ok", "services": list_services_status()}
+
+
+@router.post("/api/onboarding/services-install")
+def api_onboarding_services_install(request: Request, payload: ServiceInstallRequest) -> Dict[str, Any]:
+    """Lädt einen erlaubten Begleitdienst (Ollama, Hermes, OmniRoute) per Paketmanager nach."""
+    _require_admin(request)
+    _forbid_demo_writes()
+    from backend.desktop_service_installer import ALLOWED_SERVICES, install_service
+
+    svc = (payload.service or "").strip().lower()
+    if svc not in ALLOWED_SERVICES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Nicht unterstützter Dienst '{payload.service}'. Erlaubt: {', '.join(ALLOWED_SERVICES)}",
+        )
+    return install_service(svc)
 
 
 @router.post("/api/onboarding/skip")

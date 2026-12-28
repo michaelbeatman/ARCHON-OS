@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, FormField, Input, Modal, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { SetupCompanionServicesCard } from "./SetupCompanionServicesCard";
 
 const WIZARD_STRINGS = {
   "de": {
@@ -1039,6 +1040,7 @@ export function SetupWizardDialog() {
           {wt("step2_desc")}
         </p>
       </div>
+      <SetupCompanionServicesCard lang={wizardLang} />
       <label className="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
         <input
           type="checkbox"

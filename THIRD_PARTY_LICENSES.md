@@ -144,9 +144,11 @@ Archon OS orchestrates external open-source services as isolated Docker containe
 - **Litestream (`litestream/litestream`)**: Apache-2.0 — https://github.com/benbjohnson/litestream
 - **Docker Socket Proxy (`tecnativa/docker-socket-proxy`)**: Apache-2.0 — https://github.com/Tecnativa/docker-socket-proxy
 
-### Optional Profile Services
+### Optional Profile & Desktop Companion Services
 - **n8n (`n8nio/n8n`)**: Sustainable Use License (Fair-Code) — https://github.com/n8n-io/n8n
-- **Ollama (`ollama/ollama`)**: MIT — https://github.com/ollama/ollama
+- **Ollama (`ollama/ollama`)**: MIT — https://github.com/ollama/ollama *(geprüft 28.12.2026 für Desktop-Nachladen, permissiv)*
+- **AnythingLLM (`Mintplex-Labs/anything-llm`)**: MIT — https://github.com/Mintplex-Labs/anything-llm *(geprüft 28.12.2026, permissiv)*
+- **Litestream (`benbjohnson/litestream`)**: Apache-2.0 — https://github.com/benbjohnson/litestream *(geprüft 28.12.2026, permissiv)*
 - **Prometheus & Alertmanager (`prom/prometheus`, `prom/alertmanager`)**: Apache-2.0 — https://github.com/prometheus/prometheus
 - **Grafana, Loki, Promtail & Tempo (`grafana/*`)**: AGPL-3.0 / Apache-2.0 — https://github.com/grafana/grafana
 - **OpenTelemetry Collector (`otel/opentelemetry-collector-contrib`)**: Apache-2.0 — https://github.com/open-telemetry/opentelemetry-collector-contrib

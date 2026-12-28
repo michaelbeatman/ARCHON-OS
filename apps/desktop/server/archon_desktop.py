@@ -376,6 +376,21 @@ def _load_user_env(path: Path) -> None:
                 os.environ[key] = value
 
 
+def _ensure_fresh_solo_onboarding(work: Path) -> None:
+    """Aktiviert den Einrichtungsassistenten bei einem frischen Einzelplatz-Datenordner."""
+    settings_path = work / "settings.json"
+    if not settings_path.is_file():
+        return
+    data = _read_json(settings_path)
+    ob = data.get("onboarding")
+    if not isinstance(ob, dict):
+        ob = {}
+    ob["completed"] = False
+    ob["dismissed"] = False
+    data["onboarding"] = ob
+    _write_json(settings_path, data)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--program", type=Path, required=True)
@@ -384,6 +399,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     program, data = args.program.resolve(), args.data.resolve()
     work = data / "arbeitsbereich"
+    is_fresh_install = not (work / MANIFEST).exists()
     for folder in (work / "agent_workspace", data / "home" / ".hermes", data / "obsidian", data / "pruefkette"):
         folder.mkdir(parents=True, exist_ok=True)
 
@@ -392,6 +408,8 @@ def main(argv: list[str] | None = None) -> int:
     os.environ.clear()
     os.environ.update(env)
     kept = sync_program(program, work, args.version)
+    if is_fresh_install:
+        _ensure_fresh_solo_onboarding(work)
     if kept:
         print(f"Eigene Dateien behalten: {len(kept)}", file=sys.stderr)
     look = import_look(data, work, own_env)

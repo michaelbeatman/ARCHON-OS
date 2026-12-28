@@ -3360,7 +3360,7 @@ Das System nutzt SQLite (WAL-Modus) als durchgängige Single Source of Truth:
    - [`backend/playbooks_engine.py`](../../backend/playbooks_engine.py): **Business Playbooks (M44)** mit 10 aktiven Vorlagen, 15 Katalog-Rezepten & Editor-CRUD.
    - [`backend/shadow_mode.py`](../../backend/shadow_mode.py) & [`backend/epistemic_hygiene.py`](../../backend/epistemic_hygiene.py) & [`backend/operations_calendar.py`](../../backend/operations_calendar.py): **Pre-Flight/Shadow-Mode (M52)**, **Obsidian Epistemic Hygiene (M53)** & **Operations-Kalender (M25)**.
    - [`config/kanban_meta.json`](../../config/kanban_meta.json): Sidecar-Metadaten (WIP-Limits, Obsidian-Verknüpfungen, Tags) über [`backend/kanban_sidecar.py`](../../backend/kanban_sidecar.py).
-   - [`config/org_hierarchy.json`](../../config/org_hierarchy.json): Interaktives Ablaufdiagramm (64 Knoten, 63 Berichtslinien).
+   - [`config/org_hierarchy.json`](../../config/org_hierarchy.example.json): Interaktives Ablaufdiagramm (64 Knoten, 63 Berichtslinien).
    - [`config/teams.json`](../../config/teams.json): Zuordnung der Unternehmensbereiche.
 
 ---

@@ -34,6 +34,13 @@ from typing import Any, Dict
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from utils.runtime_files import seed_runtime_files  # noqa: E402
+
+# Frischer Checkout (CI): Organigramm & Co. liegen nur als Vorlage im Repo.
+seed_runtime_files(str(ROOT))
 
 # main._assert_audit_hmac() ist jetzt fail-closed, sobald HMAC-Bloecke in der
 # (dev-)DB existieren. Tests brauchen einen deterministischen, nicht-echten

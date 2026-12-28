@@ -1,12 +1,19 @@
 """Laufende Daten ueberleben den Pull, der sie aus Git herausnimmt."""
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from utils.runtime_files import RUNTIME_FILES, keep_runtime_files
+from utils.runtime_files import (
+    RUNTIME_FILES,
+    SEEDED_FILES,
+    example_path,
+    keep_runtime_files,
+    seed_runtime_files,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 INBOX = "config/ceo_inbox.json"
@@ -68,3 +75,22 @@ def test_alle_pulls_sind_geschuetzt_und_dateien_ignoriert():
     assert daemon.count('"pull"') == daemon.count("with keep_runtime_files(") == 1
     ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert set(RUNTIME_FILES) <= set(ignored)
+
+
+def test_fehlende_dateien_entstehen_aus_der_vorlage_vorhandene_bleiben(tmp_path: Path):
+    (tmp_path / "config").mkdir()
+    for rel in SEEDED_FILES:
+        (tmp_path / example_path(rel)).write_text("vorlage", encoding="utf-8")
+    (tmp_path / SEEDED_FILES[0]).write_text("eigene", encoding="utf-8")
+
+    assert seed_runtime_files(str(tmp_path)) == list(SEEDED_FILES[1:])
+
+    assert (tmp_path / SEEDED_FILES[0]).read_text(encoding="utf-8") == "eigene"
+    assert (tmp_path / SEEDED_FILES[1]).read_text(encoding="utf-8") == "vorlage"
+
+
+def test_vorlagen_liegen_im_repo_und_enthalten_keine_antraege():
+    for rel in SEEDED_FILES:
+        assert (ROOT / example_path(rel)).is_file(), rel
+    gates = json.loads((ROOT / "config/permission_gates.example.json").read_text(encoding="utf-8"))
+    assert gates["gates"] == []

@@ -9,7 +9,7 @@ Der Usecase-Katalog ist ein Hermes-zentrierter Fundus belastbarer Anwendungsfäl
 | Einträge gesamt | **708** |
 | Agenten-Kader | **72 Profile** in 8 Domänen |
 | Offizieller Hermes-Seed | 395 (`static/data/usecase_catalog.json`) |
-| Kuratierte Einträge | 313 (`config/usecase_catalog_state.json`) |
+| Kuratierte Einträge | 313 (Vorlage `config/usecase_catalog_state.example.json`) |
 | Shortlist | 120 |
 | Archiv | 588 |
 | Sprachen | 11 (`de en es fr it nl pt ru ja ko zh`) |
@@ -59,7 +59,7 @@ Schreibendpunkte erfordern eine Admin-Sitzung; bei abgelaufener Sitzung antworte
 
 - `archon/routers/usecase_catalog.py` — Router, Registry, Scout, Ratings
 - `static/data/usecase_catalog.json` — 395 Seed-Einträge, 11 Sprachen
-- `config/usecase_catalog_state.json` — Registry, Shortlist, Archiv, 313 eigene Einträge
+- `config/usecase_catalog_state.json` (nicht im Repo, entsteht beim ersten Start aus der `.example.json`) — Registry, Shortlist, Archiv, 313 eigene Einträge
 - `static/views/view_usecase_catalog.html`, `static/js/usecase_catalog.js` — Ansicht
 - `static/js/operations_kanban.js` — Tab „Usecases" in Operations
 - `souls/usecase_workflow_architect/` — Profil für den Grill-Dialog

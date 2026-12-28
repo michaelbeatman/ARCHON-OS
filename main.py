@@ -33,6 +33,10 @@ from fastapi.responses import HTMLResponse as HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
+from utils.runtime_files import seed_runtime_files
+
+# Vor allen Modulen, die diese Dateien schon beim Import lesen.
+seed_runtime_files(os.path.dirname(os.path.abspath(__file__)))
 import backend.db_backend as _bootstrap_db_backend  # noqa: I001
 import backend.db_consolidation as _bootstrap_db_consolidation  # noqa: F401, I001
 import backend.tenant_context as _bootstrap_tenant_context  # noqa: F401, I001

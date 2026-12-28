@@ -10,11 +10,14 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from utils.runtime_files import SEEDED_FILES, example_path
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def ausgeliefert(rel: str) -> str:
     """Inhalt aus dem letzten Commit; ohne Git (z. B. im Image) die Datei selbst."""
+    rel = example_path(rel) if rel in SEEDED_FILES else rel
     try:
         return subprocess.run(
             ["git", "show", f"HEAD:{rel}"], cwd=ROOT, check=True, capture_output=True,

@@ -965,6 +965,8 @@ def _supervisor_from_org_chart(agent_id: str) -> str:
     fallback = "executive_decision_architect"
     try:
         path = os.path.join(APP_ROOT, "config", "org_hierarchy.json")
+        if not os.path.exists(path):  # frischer Checkout vor dem ersten Start
+            path = os.path.join(APP_ROOT, "config", "org_hierarchy.example.json")
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         for node in data.get("nodes", []):

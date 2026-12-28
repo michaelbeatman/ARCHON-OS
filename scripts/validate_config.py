@@ -13,6 +13,9 @@ WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WORKSPACE_DIR)
 
 from backend.config_validator import validator
+from utils.runtime_files import seed_runtime_files
+
+seed_runtime_files(WORKSPACE_DIR)
 
 def main():
     parser = argparse.ArgumentParser(description="Archon OS Pre-Flight Konfigurationsprüfung")

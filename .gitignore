@@ -87,6 +87,9 @@ audit_anchor/
 config/ceo_inbox.json
 config/kanban_meta.json
 config/projects_meta.json
+config/org_hierarchy.json
+config/permission_gates.json
+config/usecase_catalog_state.json
 
 # Node & Frontend
 node_modules/

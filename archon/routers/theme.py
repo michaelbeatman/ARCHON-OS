@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import time
 from typing import Any, Dict, Literal, Optional
 
@@ -409,100 +410,112 @@ def _light_only_neutrals(css: str) -> str:
     return re.sub(r"([^{}]+)\{([^{}]+)\}", split, re.sub(r"/\*.*?\*/", "", css, flags=re.S))
 
 
-def _studio_css_response(path: str):
-    from fastapi.responses import Response
+# Grunddesign: liegt unter Versionsverwaltung und kommt deshalb über GitHub auf jede
+# Installation. Eigene eingebrannte Regeln (custom_studio.css im Datenordner) gelten darüber.
+GRUNDDESIGN_FILE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "config", "grunddesign.css"
+)
+
+
+def _baked_css_path() -> str:
+    return os.path.join(os.path.dirname(_get_theme_live_file()), "custom_studio.css")
+
+
+def _read_baked_rules(path: str) -> dict:
+    """Liest eine eingebrannte CSS-Datei zurück in Regeln je Selektor."""
+    rules: dict = {}
+    if not os.path.isfile(path):
+        return rules
     with open(path, "r", encoding="utf-8") as handle:
-        css = _light_only_neutrals(handle.read())
-    return Response(content=css, media_type="text/css", headers={"Cache-Control": "no-cache"})
+        css = re.sub(r"/\*.*?\*/", "", handle.read(), flags=re.S)
+    for block in re.finditer(r"([^{}]+)\{([^{}]+)\}", css):
+        key = block.group(1).replace(_OUTSIDE_STUDIO, "").strip()
+        if not key:
+            continue
+        props = rules.setdefault(key, {})
+        for decl in block.group(2).split(";"):
+            name, sep, value = decl.partition(":")
+            value = value.replace("!important", "").strip()
+            if sep and name.strip() and value:
+                props[name.strip()] = value
+    return rules
+
+
+def _merge_rules(target: dict, source: Any) -> None:
+    """Übernimmt Regeln; ein leerer Wert hebt die Eigenschaft auf."""
+    if not isinstance(source, dict):
+        return
+    for selector, props in source.items():
+        if not isinstance(props, dict):
+            continue
+        current = target.setdefault(selector, {})
+        for name, value in props.items():
+            if value is None or str(value).strip() == "":
+                current.pop(name, None)
+            else:
+                current[name] = value
+
+
+def _compile_rules(rules: dict, title: str) -> tuple[str, int]:
+    """Baut die CSS-Datei; liefert den Text und die Zahl der Eigenschaften."""
+    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    lines = [f"/* {title}: {now_str} */\n"]
+    count = 0
+    for selector, props in rules.items():
+        clean_sel = str(selector or "").strip()
+        # Keine Block-Ausbrüche oder HTML/Style-Injektion im Selektor erlauben
+        if not props or not clean_sel or any(bad in clean_sel for bad in ("{", "}", ";", "</", "<script")):
+            continue
+        decls = []
+        for name, value in props.items():
+            clean_prop = str(name or "").strip()
+            clean_val = re.sub(r"[{};]", "", str(value).replace("!important", "")).strip()
+            if re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", clean_prop) and clean_val:
+                decls.append(f"  {clean_prop}: {clean_val} !important;")
+        if decls:
+            count += len(decls)
+            lines += [f"{_scope_outside_studio(clean_sel)} {{", *decls, "}\n"]
+    return "\n".join(lines), count
+
+
+def _write_css(path: str, css: str) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".custom_studio_", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(css)
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
 
 
 @router.post("/api/theme/bake-into-main-design", dependencies=[_ArchonDepends(_check_admin)])
 def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
-    body = as_payload(payload)
-    """Kompiliert alle Live-Studio-Regeln direkt in static/custom_studio.css,
-    leert die temporären Overrides auf Server und Client und setzt den Zähler auf 0 zurück.
-    """
-    import re
-    import tempfile
+    """Schreibt alle Live-Studio-Regeln fest und leert danach die temporären Overrides.
 
+    Ohne `grunddesign` gelten sie nur in dieser Installation (Datenordner). Mit
+    `grunddesign: true` wandern sie samt den bisher eingebrannten Regeln nach
+    config/grunddesign.css und kommen nach dem Hochladen auf GitHub überall an.
+    """
+    body = as_payload(payload) or {}
     target_file = _get_theme_live_file()
     live_data = _load_json_delegate(target_file, {})
-    merged_rules: dict = {}
-    studio_css_path = os.path.join(os.path.dirname(target_file), "custom_studio.css")
-    if os.path.isfile(studio_css_path):
-        try:
-            with open(studio_css_path, "r", encoding="utf-8") as existing_f:
-                for block in re.finditer(r"([^{}]+)\{([^{}]+)\}", re.sub(r"/\*.*?\*/", "", existing_f.read(), flags=re.S)):
-                    s_key = block.group(1).replace(_OUTSIDE_STUDIO, "").strip()
-                    if not s_key or s_key.startswith("/*"):
-                        continue
-                    props_dict = merged_rules.setdefault(s_key, {})
-                    for decl in block.group(2).split(";"):
-                        if ":" not in decl:
-                            continue
-                        k, v = decl.split(":", 1)
-                        k = k.strip()
-                        v = v.replace("!important", "").strip()
-                        if k and v:
-                            props_dict[k] = v
-        except Exception:
-            pass
-    for src_rules in (live_data.get("rules") or {}, (body or {}).get("rules") or {}):
-        if isinstance(src_rules, dict):
-            for s_key, s_props in src_rules.items():
-                if isinstance(s_props, dict):
-                    cur = merged_rules.setdefault(s_key, {})
-                    for k, v in s_props.items():
-                        if v is None or str(v).strip() == "":
-                            cur.pop(k, None)
-                        else:
-                            cur[k] = v
-    data = body or live_data
-    rules = merged_rules
+    into_base = body.get("grunddesign") is True
+    baked_path = _baked_css_path()
 
-    css_lines = []
-    prop_count = 0
-    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    css_lines.append("/* ========================================================================= */")
-    css_lines.append(f"/* ARCHON STUDIO BAKED CSS — Eingebrannt am: {now_str}               */")
-    css_lines.append("/* ========================================================================= */\n")
-
-    for sel, props in rules.items():
-        if not props or not isinstance(props, dict):
-            continue
-        clean_sel = str(sel or "").strip()
-        # Keine Block-Ausbrüche oder HTML/Style-Injektion im Selektor erlauben
-        if not clean_sel or any(bad in clean_sel for bad in ("{", "}", ";", "</", "<script")):
-            continue
-        clean_props = []
-        for p, v in props.items():
-            clean_prop = str(p or "").strip()
-            if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", clean_prop):
-                continue
-            if v is not None and str(v).strip() != "":
-                clean_val = re.sub(r"[{};]", "", str(v).replace("!important", "")).strip()
-                if clean_val:
-                    clean_props.append(f"  {clean_prop}: {clean_val} !important;")
-                    prop_count += 1
-        if clean_props:
-            css_lines.append(f"{_scope_outside_studio(clean_sel)} {{")
-            css_lines.extend(clean_props)
-            css_lines.append("}\n")
-
-    compiled_css = "\n".join(css_lines)
-
-    studio_css_path = os.path.join(os.path.dirname(target_file), "custom_studio.css")
     try:
-        os.makedirs(os.path.dirname(studio_css_path), exist_ok=True)
-        fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(studio_css_path), prefix=".custom_studio_", suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write(compiled_css)
-            os.replace(tmp_path, studio_css_path)
-        except Exception:
-            if os.path.exists(tmp_path):
-                os.unlink(tmp_path)
-            raise
+        rules = _read_baked_rules(GRUNDDESIGN_FILE) if into_base else {}
+        _merge_rules(rules, _read_baked_rules(baked_path))
+        _merge_rules(rules, live_data.get("rules"))
+        _merge_rules(rules, body.get("rules"))
+        css, prop_count = _compile_rules(rules, "Archon Grunddesign" if into_base else "Im CSS-Studio eingebrannt")
+        _write_css(GRUNDDESIGN_FILE if into_base else baked_path, css)
+        if into_base and os.path.isfile(baked_path):
+            # Sonst verdeckte die eigene Kopie spätere Änderungen am Grunddesign.
+            os.replace(baked_path, os.path.join(os.path.dirname(baked_path), "custom_studio.vor-grunddesign.css"))
     except Exception as e:
         # D01/HIGH: kein Erfolg ohne Schreibvorgang. Die Live-Overrides
         # dürfen erst nach erfolgreichem os.replace gelöscht werden.
@@ -514,6 +527,7 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
             },
         )
 
+    data = body or live_data
     reset_data = {
         "rules": {},
         "rawCss": "",
@@ -536,15 +550,14 @@ def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
 
 @router.get("/static/css/custom_studio.css")
 def api_get_baked_custom_studio_css():
+    """Grunddesign, darüber die eigenen eingebrannten Regeln dieser Installation."""
     from fastapi.responses import Response
-    data_css = os.path.join(os.path.dirname(_get_theme_live_file()), "custom_studio.css")
-    if os.path.isfile(data_css):
-        return _studio_css_response(data_css)
-    root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    static_css = os.path.join(root_dir, "static", "custom_studio.css")
-    if os.path.isfile(static_css):
-        return _studio_css_response(static_css)
-    return Response(content="", media_type="text/css")
+    css = ""
+    for path in (GRUNDDESIGN_FILE, _baked_css_path()):
+        if os.path.isfile(path):
+            with open(path, "r", encoding="utf-8") as handle:
+                css += _light_only_neutrals(handle.read()) + "\n"
+    return Response(content=css, media_type="text/css", headers={"Cache-Control": "no-cache"})
 
 
 @router.delete("/api/theme/live-overrides", dependencies=[_ArchonDepends(_check_admin)])

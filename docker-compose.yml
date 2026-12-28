@@ -428,6 +428,9 @@ services:
       - N8N_RUNNERS_TASK_TIMEOUT=300
       # H5: derselbe Secret wie beim Sender — n8n-Code-Node prueft die Signatur
       - ARCHON_WEBHOOK_HMAC_SECRET=${ARCHON_WEBHOOK_HMAC_SECRET:-}
+      # n8n 2 sperrt $env in Ablaeufen von Haus aus, dann lehnt jeder Empfaenger mit 401 ab.
+      # Folge: Jeder Ablauf kann die Variablen dieses Containers lesen. Nur eigene Ablaeufe einspielen.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - GENERIC_TIMEZONE=${TZ:-UTC}
       - TZ=${TZ:-UTC}
     volumes:

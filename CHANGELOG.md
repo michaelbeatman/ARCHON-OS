@@ -9,6 +9,7 @@
   - Behoben: Die Datei-Sperre blockierte Bild, KinoCut, Sprachausgabe, Kalender mit Datei und n8n im Workflow ohne Grund.
   - Ein Test meldet künftig Bausteine, hinter denen kein Code steckt oder deren Einstellungen nichts bewirken.
   - **Beim Update beachten:** Die n8n-Abläufe müssen neu eingespielt werden, zwei hatten einen ungültigen Antwortmodus. Suno, MQTT und A2A brauchen jetzt immer eine Freigabe.
+  - **n8n-Abläufe dürfen die Variablen des n8n-Containers lesen** (`N8N_BLOCK_ENV_ACCESS_IN_NODE=false`), sonst können die Empfänger Archons Unterschrift nicht prüfen. Deshalb nur eigene Abläufe einspielen.
 - **Eigener Zugang für n8n:** Morgen-Briefing, Wochensicherung und stündliche Suche wurden mit `403` abgelehnt. Der neue Schlüssel öffnet nur die Aufrufe der mitgelieferten Workflows. Nach dem Update einmal `python scripts/n8n_zugang_einrichten.py` ausführen.
 - **Budget je Projekt:** Tages- und Monatslimit je Projekt. Alle bezahlten Aufrufe werden gebucht und stoppen am Limit.
 - **DATEV & E-Rechnung und LinkedIn-Beitrag arbeiten jetzt wirklich:** Der erste erstellt DATEV-Buchungsstapel (SKR03), ZUGFeRD und XRechnung als Datei aus der eigenen Buchhaltung. Der zweite veröffentlicht Textbeiträge im eigenen LinkedIn-Profil, immer erst nach Freigabe.

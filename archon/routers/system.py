@@ -204,6 +204,16 @@ async def _check_service_health(name: str, url_candidates: List[str], client: ht
     return {"status": "down", "latency_ms": 0.0}
 
 
+async def _container_missing(name: str, client: httpx.AsyncClient) -> bool:
+    """True nur, wenn Docker sicher meldet, dass es diesen Container nicht gibt."""
+    try:
+        resp = await client.get(f"http://docker-socket-proxy:2375/containers/{name}/json", timeout=2.0)
+        return resp.status_code == 404
+    except Exception as exc:
+        logger.debug(f"[SystemHealth] Container-Abfrage {name} fehlgeschlagen: {exc}")
+        return False
+
+
 _SYSTEM_HTTP_CLIENT: Optional[httpx.AsyncClient] = None
 
 
@@ -245,7 +255,7 @@ _HEALTH_CACHE_TS = 0.0
 
 @router.get("/api/system/health")
 async def api_system_health():
-    """Returns latency and operational status for all 4 core components."""
+    """Returns latency and operational status for all installed core components."""
     global _HEALTH_CACHE, _HEALTH_CACHE_TS
     if _HEALTH_CACHE is not None and (time.time() - _HEALTH_CACHE_TS) < 15.0:
         return _HEALTH_CACHE
@@ -275,18 +285,18 @@ async def api_system_health():
         t_core, t_omni, t_dash, t_docker
     )
 
-    all_up = (
-        core_res["status"] == "up" and
-        omni_res["status"] == "up" and
-        dash_res["status"] == "up" and
-        docker_res["status"] == "up"
-    )
-    max_latency = max(
-        core_res.get("latency_ms", 0),
-        omni_res.get("latency_ms", 0),
-        dash_res.get("latency_ms", 0),
-        docker_res.get("latency_ms", 0)
-    )
+    services = {
+        "hermes_core": core_res,
+        "omniroute": omni_res,
+        "hermes_dashboard": dash_res,
+        "docker_proxy": docker_res,
+    }
+    # Das Hermes-Dashboard startet nur mit einem Zusatzprofil. Ohne Container zählt es nicht mit.
+    if dash_res["status"] != "up" and await _container_missing("hermes-dashboard", client):
+        del services["hermes_dashboard"]
+
+    all_up = all(res["status"] == "up" for res in services.values())
+    max_latency = max(res.get("latency_ms", 0) for res in services.values())
 
     if not all_up:
         overall_status = "unhealthy"
@@ -298,12 +308,7 @@ async def api_system_health():
     payload = {
         "status": overall_status,
         "timestamp": time.time(),
-        "services": {
-            "hermes_core": core_res,
-            "omniroute": omni_res,
-            "hermes_dashboard": dash_res,
-            "docker_proxy": docker_res
-        }
+        "services": services,
     }
     _HEALTH_CACHE, _HEALTH_CACHE_TS = payload, time.time()
     return payload

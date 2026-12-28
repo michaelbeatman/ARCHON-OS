@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/forYou";
 import { approveRequest } from "@/views/approvals/approveRequest";
 import { requirePasskeyProof } from "@/views/settings/webauthn";
+import { StreamingSha256, sha256HexBytes } from "./sha256";
 
 export const NICHT_ANGEGEBEN = "nicht angegeben";
 
@@ -87,10 +88,11 @@ export interface MobilDashboardData {
 }
 
 export interface MobilDecisionReceipt {
-  outcome: "approved" | "rejected";
+  outcome: "approved" | "rejected" | "sent";
   isVideo: boolean;
   title: string;
   detail: string;
+  footnote?: string;
 }
 
 export interface MobilPasskeyStatus {
@@ -646,4 +648,357 @@ export async function loadPasskeyStatus(): Promise<MobilPasskeyStatus> {
 /** Aktion 9: Dieses Handy abmelden. */
 export async function logoutDevice(): Promise<void> {
   await apiFetch("/api/auth/logout", { method: "POST" });
+}
+
+/* ==========================================================================
+ * Paket 4: Bilder, Videos, Links und Prompts senden (Chunked Upload + Diktat)
+ * ========================================================================== */
+
+export const MOBIL_CHUNK_SIZE_BYTES = 8 * 1024 * 1024;
+export const MOBIL_MAX_UPLOAD_BYTES = 300 * 1024 * 1024;
+
+export type MobilSendKind = "photo" | "video" | "link" | "prompt";
+export type MobilTargetType = "eingang" | "agent" | "projekt";
+
+export interface MobilSendTarget {
+  key: string;
+  type: MobilTargetType;
+  id: string;
+  label: string;
+}
+
+export interface MobilUploadProgress {
+  uploadId: string;
+  uploadedBytes: number;
+  totalBytes: number;
+  uploadedChunks: number;
+  totalChunks: number;
+  percent: number;
+}
+
+export interface MobilUploadResult {
+  uploadId: string;
+  filename: string;
+  kind: "photo" | "video";
+  size: number;
+  sha256: string;
+}
+
+interface UploadStatusResponse {
+  upload_id: string;
+  status: string;
+  filename: string;
+  kind: "photo" | "video";
+  total_size: number;
+  chunk_size: number;
+  total_chunks: number;
+  received_chunks: number[];
+  received_bytes: number;
+  sha256?: string;
+  result?: {
+    upload_id: string;
+    filename: string;
+    kind: "photo" | "video";
+    size: number;
+    sha256: string;
+  };
+}
+
+export function formatBytesDe(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace(".", ",")} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1).replace(".", ",")} MB`;
+}
+
+/** Laedt reale Ziele fuer „Für wen?“ (Eingang, Agenten, Projekte). */
+export async function loadSendTargets(): Promise<MobilSendTarget[]> {
+  const targets: MobilSendTarget[] = [
+    { key: "eingang", type: "eingang", id: "", label: "Eingang" },
+  ];
+  const [profilesRes, projectsRes] = await Promise.all([
+    safeGet<Array<{ id?: string; name?: string; person_name?: string }>>("/api/hermes/profiles"),
+    safeGet<{ all?: Array<{ id?: string; title?: string; archived?: boolean }> }>(
+      "/api/operations/projects/overview",
+    ),
+  ]);
+  if (Array.isArray(profilesRes)) {
+    for (const p of profilesRes) {
+      const pid = String(p?.id || "").trim();
+      if (!pid || pid === "default") continue;
+      const label = String(p.person_name || p.name || pid).trim();
+      targets.push({ key: `agent:${pid}`, type: "agent", id: pid, label });
+    }
+  }
+  const projects = Array.isArray(projectsRes?.all) ? projectsRes.all : [];
+  for (const pr of projects) {
+    if (!pr || pr.archived) continue;
+    const id = String(pr.id || "").trim();
+    const title = String(pr.title || id).trim();
+    if (!id) continue;
+    targets.push({
+      key: `projekt:${id}`,
+      type: "projekt",
+      id,
+      label: title.toLowerCase().startsWith("projekt ") ? title : `Projekt ${title}`,
+    });
+  }
+  return targets;
+}
+
+/** Aktion 10: Datei in 8-MB-Stuecken mit Fortsetzen & SHA-256-Pruefwert hochladen. */
+export async function uploadFileChunkedResumable(
+  file: File,
+  options: {
+    target: MobilSendTarget;
+    existingUploadId?: string | null;
+    signal?: AbortSignal;
+    onUploadId?: (uploadId: string) => void;
+    onProgress?: (progress: MobilUploadProgress) => void;
+  },
+): Promise<MobilUploadResult> {
+  assertOnline("Hochladen");
+  if (file.size <= 0) {
+    throw new Error("Die Datei ist leer.");
+  }
+  if (file.size > MOBIL_MAX_UPLOAD_BYTES) {
+    throw new Error("Die Datei ist größer als 300 MB.");
+  }
+
+  let status: UploadStatusResponse | null = null;
+  if (options.existingUploadId) {
+    try {
+      status = await apiFetch<UploadStatusResponse>(
+        `/api/needs-me/uploads/${encodeURIComponent(options.existingUploadId)}/status`,
+        { signal: options.signal },
+      );
+    } catch (err) {
+      if (isNetworkFailure(err)) {
+        throw new MobilOfflineError("Keine Verbindung — Upload pausiert.");
+      }
+      if (!(err instanceof ApiError && (err.status === 404 || err.status === 400))) {
+        throw err;
+      }
+    }
+  }
+
+  if (!status) {
+    try {
+      status = await apiFetch<UploadStatusResponse>("/api/needs-me/uploads/init", {
+        method: "POST",
+        signal: options.signal,
+        body: {
+          filename: file.name,
+          total_size: file.size,
+          chunk_size: MOBIL_CHUNK_SIZE_BYTES,
+          target_type: options.target.type,
+          target_id: options.target.id,
+          content_type: file.type || "",
+        },
+      });
+    } catch (err) {
+      if (isNetworkFailure(err)) {
+        throw new MobilOfflineError("Keine Verbindung — Hochladen geht erst wieder mit Verbindung.");
+      }
+      throw err;
+    }
+  }
+
+  const uploadId = status.upload_id;
+  options.onUploadId?.(uploadId);
+
+  if (status.status === "completed" && status.result) {
+    options.onProgress?.({
+      uploadId,
+      uploadedBytes: file.size,
+      totalBytes: file.size,
+      uploadedChunks: status.total_chunks,
+      totalChunks: status.total_chunks,
+      percent: 100,
+    });
+    return {
+      uploadId: status.result.upload_id,
+      filename: status.result.filename,
+      kind: status.result.kind,
+      size: status.result.size,
+      sha256: status.result.sha256,
+    };
+  }
+
+  const chunkSize = status.chunk_size || MOBIL_CHUNK_SIZE_BYTES;
+  const totalChunks = status.total_chunks;
+  const receivedSet = new Set<number>(status.received_chunks || []);
+  let uploadedBytes = status.received_bytes || 0;
+  let uploadedChunks = receivedSet.size;
+
+  const emitProgress = () => {
+    options.onProgress?.({
+      uploadId,
+      uploadedBytes,
+      totalBytes: file.size,
+      uploadedChunks,
+      totalChunks,
+      percent: Math.min(100, Math.round((uploadedBytes / file.size) * 100)),
+    });
+  };
+  emitProgress();
+
+  const fileHasher = new StreamingSha256();
+  for (let idx = 0; idx < totalChunks; idx += 1) {
+    if (options.signal?.aborted) {
+      throw new DOMException("Upload pausiert", "AbortError");
+    }
+    const start = idx * chunkSize;
+    const end = Math.min(file.size, start + chunkSize);
+    const sliceBlob = file.slice(start, end);
+    const chunkBuf = new Uint8Array(await sliceBlob.arrayBuffer());
+    fileHasher.update(chunkBuf);
+
+    if (receivedSet.has(idx)) {
+      continue;
+    }
+
+    const chunkSha = await sha256HexBytes(chunkBuf);
+    try {
+      const putRes = await apiFetch<UploadStatusResponse>(
+        `/api/needs-me/uploads/${encodeURIComponent(uploadId)}/chunk?index=${idx}`,
+        {
+          method: "PUT",
+          signal: options.signal,
+          body: sliceBlob,
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Chunk-Index": String(idx),
+            "X-Chunk-Sha256": chunkSha,
+          },
+        },
+      );
+      receivedSet.add(idx);
+      uploadedChunks = putRes.received_chunks?.length ?? receivedSet.size;
+      uploadedBytes = putRes.received_bytes ?? Math.min(file.size, uploadedBytes + chunkBuf.byteLength);
+      emitProgress();
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        throw err;
+      }
+      if (isNetworkFailure(err)) {
+        throw new MobilOfflineError("Verbindung unterbrochen. Tippe auf Fortsetzen, sobald das Netz zurück ist.");
+      }
+      throw err;
+    }
+  }
+
+  const fullSha = fileHasher.digestHex();
+  try {
+    const done = await apiFetch<{
+      upload_id: string;
+      filename: string;
+      kind: "photo" | "video";
+      size: number;
+      sha256: string;
+    }>(`/api/needs-me/uploads/${encodeURIComponent(uploadId)}/complete`, {
+      method: "POST",
+      signal: options.signal,
+      body: { sha256: fullSha },
+    });
+    return {
+      uploadId: done.upload_id,
+      filename: done.filename,
+      kind: done.kind,
+      size: done.size,
+      sha256: done.sha256,
+    };
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      throw new MobilOfflineError("Verbindung beim Abschließen unterbrochen. Tippe auf Fortsetzen.");
+    }
+    throw err;
+  }
+}
+
+/** Aktion 11: Unvollstaendigen Upload abbrechen und auf dem Server loeschen. */
+export async function abortChunkedUpload(uploadId: string): Promise<void> {
+  await apiFetch(`/api/needs-me/uploads/${encodeURIComponent(uploadId)}`, { method: "DELETE" });
+}
+
+/** Aktion 12: Material (und nur bei eigenem Prompt einen Auftrag) senden. */
+export async function sendMobilMaterial(params: {
+  kind: MobilSendKind;
+  target: MobilSendTarget;
+  uploadId?: string;
+  sharedUrl?: string;
+  sharedTitle?: string;
+  sharedText?: string;
+  prompt?: string;
+}): Promise<MobilDecisionReceipt> {
+  assertOnline("Senden");
+  try {
+    const res = await apiFetch<{
+      stored_as: "material" | "task";
+      action_triggered: boolean;
+      task_id?: string;
+    }>("/api/needs-me/mobil/send", {
+      method: "POST",
+      body: {
+        kind: params.kind,
+        upload_id: params.uploadId || "",
+        shared_url: params.sharedUrl || "",
+        shared_title: params.sharedTitle || "",
+        shared_text: params.sharedText || "",
+        prompt: params.prompt || "",
+        target_type: params.target.type,
+        target_id: params.target.id,
+      },
+    });
+    const whereText =
+      params.target.type === "eingang"
+        ? "Liegt jetzt im Eingang."
+        : params.target.type === "agent"
+          ? `${params.target.label} hat es bekommen.`
+          : `Liegt jetzt bei „${params.target.label}“.`;
+    if (res.action_triggered) {
+      return {
+        outcome: "sent",
+        isVideo: false,
+        title: "Gesendet",
+        detail: whereText,
+        footnote: res.task_id
+          ? `Dein Auftrag wurde als Aufgabe ${res.task_id} angelegt.`
+          : "Dein Auftrag wurde übergeben.",
+      };
+    }
+    return {
+      outcome: "sent",
+      isVideo: false,
+      title: "Abgelegt",
+      detail: whereText,
+      footnote: "Als Material abgelegt. Ohne eigenen Prompt wurde keine Aktion ausgelöst.",
+    };
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      throw new MobilOfflineError("Keine Verbindung — Senden geht erst wieder mit Verbindung.");
+    }
+    throw err;
+  }
+}
+
+/** Aktion 13: Kurze Sprachaufnahme ueber /api/voice/transcribe in Text umwandeln. */
+export async function transcribeMobilVoice(audioBlob: Blob, filename = "prompt.webm"): Promise<string> {
+  assertOnline("Diktieren");
+  const form = new FormData();
+  form.append("file", audioBlob, filename);
+  form.append("language", "de");
+  try {
+    const res = await apiFetch<{ text?: string; transcript?: string }>("/api/voice/transcribe", {
+      method: "POST",
+      body: form,
+      timeoutMs: 60_000,
+    });
+    return String(res?.text || res?.transcript || "").trim();
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      throw new MobilOfflineError("Keine Verbindung — Diktieren geht erst wieder mit Verbindung.");
+    }
+    throw err;
+  }
 }

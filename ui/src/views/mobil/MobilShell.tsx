@@ -22,12 +22,14 @@ import {
   type MobilRunningItem,
   type MobilWaitingItem,
 } from "@/lib/mobil/aktionen";
+import { readAndClearSharedPayload, type SharedHandoffPayload } from "@/lib/mobil/shareHandoff";
 import { BelegScreen } from "./BelegScreen";
 import { FreigabeScreen } from "./FreigabeScreen";
 import { JetztScreen } from "./JetztScreen";
 import { LaeuftScreen } from "./LaeuftScreen";
 import { MehrScreen } from "./MehrScreen";
 import { PlatzhalterScreen } from "./PlatzhalterScreen";
+import { SendenScreen } from "./SendenScreen";
 import { VideoAbnahmeScreen } from "./VideoAbnahmeScreen";
 import "./mobil.css";
 
@@ -51,7 +53,15 @@ const EMPTY_BUDGET: MobilBudgetSummary = {
 };
 
 export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellProps) {
-  const [screen, setScreen] = useState<MobilScreen>("jetzt");
+  const [screen, setScreen] = useState<MobilScreen>(() => {
+    if (typeof window === "undefined") return "jetzt";
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "senden" || tab === "laeuft" || tab === "jarvis" || tab === "mehr") {
+      return tab;
+    }
+    return "jetzt";
+  });
+  const [sharedPayload, setSharedPayload] = useState<SharedHandoffPayload | null>(null);
   const [waiting, setWaiting] = useState<MobilWaitingItem[]>([]);
   const [running, setRunning] = useState<MobilRunningItem[]>([]);
   const [budget, setBudget] = useState<MobilBudgetSummary>(EMPTY_BUDGET);
@@ -126,6 +136,21 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     navigator.serviceWorker.register("/app/sw-mobil.js", { scope: "/app/" }).catch(() => {
       /* In unsicheren Kontexten oder Tests ohne SW still ignorieren */
     });
+  }, []);
+
+  // Share-Target-Uebergabe (?tab=senden&shared=1) einmalig aus IndexedDB lesen
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("shared") !== "1") return;
+    setScreen("senden");
+    void readAndClearSharedPayload().then((payload) => {
+      if (payload) setSharedPayload(payload);
+    });
+    params.delete("shared");
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
   }, []);
 
   useEffect(() => {
@@ -417,8 +442,21 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
               />
             )}
 
-            {(screen === "jarvis" || screen === "senden") && (
-              <PlatzhalterScreen kind={screen} onBackToJetzt={() => setScreen("jetzt")} />
+            {screen === "jarvis" && (
+              <PlatzhalterScreen kind="jarvis" onBackToJetzt={() => setScreen("jetzt")} />
+            )}
+
+            {screen === "senden" && (
+              <SendenScreen
+                offline={offline}
+                initialShared={sharedPayload}
+                onConsumeShared={() => setSharedPayload(null)}
+                onSent={(nextReceipt) => {
+                  setReceipt(nextReceipt);
+                  setScreen("beleg");
+                  void refresh();
+                }}
+              />
             )}
 
             {screen === "mehr" && (

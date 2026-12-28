@@ -8,7 +8,8 @@ interface BelegScreenProps {
 }
 
 export function BelegScreen({ receipt, remainingCount, onDone }: BelegScreenProps) {
-  const isOk = receipt.outcome === "approved";
+  const isOk = receipt.outcome === "approved" || receipt.outcome === "sent";
+  const isSent = receipt.outcome === "sent";
 
   return (
     <>
@@ -26,7 +27,7 @@ export function BelegScreen({ receipt, remainingCount, onDone }: BelegScreenProp
         </h1>
         <p style={{ margin: 0, fontSize: 17, color: "var(--mobil-mid)" }}>{receipt.detail}</p>
         <p style={{ margin: 0, color: "var(--mobil-mute)", fontSize: 15 }}>
-          Der Beleg steht im Prüfprotokoll von Archon.
+          {receipt.footnote || "Der Beleg steht im Prüfprotokoll von Archon."}
         </p>
       </main>
       <div style={{ flex: "none", padding: "14px 20px 22px" }}>
@@ -44,7 +45,7 @@ export function BelegScreen({ receipt, remainingCount, onDone }: BelegScreenProp
             fontWeight: 600,
           }}
         >
-          {remainingCount > 0 ? "Weiter zum Nächsten" : "Fertig"}
+          {!isSent && remainingCount > 0 ? "Weiter zum Nächsten" : "Fertig"}
         </button>
       </div>
     </>

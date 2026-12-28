@@ -1,1 +1,30 @@
-{"name":"Archon OS","short_name":"Archon","id":"/app/mobil","start_url":"/app/mobil","scope":"/app/","icons":[{"src":"/app/android-chrome-192x192.png","sizes":"192x192","type":"image/png"},{"src":"/app/android-chrome-512x512.png","sizes":"512x512","type":"image/png"}],"theme_color":"#ef233c","background_color":"#ffffff","display":"standalone"}
+{
+  "name": "Archon OS",
+  "short_name": "Archon",
+  "id": "/app/mobil",
+  "start_url": "/app/mobil",
+  "scope": "/app/",
+  "icons": [
+    {"src": "/app/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/app/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png"}
+  ],
+  "theme_color": "#ef233c",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "share_target": {
+    "action": "/app/mobil/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "media",
+          "accept": ["image/*", "video/*"]
+        }
+      ]
+    }
+  }
+}

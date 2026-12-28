@@ -60,7 +60,7 @@ class EscalationPreviewBody(BaseModel):
 
 def configure(**deps: Callable[..., Any]) -> None:
     """Verdrahtet fuehrende Module; unbeannte Abhaengigkeiten bleiben bestehen."""
-    allowed = {"collect", "review", "resolve_escalation", "emit_event", "get_current_user"}
+    allowed = {"collect", "review", "resolve_escalation", "emit_event", "get_current_user", "create_task"}
     for name, fn in deps.items():
         if name not in allowed or not callable(fn):
             raise ValueError(f"Unbekannte needs_me-Abhaengigkeit: {name}")
@@ -416,3 +416,217 @@ def api_for_you_clip(request: Request, task_id: str, filename: str) -> FileRespo
     except for_you.ForYouError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return FileResponse(path)
+
+
+# --------------------------------------------------------------------------
+# Paket 4: Stueckweises Hochladen (8 MB, max. 300 MB) & Material-Eingang.
+# Fremde Links/Texte werden als Material abgelegt und loesen allein nichts aus.
+# --------------------------------------------------------------------------
+class UploadInitBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    filename: str = Field(min_length=1, max_length=255)
+    total_size: int = Field(gt=0)
+    chunk_size: int = Field(default=8 * 1024 * 1024, gt=0)
+    sha256: str = Field(default="", max_length=64)
+    target_type: Literal["eingang", "agent", "projekt"] = "eingang"
+    target_id: str = Field(default="", max_length=100)
+    content_type: str = Field(default="", max_length=120)
+
+
+class UploadCompleteBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    sha256: str = Field(default="", max_length=64)
+
+
+class MobilSendBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    kind: Literal["photo", "video", "link", "prompt"] = "prompt"
+    upload_id: str = Field(default="", max_length=64)
+    shared_url: str = Field(default="", max_length=2048)
+    shared_title: str = Field(default="", max_length=300)
+    shared_text: str = Field(default="", max_length=20000)
+    prompt: str = Field(default="", max_length=20000)
+    target_type: Literal["eingang", "agent", "projekt"] = "eingang"
+    target_id: str = Field(default="", max_length=100)
+
+
+def _upload_http_error(exc: Any) -> HTTPException:
+    detail: Any = str(exc)
+    if getattr(exc, "extra", None):
+        detail = {"message": str(exc), "code": exc.code, **exc.extra}
+    return HTTPException(status_code=int(getattr(exc, "status_code", 400)), detail=detail)
+
+
+@router.post("/uploads/init")
+def api_mobil_upload_init(request: Request, body: UploadInitBody) -> dict[str, Any]:
+    from backend import chunked_upload
+
+    actor = require_approver(request)
+    try:
+        res = chunked_upload.init_upload(
+            actor,
+            body.filename,
+            body.total_size,
+            chunk_size=body.chunk_size,
+            sha256=body.sha256,
+            target_type=body.target_type,
+            target_id=body.target_id,
+            content_type=body.content_type,
+        )
+    except chunked_upload.UploadError as exc:
+        raise _upload_http_error(exc) from exc
+    return {"status": "success", **res}
+
+
+@router.get("/uploads/{upload_id}/status")
+def api_mobil_upload_status(request: Request, upload_id: str) -> dict[str, Any]:
+    from backend import chunked_upload
+
+    actor = require_approver(request)
+    try:
+        res = chunked_upload.get_upload_status(upload_id, actor)
+    except chunked_upload.UploadError as exc:
+        raise _upload_http_error(exc) from exc
+    return {"status": "success", **res}
+
+
+@router.put("/uploads/{upload_id}/chunk")
+async def api_mobil_upload_chunk(request: Request, upload_id: str, index: int = 0) -> dict[str, Any]:
+    from backend import chunked_upload
+
+    actor = require_approver(request)
+    idx_header = request.headers.get("x-chunk-index")
+    if idx_header is not None and idx_header.strip() != "":
+        try:
+            index = int(idx_header.strip())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Ungültiger X-Chunk-Index.") from exc
+
+    buf = bytearray()
+    cap = chunked_upload.CHUNK_SIZE_BYTES
+    async for part in request.stream():
+        if not part:
+            continue
+        if len(buf) + len(part) > cap:
+            raise HTTPException(status_code=413, detail="Stück überschreitet 8 MB.")
+        buf.extend(part)
+
+    chunk_sha = request.headers.get("x-chunk-sha256", "")
+    try:
+        res = await asyncio.to_thread(
+            chunked_upload.store_chunk,
+            upload_id,
+            actor,
+            index,
+            bytes(buf),
+            chunk_sha256=chunk_sha,
+        )
+    except chunked_upload.UploadError as exc:
+        raise _upload_http_error(exc) from exc
+    return {"status": "success", **res}
+
+
+@router.post("/uploads/{upload_id}/complete")
+async def api_mobil_upload_complete(
+    request: Request, upload_id: str, body: UploadCompleteBody | None = None
+) -> dict[str, Any]:
+    from backend import chunked_upload
+
+    actor = require_approver(request)
+    expected = (body.sha256 if body else "") or request.headers.get("x-content-sha256", "")
+    try:
+        res = await asyncio.to_thread(
+            chunked_upload.complete_upload,
+            upload_id,
+            actor,
+            expected_sha256=expected,
+        )
+    except chunked_upload.UploadError as exc:
+        raise _upload_http_error(exc) from exc
+    return {"status": "success", **res}
+
+
+@router.delete("/uploads/{upload_id}")
+def api_mobil_upload_abort(request: Request, upload_id: str) -> dict[str, Any]:
+    from backend import chunked_upload
+
+    actor = require_approver(request)
+    try:
+        res = chunked_upload.abort_upload(upload_id, actor)
+    except chunked_upload.UploadError as exc:
+        raise _upload_http_error(exc) from exc
+    return {"status": "success", **res}
+
+
+def _create_mobil_task(actor: str, title: str, body: str, assignee: str) -> dict[str, Any]:
+    fn = _DEPS.get("create_task")
+    if fn is not None:
+        return fn(actor=actor, title=title, body=body, assignee=assignee)
+    from backend import operations_api
+    from backend.operations_kanban_crud import TaskCreateRequest
+
+    req = TaskCreateRequest(title=title, body=body, assignee=assignee, column="todo")
+    return operations_api._create_kanban_task_impl(req, actor)
+
+
+@router.post("/mobil/send")
+def api_mobil_send(request: Request, body: MobilSendBody) -> dict[str, Any]:
+    """Speichert Material; ein Auftrag entsteht nur bei eigenem Prompt von Michael."""
+    from backend import chunked_upload
+
+    actor = require_approver(request)
+    own_prompt = body.prompt.strip()
+    has_material = bool(body.upload_id or body.shared_url.strip() or body.shared_text.strip())
+    if not own_prompt and not has_material:
+        raise HTTPException(status_code=400, detail="Bitte eine Datei, einen Link oder einen Prompt angeben.")
+
+    material: dict[str, Any] | None = None
+    if has_material:
+        try:
+            material = chunked_upload.store_shared_material(
+                actor,
+                kind=body.kind,
+                target_type=body.target_type,
+                target_id=body.target_id,
+                upload_id=body.upload_id,
+                shared_url=body.shared_url,
+                shared_text=body.shared_text,
+                shared_title=body.shared_title,
+            )
+        except chunked_upload.UploadError as exc:
+            raise _upload_http_error(exc) from exc
+
+    if not own_prompt:
+        return {
+            "status": "success",
+            "stored_as": "material",
+            "action_triggered": False,
+            "material": material,
+        }
+
+    # Nur Michaels eigener Prompt wird als Titel und Anweisung uebernommen.
+    assignee = body.target_id.strip() if body.target_type == "agent" and body.target_id.strip() else "orchestrator"
+    material_for_body = None
+    if material:
+        material_for_body = {
+            **material,
+            "shared_url": body.shared_url.strip(),
+            "shared_title": body.shared_title.strip(),
+            "shared_text": body.shared_text.strip(),
+        }
+    task_body = chunked_upload.build_prompt_task_body(own_prompt, material_for_body)
+    if body.target_type == "projekt" and body.target_id.strip():
+        task_body = f"[Projekt: {body.target_id.strip()}]\n\n{task_body}"
+    title = own_prompt.splitlines()[0][:140]
+    created = _create_mobil_task(actor, title, task_body, assignee)
+    return {
+        "status": "success",
+        "stored_as": "task",
+        "action_triggered": True,
+        "task_id": created.get("task_id") or created.get("id") or "",
+        "assignee": assignee,
+        "material": material,
+    }

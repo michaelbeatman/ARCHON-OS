@@ -411,6 +411,52 @@ def api_auth_me(request: Request):
     }
 
 
+def _is_trusted_proxy_peer(request: Request) -> bool:
+    """True nur fuer lokal vorgeschaltete oder explizit erlaubte Proxys (z. B. Tailscale Serve)."""
+    import ipaddress
+
+    peer_raw = str(request.client.host if request is not None and request.client else "").strip().lower()
+    if not peer_raw:
+        return False
+    explicit = str(os.environ.get("ARCHON_TRUSTED_PROXIES") or "").strip()
+    rate_limit_raw = str(os.environ.get("ARCHON_RATE_LIMIT_TRUSTED_PROXIES") or "").strip()
+    entries: List[str] = []
+    if explicit:
+        entries.extend(item.strip().lower() for item in explicit.split(",") if item.strip())
+    else:
+        entries.extend(["127.0.0.1", "::1", "localhost"])
+    if rate_limit_raw:
+        entries.extend(item.strip().lower() for item in rate_limit_raw.split(",") if item.strip())
+    if peer_raw == "localhost":
+        return "localhost" in entries
+    try:
+        peer_ip = ipaddress.ip_address(peer_raw)
+    except ValueError:
+        return False
+    for entry in entries:
+        if entry == "localhost":
+            continue
+        try:
+            if peer_ip in ipaddress.ip_network(entry, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _is_https_request(request: Request) -> bool:
+    """HTTPS-Erkennung: direktes TLS oder X-Forwarded-Proto nur vom vertrauten Proxy."""
+    if request is None:
+        return False
+    if str(getattr(getattr(request, "url", None), "scheme", "") or "").lower() == "https":
+        return True
+    if not _is_trusted_proxy_peer(request):
+        return False
+    raw_proto = str(request.headers.get("x-forwarded-proto", "") or "")
+    hops = [part.strip().lower() for part in raw_proto.split(",") if part.strip()]
+    return bool(hops and hops[-1] == "https")
+
+
 @router.post("/api/auth/login")
 def api_auth_login(request: Request, payload: AuthLoginRequest = Body(...)):
     data = payload.model_dump()
@@ -434,10 +480,7 @@ def api_auth_login(request: Request, payload: AuthLoginRequest = Body(...)):
         reason="credentials_valid",
     )
     res = JSONResponse(content={"status": "success", **session})
-    is_https = (
-        request.url.scheme == "https"
-        or request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() == "https"
-    )
+    is_https = _is_https_request(request)
     res.set_cookie(
         key="archon_session",
         value=session["token"],
@@ -643,14 +686,35 @@ def _resolve_target_passkey_user(request: Request, explicit_user_id: Optional[st
 
 
 def _request_rp_id_and_origin(request: Request) -> tuple[str, Optional[str]]:
-    """R3-04-04/HIGH: WebAuthn-Parameter aus serverseitiger SSOT.
+    """R3-04-04/HIGH + Paket 1: WebAuthn-Parameter aus serverseitiger SSOT.
 
-    ``Host`` und ``X-Forwarded-Host`` sind Client-/Proxy-Eingaben und werden
-    nur gegen die vertrauenswürdige Hostmenge geprüft, niemals als Quelle für
-    RP-ID oder erwartete Origin verwendet. Ein fremder Host ändert die
-    Antwort nicht — der Proof wird damit ungültig, nicht der Erwartungswert.
+    Bei gesetzter ``ARCHON_PASSKEY_ORIGINS``-Allowlist waehlt die Anfrage
+    ausschliesslich aus dieser festen Liste aus; unbekannte Adressen werden
+    hart mit 403 abgelehnt. Ohne Allowlist bleibt das bisherige Einzel-Verhalten
+    unveraendert aktiv.
     """
-    from backend.passkey_hitl import passkey_server_identity, trusted_passkey_hosts
+    from backend.passkey_hitl import (
+        passkey_server_identity,
+        resolve_passkey_identity,
+        trusted_passkey_hosts,
+    )
+
+    if str(os.environ.get("ARCHON_PASSKEY_ORIGINS") or "").strip():
+        origin_hdr = str((request.headers.get("origin") or "") if request is not None else "").strip()
+        host_hdr = str((request.headers.get("host") or "") if request is not None else "").strip()
+        if request is not None and _is_trusted_proxy_peer(request):
+            xf_host = str(request.headers.get("x-forwarded-host") or "").strip()
+            if xf_host and not host_hdr:
+                host_hdr = xf_host.split(",")[-1].strip()
+        scheme = "https" if _is_https_request(request) else "http"
+        try:
+            return resolve_passkey_identity(
+                origin_header=origin_hdr,
+                host_header=host_hdr,
+                scheme=scheme,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     rp_id, origin = passkey_server_identity()
     raw_host = str((request.headers.get("host") or "") if request is not None else "").strip()
@@ -783,7 +847,7 @@ def api_passkey_hitl_options(request: Request, payload: PasskeyHitlOptionsReques
     category = str(data.get("category") or "all")
     if not is_passkey_required(target_id, category) and not data.get("force"):
         return {"status": "success", "required": False}
-    rp_id, _ = _request_rp_id_and_origin(request)
+    rp_id, origin = _request_rp_id_and_origin(request)
     try:
         opts = create_hitl_assertion_options(
             target_id,
@@ -791,6 +855,7 @@ def api_passkey_hitl_options(request: Request, payload: PasskeyHitlOptionsReques
             category=category,
             action_label=str(data.get("action_label") or ""),
             resource=str(data.get("resource") or ""),
+            expected_origin=origin,
         )
         return {"status": "success", "required": True, "options": opts}
     except ValueError as exc:

@@ -4,19 +4,13 @@ Pro-User-Konfiguration & Signaturpruefung mittels `cryptography`.
 """
 
 from __future__ import annotations
-import logging
-_archon_exc_logger = logging.getLogger("passkey_hitl")
-
-
-def _audit_strict() -> bool:
-    raw = str(os.environ.get("ARCHON_AUDIT_STRICT", "1") or "1").strip().lower()
-    return raw not in {"0", "false", "no", "off", "none"}
 
 import base64
 import datetime
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 import threading
@@ -25,6 +19,13 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
+
+_archon_exc_logger = logging.getLogger("passkey_hitl")
+
+
+def _audit_strict() -> bool:
+    raw = str(os.environ.get("ARCHON_AUDIT_STRICT", "1") or "1").strip().lower()
+    return raw not in {"0", "false", "no", "off", "none"}
 
 CONFIG_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "config"))
 PASSKEY_FILE = os.path.join(CONFIG_DIR, "passkey_hitl.json")
@@ -54,6 +55,55 @@ DEFAULT_CATEGORIES = {
 }
 
 
+_LOCAL_PASSKEY_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _normalize_origin(raw: str) -> str:
+    """Validiert und normalisiert eine WebAuthn-Origin (fail-closed)."""
+    from urllib.parse import urlparse
+
+    val = str(raw or "").strip().rstrip("/")
+    if (
+        not val.startswith(("http://", "https://"))
+        or any(c.isspace() or ord(c) < 32 for c in val)
+        or val in ("http://", "https://")
+    ):
+        raise ValueError("Ungueltige Passkey-Origin (WebAuthn fail-closed).")
+    parsed = urlparse(val)
+    if not parsed.hostname or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        raise ValueError("Passkey-Origin darf nur Schema, Host und optional Port enthalten.")
+    scheme = parsed.scheme.lower()
+    host = parsed.hostname.lower()
+    port = parsed.port
+    if ":" in host:
+        host = f"[{host}]"
+    if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
+        return f"{scheme}://{host}:{port}"
+    return f"{scheme}://{host}"
+
+
+def _parse_identity_entry(entry: str) -> tuple[str, str]:
+    """Parst ``origin`` oder ``rp_id=origin`` aus ARCHON_PASSKEY_ORIGINS."""
+    from urllib.parse import urlparse
+
+    item = str(entry or "").strip()
+    if not item:
+        raise ValueError("Leerer Eintrag in ARCHON_PASSKEY_ORIGINS.")
+    explicit_rp = ""
+    raw_origin = item
+    if "=" in item and not item.startswith(("http://", "https://")):
+        explicit_rp, raw_origin = item.split("=", 1)
+        explicit_rp = explicit_rp.strip().lower()
+    origin = _normalize_origin(raw_origin)
+    hostname = str(urlparse(origin).hostname or "").strip().lower()
+    rp_id = explicit_rp or hostname
+    if not rp_id or any(c.isspace() for c in rp_id):
+        raise ValueError("Ungueltige RP-ID in ARCHON_PASSKEY_ORIGINS.")
+    if hostname != rp_id and not hostname.endswith("." + rp_id):
+        raise ValueError(f"RP-ID '{rp_id}' passt nicht zur Origin '{origin}'.")
+    return rp_id, origin
+
+
 def passkey_server_identity() -> tuple[str, str]:
     """R3-04-04/HIGH: RP-ID und erwartete Origin aus serverseitiger SSOT.
 
@@ -76,19 +126,94 @@ def passkey_server_identity() -> tuple[str, str]:
     return rp_id, origin.rstrip("/")
 
 
+def passkey_allowed_identities() -> tuple[tuple[str, str], ...]:
+    """Feste Server-Allowlist erlaubter (rp_id, origin)-Paare (M1 / Paket 1)."""
+    raw = str(os.environ.get("ARCHON_PASSKEY_ORIGINS") or "").strip()
+    if not raw:
+        return (passkey_server_identity(),)
+    identities: List[tuple[str, str]] = []
+    if os.environ.get("ARCHON_PASSKEY_RP_ID") or os.environ.get("ARCHON_PASSKEY_ORIGIN"):
+        identities.append(passkey_server_identity())
+    for part in raw.split(","):
+        if not part.strip():
+            continue
+        pair = _parse_identity_entry(part)
+        if pair not in identities:
+            identities.append(pair)
+    if not identities:
+        raise ValueError("ARCHON_PASSKEY_ORIGINS enthaelt keine gueltige Adresse.")
+    return tuple(identities)
+
+
+def resolve_passkey_identity(
+    *,
+    origin_header: str = "",
+    host_header: str = "",
+    scheme: str = "http",
+) -> tuple[str, str]:
+    """Waehlt eine Identitaet NUR aus der festen Server-Allowlist (fail-closed)."""
+    from urllib.parse import urlparse
+
+    allowed = passkey_allowed_identities()
+    by_origin = {_normalize_origin(o): (rp, o) for rp, o in allowed}
+    raw_origin = str(origin_header or "").strip()
+    raw_host = str(host_header or "").strip().lower()
+
+    if raw_origin:
+        norm_origin = _normalize_origin(raw_origin)
+        matched = by_origin.get(norm_origin)
+        if not matched:
+            raise ValueError("Unbekannte Passkey-Origin (nicht in ARCHON_PASSKEY_ORIGINS).")
+        if raw_host:
+            parsed_origin = urlparse(norm_origin)
+            origin_host = str(parsed_origin.hostname or "").lower()
+            host_only = urlparse(f"http://{raw_host}").hostname or ""
+            if host_only.lower() != origin_host:
+                raise ValueError("Host-Header passt nicht zur erlaubten Passkey-Origin.")
+        return matched
+
+    if raw_host:
+        eff_scheme = scheme.lower() if str(scheme).lower() in ("http", "https") else "http"
+        cand = _normalize_origin(f"{eff_scheme}://{raw_host}")
+        matched = by_origin.get(cand)
+        if matched:
+            return matched
+
+    raise ValueError("Unbekannte Passkey-Adresse (nicht in ARCHON_PASSKEY_ORIGINS).")
+
+
+def has_non_local_passkey_identity() -> bool:
+    """True, sobald eine Passkey-Adresse ausserhalb von localhost konfiguriert ist."""
+    from urllib.parse import urlparse
+
+    has_env = any(
+        str(os.environ.get(k) or "").strip()
+        for k in ("ARCHON_PASSKEY_ORIGINS", "ARCHON_PASSKEY_ORIGIN", "ARCHON_PASSKEY_RP_ID")
+    )
+    if not has_env:
+        return False
+    for rp_id, origin in passkey_allowed_identities():
+        host = str(urlparse(origin).hostname or "").strip().lower()
+        if rp_id.strip().lower() not in _LOCAL_PASSKEY_HOSTS or host not in _LOCAL_PASSKEY_HOSTS:
+            return True
+    return False
+
+
 def trusted_passkey_hosts() -> frozenset[str]:
     """Hosts, die als Proxy-Vermittlung der SSOT-Origin akzeptiert werden."""
-    rp_id, origin = passkey_server_identity()
-    hosts = {rp_id, "localhost", "127.0.0.1", "::1"}
+    from urllib.parse import urlparse
+
+    hosts = {"localhost", "127.0.0.1", "::1"}
+    for rp_id, origin in passkey_allowed_identities():
+        hosts.add(rp_id)
+        host = urlparse(origin).hostname
+        if host:
+            hosts.add(str(host).lower())
     hosts.update(
         str(h).strip().lower().split(":")[0]
         for h in os.environ.get("ARCHON_PASSKEY_TRUSTED_HOSTS", "").split(",")
         if h.strip()
     )
-    from urllib.parse import urlparse
-    host = urlparse(origin).hostname
-    if host:
-        hosts.add(str(host).lower())
     return frozenset(h for h in hosts if h)
 
 
@@ -165,6 +290,8 @@ def get_user_passkey_config(user_id: str) -> Dict[str, Any]:
                 "id": c.get("id"),
                 "label": c.get("label") or "Passkey",
                 "alg": c.get("alg", -7),
+                "rp_id": c.get("rp_id"),
+                "origin": c.get("origin"),
                 "created_at": c.get("created_at"),
                 "last_used_at": c.get("last_used_at"),
             }
@@ -347,7 +474,11 @@ def create_registration_options(user_id: str, username: str, rp_id: str) -> Dict
         }
         store = _load_store()
         existing = (store["users"].get(uid) or {}).get("credentials") or []
-        exclude = [{"type": "public-key", "id": c["id"]} for c in existing if c.get("id")]
+        exclude = [
+            {"type": "public-key", "id": c["id"]}
+            for c in existing
+            if c.get("id") and (not c.get("rp_id") or c.get("rp_id") == rp_id)
+        ]
 
     return {
         "challenge": challenge_b64,
@@ -532,6 +663,11 @@ def _verify_attestation_statement(
     )
 
 
+def _registration_origin(expected_origin: Optional[str], client_data: Dict[str, Any]) -> str:
+    raw = expected_origin if expected_origin else client_data.get("origin")
+    return str(raw or "").strip().rstrip("/")
+
+
 def verify_and_store_registration(
     *,
     user_id: str,
@@ -634,6 +770,8 @@ def verify_and_store_registration(
             "label": str(label or "Passkey")[:64],
             "public_key_spki_b64": public_key_spki_b64,
             "alg": int(alg),
+            "rp_id": str(ch["rp_id"]).strip().lower(),
+            "origin": _registration_origin(expected_origin, client_data),
             # Audit D04/MED: Attestation-Nachweis mitfuehren.
             "aaguid": aaguid,
             "attestation_fmt": att_fmt or ("none_break_glass" if legacy_none else ""),
@@ -678,6 +816,30 @@ def is_trusted_hardware_credential(user_id: str, credential_id: str) -> bool:
     return str(cred.get("aaguid") or "").strip().lower().replace("-", "") in allowlist
 
 
+def _credential_matches_identity(
+    cred: Dict[str, Any],
+    rp_id: str,
+    expected_origin: Optional[str] = None,
+) -> bool:
+    """Prueft, ob ein gespeicherter Passkey zur angeforderten Adresse passt."""
+    want_rp = str(rp_id or "").strip().lower()
+    want_origin = str(expected_origin or "").strip().rstrip("/")
+    cred_rp = str(cred.get("rp_id") or "").strip().lower()
+    cred_origin = str(cred.get("origin") or "").strip().rstrip("/")
+    if not cred_rp and not cred_origin:
+        # Legacy-Passkey ohne gespeicherte Adresse: nur auf der Standard-RP-ID gueltig.
+        try:
+            default_rp, _ = passkey_server_identity()
+        except ValueError:
+            return False
+        return want_rp == default_rp
+    if cred_rp and cred_rp != want_rp:
+        return False
+    if cred_origin and want_origin and cred_origin.lower() != want_origin.lower():
+        return False
+    return True
+
+
 def create_hitl_assertion_options(
     user_id: str,
     rp_id: str,
@@ -686,13 +848,18 @@ def create_hitl_assertion_options(
     resource: str = "",
     *,
     challenge_b64: str = "",
+    expected_origin: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Erzeugt die Assertion-Optionen; ``challenge_b64`` bindet einen Action-Hash (M66)."""
     uid = str(user_id or "admin").strip() or "admin"
     cfg = get_user_passkey_config(uid)
-    allow = [{"type": "public-key", "id": c["id"]} for c in cfg["credentials"]]
+    allow = [
+        {"type": "public-key", "id": c["id"]}
+        for c in cfg["credentials"]
+        if _credential_matches_identity(c, rp_id, expected_origin)
+    ]
     if not allow:
-        raise ValueError("Kein Passkey fuer diesen Benutzer registriert.")
+        raise ValueError("Kein Passkey fuer diese Adresse registriert.")
     challenge_b64 = challenge_b64 or _b64u_encode(secrets.token_bytes(32))
     with _LOCK:
         _cleanup_challenges()
@@ -700,6 +867,7 @@ def create_hitl_assertion_options(
             "kind": "hitl_assert",
             "user_id": uid,
             "rp_id": rp_id,
+            "origin": str(expected_origin or "").strip().rstrip("/"),
             "category": category,
             "action_label": str(action_label or ""),
             "resource": str(resource or ""),
@@ -778,6 +946,9 @@ def verify_hitl_assertion(
         cred = next((c for c in (entry.get("credentials") or []) if c.get("id") == credential_id), None)
         if not cred:
             raise ValueError("Unbekannter Passkey.")
+        eff_origin = str(expected_origin or ch.get("origin") or "").strip().rstrip("/")
+        if not _credential_matches_identity(cred, ch["rp_id"], eff_origin or None):
+            raise ValueError("Passkey gehoert zu einer anderen Adresse (rpId/Origin).")
         pub = serialization.load_der_public_key(_b64u_decode(cred["public_key_spki_b64"]))
 
         if isinstance(pub, ec.EllipticCurvePublicKey):

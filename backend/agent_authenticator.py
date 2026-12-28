@@ -271,6 +271,7 @@ def create_action_challenge(
         action_label=action_hash,
         resource=challenge_id,
         challenge_b64=challenge_b64url,
+        expected_origin=origin,
     )
 
     record = {

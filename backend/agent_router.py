@@ -148,6 +148,23 @@ class RoutePolicy:
         self.max_cost_per_1k = max_cost_per_1k
         self.data_residency_local_only = data_residency_local_only
 
+_DIRECT_PROVIDERS = frozenset({
+    "google", "openrouter", "groq", "openai", "nvidia", "anthropic", "mistral",
+})
+
+
+def solo_route(provider: str, model: str) -> tuple[str, str]:
+    """Desktop-App: Was sonst über OmniRoute liefe, geht an das lokale Modell."""
+    name = str(provider or "").strip().lower()
+    if os.environ.get("ARCHON_SOLO_MODE") != "1" or name in _DIRECT_PROVIDERS:
+        return provider, model
+    if name in ("local", "ollama") and model:
+        return "local", model
+    from backend.privacy_router import get_privacy_config
+
+    return "local", str(get_privacy_config().get("local_llm_model") or "llama3.2")
+
+
 class AgentRouter(TokenGuardMixin):
     """
     Hardware Abstraction Layer (HAL) for LLM routing.
@@ -740,6 +757,7 @@ class AgentRouter(TokenGuardMixin):
         ``chat_with_verification_escalation``; ohne Verifier greifen die
         eingebauten Quota-/Silent-Failure-Eskalationen direkt.
         """
+        provider, model = solo_route(provider, model)
         tid = str(task_id or f"agent-router:{agent_id}")
         if verifier_fn is not None:
             verdict = await chat_with_verification_escalation(
@@ -1042,6 +1060,7 @@ class AgentRouter(TokenGuardMixin):
         trajectory_key: str = "",
     ) -> AsyncGenerator[str, None]:
         """D13: Budget-Gate + Flightlog-Guard + finally-release (Stream)."""
+        provider, model = solo_route(provider, model)
         tid = str(task_id or f"agent-router:{agent_id}")
         # D02: 0-Token-Deterministikpfad im PRODUKTIVEN Master-Chat. Vorher
         # wurde `classify_execution_layer()` nur in core_dispatcher/Inspektion

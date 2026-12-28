@@ -73,6 +73,7 @@ from archon.routers._rbac import require_admin_or_503
 
 # F2: explizite Re-Exports (as-Selbstalias gegen F401). isort haelt
 # as-Importe in getrennten Statements (combine-as-imports=false).
+from backend.agent_router import solo_route
 from backend.image_generate import (
     ImageGenerateToolRequest as ImageGenerateToolRequest,
 )
@@ -539,7 +540,7 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
     )
     prof = ctx["prof"]
     system_prompt = ctx["system_prompt"]
-    model = ctx["model"]
+    provider, model = solo_route(ctx["provider"], ctx["model"])
 
     # 1. MISSIONS-MODUS: Task erzeugen & HITL Approval-Gate aktivieren
     if mode == "mission":
@@ -570,7 +571,7 @@ async def api_chat_stream(req: ChatStreamRequest, request: Request = None):  # t
         agent_id=agent_id,
         user_msg=user_msg,
         prof=prof,
-        provider=ctx["provider"],
+        provider=provider,
         model=model,
         reasoning_level=ctx["reasoning_level"],
         all_keys=ctx["all_keys"],

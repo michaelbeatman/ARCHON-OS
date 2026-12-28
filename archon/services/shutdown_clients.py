@@ -53,6 +53,14 @@ def _harden_secret_permissions() -> None:
 
 def _ensure_zero_egress_worker_networks() -> None:
     """Stellt beim Start sicher, dass die isolierten Worker-/Sandbox-Docker-Netzwerke bereitstehen."""
+    if os.environ.get("ARCHON_SOLO_MODE") == "1":
+        # Desktop-App ohne Docker: Das Netz fehlt planmäßig. Ausführung in
+        # Containern bleibt gesperrt, weil sie das Netz selbst verlangt.
+        _ZERO_EGRESS_NETWORK_STATUS.update(
+            status="not_configured", detail="Einzelplatz ohne Docker", networks=[]
+        )
+        return
+
     from backend.llm_egress_guard import ensure_worker_zero_egress_network
 
     checked: list[str] = []

@@ -17,7 +17,9 @@ from backend.node_plugin_params import node_plugin_requires_hitl
 UID = "e9066f04-8cc7-4616-93f8-ac9ecc8479c8"
 PDF = b"%PDF-1.7 test"
 KEYS = {"LEXOFFICE_API_KEY": "lex-geheim", "SEVDESK_API_TOKEN": "sev-geheim", "ODOO_URL": "https://firma.odoo.com",
-        "ODOO_DB_NAME": "firma", "ODOO_API_KEY": "odoo-geheim"}
+        "ODOO_DB_NAME": "firma", "ODOO_API_KEY": "odoo-geheim", "SHOPIFY_STORE": "mein-shop.myshopify.com",
+        "SHOPIFY_CLIENT_ID": "app-1", "SHOPIFY_CLIENT_SECRET": "lex-geheim", "WECLAPP_URL": "firma.weclapp.com", "WECLAPP_API_TOKEN": "wec-geheim",
+        "JTL_URL": "http://192.168.1.20:5883", "JTL_API_KEY": "jtl-geheim"}
 ITEMS = [{"name": "Beratung", "quantity": 2, "price_net": "90,50", "tax_rate": 19}]
 
 
@@ -53,7 +55,8 @@ def server(monkeypatch):
     monkeypatch.setattr(base, "_strict_privacy", lambda: False)
     for key, value in KEYS.items():
         monkeypatch.setenv(key, value)
-    monkeypatch.delenv("ODOO_LOGIN", raising=False)
+    for key in ("ODOO_LOGIN", "SHOPIFY_ACCESS_TOKEN"):
+        monkeypatch.delenv(key, raising=False)
     return fake
 
 
@@ -70,11 +73,12 @@ def run(tmp_path, monkeypatch, server):
 
 
 # ---- Rahmen ----
-@pytest.mark.parametrize("name", ["lexoffice", "sevdesk", "odoo"])
+@pytest.mark.parametrize("name", ["lexoffice", "sevdesk", "odoo", "shopify", "weclapp", "jtl"])
 def test_freigabe_nur_fuer_schreiben(name):
+    aex_id = "commerce-shopify" if name == "shopify" else f"erp-{name}"
     connector = importlib.import_module(f"backend.arcx_connectors.{name}").CONNECTOR
-    node_type = f"aex:erp-{name}"
-    assert _load_manifest_by_id(f"erp-{name}").safety.read_actions == list(connector.read)
+    node_type = f"aex:{aex_id}"
+    assert _load_manifest_by_id(aex_id).safety.read_actions == list(connector.read)
     for action in connector.read:
         assert not node_plugin_requires_hitl(node_type, {"plugin_params": {"action": action}})
     for action in [*connector.write, "{{upstream.a.content}}", "unbekannt"]:
@@ -225,3 +229,122 @@ async def test_odoo_bis_18(run, server, monkeypatch):
     assert "Authorization" not in server.calls[0]["headers"]
     res = await run("erp-odoo", "create_contact", approved=True, payload={"name": "X"})
     assert server.body()["params"]["args"][5:] == [[[{"name": "X"}]], {}] and "geheim" not in res["error"]
+
+
+# ---- Shopify ----
+SHOP = "/admin/api/2026-10/graphql.json"
+TOKEN = "/admin/oauth/access_token"
+
+
+async def test_shopify_anmeldung_und_bestellungen(run, server):
+    server.answers[TOKEN] = {"access_token": "tok", "expires_in": 86399}
+    server.answers[SHOP] = {"data": {"orders": {"nodes": [{
+        "id": "gid://shopify/Order/5", "name": "#1001", "createdAt": "2026-12-01T10:00:00Z", "displayFinancialStatus": "PAID", "customer": None,
+        "currentTotalPriceSet": {"shopMoney": {"amount": "12.9", "currencyCode": "EUR"}}}]}}}
+    res = await run("commerce-shopify", "list_orders", search="#1001", status="paid")
+    assert (res["rows"][0]["id"], res["rows"][0]["betrag"]) == ("5", "12.9 EUR")
+    login, call = server.calls
+    assert {k: v[0] for k, v in parse_qs(login["data"].decode()).items()} == {
+        "grant_type": "client_credentials", "client_id": "app-1", "client_secret": "lex-geheim"}
+    assert (call["host"], call["headers"]["X-Shopify-Access-Token"], call["public_only"]) == ("mein-shop.myshopify.com", "tok", True)
+    assert server.body()["variables"] == {"first": 25, "query": "#1001 financial_status:paid"}
+
+
+async def test_shopify_geheimnis_steht_in_keiner_meldung(run, server):
+    server.answers[TOKEN] = 401
+    assert "geheim" not in (await run("commerce-shopify", "list_products"))["error"]
+
+
+async def test_shopify_entwuerfe(run, server, monkeypatch):
+    monkeypatch.setenv("SHOPIFY_ACCESS_TOKEN", "alt")
+    made = {"id": "gid://shopify/DraftOrder/8", "name": "#D1", "totalPriceSet": {"shopMoney": {"amount": "30.8", "currencyCode": "EUR"}}}
+    server.answers[SHOP] = {"data": {"shop": {"currencyCode": "EUR"}, "draftOrderCreate": {"draftOrder": made, "userErrors": []}}}
+    items = [{"variant_id": 123, "quantity": 2, "price": "12,9"}, {"name": "Gravur", "price": 5}]
+    res = await run("commerce-shopify", "create_draft_order", approved=True, payload={"items": items})
+    lines = server.body()["variables"]["input"]["lineItems"]
+    assert res["record_id"] == "8" and lines[0] == {
+        "quantity": 2, "variantId": "gid://shopify/ProductVariant/123", "priceOverride": {"amount": "12.9", "currencyCode": "EUR"}}
+    assert lines[1]["title"] == "Gravur" and server.calls[-1]["headers"]["X-Shopify-Access-Token"] == "alt"
+    server.answers[SHOP] = {"data": {"productSet": {"product": None, "userErrors": [{"message": "Titel fehlt"}]}}}
+    res = await run("commerce-shopify", "create_product_draft", approved=True, payload={"name": "Tasse", "price": 12.9})
+    assert res["status"] == "error" and "Titel fehlt" in res["error"] and server.body()["variables"]["input"]["status"] == "DRAFT"
+    server.answers[SHOP] = {"errors": [{"message": "Throttled"}]}
+    assert "Throttled" in (await run("commerce-shopify", "list_customers"))["error"]
+
+
+@pytest.mark.parametrize("item", [{"price": 5}, {"name": "a", "price": 5, "quantity": 1.5}, {"name": "a"}, {"variant_id": "1/x", "price": 1}])
+async def test_shopify_falsche_positionen(run, server, item):
+    res = await run("commerce-shopify", "create_draft_order", approved=True, payload={"items": [item]})
+    assert res["error_code"] == "INPUT_INVALID" and not server.calls
+
+
+# ---- weclapp ----
+API = "/webapp/api/v2"
+
+
+async def test_weclapp_lesen(run, server):
+    server.answers[f"{API}/party"] = {"result": [{"id": "7", "company": "Muster GmbH"}, {"id": "8", "firstName": "Inge", "lastName": "Muster"}]}
+    res = await run("erp-weclapp", "list_customers", search="Muster")
+    call = server.calls[0]
+    assert [r["name"] for r in res["rows"]] == ["Muster GmbH", "Inge Muster"]
+    assert (call["host"], call["headers"]["AuthenticationToken"]) == ("firma.weclapp.com", "wec-geheim")
+    assert call["query"]["customer-eq"] == "true" and call["query"]["or-company-ilike"] == "%Muster%"
+    server.answers[f"{API}/salesInvoice"] = {"result": [{"id": "1", "invoiceDate": 1798416000000, "recordAddress": {"company": "Muster GmbH"}}]}
+    res = await run("erp-weclapp", "list_invoices", status="open")
+    assert res["rows"][0]["datum"] == "2026-12-28" and server.calls[-1]["query"]["paymentStatus-eq"] == "OPEN"
+    server.answers[f"{API}/salesInvoice/id/1/downloadLatestSalesInvoicePdf"] = PDF
+    assert (await run("erp-weclapp", "get_invoice_pdf", record_id="1"))["file_path"].endswith("rechnung_1.pdf")
+
+
+async def test_weclapp_bestand(run, server):
+    server.answers[f"{API}/article"] = {"result": [{"id": "1", "name": "Stuhl"}, {"id": "2", "name": "Tisch"}]}
+    server.answers[f"{API}/warehouseStock"] = {"result": [{"articleId": "1", "quantity": "2.5"}, {"articleId": "1", "quantity": "4"}]}
+    res = await run("erp-weclapp", "check_stock")
+    assert [r["bestand"] for r in res["rows"]] == [6.5, 0] and server.calls[-1]["query"]["articleId-in"] == '["1", "2"]'
+    server.answers[f"{API}/warehouseStock"] = {"result": [{"articleId": "1", "quantity": "1"}] * 1000}
+    assert (await run("erp-weclapp", "check_stock"))["error_code"] == "RESULT_TOO_LARGE"
+
+
+async def test_weclapp_angebot(run, server):
+    server.answers[f"{API}/quotation"] = {"id": "99"}
+    res = await run("erp-weclapp", "create_quote", approved=True, payload={"contact_id": 7, "items": [{"product_id": 1, "quantity": 2, "price_net": 90}]})
+    body = server.body()
+    assert res["record_id"] == "99" and body["customerId"] == "7" and body["quotationDate"] > 0
+    assert body["quotationItems"] == [{"positionNumber": 1, "articleId": "1", "quantity": "2.0", "manualUnitPrice": True, "unitPrice": "90.0"}]
+
+
+# ---- JTL-Wawi ----
+JTL = "/api/eazybusiness"
+
+
+async def test_jtl_lesen(run, server):
+    server.answers[f"{JTL}/items"] = {"Items": [{"Id": 3, "SKU": "A-3", "Name": "Stuhl"}]}
+    server.answers[f"{JTL}/stocks"] = {"Items": [{"QuantityTotal": 4.0}, {"QuantityTotal": 1.5}], "HasNextPage": False}
+    res = await run("erp-jtl", "check_stock", search="Stuhl")
+    assert res["rows"] == [{"id": 3, "sku": "A-3", "name": "Stuhl", "bestand": 5.5}] and server.calls[-1]["query"]["itemId"] == "3"
+    call = server.calls[0]
+    assert (call["headers"]["Authorization"], call["headers"]["X-AppID"]) == ("Wawi jtl-geheim", "Archon-OS/1.0.0")
+    assert call["allowed"] == ["192.168.1.20"]
+    server.answers[f"{JTL}/customers"] = {"items": [{"id": 1, "number": "K1", "billingAddress": {"firstName": "Inge", "lastName": "Muster"}}]}
+    assert (await run("erp-jtl", "list_customers"))["rows"][0]["name"] == "Inge Muster"
+
+
+async def test_jtl_kunde(run, server):
+    server.answers[f"{JTL}/customers"] = {"Id": 12}
+    data = {"name": "Muster GmbH", "city": "Köln", "customer_group_id": 1, "company_id": 2, "zip": "50667"}
+    res = await run("erp-jtl", "create_customer", approved=True, payload=data)
+    assert res["record_id"] == "12" and server.body() == {
+        "CustomerGroupId": 1, "InternalCompanyId": 2, "LanguageIso": "DE",
+        "BillingAddress": {"Company": "Muster GmbH", "City": "Köln", "CountryIso": "DE", "PostalCode": "50667"}}
+
+
+async def test_jtl_anmeldung(server):
+    from backend.arcx_connectors.jtl_register import register
+
+    server.answers[f"{JTL}/authentication"] = {"RegistrationRequestId": "r-1", "Status": "Pending"}
+    server.answers[f"{JTL}/authentication/r-1"] = {"Token": {"ApiKey": "neu"}}
+    assert await register("http://192.168.1.20:5883", wait=lambda _text: None) == "neu"
+    assert server.body(0)["AppId"] == "Archon-OS/1.0.0" and server.calls[0]["headers"]["X-ChallengeCode"]
+    server.answers[f"{JTL}/authentication/r-1"] = {"Token": None}
+    with pytest.raises(base.ConnectorError):
+        await register("http://192.168.1.20:5883", wait=lambda _text: None)

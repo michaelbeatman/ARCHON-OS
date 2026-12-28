@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-28T15:02:50+00:00",
+  "generated_at": "2026-12-28T15:09:11+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 33,
+  "count": 36,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -320,6 +320,58 @@
       "sha256": "a13190741de5c470790ab257b6d1e6abd16fbe2aff5ec4230a4f63a7cc9fe95f"
     },
     {
+      "id": "commerce-shopify",
+      "name": "Shopify",
+      "version": "1.0.0",
+      "description": "Bestellungen, Produkte mit Bestand und Kunden aus Shopify lesen, Entwürfe anlegen. Schreiben nur mit Freigabe.",
+      "category": "erp",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": [
+          "list_orders",
+          "list_products",
+          "list_customers"
+        ]
+      },
+      "ui": {
+        "icon": "🛍️",
+        "banner_color": "#5e8e3e",
+        "logo_url": "",
+        "docs_url": "https://shopify.dev/docs/api/admin-graphql/2026-10",
+        "tags": [
+          "shop",
+          "shopify",
+          "bestellungen"
+        ],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://shopify.dev/docs/api/admin-graphql/2026-10",
+        "author": "Archon Connectivity"
+      },
+      "credentials_required": [
+        "SHOPIFY_STORE"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/commerce-shopify/arcx.json",
+      "readme_path": "extensions/commerce-shopify/README.md",
+      "sha256": "aef56ad98f6917625ff7e4ee5d7221cd669adef48f3eab5c8e69b5b31568c260"
+    },
+    {
       "id": "erp-datev-zugferd",
       "name": "DATEV & ZUGFeRD Bridge",
       "version": "1.0.0",
@@ -365,6 +417,62 @@
       "manifest_path": "extensions/erp-datev-zugferd/arcx.json",
       "readme_path": "extensions/erp-datev-zugferd/README.md",
       "sha256": "cdfde8752cdfe873d53328cfffb86860c38be8dc6abc65a3f259030b8b4eaf4c"
+    },
+    {
+      "id": "erp-jtl",
+      "name": "JTL-Wawi",
+      "version": "1.0.0",
+      "description": "Kunden, Aufträge, Artikel und Bestand aus JTL-Wawi im eigenen Netz lesen, Kunden anlegen. Schreiben nur mit Freigabe.",
+      "category": "erp",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": [
+          "list_customers",
+          "list_orders",
+          "list_items",
+          "check_stock",
+          "list_settings"
+        ]
+      },
+      "ui": {
+        "icon": "📦",
+        "banner_color": "#b45309",
+        "logo_url": "",
+        "docs_url": "https://developer.jtl-software.com/products/erpapi/openapi",
+        "tags": [
+          "erp",
+          "jtl",
+          "wawi",
+          "warenwirtschaft"
+        ],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://developer.jtl-software.com/products/erpapi/openapi",
+        "author": "Archon Connectivity"
+      },
+      "credentials_required": [
+        "JTL_URL",
+        "JTL_API_KEY"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/erp-jtl/arcx.json",
+      "readme_path": "extensions/erp-jtl/README.md",
+      "sha256": "86f789e007a1f20273eb7ef8c827b64a92237065d2f760f9e1c22e333861fc84"
     },
     {
       "id": "erp-lexoffice",
@@ -527,6 +635,61 @@
       "manifest_path": "extensions/erp-sevdesk/arcx.json",
       "readme_path": "extensions/erp-sevdesk/README.md",
       "sha256": "fd5fb611c113997a4323db77ca60d7f305a8fb4805f9df43f36082b13dd5ea7a"
+    },
+    {
+      "id": "erp-weclapp",
+      "name": "weclapp",
+      "version": "1.0.0",
+      "description": "Kunden, Aufträge, Rechnungen und Bestand aus weclapp lesen, Kunden und Angebote anlegen. Schreiben nur mit Freigabe.",
+      "category": "erp",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": [
+          "list_customers",
+          "list_orders",
+          "list_invoices",
+          "check_stock",
+          "get_invoice_pdf"
+        ]
+      },
+      "ui": {
+        "icon": "🏭",
+        "banner_color": "#0f766e",
+        "logo_url": "",
+        "docs_url": "https://www.weclapp.com/api2/",
+        "tags": [
+          "erp",
+          "weclapp",
+          "warenwirtschaft"
+        ],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://www.weclapp.com/api2/",
+        "author": "Archon Connectivity"
+      },
+      "credentials_required": [
+        "WECLAPP_URL",
+        "WECLAPP_API_TOKEN"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/erp-weclapp/arcx.json",
+      "readme_path": "extensions/erp-weclapp/README.md",
+      "sha256": "1bf4ab966896f2b808e4d8f01934be6cb8f340f1492a35599a7bef4a231cfc37"
     },
     {
       "id": "feed-reader",

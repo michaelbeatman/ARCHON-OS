@@ -4,6 +4,7 @@
 
 - **Eigener Zugang für n8n:** Morgen-Briefing, Wochensicherung und stündliche Suche wurden mit `403` abgelehnt. Der neue Schlüssel öffnet nur die Aufrufe der mitgelieferten Workflows. Nach dem Update einmal `python scripts/n8n_zugang_einrichten.py` ausführen.
 - **Budget je Projekt:** Tages- und Monatslimit je Projekt. Alle bezahlten Aufrufe werden gebucht und stoppen am Limit.
+- **Neue Bausteine für Shopify, weclapp und JTL-Wawi:** Sie lesen Kunden, Aufträge, Artikel und Bestände und legen Entwürfe, Angebote oder Kunden an, je nach Programm. Schreiben nur mit Freigabe. Ab Werk ausgeschaltet und bisher nur mit nachgestellten Antworten geprüft.
 - **Lexware Office, sevDesk und Odoo arbeiten jetzt wirklich:** Die Bausteine meldeten bisher „ok“, ohne etwas zu senden. Sie lesen Kontakte, Belege und Bestände und legen Entwürfe an. Lesen läuft frei, Schreiben nur mit Freigabe. Odoo ist mit einem echten Odoo 19 geprüft, Lexware Office und sevDesk mit nachgestellten Antworten.
   - **Beim Update beachten:** Die Adresse von Odoo steht jetzt bei den Zugangsdaten (`ODOO_URL`), nicht mehr im Manifest.
 - **Codex als Baustein im Workflow-Planer:** läuft mit deinem ChatGPT-Abo oder OpenAI-Schlüssel, sonst wie Claude Code. Ab Werk nicht im Image, einschalten mit `ARCHON_WITH_CODEX=1` ([Einrichtung](plugins/arcx/codex/README.md)).

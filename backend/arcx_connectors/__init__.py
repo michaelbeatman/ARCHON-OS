@@ -1,4 +1,4 @@
-"""Gemeinsamer Rahmen fuer ARCX-Connectoren zu fremder Software (Lexware Office, sevDesk, Odoo ...).
+"""Gemeinsamer Rahmen fuer ARCX-Connectoren zu fremder Software (Lexware Office, Odoo, Shopify ...).
 
 Ein Connector beschreibt nur Adresse, Anmeldung und Aktionen. Der Rahmen sorgt fuer dasselbe Verhalten:
 Zugangsdaten gehen nur an die eingetragene Adresse, Schreiben braucht die Freigabe, Schreibzugriffe
@@ -56,6 +56,8 @@ class Api:
     headers: Mapping[str, str]
     # Nur fuer Server, deren Adresse der Mensch selbst eintraegt (auch im eigenen Netz).
     private: bool = False
+    # Weitere Geheimnisse ausser den Kopfzeilen, die in keiner Meldung stehen duerfen.
+    secrets: Tuple[str, ...] = ()
 
     async def get(self, path: str, query: Optional[Mapping[str, Any]] = None, *, accept: str = "application/json") -> bytes:
         clean = {k: v for k, v in (query or {}).items() if v not in (None, "")}
@@ -69,6 +71,11 @@ class Api:
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         headers = {"Accept": "application/json", "Content-Type": "application/json"}
         return self._json(await self._send("POST", path, data, headers, _READ_TRIES if reads else 1))
+
+    async def post_form(self, path: str, fields: Mapping[str, str]) -> Any:
+        """Nur fuer die Anmeldung: legt nichts an und darf deshalb wiederholt werden."""
+        headers = {"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"}
+        return self._json(await self._send("POST", path, urlencode(fields).encode("utf-8"), headers, _READ_TRIES))
 
     async def post_file(self, path: str, file: Path, fields: Mapping[str, str]) -> Any:
         boundary = uuid.uuid4().hex
@@ -114,7 +121,7 @@ class Api:
             detail = _readable(exc.read(20_000).decode("utf-8", errors="replace").strip())
         except (OSError, ValueError, AttributeError):
             detail = ""
-        for secret in self.headers.values():
+        for secret in (*self.headers.values(), *self.secrets):
             detail = detail.replace(secret.split(" ")[-1], "***")
         hint = _HINTS.get(exc.code, "").format(name=self.name)
         unclear = " Ob der Auftrag ausgeführt wurde, ist unklar. Bitte dort nachsehen." if method != "GET" and exc.code >= 500 else ""
@@ -193,15 +200,15 @@ class Inputs:
         except ValueError as exc:
             raise ConnectorError("INPUT_INVALID", "Bitte eine gültige ID als record_id oder contact_id angeben.") from exc
 
-    def items(self) -> List[Dict[str, Any]]:
+    def items(self, price: str = "price_net") -> List[Dict[str, Any]]:
         """Positionen: ``[{"name", "quantity", "price_net", "tax_rate"}]``, dazu bei Bedarf ``product_id``."""
         raw = self.payload.get("items")
         if not isinstance(raw, list) or not raw or not all(isinstance(i, dict) for i in raw):
-            raise ConnectorError("INPUT_INVALID", 'In payload fehlt "items", eine Liste mit name, quantity, price_net und tax_rate.')
+            raise ConnectorError("INPUT_INVALID", 'In payload fehlt "items", eine Liste mit Positionen. Die Felder stehen in der Anleitung.')
         return [{
             **item, "name": str(item.get("name") or "").strip(),
             "quantity": number(item.get("quantity", 1), "quantity"),
-            "price_net": number(item.get("price_net"), "price_net"),
+            price: number(item.get(price), price),
         } for item in raw]
 
     def file(self) -> Path:

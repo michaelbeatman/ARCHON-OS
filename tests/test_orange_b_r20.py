@@ -62,3 +62,8 @@ def test_kanban_stats_fills_kpis_from_iso_rows():
     assert 0 < stats["avg_cycle_hours"] < 14  # a: ~2h, b: ~24h → Mittel < 14h
     assert stats["done_7d"] == 1               # nur die aktuelle, nicht die 20 Tage alte
     assert stats["blocked"] == 0
+
+
+def test_parse_kanban_ts_iso_is_not_reported_as_error(capsys):
+    assert ops._parse_kanban_ts("2026-12-22T08:34:43.796326") is not None
+    assert capsys.readouterr().err == ""

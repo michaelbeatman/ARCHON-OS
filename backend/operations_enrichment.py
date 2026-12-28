@@ -64,11 +64,8 @@ def _parse_kanban_ts(value: Any) -> Optional[float]:
     s = str(value).strip()
     try:
         return float(s)
-    except (TypeError, ValueError) as exc:
-        print(
-            f"[OperationsAPI] Fallback _parse_kanban_ts: Exception im Fehler-/Fallback-Pfad: {exc}",
-            file=sys.stderr,
-        )
+    except ValueError:
+        pass  # ISO-Zeitstempel, der Normalfall
     try:
         if s.endswith("Z"):
             s = s[:-1] + "+00:00"

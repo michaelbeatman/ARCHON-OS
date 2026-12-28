@@ -3,6 +3,9 @@
 ## [Unveröffentlicht]
 
 - **Budget je Projekt:** Tages- und Monatslimit je Projekt. Alle bezahlten Aufrufe werden gebucht und stoppen am Limit.
+- **Codex als Baustein im Workflow-Planer:** läuft mit deinem ChatGPT-Abo oder OpenAI-Schlüssel, sonst wie Claude Code. Ab Werk nicht im Image, einschalten mit `ARCHON_WITH_CODEX=1` ([Einrichtung](plugins/arcx/codex/README.md)).
+- **Higgsfield als Baustein, ab Werk aus:** erzeugt Videos mit Kling 4.5, fragt vorher den Preis ab und hält die Kostengrenze ein ([Einrichtung](plugins/arcx/higgsfield/README.md)).
+  - Behoben: ARCX-Bausteine zeigten im Workflow statt ihrer Fehlermeldung nur `EMPTY_TOOL_RESULT`, Folgeschritte konnten ihre Dateipfade nicht lesen, und ohne eigene Zeitangabe brach jeder Baustein nach 180 Sekunden ab.
 - **Zwei neue ARCX-Bausteine ohne Kosten, ab Werk aus:** der [Feed-Leser](plugins/arcx/feed-reader/README.md) für Reddit, YouTube-Kanäle und RSS und der [API-Finder](plugins/arcx/api-finder/README.md) als Schritt vor einer Browser-Automation.
 - **Claude Code als Baustein im Workflow-Planer:** läuft mit deiner eigenen Anmeldung, sonst wie OpenCode. Ab Werk nicht im Image, einschalten mit `ARCHON_WITH_CLAUDE_CODE=1` ([Einrichtung](plugins/arcx/claude-code/README.md)).
 - **OpenCode als Baustein im Workflow-Planer:** bearbeitet die Kopie eines Ordners und liefert einen Patch. Archon hält vor dem Start zur Freigabe an, reserviert das Budget und beendet das Programm an der Kostengrenze ([Technik](docs/system/ARCX_EXTENSION_STANDARD_SPEC.md)).

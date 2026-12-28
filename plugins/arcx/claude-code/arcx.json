@@ -108,9 +108,9 @@
     }
   },
   "source": {
-    "repo_url": "https://github.com/anomalyco/opencode",
+    "repo_url": "https://github.com/anthropics/claude-code",
     "commit_sha": "",
-    "homepage": "https://opencode.ai",
-    "author": "Anomaly"
+    "homepage": "https://code.claude.com",
+    "author": "Anthropic"
   }
 }

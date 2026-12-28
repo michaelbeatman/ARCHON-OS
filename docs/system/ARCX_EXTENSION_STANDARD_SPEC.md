@@ -46,9 +46,13 @@ Ein Agenten-Programm wie OpenCode läuft über `adapter.type: "cli"` mit eigenem
 | Ergebnis | `content`, `patch` und `patch_path`. Das Original bleibt unverändert. |
 
 **Neues Programm anschließen:**
-1. Treiber von `HarnessDriver` ableiten: Startbefehl, Umgebung und Auswertung einer Ausgabezeile. Vorbild mit Archons Modell-Zugang: `backend/arcx_harness_opencode.py`. Vorbild mit eigener Anmeldung (`own_account`): `backend/arcx_harness_claude.py`. Dort hält das Programm die Kostengrenze selbst ein, und ein Abo wird mit 0 € gebucht.
+1. Treiber von `HarnessDriver` ableiten: Startbefehl, Umgebung und Auswertung einer Ausgabezeile. Vorbild mit Archons Modell-Zugang: `backend/arcx_harness_opencode.py`. Vorbild mit eigener Anmeldung (`own_account`): `backend/arcx_harness_claude.py`. Dort hält das Programm die Kostengrenze selbst ein, und ein Abo wird mit 0 € gebucht. Nennt ein Programm keinen Preis, rechnet der Treiber ihn aus der Preisliste des Anbieters aus (`backend/arcx_harness_codex.py`).
 2. Protokollnamen in `AdapterProtocol` (`backend/arcx_loader.py`) und Treiber in `_HARNESS_DRIVERS` (`backend/arcx_runtime.py`) eintragen.
 3. Manifest unter `plugins/arcx/<id>/arcx.json` anlegen und `python scripts/build_nexus_registry.py` ausführen.
+
+**Bezahlte Dienste ohne eigenes Programm** laufen als `python_module`. Nennt `run_aex` die Argumente `node` und `credentials`, bekommt es den Schritt und die Zugangsdaten aus dem Manifest. Damit bucht es über `paid_call`. Vorbild: `backend/arcx_higgsfield.py`.
+
+Im Workflow markiert die Firewall alle Texte eines Bausteins als fremd. Unverändert bleiben nur `status`, `error_code` und Felder mit der Endung `_path`, wenn die Datei im Ergebnisordner des Laufs liegt.
 
 Pfad-Eingaben müssen einen Namen aus `PATH_ARG_KEYS` (`backend/tool_warrants.py`) tragen, zum Beispiel `workspace_dir`. Sonst lehnt die Pfadsperre den Baustein ab.
 

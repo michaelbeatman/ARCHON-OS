@@ -793,6 +793,41 @@ def _finalize_external_result(data_dict: Dict[str, Any]) -> Dict[str, Any]:
         "data": external,
     }
 
+def node_timeout_sec(node: Dict[str, Any]) -> float:
+    """Zeitgrenze des Schritts, sonst die aus dem ARCX-Manifest, sonst 180 Sekunden."""
+    own = node.get("timeout_sec")
+    if not own and str(node.get("type") or "").startswith("aex:"):
+        own = (get_workflow_node_plugin(str(node["type"])) or {}).get("timeout_sec")
+    return max(5.0, min(900.0, float(own or 180.0)))
+
+
+def _guarded_aex_result(tool_name: str, res: Dict[str, Any]) -> Dict[str, Any]:
+    """Texte bleiben durch die Firewall markiert. Steuerfelder der Laufzeit braucht der Workflow im Original:
+
+    Status, Fehlercode und Pfade von Dateien, die wirklich im Ergebnisordner dieses Laufs liegen.
+    """
+    from backend.tool_runtime import guard_result, guard_result_payload
+
+    verdict = guard_result(tool_name, res)
+    code = str(verdict.get("error_code") or "")
+    # Eine Fehlermeldung hat keinen Inhalt. Das ist kein leeres Ergebnis, die Meldung muss ankommen.
+    reported = code == "TOOL_REPORTED_ERROR" or (code == "EMPTY_TOOL_RESULT" and res.get("status") in ("error", "blocked"))
+    if verdict.get("status") == "error" and not reported:
+        return {"status": "blocked", "error": code or "TOOL_OUTPUT_BLOCKED", "content": ""}
+    payload = dict(guard_result_payload(verdict))
+    payload["status"] = res["status"] if res.get("status") in ("ok", "error", "blocked") else "ok"
+    if payload["status"] != "ok":
+        payload["needs_human"] = True  # wie bisher: kein stiller zweiter Versuch mit Aussenwirkung
+    if re.fullmatch(r"[A-Z][A-Z0-9_]{2,60}", str(res.get("error_code") or "")):
+        payload["error_code"] = res["error_code"]
+    folder = str(res.get("artifact_dir") or "")
+    for key, value in res.items():
+        if folder and key.endswith("_path") and isinstance(value, str) and os.path.isfile(value):
+            if os.path.commonpath([os.path.realpath(folder), os.path.realpath(value)]) == os.path.realpath(folder):
+                payload[key] = value
+    return payload
+
+
 async def execute_workflow_node_plugin(
     plugin_id: str,
     node: Dict[str, Any],
@@ -844,15 +879,7 @@ async def execute_workflow_node_plugin(
     if spec.get("aex") and spec.get("aex_id"):
         from backend.arcx_runtime import execute_aex_plugin
         res = await execute_aex_plugin(str(spec["aex_id"]), resolved_params, node)
-        verdict = guard_result(f"node_plugin:{spec['plugin_id']}", res)
-        from backend.tool_runtime import guard_result_payload
-        if isinstance(verdict, dict) and str(verdict.get("status") or "") == "error":
-            return {
-                "status": "blocked",
-                "error": str(verdict.get("error_code") or "TOOL_OUTPUT_BLOCKED"),
-                "content": "",
-            }
-        return guard_result_payload(verdict)
+        return _guarded_aex_result(f"node_plugin:{spec['plugin_id']}", res)
 
     # Generischer 3rd-Party HTTP/MCP-Adapter fuer JSON-Plugins in plugins/workflow_nodes/
     adapter = str(spec.get("adapter") or "http").lower()

@@ -1,0 +1,132 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "higgsfield",
+  "name": "Higgsfield",
+  "version": "1.0.0",
+  "description": "Erzeugt ein Video aus einer Beschreibung mit Kling 4.5 über Higgsfield. Mit Freigabe, Preisabfrage vor dem Auftrag und Kostengrenze.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_higgsfield",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_irreversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [
+    {
+      "env_key": "HIGGSFIELD_API_KEY_ID",
+      "label": "Higgsfield Key-ID",
+      "required": true,
+      "description": "Aus console.higgsfield.ai",
+      "auth_header": ""
+    },
+    {
+      "env_key": "HIGGSFIELD_API_KEY_SECRET",
+      "label": "Higgsfield Secret",
+      "required": true,
+      "description": "Aus console.higgsfield.ai",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "🎥",
+    "banner_color": "#0f766e",
+    "logo_url": "",
+    "docs_url": "https://docs.higgsfield.ai",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {},
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": false,
+      "description": "Was soll das Video zeigen?",
+      "filename": "",
+      "default": null
+    },
+    "duration_sec": {
+      "type": "text",
+      "required": false,
+      "description": "Länge in Sekunden, 3 bis 45",
+      "filename": "",
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "text",
+      "required": false,
+      "description": "9:16, 16:9, 1:1, 3:4, 4:3 oder 21:9",
+      "filename": "",
+      "default": "9:16"
+    },
+    "resolution": {
+      "type": "text",
+      "required": false,
+      "description": "480p (Entwurf) oder 1080p",
+      "filename": "",
+      "default": "480p"
+    },
+    "max_cost_eur": {
+      "type": "text",
+      "required": false,
+      "description": "Kostengrenze in Euro",
+      "filename": "",
+      "default": "0.50"
+    },
+    "request_id": {
+      "type": "text",
+      "required": false,
+      "description": "Nur zum Abholen: Auftragsnummer eines schon bezahlten Videos",
+      "filename": "",
+      "default": null
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    },
+    "video_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Pfad der MP4-Datei",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://higgsfield.ai",
+    "author": "Archon OS"
+  }
+}

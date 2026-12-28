@@ -808,7 +808,9 @@ async def _exec_with_retry_and_timeout(
     """
     # D13/MED: harter Retry-Cap von 2 — höhere Node-Werte werden heruntergeklemmt.
     max_retries = max(0, min(2, int(node.get("max_retries") or 0)))
-    timeout_sec = max(5.0, min(900.0, float(node.get("timeout_sec") or 180.0)))
+    from backend.workflow_node_plugins import node_timeout_sec
+
+    timeout_sec = node_timeout_sec(node)
     last_err = ""
     for attempt in range(max_retries + 1):
         try:

@@ -87,6 +87,7 @@ FORBIDDEN_SYSTEM_PREFIXES = ("/etc/", "/root/", "/proc/", "/sys/", "c:/windows",
 SENSITIVE_FILENAMES = (
     ".env", "id_rsa", "id_ed25519", "shadow", "passwd", "credentials.json",
     ".credentials.json",  # Anmeldung von Claude Code
+    "auth.json",  # Anmeldung von Codex und OpenCode
     "warrant_hmac.key",
 )
 

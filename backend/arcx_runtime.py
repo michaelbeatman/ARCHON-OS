@@ -28,6 +28,7 @@ from urllib.parse import urlparse
 
 from backend.arcx_harness import HarnessDriver, foreign_process_env, run_harness
 from backend.arcx_harness_claude import ClaudeCodeDriver
+from backend.arcx_harness_codex import CodexDriver
 from backend.arcx_harness_opencode import OpenCodeDriver
 from backend.arcx_loader import (
     AEX_ROOT_DIR,
@@ -43,6 +44,7 @@ logger = logging.getLogger("archon_os")
 # adapter.protocol -> Treiber. Weitere Programme brauchen nur einen Treiber und ein Manifest.
 _HARNESS_DRIVERS: Dict[str, HarnessDriver] = {
     "claude_print": ClaudeCodeDriver(),
+    "codex_exec": CodexDriver(),
     "opencode_run": OpenCodeDriver(),
 }
 
@@ -561,10 +563,14 @@ async def execute_aex_plugin(
         fn = getattr(mod, "run_aex", None)
         if not callable(fn):
             return {"status": "error", "error": f"Modul '{mod_path}' exportiert kein run_aex().", "content": ""}
-        res = fn(merged_inputs, manifest.settings, str(artifact_dir))
+        # Bezahlte Bausteine brauchen Schritt (Budget, Aufgabe) und Zugangsdaten. Nur wer sie nennt, bekommt sie.
+        context = {"node": {**node, "timeout_sec": timeout_sec}, "credentials": cred_values}
+        wanted = inspect.signature(fn).parameters
+        res = fn(merged_inputs, manifest.settings, str(artifact_dir), **{k: v for k, v in context.items() if k in wanted})
         if inspect.isawaitable(res):
             res = await asyncio.wait_for(res, timeout=timeout_sec)
-        _record_aex_audit(manifest.id, "ok", {"adapter": "python_module", "module": mod_path})
+        failed = isinstance(res, dict) and res.get("status") in ("error", "blocked")
+        _record_aex_audit(manifest.id, "failed" if failed else "ok", {"adapter": "python_module", "module": mod_path})
         if isinstance(res, dict):
             return {"status": "ok", **res, "artifact_dir": str(artifact_dir), "aex_id": manifest.id}
         return {"status": "ok", "content": str(res), "artifact_dir": str(artifact_dir), "aex_id": manifest.id}

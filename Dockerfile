@@ -79,6 +79,28 @@ RUN set -eu; \
     rm -rf /tmp/package /tmp/claude.tgz; \
     /usr/local/bin/claude --version
 
+# Codex fuer den ARCX-Baustein "codex" (rund 380 MB, Apache-2.0, ab Werk aus, an mit
+# ARCHON_WITH_CODEX=1). Unveraenderte Originalprogramme, Version und SHA-256 gepinnt.
+ARG ARCHON_WITH_CODEX=0
+ARG CODEX_VERSION=0.180.0
+ARG CODEX_SHA256_AMD64=237ce4730665925c4d49d870daf3a26605a24fdc60987abc939c47085ab44571
+ARG CODEX_SHA256_ARM64=c023b0091a4ecbd300f3dccdda38c65b325149569afd3b23878a151ee6372c12
+RUN set -eu; \
+    [ "${ARCHON_WITH_CODEX}" = "1" ] || exit 0; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64|x86_64) CX_ARCH="x64"; CX_DIR="x86_64-unknown-linux-musl"; CX_SHA="${CODEX_SHA256_AMD64}" ;; \
+      arm64|aarch64) CX_ARCH="arm64"; CX_DIR="aarch64-unknown-linux-musl"; CX_SHA="${CODEX_SHA256_ARM64}" ;; \
+      *) echo "codex: unsupported TARGETARCH ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://registry.npmjs.org/@openai/codex/-/codex-${CODEX_VERSION}-linux-${CX_ARCH}.tgz" -o /tmp/codex.tgz; \
+    echo "${CX_SHA}  /tmp/codex.tgz" | sha256sum -c -; \
+    mkdir -p /opt/codex; \
+    tar -xz -C /opt/codex --strip-components=3 --no-same-owner -f /tmp/codex.tgz \
+      "package/vendor/${CX_DIR}/bin" "package/vendor/${CX_DIR}/codex-path" "package/vendor/${CX_DIR}/codex-package.json"; \
+    ln -s /opt/codex/bin/codex /usr/local/bin/codex; \
+    rm -f /tmp/codex.tgz; \
+    /usr/local/bin/codex --version
+
 # Non-root runtime user & group
 RUN groupadd -g 1000 streamlitgroup && \
     useradd -u 1000 -g streamlitgroup -m -s /bin/bash streamlituser
@@ -119,9 +141,10 @@ RUN cp /app/agents.json /app/agent_workspace/agents.json && \
     chown -R streamlituser:streamlitgroup /app/agent_workspace /app/data
 
 ARG ARCHON_BUILD_COMMIT=""
-# Claude Code legt Anmeldung und Zustand hier ab, damit sie einen Neustart ueberstehen.
+# Claude Code und Codex legen Anmeldung und Zustand hier ab, damit sie einen Neustart ueberstehen.
 ENV PYTHONUNBUFFERED=1 \
     CLAUDE_CONFIG_DIR=/app/data/claude-code \
+    CODEX_HOME=/app/data/codex \
     ARCHON_BUILD_COMMIT=${ARCHON_BUILD_COMMIT}
 
 VOLUME ["/app/data", "/app/agent_workspace"]

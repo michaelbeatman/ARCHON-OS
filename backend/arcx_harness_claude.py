@@ -108,6 +108,7 @@ class ClaudeCodeDriver(HarnessDriver):
 
     @staticmethod
     def _read_result(event: Dict[str, Any], usage: HarnessUsage) -> None:
+        usage.finished = True
         usage.reported_cost_usd = float(event.get("total_cost_usd") or 0.0)
         # Die Summe je Modell enthaelt auch Nebenaufrufe und ersetzt die Zwischenstaende.
         models = [m for m in (event.get("modelUsage") or {}).values() if isinstance(m, dict)]

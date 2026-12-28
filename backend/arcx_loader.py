@@ -60,6 +60,7 @@ AdapterProtocol = Literal[
     "rosbridge",
     "hook",
     "claude_print",  # cli: Agenten-Programm mit Treiber in backend/arcx_harness.py
+    "codex_exec",
     "opencode_run",  # cli: Agenten-Programm mit Treiber in backend/arcx_harness.py
 ]
 
@@ -531,6 +532,7 @@ def to_workflow_node_spec(manifest: AexManifest) -> Dict[str, Any]:
         "description": manifest.description,
         "adapter": manifest.adapter.type,
         "protocol": manifest.adapter.protocol,
+        "timeout_sec": manifest.adapter.timeout_sec,
         "trust_tier": manifest.trust_tier,
         "safety": manifest.safety.model_dump(mode="json"),
         "enabled": manifest.enabled,

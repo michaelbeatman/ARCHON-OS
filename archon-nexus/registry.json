@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-28T14:36:05+00:00",
+  "generated_at": "2026-12-28T14:52:10+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 31,
+  "count": 33,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -205,17 +205,58 @@
       "ui_surface_slot": "none",
       "ui_surface_label": "",
       "source": {
-        "repo_url": "https://github.com/anomalyco/opencode",
+        "repo_url": "https://github.com/anthropics/claude-code",
         "commit_sha": "",
-        "homepage": "https://opencode.ai",
-        "author": "Anomaly"
+        "homepage": "https://code.claude.com",
+        "author": "Anthropic"
       },
       "credentials_required": [],
       "community_adapter": true,
       "official_vendor": false,
       "manifest_path": "extensions/claude-code/arcx.json",
       "readme_path": "extensions/claude-code/README.md",
-      "sha256": "fc36536dd34cf3414bbc7a61d81e4ae1ae8f08c7b7ae2360a74468f21991b507"
+      "sha256": "51d9ec48bb06d91328988c24c71b2d9a3a52b65ce043bb2dbc08784b7908e6f4"
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "version": "1.0.0",
+      "description": "Lässt Codex von OpenAI an einer Kopie deines Ordners arbeiten und liefert Antwort und Patch. Mit Freigabe, Kostengrenze und deiner eigenen Anmeldung.",
+      "category": "coding",
+      "license": "Apache-2.0",
+      "adapter_type": "cli",
+      "protocol": "codex_exec",
+      "trust_tier": "sandboxed",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🧩",
+        "banner_color": "#1e293b",
+        "logo_url": "",
+        "docs_url": "https://developers.openai.com/codex",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "https://github.com/openai/codex",
+        "commit_sha": "",
+        "homepage": "https://developers.openai.com/codex",
+        "author": "OpenAI"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/codex/arcx.json",
+      "readme_path": "extensions/codex/README.md",
+      "sha256": "195d665bbd4d52e9db5cae0f6f41d55833699629254d27b9bee96a12c8a8d96e"
     },
     {
       "id": "comfyui",
@@ -630,6 +671,50 @@
       "manifest_path": "extensions/handy-stt/arcx.json",
       "readme_path": "extensions/handy-stt/README.md",
       "sha256": "b4929eb8192e1848c9522dfff269b5f9068f8d1b5cb563cbfe46ef816df66d15"
+    },
+    {
+      "id": "higgsfield",
+      "name": "Higgsfield",
+      "version": "1.0.0",
+      "description": "Erzeugt ein Video aus einer Beschreibung mit Kling 4.5 über Higgsfield. Mit Freigabe, Preisabfrage vor dem Auftrag und Kostengrenze.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_irreversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🎥",
+        "banner_color": "#0f766e",
+        "logo_url": "",
+        "docs_url": "https://docs.higgsfield.ai",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://higgsfield.ai",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "HIGGSFIELD_API_KEY_ID",
+        "HIGGSFIELD_API_KEY_SECRET"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/higgsfield/arcx.json",
+      "readme_path": "extensions/higgsfield/README.md",
+      "sha256": "d0bc5ff57802401f9ee88917b8a5f8e165747063e879a1d38ef4c0702640b376"
     },
     {
       "id": "image-gen",

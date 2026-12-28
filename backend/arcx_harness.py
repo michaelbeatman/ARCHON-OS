@@ -1,4 +1,4 @@
-"""ARCX-Harness: fremde Agenten-Programme (OpenCode, Claude Code, spaeter Codex) als Baustein.
+"""ARCX-Harness: fremde Agenten-Programme (OpenCode, Claude Code, Codex) als Baustein.
 
 Gemeinsamer Rahmen fuer alle Programme: Arbeitskopie statt Original, Reservierung in der
 BudgetBank, Abbruch beim Erreichen der Kosten- oder Token-Grenze, Ergebnis als Patch.
@@ -77,6 +77,10 @@ class HarnessUsage:
     error_code: str = "HARNESS_FAILED"
     # Nur bei Programmen mit eigener Anmeldung: deren eigene Abrechnung.
     reported_cost_usd: Optional[float] = None
+    # True: Das Programm ist fertig und hat abgerechnet. Danach verwirft keine Grenze mehr das Ergebnis.
+    finished: bool = False
+    model: str = ""
+    session: str = ""
     seen: Set[str] = field(default_factory=set)
 
     @property
@@ -105,6 +109,9 @@ class HarnessDriver:
     def prepaid(self, binary: str) -> bool:
         """Laeuft die Anmeldung ueber ein Abo? Ohne Anmeldung ``HarnessError``."""
         return False
+
+    def finish(self, usage: HarnessUsage) -> None:
+        """Nach dem Ende, auch nach einem Abbruch: letzten Verbrauch lesen und aufraeumen."""
 
 
 def foreign_process_env(extra: Mapping[str, str], *, keep_home: bool = True) -> Dict[str, str]:
@@ -266,8 +273,11 @@ class _Limits:
     def exceeded(self, usage: HarnessUsage) -> Optional[HarnessError]:
         from backend.daily_budget import USD_TO_EUR_RATE
 
-        spent = self.price.cost_usd(usage) * USD_TO_EUR_RATE
-        if not self.self_limited and spent >= self.cost_eur:
+        if usage.finished:
+            return None
+        known = not self.self_limited or usage.reported_cost_usd is not None
+        spent = self.spent_usd(usage) * USD_TO_EUR_RATE
+        if known and spent >= self.cost_eur:
             return HarnessError(
                 "TASK_EUR_BUDGET_EXCEEDED",
                 f"Kostengrenze erreicht: {spent:.2f} € von {self.cost_eur:.2f} €. Das Programm wurde beendet.",
@@ -421,6 +431,13 @@ def _failure(code: str, message: str) -> Dict[str, Any]:
     return {"status": "error", "error_code": code, "error": message, "content": "", "needs_human": True}
 
 
+def _finish(driver: HarnessDriver, usage: HarnessUsage) -> None:
+    try:
+        driver.finish(usage)
+    except OSError:
+        logger.exception("[Harness] %s: Aufräumen fehlgeschlagen", driver.program)
+
+
 async def run_harness(
     driver: HarnessDriver, *, inputs: Mapping[str, Any], settings: Mapping[str, Any],
     node: Mapping[str, Any], artifact_dir: Path, timeout_sec: int,
@@ -458,7 +475,7 @@ async def run_harness(
     if not hold.get("allowed"):
         return _failure(str(hold.get("error_code") or "BUDGET_BLOCKED"), str(hold.get("reason") or "Budget erschöpft."))
 
-    usage = HarnessUsage()
+    usage = HarnessUsage(model=model)
     try:
         result_dir = _result_dir(artifact_dir, node)
         # Etwas frueher als der Workflow-Runner abbrechen, damit dessen Wiederholung nicht greift.
@@ -473,6 +490,7 @@ async def run_harness(
         logger.exception("[Harness] %s: Dateifehler", driver.program)
         outcome = _failure("HARNESS_FAILED", f"Dateifehler: {exc}")
     finally:
+        _finish(driver, usage)
         spent = limits.spent_usd(usage)
         cost = 0.0 if prepaid else spent
         # Direkt und nicht im Thread: muss auch beim Abbruch des Laufs gebucht werden.
@@ -481,6 +499,6 @@ async def run_harness(
             logger.error("[Harness] Verbrauch nicht gebucht: %s", booked)
     return {
         **outcome, "model": model, "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens,
-        "cost_usd": round(cost, 6), "cost_unverified": limits.price.unverified or (own and usage.reported_cost_usd is None),
+        "cost_usd": round(cost, 6), "cost_unverified": limits.price.unverified or (own and not usage.finished),
         **({"plan_value_usd": round(spent, 6)} if prepaid else {}),
     }

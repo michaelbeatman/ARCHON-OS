@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-28T14:15:28+00:00",
+  "generated_at": "2026-12-28T14:36:05+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 29,
+  "count": 31,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -52,6 +52,47 @@
       "manifest_path": "extensions/a2a-peer-agent/arcx.json",
       "readme_path": "extensions/a2a-peer-agent/README.md",
       "sha256": "5f0724d7e3133442bfa77771431cb3b45511a81676d225307f26a96cdaf1c582"
+    },
+    {
+      "id": "api-finder",
+      "name": "API-Finder",
+      "version": "1.0.0",
+      "description": "Prüft vor einer Browser-Automation, ob eine Website eine API-Beschreibung, eine Sitemap oder einen Feed anbietet.",
+      "category": "research",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "🔎",
+        "banner_color": "#15803d",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/api-finder/arcx.json",
+      "readme_path": "extensions/api-finder/README.md",
+      "sha256": "06fed4dc0fb2565849cc7af7439967566ff1a11d6d26251d0b5658e8f5e0e412"
     },
     {
       "id": "calendar-publish",
@@ -420,6 +461,47 @@
       "manifest_path": "extensions/erp-sevdesk/arcx.json",
       "readme_path": "extensions/erp-sevdesk/README.md",
       "sha256": "9d31b4dc565520506acecbfd27ed025d50f290403f9b3e8cb83d9afd254f4c92"
+    },
+    {
+      "id": "feed-reader",
+      "name": "Feed-Leser",
+      "version": "1.0.0",
+      "description": "Liest neue Einträge aus Reddit, YouTube-Kanälen und RSS-Feeds, ohne API-Schlüssel und ohne Kosten.",
+      "category": "research",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false
+      },
+      "ui": {
+        "icon": "📰",
+        "banner_color": "#15803d",
+        "logo_url": "",
+        "docs_url": "",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/feed-reader/arcx.json",
+      "readme_path": "extensions/feed-reader/README.md",
+      "sha256": "29f243d9592745fae112046aa8ba490af81ae2abd88dd0b346b5d8a2e65145f5"
     },
     {
       "id": "ffmpeg-transcode",

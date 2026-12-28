@@ -21,7 +21,9 @@ def get(path, timeout=15):
     except Exception as e:
         return None, round((time.time() - t) * 1000), 0, type(e).__name__ + ": " + str(e)[:120]
 
-spec = json.loads(urllib.request.urlopen(BASE + "/openapi.json", timeout=20).read())
+spec = json.loads(urllib.request.urlopen(
+    urllib.request.Request(BASE + "/openapi.json", headers=_archon_headers()), timeout=20
+).read())
 results = []
 for path, ops in sorted(spec.get("paths", {}).items()):
     if "get" not in ops:

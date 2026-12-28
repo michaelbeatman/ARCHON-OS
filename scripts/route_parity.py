@@ -13,6 +13,7 @@ Normalisierung: sortierte Liste "METHOD PATH" + Metadaten (paths count, operatio
 import argparse
 import json
 import sys
+import urllib.parse
 import urllib.request
 import urllib.error
 from datetime import datetime, UTC
@@ -22,7 +23,13 @@ from typing import Dict, List, Set, Tuple, Optional
 
 def fetch_openapi(url: str) -> dict:
     """Holt openapi.json via HTTP."""
-    req = urllib.request.Request(url, headers={'Accept': 'application/json'})
+    headers = {'Accept': 'application/json'}
+    # /openapi.json verlangt Anmeldung. Der Token geht nur an den eigenen Rechner.
+    if urllib.parse.urlsplit(url).hostname in ('127.0.0.1', 'localhost', '::1'):
+        from _archon_auth import headers as _archon_headers
+
+        headers.update(_archon_headers())
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=10) as resp:
         return json.load(resp)
 

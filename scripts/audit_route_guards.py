@@ -274,9 +274,9 @@ def main() -> int:
     read_guarded = [r for r in read if r["guarded"]]
 
     # Auth-Gate-Abdeckung (Spiegel von archon/core/constants.py + main.py Middleware)
-    public_prefixes = ("/static/", "/api/auth/login", "/api/auth/status", "/docs", "/redoc")
+    public_prefixes = ("/static/", "/api/auth/login", "/api/auth/status")
     protected_prefixes = ("/omniroute-proxy", "/n8n-proxy", "/rest/", "/hud", "/mobile", "/m", "/v2")
-    public_exact = {"/", "/health", "/metrics", "/favicon.ico", "/openapi.json", "/login", "/docs", "/redoc"}
+    public_exact = {"/", "/health", "/metrics", "/favicon.ico", "/login"}
 
     def gate_status(p: str) -> str:
         p = p or ""

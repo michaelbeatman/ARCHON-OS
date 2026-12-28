@@ -33,8 +33,9 @@ __all__ = [
 ]
 
 _AUTH_PUBLIC_EXACT: Set[str] = {
-    "/", "/health", "/livez", "/readyz", "/metrics", "/favicon.ico", "/openapi.json",
-    "/login", "/docs", "/redoc",
+    "/", "/health", "/livez", "/readyz", "/metrics", "/favicon.ico", "/login",
+    # /docs, /redoc und /openapi.json bewusst NICHT oeffentlich: sie listen
+    # saemtliche Endpunkte samt Eingabefeldern auf. Mit Session erreichbar.
     # Randluecken: exakt /static (ohne Slash) wurde vom Prefix "/static/"
     # nicht erfasst und lief in einen Login-Redirect. /mcp/info ist
     # bewusst oeffentlich, wird aber vom Protected-Prefix "/m" erfasst.

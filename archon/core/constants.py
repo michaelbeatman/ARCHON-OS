@@ -24,7 +24,7 @@ from archon.core.runtime import APP_ROOT
 # Oeffentliche Praefixe ohne Login. Bewusst Tupel, nicht Set: Sets sind mutabel.
 _AUTH_PUBLIC_PREFIXES = (
     "/static/", "/static_v2/", "/api/auth/login", "/api/auth/status",
-    "/docs", "/redoc", "/api/demo/",
+    "/api/demo/",
     # 03.12.2026: React-UI (Next UI) liegt jetzt auf "/". Ihre Assets und die
     # SPA-Einstiegsseite sind reine Dateien (kein API) und muessen ohne Session
     # laden koennen — sonst bekommt der Browser eine Login-Weiterleitung statt

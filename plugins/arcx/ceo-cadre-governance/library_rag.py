@@ -289,6 +289,11 @@ def _embed_query_openrouter(query_text: str) -> Optional[Tuple[array.array, floa
         },
     )
     try:
+        # Der Suchtext verlaesst das Haus: gleiche Sperre wie bei Modell-Aufrufen.
+        # Blockiert sie, sucht die Bibliothek nur mit der lokalen Volltextsuche.
+        from backend.llm_egress_guard import enforce_egress_firewall_for_url
+
+        enforce_egress_firewall_for_url(req.full_url, agent_id="library_rag")
         with urllib.request.urlopen(req, timeout=6.0) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             vec_list = data.get("data", [{}])[0].get("embedding")

@@ -42,6 +42,12 @@ class _FakeHttpxResp:
         return self._payload
 
 
+def _shown_hash(client, task_id, headers=None):
+    """Pruefwert aus der Kanban-Anzeige, wie ihn die Oberflaeche beim Freigeben mitschickt."""
+    detail = client.get(f"/api/operations/kanban/tasks/{task_id}", headers=headers)
+    assert detail.status_code == 200, detail.text
+    return detail.json()["task"]["decision"]["content_hash"]
+
 def _setup_p2c_env(tmp_path, monkeypatch, *, search_hits: bool = True, llm_status: int = 200):
     import archon.core.dispatch_llm_fallback as dfb
     import archon.core.dispatch_llm_transport as dtr
@@ -288,7 +294,7 @@ def test_kurzvideo_pilot_reaches_script_gate_with_clean_search_openrouter_model_
         _, g1 = _wait_node(env["dres"], run_id, "kv_plan_gate", {"awaiting_gate"}, env["wf_db"])
         dec1 = g1["output"]["decision_id"]
         assert dec1
-        resp = client.post("/api/decisions/decide", json={"task_id": dec1, "decision": "approve"}, headers={"X-Test-User": "admin"})
+        resp = client.post("/api/decisions/decide", json={"task_id": dec1, "decision": "approve", "content_hash": _shown_hash(client, dec1, {"X-Test-User": "admin"})}, headers={"X-Test-User": "admin"})
         assert resp.status_code == 200, resp.text
 
         run, g2 = _wait_node(env["dres"], run_id, "kv_script_gate", {"awaiting_gate"}, env["wf_db"], timeout=20.0)
@@ -330,7 +336,7 @@ def test_research_no_hits_fails_with_clear_reason(tmp_path, monkeypatch):
         run_id = res["run_id"]
         task_by_node = {t["node_id"]: t["task_id"] for t in res["created_tasks"]}
         _, g1 = _wait_node(env["dres"], run_id, "kv_plan_gate", {"awaiting_gate"}, env["wf_db"])
-        assert client.post("/api/decisions/decide", json={"task_id": g1["output"]["decision_id"], "decision": "approve"}, headers={"X-Test-User": "admin"}).status_code == 200
+        assert client.post("/api/decisions/decide", json={"task_id": g1["output"]["decision_id"], "decision": "approve", "content_hash": _shown_hash(client, g1["output"]["decision_id"], {"X-Test-User": "admin"})}, headers={"X-Test-User": "admin"}).status_code == 200
 
         run, rnode = _wait_node(env["dres"], run_id, "kv_research", {"failed"}, env["wf_db"], timeout=15.0)
         assert rnode["status"] == "failed"
@@ -355,7 +361,7 @@ def test_research_model_error_fails_with_clear_reason(tmp_path, monkeypatch):
         run_id = res["run_id"]
         task_by_node = {t["node_id"]: t["task_id"] for t in res["created_tasks"]}
         _, g1 = _wait_node(env["dres"], run_id, "kv_plan_gate", {"awaiting_gate"}, env["wf_db"])
-        assert client.post("/api/decisions/decide", json={"task_id": g1["output"]["decision_id"], "decision": "approve"}, headers={"X-Test-User": "admin"}).status_code == 200
+        assert client.post("/api/decisions/decide", json={"task_id": g1["output"]["decision_id"], "decision": "approve", "content_hash": _shown_hash(client, g1["output"]["decision_id"], {"X-Test-User": "admin"})}, headers={"X-Test-User": "admin"}).status_code == 200
 
         run, rnode = _wait_node(env["dres"], run_id, "kv_research", {"failed"}, env["wf_db"], timeout=15.0)
         assert rnode["status"] == "failed"

@@ -210,7 +210,12 @@ def test_p2d_decide_on_blocked_run_returns_error_and_keeps_open(tmp_path: Path, 
     app.include_router(dec_mod.router)
     client = TestClient(app)
 
-    resp = client.post("/api/decisions/decide", json={"task_id": "t-blk1", "decision": "approve"})
+    from backend.approval_content_hash import resolve_decision_content_hash
+
+    shown = resolve_decision_content_hash("t-blk1", state_meta["tasks"]["t-blk1"]["decision"])
+    resp = client.post(
+        "/api/decisions/decide", json={"task_id": "t-blk1", "decision": "approve", "content_hash": shown}
+    )
     assert resp.status_code in (409, 422, 400), f"Erwartet Fehlerstatus bei gesperrtem Lauf, bekam {resp.status_code}: {resp.text}"
     assert "blocked" in resp.text.lower() or "gesperrt" in resp.text.lower() or "wartet" in resp.text.lower()
     # Entscheidung muss offen bleiben

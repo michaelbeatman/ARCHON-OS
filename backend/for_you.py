@@ -331,7 +331,7 @@ def _card_details(task: Dict[str, Any], decision: Dict[str, Any]) -> Dict[str, A
 
 
 def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
-    from backend.approval_content_hash import content_hash_for_decision
+    from backend.approval_content_hash import resolve_decision_content_hash
 
     run_id, _, node_id = ref_id.partition(":")
     context = load_workflow_gate_context(ref_id)
@@ -368,7 +368,7 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
         "who": str(decision.get("created_by") or "").strip(),
         "cost": cost_fact,
         "requires_passkey": False,
-        "content_hash": content_hash_for_decision(task["id"], decision, gate_context=context),
+        "content_hash": resolve_decision_content_hash(task["id"], decision, gate_context=context),
         **gate,
     }
     topic = script["titel"] or _topic_from_title(task["title"])

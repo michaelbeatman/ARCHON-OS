@@ -27,6 +27,17 @@ from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 
+def _shown_hash(client, task_id, headers=None):
+    """Pruefwert aus der Kanban-Anzeige, wie ihn die Oberflaeche beim Freigeben mitschickt."""
+    detail = client.get(f"/api/operations/kanban/tasks/{task_id}", headers=headers)
+    assert detail.status_code == 200, detail.text
+    shown = detail.json()["task"]["decision"]["content_hash"]
+    board = client.get("/api/operations/kanban/tasks", headers=headers)
+    assert board.status_code == 200, board.text
+    cards = [t for bucket in board.json()["columns"].values() for t in bucket if t["id"] == task_id]
+    assert [c["decision"]["content_hash"] for c in cards] == [shown]
+    return shown
+
 def _build_isolated_env(tmp_path, monkeypatch):
     """Isoliert alle DBs/Sidecars in tmp_path, laesst _decision_self_api aber UNVERAENDERT."""
     import archon.core.permissions as perm_mod
@@ -327,7 +338,7 @@ def test_p2b_full_decision_flow_three_runs_and_rejection_and_meta_guard(tmp_path
 
                 resp = client.post(
                     "/api/decisions/decide",
-                    json={"task_id": dec_id, "decision": "approve"},
+                    json={"task_id": dec_id, "decision": "approve", "content_hash": _shown_hash(client, dec_id, auth_headers)},
                     headers=auth_headers,
                 )
                 assert resp.status_code == 200, f"Freigabe {gate_id} fehlgeschlagen ({resp.status_code}): {resp.text}"
@@ -360,7 +371,7 @@ def test_p2b_full_decision_flow_three_runs_and_rejection_and_meta_guard(tmp_path
         )
         rej_run_id = res_rej["run_id"]
         _, dec1 = _wait_for_gate(dres, rej_run_id, "kv_plan_gate", wf_db)
-        assert client.post("/api/decisions/decide", json={"task_id": dec1, "decision": "approve"}, headers=auth_headers).status_code == 200
+        assert client.post("/api/decisions/decide", json={"task_id": dec1, "decision": "approve", "content_hash": _shown_hash(client, dec1, auth_headers)}, headers=auth_headers).status_code == 200
 
         _, dec2 = _wait_for_gate(dres, rej_run_id, "kv_script_gate", wf_db)
         rej_resp = client.post("/api/decisions/decide", json={"task_id": dec2, "decision": "reject"}, headers=auth_headers)

@@ -46,7 +46,13 @@ def _items(client):
 
 
 def _approve(client, task_id):
-    res = client.post("/api/decisions/decide", json={"task_id": task_id, "decision": "approve"}, headers=HEAD)
+    # Genau der Pruefwert, den die Anzeige geliefert hat.
+    listed = next(i["content_hash"] for i in _items(client) if i["id"] == task_id)
+    res = client.post(
+        "/api/decisions/decide",
+        json={"task_id": task_id, "decision": "approve", "content_hash": listed},
+        headers=HEAD,
+    )
     assert res.status_code == 200, res.text
 
 

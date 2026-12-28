@@ -69,11 +69,13 @@ def build_program(_: Target) -> None:
     target = BUNDLE / "programm"
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
-    listed = subprocess.run(["git", "ls-tree", "-rz", "--name-only", "HEAD"], cwd=ROOT, check=True,
-                            capture_output=True).stdout.decode("utf-8").split("\0")
-    wanted = [f for f in listed if f in ROOT_FILES or f.startswith(tuple(d + "/" for d in FOLDERS))
-              or ("/" not in f and f.endswith(".py"))]
-    archive = subprocess.run(["git", "archive", "--format=tar", "HEAD", "--", *wanted], cwd=ROOT, check=True,
+    listed = set(subprocess.run(["git", "ls-tree", "-rz", "--name-only", "HEAD"], cwd=ROOT, check=True,
+                                capture_output=True).stdout.decode("utf-8").split("\0"))
+    root_py = sorted(f for f in listed if "/" not in f and f.endswith(".py"))
+    existing_roots = [f for f in ROOT_FILES if f in listed]
+    existing_folders = [d for d in FOLDERS if any(f.startswith(d + "/") for f in listed)]
+    archive_specs = [*existing_folders, *existing_roots, *root_py]
+    archive = subprocess.run(["git", "archive", "--format=tar", "HEAD", "--", *archive_specs], cwd=ROOT, check=True,
                              capture_output=True).stdout
     subprocess.run(["tar", "-xf", "-", "-C", str(target)], input=archive, check=True)
     npm = shutil.which("npm") or "npm"

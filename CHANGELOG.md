@@ -1,7 +1,12 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [v0.7.4.1] — 2026-12-28
 
+- **Native Windows-Desktop-App (Einzelplatz ohne Docker, `Archon-OS-v0.7.4.1-x64-setup.exe`):** Tauri-2-Fenster mit eingebettetem Python 3.13, eigenem isolierten Datenordner (`ARCHON_SOLO_MODE=1`), festem Port, Übernahme des Studio-Aussehens und Archon-Logo im Start-Screen. Direkt als Download am [GitHub-Release v0.7.4.1](https://github.com/michaelbeatman/ARCHON-OS/releases/tag/v0.7.4.1).
+- **Einrichtungsassistent (M127) für Desktop-Begleitdienste:** Bei frischem Einzelplatz-Datenordner öffnet der Setup-Wizard automatisch. In Schritt 2 erkennt er lokal installierte/laufende Dienste (**Ollama** MIT, **Hermes Agent** Apache-2.0, optional **OmniRoute** MIT) und bietet 1-Klick-Nachladen über offizielle Paketmanager (`winget`/`uv`/`npm`) inkl. Lizenz-Nachweis in `THIRD_PARTY_LICENSES.md`.
+- **Einzelplatz-Zeitplaner statt n8n (`backend/workflow_scheduler.py`):** Vier feste System-Zeitpläne laufen im Einzelplatz direkt ohne n8n (Morgen-Briefing Mo–Fr 07:30, DB-Sicherung So 23:00, stündlicher RSS-/Inbox-Scan, tägliche Themenvorschläge 08:00).
+- **Multi-Plattform-Build-Workflow (`.github/workflows/desktop-build.yml`):** Manueller `workflow_dispatch`-Lauf für Windows, Linux und macOS (Apple Silicon), gepinnte Action-Hashes, reine Artefakt-Erzeugung ohne automatische Veröffentlichung.
+- **Studio-Look als Grunddesign:** Das abgestimmte Design (`config/grunddesign.css`) kommt direkt als Grunddesign mit.
 - **Alle 40 ARCX-Bausteine geprüft, Attrappen repariert oder abgeschaltet:** Jeder Baustein zeigt jetzt im Plugin-Studio, wie weit er geprüft ist und was er braucht.
   - KinoCut schneidet wirklich Videos (bisher entstanden nur Textskripte). n8n, Graphify, Scrapling, MQTT, A2A und die Zentralbibliothek laufen, FFmpeg beherrscht Tempo und Schriftzug, die Sprachausgabe liefert echtes WAV.
   - **Bausteine für Programme auf dem eigenen Rechner:** ComfyUI, YuE2-Musik, Spracherkennung und Meeting-Mitschrift (Whisper), OmniVoice und Texterkennung (LiteParse) sprechen jetzt die echten Schnittstellen dieser Programme an. ComfyUI nimmt auch eigene Abläufe („Export (API)“). Die Programme müssen laufen, die Adresse steht in den Einstellungen des Bausteins.

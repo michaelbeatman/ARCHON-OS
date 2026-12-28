@@ -9,12 +9,12 @@ Routet Systemereignisse nach Schweregrad und Ruhezeit-Richtlinien:
   und für das Morgen-Standup gepuffert.
 """
 
-import os
-import sys
-import json
-import sqlite3
 import datetime
-from typing import Dict, Any, List, Optional, Tuple
+import json
+import os
+import sqlite3
+import sys
+from typing import Any, Dict, List, Optional, Tuple
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -151,7 +151,8 @@ class NotificationHub:
             "quiet_hours_end": "07:00",
             "allow_critical_during_quiet_hours": True,
             "telegram_enabled": True,
-            "telegram_min_severity": "WARNING"
+            "telegram_min_severity": "WARNING",
+            "web_push_enabled": True,
         }
         try:
             from backend.autonomy_settings import get_module_config
@@ -199,6 +200,60 @@ class NotificationHub:
         else:
             # Nachtübergreifend (z. B. 22:00 bis 07:00)
             return current_time >= start or current_time <= end
+
+    def _dispatch_web_push(
+        self,
+        *,
+        sev: str,
+        category: str,
+        policy: Dict[str, Any],
+        in_quiet: bool,
+        metadata: Optional[Dict[str, Any]],
+        dispatched_channels: List[str],
+    ) -> Tuple[Optional[Dict[str, Any]], bool]:
+        """Leitet sparsame Meldungen an Web Push weiter (nie Nachrichtentext/Befehle)."""
+        if not policy.get("enabled", True) or not policy.get("web_push_enabled", True):
+            return None, False
+        meta = metadata if isinstance(metadata, dict) else {}
+        cat_l = str(category or "").lower()
+        is_critical = sev == "CRITICAL"
+        is_warning = sev == "WARNING"
+        should_push = (
+            is_critical
+            or (is_warning and policy.get("telegram_min_severity", "WARNING") == "WARNING")
+            or any(tok in cat_l for tok in ("approval", "freigabe", "gate", "decision", "video", "budget", "blocked"))
+            or bool(meta.get("push_kind"))
+        )
+        if not should_push:
+            return None, False
+        allow_crit = bool(policy.get("allow_critical_during_quiet_hours", True))
+        if in_quiet and not (is_critical and allow_crit):
+            dispatched_channels.append("web_push_quiet_suppressed")
+            return {"sent": 0, "suppressed_by_quiet_hours": True, "reason": "quiet_hours"}, True
+        try:
+            from backend.web_push import send_notification_push
+
+            res = send_notification_push(
+                who=meta.get("who"),
+                kind=meta.get("push_kind"),
+                category=category,
+                task_id=str(meta.get("task_id") or ""),
+                user_id=meta.get("user_id"),
+                in_quiet_hours=in_quiet,
+                is_critical=is_critical,
+                allow_critical_during_quiet_hours=allow_crit,
+            )
+        except Exception as exc:
+            print(f"[NotificationHub] Web-Push-Versand fehlgeschlagen: {exc}", file=sys.stderr)
+            dispatched_channels.append("web_push_failed")
+            return {"sent": 0, "failed": 1, "reason": "error"}, False
+        if res.get("blocked_zero_egress"):
+            dispatched_channels.append("web_push_blocked_zero_egress")
+        elif res.get("sent", 0) > 0:
+            dispatched_channels.append("web_push")
+        elif res.get("failed", 0) > 0:
+            dispatched_channels.append("web_push_failed")
+        return res, False
 
     def dispatch_notification(
         self,
@@ -274,6 +329,16 @@ class NotificationHub:
                         dispatched_channels.append("ceo_inbox_unavailable")
                         dispatched_channels.append("telegram_failed")
 
+        web_push_result, push_suppressed = self._dispatch_web_push(
+            sev=sev,
+            category=category,
+            policy=policy,
+            in_quiet=in_quiet,
+            metadata=metadata,
+            dispatched_channels=dispatched_channels,
+        )
+        was_suppressed = was_suppressed or push_suppressed
+
         # In SQLite protokollieren
         with self._get_conn() as conn:
             cur = conn.cursor()
@@ -294,6 +359,7 @@ class NotificationHub:
             "in_quiet_hours": in_quiet,
             "suppressed_by_quiet_hours": was_suppressed,
             "telegram_delivered": telegram_delivered,
+            "web_push": web_push_result,
             "title": title
         }
 

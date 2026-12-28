@@ -1137,3 +1137,161 @@ def api_put_mobile_access(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _mobile_access_response()
+
+
+# --- Web Push fuer Archon Mobil (Paket 3) ---
+# Bewusst am Dateiende, damit die Include-Reihenfolge und erste Route
+# (`/api/auth/status`) unveraendert bleiben (`test_d2_include_sequence.py`).
+
+class MobilPushKeysRequest(_AuthRequestBase):
+    p256dh: str = ""
+    auth: str = ""
+
+
+class MobilPushSubscribeRequest(_AuthRequestBase):
+    endpoint: str
+    keys: Optional[MobilPushKeysRequest] = None
+    p256dh: str = ""
+    auth: str = ""
+    device_label: str = ""
+
+
+class MobilPushPrefsRequest(_AuthRequestBase):
+    enabled: Optional[bool] = None
+    categories: Optional[Dict[str, bool]] = None
+
+
+class MobilPushTestRequest(_AuthRequestBase):
+    device_id: Optional[str] = None
+
+
+def _extract_mobil_session_hash(request: Request) -> str:
+    from backend.auth_service import _hash_session_token
+
+    token = ""
+    auth_hdr = str(request.headers.get("authorization") or "")
+    if auth_hdr.lower().startswith("bearer "):
+        token = auth_hdr[7:].strip()
+    if not token:
+        token = str(request.headers.get("x-archon-session") or "").strip()
+    if not token:
+        token = str(request.cookies.get("archon_session") or "").strip()
+    if not token:
+        return ""
+    return _hash_session_token(token)
+
+
+def _require_mobil_push_user(request: Request) -> tuple[Dict[str, Any], str]:
+    user = get_current_user_from_request(request)
+    auth_enabled = bool(auth_service.is_auth_enabled())
+    if auth_enabled and str(user.get("role") or "") == "anonymous":
+        raise HTTPException(status_code=401, detail="Nicht angemeldet.")
+    uid = str(user.get("id") or user.get("username") or "").strip()
+    if not uid:
+        raise HTTPException(status_code=401, detail="Nicht angemeldet.")
+    return user, _extract_mobil_session_hash(request)
+
+
+@router.get("/api/mobil/push/status")
+def api_mobil_push_status(request: Request):
+    """Status, oeffentlicher VAPID-Schluessel, Zero-Egress-Hinweis und Geraeteliste."""
+    from backend.web_push import get_push_status
+
+    user, sess_hash = _require_mobil_push_user(request)
+    uid = str(user.get("id") or user.get("username"))
+    return get_push_status(uid, current_session_hash=sess_hash)
+
+
+@router.post("/api/mobil/push/subscribe")
+def api_mobil_push_subscribe(
+    request: Request,
+    payload: MobilPushSubscribeRequest = Body(...),
+):
+    """Registriert eine Web-Push-Subscription gebunden an Nutzer und aktive Session."""
+    from backend.web_push import is_zero_egress_strict, upsert_subscription
+
+    user, sess_hash = _require_mobil_push_user(request)
+    if is_zero_egress_strict():
+        raise HTTPException(
+            status_code=403,
+            detail="Strenger Datenschutz (zero_egress_strict) ist aktiv. Web Push bleibt ausgeschaltet.",
+        )
+    if auth_service.is_auth_enabled() and not sess_hash:
+        raise HTTPException(status_code=401, detail="Aktive Sitzung erforderlich.")
+    uid = str(user.get("id") or user.get("username"))
+    p256dh = (payload.keys.p256dh if payload.keys else "") or payload.p256dh
+    auth_tok = (payload.keys.auth if payload.keys else "") or payload.auth
+    try:
+        device = upsert_subscription(
+            user_id=uid,
+            session_token_hash=sess_hash,
+            endpoint=payload.endpoint,
+            p256dh=p256dh,
+            auth=auth_tok,
+            device_label=payload.device_label,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "success", "device": device}
+
+
+@router.put("/api/mobil/push/preferences")
+def api_mobil_push_preferences(
+    request: Request,
+    payload: MobilPushPrefsRequest = Body(...),
+):
+    """Speichert Push-Aktivierung und Kategorien fuer den angemeldeten Nutzer."""
+    from backend.web_push import update_user_preferences
+
+    user, _ = _require_mobil_push_user(request)
+    uid = str(user.get("id") or user.get("username"))
+    prefs = update_user_preferences(
+        uid,
+        enabled=payload.enabled,
+        categories=payload.categories,
+    )
+    return {"status": "success", **prefs}
+
+
+@router.post("/api/mobil/push/test")
+def api_mobil_push_test(
+    request: Request,
+    payload: MobilPushTestRequest = Body(default=MobilPushTestRequest()),
+):
+    """Sendet eine sparsame Testmeldung an das gewaehlte Geraet oder alle Geraete des Nutzers."""
+    from backend.web_push import send_notification_push
+
+    user, _ = _require_mobil_push_user(request)
+    uid = str(user.get("id") or user.get("username"))
+    result = send_notification_push(
+        who="Archon",
+        kind="test",
+        user_id=uid,
+        device_id=payload.device_id or None,
+        is_test=True,
+    )
+    return {"status": "blocked" if result.get("blocked_zero_egress") else "success", **result}
+
+
+@router.delete("/api/mobil/push/devices/{device_id}")
+def api_mobil_push_delete_device(device_id: str, request: Request):
+    """Meldet ein Geraet ab: loescht Push-Subscription UND beendet dessen Session."""
+    from backend.web_push import delete_device
+
+    user, sess_hash = _require_mobil_push_user(request)
+    uid = str(user.get("id") or user.get("username"))
+    result = delete_device(uid, device_id, revoke_session=True)
+    if not result.get("deleted"):
+        raise HTTPException(status_code=404, detail="Gerät nicht gefunden.")
+    is_current = bool(sess_hash and result.get("session_token_hash") == sess_hash)
+    body = {
+        "status": "success",
+        "device_id": device_id,
+        "deleted": True,
+        "session_revoked": bool(result.get("session_revoked")),
+        "is_current": is_current,
+    }
+    resp = JSONResponse(content=body)
+    if is_current:
+        resp.delete_cookie(key="archon_session")
+    return resp

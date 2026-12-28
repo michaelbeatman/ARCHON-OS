@@ -636,6 +636,48 @@ class AuthService:
             conn.commit()
             return cur.rowcount > 0
 
+    def is_session_hash_valid(self, token_hash: str) -> bool:
+        """Prüft, ob ein gespeicherter Session-Token-Hash noch aktiv und nicht abgelaufen ist."""
+        if not token_hash or not str(token_hash).startswith("sha256:"):
+            return False
+        now_dt = datetime.datetime.now(datetime.timezone.utc)
+        now = now_dt.isoformat()
+        with _get_db() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                SELECT s.last_seen_at, u.is_active
+                FROM user_sessions s
+                JOIN users u ON s.user_id = u.id
+                WHERE s.token = ? AND s.expires_at > ?
+                """,
+                (str(token_hash), now),
+            )
+            row = cur.fetchone()
+            if not row or not row["is_active"]:
+                return False
+            idle_hours = int(os.environ.get("ARCHON_SESSION_IDLE_HOURS", "72") or "0")
+            if idle_hours > 0 and row["last_seen_at"]:
+                try:
+                    last_dt = datetime.datetime.fromisoformat(str(row["last_seen_at"]))
+                    if last_dt.tzinfo is None:
+                        last_dt = last_dt.replace(tzinfo=datetime.timezone.utc)
+                    if (now_dt - last_dt).total_seconds() > idle_hours * 3600:
+                        return False
+                except ValueError:
+                    pass
+            return True
+
+    def revoke_session_by_hash(self, token_hash: str) -> bool:
+        """Beendet eine Session gezielt über ihren gespeicherten Token-Hash (z. B. Geräte-Abmeldung)."""
+        if not token_hash or not str(token_hash).startswith("sha256:"):
+            return False
+        with _get_db() as conn:
+            cur = conn.cursor()
+            cur.execute("DELETE FROM user_sessions WHERE token = ?", (str(token_hash),))
+            conn.commit()
+            return cur.rowcount > 0
+
     def list_users(self) -> List[Dict[str, Any]]:
         with _get_db() as conn:
             cur = conn.cursor()

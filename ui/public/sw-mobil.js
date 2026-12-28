@@ -8,7 +8,7 @@
  * /app/mobil?tab=senden&shared=1 einmalig abgeholt und geleert.
  */
 
-const SHELL_CACHE = "archon-mobil-shell-v2";
+const SHELL_CACHE = "archon-mobil-shell-v3";
 const SHARE_DB_NAME = "archon-mobil-share";
 const SHARE_STORE_NAME = "pending";
 const SHARE_SLOT_KEY = "latest";
@@ -174,6 +174,95 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       });
+    }),
+  );
+});
+
+const ALLOWED_PUSH_ACTIONS = new Set(["view", "reject"]);
+
+function sanitizePushActions(rawActions) {
+  if (!Array.isArray(rawActions)) {
+    return [{ action: "view", title: "Ansehen" }];
+  }
+  const safe = [];
+  for (const entry of rawActions) {
+    if (!entry || typeof entry !== "object") continue;
+    const action = String(entry.action || "").trim().toLowerCase();
+    if (!ALLOWED_PUSH_ACTIONS.has(action)) continue;
+    const title = action === "reject" ? "Ablehnen" : "Ansehen";
+    if (!safe.some((a) => a.action === action)) {
+      safe.push({ action, title });
+    }
+  }
+  if (!safe.some((a) => a.action === "view")) {
+    safe.unshift({ action: "view", title: "Ansehen" });
+  }
+  return safe;
+}
+
+function safeMobilTargetUrl(rawUrl, taskId, action) {
+  let target = "/app/mobil";
+  const safeTask = String(taskId || "").replace(/[^A-Za-z0-9_.:-]/g, "").slice(0, 80);
+  if (safeTask) {
+    target = "/app/mobil?task=" + encodeURIComponent(safeTask);
+  } else if (typeof rawUrl === "string" && rawUrl.startsWith("/app/mobil")) {
+    target = rawUrl;
+  }
+  if (action === "reject" && safeTask) {
+    target += "&action=reject";
+  }
+  return target;
+}
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  if (event.data) {
+    try {
+      data = event.data.json() || {};
+    } catch {
+      data = {};
+    }
+  }
+  const title = typeof data.title === "string" && data.title.trim() ? data.title.trim() : "Archon";
+  const body = typeof data.body === "string" && data.body.trim() ? data.body.trim() : "Neue Meldung in Archon";
+  const taskId = typeof data.task_id === "string" ? data.task_id : "";
+  const kind = typeof data.kind === "string" ? data.kind : "info";
+  const actions = sanitizePushActions(data.actions);
+  const url = safeMobilTargetUrl(data.url, taskId, "");
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/app/android-chrome-192x192.png",
+      badge: "/app/favicon-32x32.png",
+      tag: taskId ? "archon-task-" + taskId : "archon-" + kind,
+      renotify: true,
+      data: { url, task_id: taskId, kind },
+      actions,
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const action = event.action === "reject" ? "reject" : "view";
+  const targetUrl = safeMobilTargetUrl(data.url, data.task_id, action);
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (typeof client.url === "string" && client.url.includes("/app/mobil") && "focus" in client) {
+          if ("navigate" in client) {
+            return client.navigate(targetUrl).then((navigated) => (navigated || client).focus());
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
     }),
   );
 });

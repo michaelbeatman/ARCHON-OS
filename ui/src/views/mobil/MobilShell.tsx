@@ -6,18 +6,23 @@ import {
   askQuestionOnItem,
   commissionAgent,
   ContentChangedError,
+  deletePushDevice,
   formatClockDe,
   loadJarvisStatus,
   loadMobilDashboard,
   loadMobilGateDetail,
   loadPasskeyStatus,
+  loadPushStatus,
   logoutDevice,
   MobilOfflineError,
   openPendingItem,
   rejectWaitingItem,
   saveJarvisConfig,
+  savePushPreferences,
+  sendPushTest,
   stopAgent,
   stopAllAgents,
+  subscribePushDevice,
   type JarvisConfigUpdate,
   type JarvisStatusResponse,
   type JarvisSuggestedAction,
@@ -25,6 +30,8 @@ import {
   type MobilDashboardData,
   type MobilDecisionReceipt,
   type MobilPasskeyStatus,
+  type MobilPushCategories,
+  type MobilPushStatusResponse,
   type MobilRunningItem,
   type MobilWaitingItem,
 } from "@/lib/mobil/aktionen";
@@ -77,6 +84,10 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     count: 0,
   });
   const [jarvisStatus, setJarvisStatus] = useState<JarvisStatusResponse | null>(null);
+  const [pushStatus, setPushStatus] = useState<MobilPushStatusResponse | null>(null);
+  const pendingDeepLinkRef = useRef<string | null>(
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("task") : null,
+  );
 
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(() =>
@@ -115,16 +126,18 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
       return null;
     }
     try {
-      const [dash, pk, jv] = await Promise.all([
+      const [dash, pk, jv, ps] = await Promise.all([
         loadMobilDashboard(),
         loadPasskeyStatus(),
         loadJarvisStatus(),
+        loadPushStatus(),
       ]);
       setWaiting(dash.waiting);
       setRunning(dash.running);
       setBudget(dash.budget);
       setPasskeyStatus(pk);
       if (jv) setJarvisStatus(jv);
+      if (ps) setPushStatus(ps);
       setLastSyncedAt(dash.fetchedAt);
       setOffline(false);
       setOfflineSince(null);
@@ -198,6 +211,38 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     }, 15_000);
     return () => window.clearInterval(iv);
   }, [authState, refresh]);
+
+  // Deep-Link ?task=<id> aus Push-Meldungen einmalig oeffnen
+  useEffect(() => {
+    const wanted = (pendingDeepLinkRef.current || "").trim();
+    if (!wanted || waiting.length === 0) return;
+    const match = waiting.find(
+      (w) => w.taskId === wanted || w.requestId === wanted || w.id === wanted,
+    );
+    if (!match) return;
+    pendingDeepLinkRef.current = null;
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("task");
+      params.delete("action");
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+    setErrorMsg(null);
+    setGateDetail(null);
+    openPendingItem(match, ({ screen: targetScreen, item: targetItem }) => {
+      setSelectedItem(targetItem);
+      setScreen(targetScreen);
+      if (targetItem.sourceKind === "for_you" && targetItem.taskId && targetItem.forYouItem?.source === "workflow") {
+        setLoadingGate(true);
+        void loadMobilGateDetail(targetItem.taskId)
+          .then((g) => setGateDetail(g))
+          .catch(() => {})
+          .finally(() => setLoadingGate(false));
+      }
+    });
+  }, [waiting]);
 
   const handleOpenItem = useCallback((item: MobilWaitingItem) => {
     setErrorMsg(null);
@@ -328,6 +373,57 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     const updated = await saveJarvisConfig(update);
     setJarvisStatus(updated);
   }, []);
+
+  const refreshPushStatus = useCallback(async () => {
+    const ps = await loadPushStatus();
+    if (ps) setPushStatus(ps);
+  }, []);
+
+  const handleEnablePush = useCallback(async () => {
+    if (!pushStatus?.public_key) {
+      throw new Error("Kein öffentlicher Push-Schlüssel verfügbar.");
+    }
+    await subscribePushDevice(pushStatus.public_key);
+    await refreshPushStatus();
+  }, [pushStatus, refreshPushStatus]);
+
+  const handleTogglePushEnabled = useCallback(
+    async (enabled: boolean) => {
+      const updated = await savePushPreferences({ enabled });
+      setPushStatus((prev) =>
+        prev ? { ...prev, user_enabled: updated.enabled, enabled: prev.zero_egress_strict ? false : updated.enabled } : prev,
+      );
+    },
+    [],
+  );
+
+  const handleTogglePushCategory = useCallback(
+    async (key: keyof MobilPushCategories, on: boolean) => {
+      const updated = await savePushPreferences({ categories: { [key]: on } });
+      setPushStatus((prev) => (prev ? { ...prev, categories: updated.categories } : prev));
+    },
+    [],
+  );
+
+  const handleSendPushTest = useCallback(async () => {
+    const res = await sendPushTest();
+    if (res.blocked_zero_egress) {
+      throw new Error("Strenger Datenschutz (zero_egress_strict) blockiert Testmeldungen.");
+    }
+    await refreshPushStatus();
+  }, [refreshPushStatus]);
+
+  const handleRemovePushDevice = useCallback(
+    async (deviceId: string) => {
+      const res = await deletePushDevice(deviceId);
+      if (res.is_current) {
+        onLoggedOut();
+        return;
+      }
+      await refreshPushStatus();
+    },
+    [onLoggedOut, refreshPushStatus],
+  );
 
   const handleJarvisAction = useCallback(
     async (action: JarvisSuggestedAction) => {
@@ -548,9 +644,15 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                 offline={offline}
                 passkeyStatus={passkeyStatus}
                 jarvisStatus={jarvisStatus}
+                pushStatus={pushStatus}
                 canInstallPwa={canInstallPwa}
                 logoutBusy={logoutBusy}
                 onSaveJarvisConfig={handleSaveJarvisConfig}
+                onEnablePush={handleEnablePush}
+                onTogglePushEnabled={handleTogglePushEnabled}
+                onTogglePushCategory={handleTogglePushCategory}
+                onSendPushTest={handleSendPushTest}
+                onRemovePushDevice={handleRemovePushDevice}
                 onInstallPwa={() => void handleInstallPwa()}
                 onLogout={() => void handleLogout()}
               />

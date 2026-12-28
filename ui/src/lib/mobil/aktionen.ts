@@ -1149,3 +1149,144 @@ export async function resetJarvisSession(sessionId = "mobil"): Promise<void> {
     body: { session_id: sessionId },
   }).catch(() => null);
 }
+
+/* ==========================================================================
+ * Paket 3: Web Push Meldungen & Geraeteverwaltung (/api/mobil/push/*)
+ * ========================================================================== */
+
+export interface MobilPushCategories {
+  approvals: boolean;
+  videos: boolean;
+  budget: boolean;
+  agent_blocked: boolean;
+}
+
+export interface MobilPushDevice {
+  device_id: string;
+  device_label: string;
+  endpoint_host: string;
+  created_at: string;
+  last_seen_at: string;
+  is_current: boolean;
+  has_session: boolean;
+}
+
+export interface MobilPushStatusResponse {
+  status: string;
+  enabled: boolean;
+  user_enabled: boolean;
+  public_key: string;
+  zero_egress_strict: boolean;
+  zero_egress_reason: string;
+  quiet_hours_active: boolean;
+  categories: MobilPushCategories;
+  devices: MobilPushDevice[];
+  auth_required: boolean;
+}
+
+export interface MobilPushTestResponse {
+  status: string;
+  sent: number;
+  failed: number;
+  pruned: number;
+  skipped_expired: number;
+  blocked_zero_egress: boolean;
+  reason?: string;
+}
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const buffer = new ArrayBuffer(rawData.length);
+  const output = new Uint8Array(buffer);
+  for (let i = 0; i < rawData.length; i += 1) {
+    output[i] = rawData.charCodeAt(i);
+  }
+  return output;
+}
+
+function guessDeviceLabel(): string {
+  if (typeof navigator === "undefined") return "Handy";
+  const ua = navigator.userAgent || "";
+  if (/Android/i.test(ua)) return "Android-Handy";
+  if (/iPhone/i.test(ua)) return "iPhone";
+  if (/iPad/i.test(ua)) return "iPad";
+  return "Browser-Gerät";
+}
+
+/** Aktion 18: Web-Push-Status, VAPID-Key und Geraeteliste laden. */
+export async function loadPushStatus(): Promise<MobilPushStatusResponse | null> {
+  return safeGet<MobilPushStatusResponse>("/api/mobil/push/status");
+}
+
+/** Aktion 19: Dieses Geraet fuer Web Push registrieren. */
+export async function subscribePushDevice(
+  publicKey: string,
+  deviceLabel?: string,
+): Promise<MobilPushDevice> {
+  assertOnline("Meldungen aktivieren");
+  if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) {
+    throw new Error("Dieser Browser unterstützt keine Push-Meldungen.");
+  }
+  if (!publicKey.trim()) {
+    throw new Error("Kein öffentlicher Push-Schlüssel verfügbar.");
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    throw new Error("Meldungen wurden im Browser nicht erlaubt.");
+  }
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey.trim()),
+    });
+  }
+  const json = subscription.toJSON();
+  const endpoint = String(json.endpoint || "");
+  const p256dh = String(json.keys?.p256dh || "");
+  const auth = String(json.keys?.auth || "");
+  const res = await apiFetch<{ device: MobilPushDevice }>("/api/mobil/push/subscribe", {
+    method: "POST",
+    body: {
+      endpoint,
+      keys: { p256dh, auth },
+      device_label: (deviceLabel || "").trim() || guessDeviceLabel(),
+    },
+  });
+  return res.device;
+}
+
+/** Aktion 20: Push-Einstellungen (An/Aus, Kategorien) speichern. */
+export async function savePushPreferences(update: {
+  enabled?: boolean;
+  categories?: Partial<MobilPushCategories>;
+}): Promise<{ enabled: boolean; categories: MobilPushCategories }> {
+  assertOnline("Meldungen speichern");
+  return apiFetch<{ enabled: boolean; categories: MobilPushCategories }>("/api/mobil/push/preferences", {
+    method: "PUT",
+    body: update,
+  });
+}
+
+/** Aktion 21: Testmeldung an ein oder alle eigenen Geraete senden. */
+export async function sendPushTest(deviceId?: string): Promise<MobilPushTestResponse> {
+  assertOnline("Testmeldung senden");
+  return apiFetch<MobilPushTestResponse>("/api/mobil/push/test", {
+    method: "POST",
+    body: deviceId ? { device_id: deviceId } : {},
+  });
+}
+
+/** Aktion 22: Geraet abmelden (loescht Push-Abo und beendet dessen Session). */
+export async function deletePushDevice(
+  deviceId: string,
+): Promise<{ deleted: boolean; session_revoked: boolean; is_current: boolean }> {
+  assertOnline("Gerät abmelden");
+  return apiFetch<{ deleted: boolean; session_revoked: boolean; is_current: boolean }>(
+    `/api/mobil/push/devices/${encodeURIComponent(deviceId)}`,
+    { method: "DELETE" },
+  );
+}

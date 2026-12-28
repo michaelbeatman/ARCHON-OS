@@ -45,3 +45,5 @@ playwright>=1.42.0,<2.0.0
 uv>=0.5.0,<1.0.0
 # Web-Recherche (MIT-Lizenz, backend="duckduckgo,brave")
 ddgs==9.16.1
+# Web Push fuer Handy-Meldungen (Paket 3, VAPID)
+pywebpush>=2.0.0,<3.0.0

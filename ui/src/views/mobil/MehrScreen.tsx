@@ -1,14 +1,26 @@
 import { useEffect, useState } from "react";
 import { useTheme, type ThemeMode } from "@/lib/theme";
-import type { JarvisConfigUpdate, JarvisStatusResponse, MobilPasskeyStatus } from "@/lib/mobil/aktionen";
+import type {
+  JarvisConfigUpdate,
+  JarvisStatusResponse,
+  MobilPasskeyStatus,
+  MobilPushCategories,
+  MobilPushStatusResponse,
+} from "@/lib/mobil/aktionen";
 
 interface MehrScreenProps {
   offline: boolean;
   passkeyStatus: MobilPasskeyStatus;
   jarvisStatus: JarvisStatusResponse | null;
+  pushStatus: MobilPushStatusResponse | null;
   canInstallPwa: boolean;
   logoutBusy: boolean;
   onSaveJarvisConfig: (update: JarvisConfigUpdate) => Promise<void>;
+  onEnablePush: () => Promise<void>;
+  onTogglePushEnabled: (enabled: boolean) => Promise<void>;
+  onTogglePushCategory: (key: keyof MobilPushCategories, on: boolean) => Promise<void>;
+  onSendPushTest: () => Promise<void>;
+  onRemovePushDevice: (deviceId: string) => Promise<void>;
   onInstallPwa: () => void;
   onLogout: () => void;
 }
@@ -39,9 +51,15 @@ export function MehrScreen({
   offline,
   passkeyStatus,
   jarvisStatus,
+  pushStatus,
   canInstallPwa,
   logoutBusy,
   onSaveJarvisConfig,
+  onEnablePush,
+  onTogglePushEnabled,
+  onTogglePushCategory,
+  onSendPushTest,
+  onRemovePushDevice,
   onInstallPwa,
   onLogout,
 }: MehrScreenProps) {
@@ -56,6 +74,8 @@ export function MehrScreen({
   const [budgetEur, setBudgetEur] = useState(String(jarvisStatus?.config?.daily_budget_eur ?? 0.5));
   const [savingJarvis, setSavingJarvis] = useState(false);
   const [jarvisNotice, setJarvisNotice] = useState<string | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNotice, setPushNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!jarvisStatus?.config) return;
@@ -324,10 +344,196 @@ export function MehrScreen({
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Meldungen</h2>
-        <p style={{ margin: 0, color: "var(--mobil-mute)", fontSize: 14 }}>
-          Push-Meldungen und Geräteverwaltung kommen mit dem nächsten Paket.
-        </p>
+        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Melden bei</h2>
+
+        {pushStatus?.zero_egress_strict ? (
+          <div
+            role="status"
+            style={{
+              padding: "12px 14px",
+              borderRadius: 12,
+              background: "var(--mobil-warnbg)",
+              color: "var(--mobil-warn)",
+              fontSize: 14,
+              fontWeight: 500,
+            }}
+          >
+            {pushStatus.zero_egress_reason ||
+              "Strenger Datenschutz (zero_egress_strict) ist aktiv. Push-Meldungen bleiben ausgeschaltet."}
+          </div>
+        ) : (
+          <>
+            <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 48 }}>
+              <span>Push-Meldungen aktiv</span>
+              <input
+                type="checkbox"
+                checked={Boolean(pushStatus?.user_enabled)}
+                disabled={offline || pushBusy || !pushStatus}
+                onChange={(e) => {
+                  setPushBusy(true);
+                  setPushNotice(null);
+                  void onTogglePushEnabled(e.target.checked)
+                    .catch((err) => setPushNotice(err instanceof Error ? err.message : "Speichern fehlgeschlagen."))
+                    .finally(() => setPushBusy(false));
+                }}
+                style={{ width: 24, height: 24, accentColor: "var(--mobil-red)" }}
+              />
+            </label>
+
+            {(
+              [
+                { key: "approvals", label: "Freigaben, die auf mich warten" },
+                { key: "videos", label: "Fertige Videos" },
+                { key: "budget", label: "Budget fast aufgebraucht" },
+                { key: "agent_blocked", label: "Agent kommt nicht weiter" },
+              ] as Array<{ key: keyof MobilPushCategories; label: string }>
+            ).map((entry) => (
+              <label
+                key={entry.key}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  minHeight: 48,
+                }}
+              >
+                <span>{entry.label}</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(pushStatus?.categories?.[entry.key])}
+                  disabled={offline || pushBusy || !pushStatus}
+                  onChange={(e) => {
+                    setPushBusy(true);
+                    setPushNotice(null);
+                    void onTogglePushCategory(entry.key, e.target.checked)
+                      .catch((err) => setPushNotice(err instanceof Error ? err.message : "Speichern fehlgeschlagen."))
+                      .finally(() => setPushBusy(false));
+                  }}
+                  style={{ width: 24, height: 24, accentColor: "var(--mobil-red)" }}
+                />
+              </label>
+            ))}
+
+            {pushStatus?.quiet_hours_active && (
+              <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>
+                Ruhezeit ist gerade aktiv. Nicht-kritische Meldungen werden zurückgehalten.
+              </p>
+            )}
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 4 }}>
+              <button
+                type="button"
+                disabled={offline || pushBusy || !pushStatus?.public_key}
+                onClick={() => {
+                  setPushBusy(true);
+                  setPushNotice(null);
+                  void onEnablePush()
+                    .then(() => setPushNotice("Dieses Gerät ist für Meldungen angemeldet."))
+                    .catch((err) => setPushNotice(err instanceof Error ? err.message : "Aktivierung fehlgeschlagen."))
+                    .finally(() => setPushBusy(false));
+                }}
+                style={{
+                  height: 44,
+                  borderRadius: 12,
+                  border: "1px solid var(--mobil-line)",
+                  background: "var(--mobil-soft)",
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
+                Push aktivieren
+              </button>
+
+              <button
+                type="button"
+                disabled={offline || pushBusy || !pushStatus?.devices?.length}
+                onClick={() => {
+                  setPushBusy(true);
+                  setPushNotice(null);
+                  void onSendPushTest()
+                    .then(() => setPushNotice("Testmeldung gesendet."))
+                    .catch((err) => setPushNotice(err instanceof Error ? err.message : "Testmeldung fehlgeschlagen."))
+                    .finally(() => setPushBusy(false));
+                }}
+                style={{
+                  height: 44,
+                  borderRadius: 12,
+                  border: "1px solid var(--mobil-line)",
+                  background: "none",
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
+                Testmeldung senden
+              </button>
+            </div>
+          </>
+        )}
+
+        {pushNotice && (
+          <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>{pushNotice}</p>
+        )}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Angemeldete Geräte</h3>
+          {pushStatus?.devices && pushStatus.devices.length > 0 ? (
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid var(--mobil-line)" }}>
+              {pushStatus.devices.map((dev) => (
+                <li
+                  key={dev.device_id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "12px 0",
+                    borderBottom: "1px solid var(--mobil-line)",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 500 }}>
+                      {dev.device_label}
+                      {dev.is_current ? " (dieses Gerät)" : ""}
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--mobil-mute)", overflowWrap: "anywhere" }}>
+                      {dev.endpoint_host || "Web Push"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={offline || pushBusy}
+                    onClick={() => {
+                      setPushBusy(true);
+                      setPushNotice(null);
+                      void onRemovePushDevice(dev.device_id)
+                        .then(() => setPushNotice(`„${dev.device_label}“ wurde abgemeldet.`))
+                        .catch((err) => setPushNotice(err instanceof Error ? err.message : "Abmelden fehlgeschlagen."))
+                        .finally(() => setPushBusy(false));
+                    }}
+                    style={{
+                      flex: "none",
+                      height: 36,
+                      padding: "0 12px",
+                      borderRadius: 10,
+                      border: "1px solid var(--mobil-line)",
+                      background: "none",
+                      fontSize: 13,
+                      fontWeight: 500,
+                      color: "var(--mobil-red)",
+                    }}
+                  >
+                    Abmelden
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>
+              Noch kein Gerät für Push-Meldungen registriert.
+            </p>
+          )}
+        </div>
       </div>
 
       <button

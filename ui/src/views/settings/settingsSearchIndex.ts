@@ -93,6 +93,22 @@ export const SEARCH_INDEX: SearchEntry[] = [
     keywords: ["user", "benutzer", "account", "rolle", "admin", "operator", "viewer", "rechte", "rbac", "mitarbeiter", "kennwort"],
   },
   {
+    tab: "users",
+    elementId: "settings-passkey-panel",
+    title: "Passkey / WebAuthn HITL-Verifizierung",
+    section: "Benutzer & Rollen (RBAC)",
+    description: "Passkeys pro Benutzer und Adresse (Desktop & Handy) registrieren, testen und für kritische Freigaben erzwingen.",
+    keywords: ["passkey", "webauthn", "fido2", "hitl", "biometrie", "windows hello", "touch id", "face id", "yubikey", "handy", "desktop"],
+  },
+  {
+    tab: "users",
+    elementId: "settings-mobile-access",
+    title: "Sicherer mobiler Zugang (Tailscale Serve)",
+    section: "Benutzer & Rollen (RBAC)",
+    description: "Tailscale installieren, HTTPS-Zertifikate aktivieren, private Handy-Adresse eintragen und .env-Snippet für Docker kopieren.",
+    keywords: ["tailscale", "handy", "mobil", "mobile", "smartphone", "passkey", "https", "magicdns", "serve", "funnel", "docker", "proxy", "fernzugriff", "app"],
+  },
+  {
     tab: "keys",
     elementId: "settings-tab-keys",
     title: "API-Keys & Externe Provider-Zugänge",

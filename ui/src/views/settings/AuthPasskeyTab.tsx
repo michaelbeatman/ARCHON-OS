@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAuthPasskey } from "./useAuthPasskey";
 import { usePasskeyConfig } from "./usePasskeyConfig";
 import { AuthModePanel, UsersPanel } from "./AuthUsersPanel";
+import { MobileAccessCard } from "./MobileAccessCard";
 import { PasskeyPanel } from "./PasskeyPanel";
 import { PasswordPanel } from "./PasswordPanel";
 import { ErrorBanner } from "./SettingsKit";
@@ -47,6 +48,7 @@ export function AuthPasskeyTab() {
       <UsersPanel state={auth} t={t} />
       <PasswordPanel state={auth} t={t} />
       <PasskeyPanel state={passkey} users={auth.users} t={t} />
+      <MobileAccessCard />
     </div>
   );
 }

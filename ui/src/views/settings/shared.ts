@@ -30,6 +30,7 @@ export const AUTH_ME_API = "/api/auth/me";
 export const AUTH_USERS_API = "/api/auth/users";
 export const AUTH_CHANGE_PASSWORD_API = "/api/auth/change-password";
 export const PASSKEY_CONFIG_API = "/api/auth/passkey/config";
+export const PASSKEY_MOBILE_ACCESS_API = "/api/auth/passkey/mobile-access";
 export const PASSKEY_REGISTER_OPTIONS_API = "/api/auth/passkey/register/options";
 export const PASSKEY_REGISTER_VERIFY_API = "/api/auth/passkey/register/verify";
 export const PASSKEY_HITL_OPTIONS_API = "/api/auth/passkey/hitl/options";
@@ -303,8 +304,32 @@ export interface PasskeyCredential {
   id: string;
   label?: string;
   alg?: number;
+  rp_id?: string | null;
+  origin?: string | null;
   created_at?: string;
   last_used_at?: string;
+}
+
+export interface MobileAccessIdentity {
+  rp_id: string;
+  origin: string;
+}
+
+export interface MobileAccessStatus {
+  status?: string;
+  allowed_identities: MobileAccessIdentity[];
+  auth_forced: boolean;
+  auth_enabled: boolean;
+  tailscale_installed: boolean;
+  mobile_origins: string[];
+  trusted_proxies: string[];
+  env_origins_configured: boolean;
+  env_snippet: string;
+}
+
+export interface MobileAccessPayload {
+  mobile_origins: string[];
+  trusted_proxies: string[];
 }
 
 /** `scope` is `"all"` (every HITL gate) or `"selected"` (the categories below). */

@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, FormField, Input, Modal, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { SetupCompanionServicesCard } from "./SetupCompanionServicesCard";
+import { MobileAccessCard } from "@/views/settings/MobileAccessCard";
 
 const WIZARD_STRINGS = {
   "de": {
@@ -1180,6 +1181,7 @@ export function SetupWizardDialog() {
             </label>
           </div>
         </section>
+        <MobileAccessCard compact />
       </div>
     );
   };

@@ -58,6 +58,7 @@ export function PasskeyPanel({
     );
 
   return (
+    <div id="settings-passkey-panel">
     <Panel
       title={t("settings.users.passkey_title", "Passkey / WebAuthn HITL-Verifizierung (M101)")}
       description={t(
@@ -204,15 +205,22 @@ export function PasskeyPanel({
                 {credentials.map((credential) => (
                   <li
                     key={credential.id}
-                    className="flex items-center justify-between gap-2 rounded-[var(--radius-xs)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1"
+                    className="flex items-center justify-between gap-2 rounded-[var(--radius-xs)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1.5"
                   >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <KeyRound className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
-                      <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                        {credential.label || "Passkey"}
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <KeyRound className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
+                        <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {credential.label || "Passkey"}
+                        </span>
+                        <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
+                          ({credential.id.slice(0, 12)}…)
+                        </span>
                       </span>
-                      <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
-                        ({credential.id.slice(0, 12)}…)
+                      <span className="truncate pl-4 font-mono text-[11px] text-[var(--text-muted)]">
+                        {credential.origin || credential.rp_id
+                          ? `${credential.origin || credential.rp_id}${credential.origin && credential.rp_id ? ` · RP: ${credential.rp_id}` : ""}`
+                          : t("view.settings.passkey_legacy_origin", "Standard-Adresse (Desktop)")}
                       </span>
                     </span>
                     <Button
@@ -295,5 +303,6 @@ export function PasskeyPanel({
         />
       )}
     </Panel>
+    </div>
   );
 }

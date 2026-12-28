@@ -9,10 +9,12 @@ import base64
 import datetime
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import os
 import secrets
+import shutil
 import threading
 import time
 from typing import Any, Dict, List, Optional, Tuple
@@ -126,20 +128,160 @@ def passkey_server_identity() -> tuple[str, str]:
     return rp_id, origin.rstrip("/")
 
 
+def _normalize_mobile_access_lists(raw_origins: Any, raw_proxies: Any) -> Dict[str, List[str]]:
+    """Normalisiert und validiert Listen fuer mobile Origins und vertraute Proxys."""
+    clean_origins: List[str] = []
+    if isinstance(raw_origins, list):
+        for item in raw_origins:
+            text = str(item or "").strip()
+            if not text:
+                continue
+            norm = validate_mobile_origin(text)
+            if norm not in clean_origins:
+                clean_origins.append(norm)
+    clean_proxies: List[str] = []
+    if isinstance(raw_proxies, list):
+        for item in raw_proxies:
+            text = str(item or "").strip()
+            if not text:
+                continue
+            norm = validate_trusted_proxy(text)
+            if norm not in clean_proxies:
+                clean_proxies.append(norm)
+    return {"mobile_origins": clean_origins, "trusted_proxies": clean_proxies}
+
+
+def validate_mobile_origin(raw: str) -> str:
+    """Validiert eine mobile Passkey-Origin streng (fail-closed)."""
+    from urllib.parse import urlparse
+
+    text = str(raw or "").strip()
+    if not text:
+        raise ValueError("Leere Adresse ist nicht erlaubt.")
+    norm = _normalize_origin(text)
+    parsed = urlparse(norm)
+    host = str(parsed.hostname or "").strip().lower()
+    scheme = str(parsed.scheme or "").strip().lower()
+    if host not in _LOCAL_PASSKEY_HOSTS and scheme != "https":
+        raise ValueError(
+            "Für Adressen außerhalb von localhost ist HTTPS (https://...) zwingend erforderlich."
+        )
+    _parse_identity_entry(norm)
+    return norm
+
+
+def validate_trusted_proxy(raw: str) -> str:
+    """Validiert eine vertraute Proxy-IP oder CIDR-Angabe (fail-closed)."""
+    entry = str(raw or "").strip().lower()
+    if not entry:
+        raise ValueError("Leere Proxy-Adresse ist nicht erlaubt.")
+    if entry == "localhost":
+        return "localhost"
+    try:
+        ipaddress.ip_network(entry, strict=False)
+    except ValueError as exc:
+        raise ValueError(f"Ungültige Proxy-IP oder CIDR-Angabe: '{raw}'.") from exc
+    return entry
+
+
+def _read_mobile_access_from_store(store: Dict[str, Any]) -> Dict[str, List[str]]:
+    raw = store.get("mobile_access")
+    if not isinstance(raw, dict):
+        return {"mobile_origins": [], "trusted_proxies": []}
+    raw_origins = raw.get("mobile_origins")
+    raw_proxies = raw.get("trusted_proxies")
+    if raw_origins is None:
+        raw_origins = []
+    if raw_proxies is None:
+        raw_proxies = []
+    if not isinstance(raw_origins, list) or not isinstance(raw_proxies, list):
+        raise ValueError("Ungueltiges mobile_access-Format in passkey_hitl.json.")
+    return _normalize_mobile_access_lists(raw_origins, raw_proxies)
+
+
+def get_stored_mobile_access() -> Dict[str, List[str]]:
+    """Liest gespeicherte mobile Origins und vertraute Proxys aus passkey_hitl.json."""
+    with _LOCK:
+        store = _load_store()
+    return _read_mobile_access_from_store(store)
+
+
+def save_mobile_access(
+    mobile_origins: List[str],
+    trusted_proxies: Optional[List[str]] = None,
+) -> Dict[str, List[str]]:
+    """Validiert und speichert mobile Zugangsdaten in passkey_hitl.json (niemals .env)."""
+    cleaned = _normalize_mobile_access_lists(
+        list(mobile_origins or []),
+        list(trusted_proxies or []),
+    )
+    with _LOCK:
+        store = _load_store()
+        store["mobile_access"] = cleaned
+        _save_store(store)
+    return cleaned
+
+
+def is_tailscale_installed() -> bool:
+    """Prueft lokal (ohne Secrets/Subprocess), ob ein tailscale-Binary vorhanden ist."""
+    if shutil.which("tailscale"):
+        return True
+    return os.path.isfile(r"C:\Program Files\Tailscale\tailscale.exe")
+
+
+def build_mobile_access_env_snippet(
+    mobile_origins: List[str],
+    trusted_proxies: List[str],
+) -> str:
+    """Erstellt ein fertiges .env-Snippet fuer Docker-/Serverbetrieb."""
+    origins: List[str] = ["http://localhost:8501"]
+    env_raw = str(os.environ.get("ARCHON_PASSKEY_ORIGINS") or "").strip()
+    if env_raw:
+        for part in env_raw.split(","):
+            item = part.strip()
+            if item and item not in origins:
+                origins.append(item)
+    for origin in mobile_origins:
+        if origin and origin not in origins:
+            origins.append(origin)
+    proxies = [p for p in trusted_proxies if p]
+    return "\n".join([
+        "ARCHON_BIND_IP=127.0.0.1",
+        "ARCHON_DOMAIN=",
+        f"ARCHON_PASSKEY_ORIGINS={','.join(origins)}",
+        f"ARCHON_TRUSTED_PROXIES={','.join(proxies)}",
+    ])
+
+
+def _append_unique_identities(
+    identities: List[tuple[str, str]],
+    entries: List[str],
+) -> None:
+    for entry in entries:
+        if not entry.strip():
+            continue
+        pair = _parse_identity_entry(entry)
+        if pair not in identities:
+            identities.append(pair)
+
+
 def passkey_allowed_identities() -> tuple[tuple[str, str], ...]:
     """Feste Server-Allowlist erlaubter (rp_id, origin)-Paare (M1 / Paket 1)."""
     raw = str(os.environ.get("ARCHON_PASSKEY_ORIGINS") or "").strip()
-    if not raw:
+    stored_origins = get_stored_mobile_access()["mobile_origins"]
+    if not raw and not stored_origins:
         return (passkey_server_identity(),)
     identities: List[tuple[str, str]] = []
-    if os.environ.get("ARCHON_PASSKEY_RP_ID") or os.environ.get("ARCHON_PASSKEY_ORIGIN"):
+    if (
+        not raw
+        or os.environ.get("ARCHON_PASSKEY_RP_ID")
+        or os.environ.get("ARCHON_PASSKEY_ORIGIN")
+    ):
         identities.append(passkey_server_identity())
-    for part in raw.split(","):
-        if not part.strip():
-            continue
-        pair = _parse_identity_entry(part)
-        if pair not in identities:
-            identities.append(pair)
+    if raw:
+        _append_unique_identities(identities, raw.split(","))
+    if stored_origins:
+        _append_unique_identities(identities, stored_origins)
     if not identities:
         raise ValueError("ARCHON_PASSKEY_ORIGINS enthaelt keine gueltige Adresse.")
     return tuple(identities)
@@ -190,7 +332,8 @@ def has_non_local_passkey_identity() -> bool:
         str(os.environ.get(k) or "").strip()
         for k in ("ARCHON_PASSKEY_ORIGINS", "ARCHON_PASSKEY_ORIGIN", "ARCHON_PASSKEY_RP_ID")
     )
-    if not has_env:
+    has_stored = bool(get_stored_mobile_access()["mobile_origins"])
+    if not has_env and not has_stored:
         return False
     for rp_id, origin in passkey_allowed_identities():
         host = str(urlparse(origin).hostname or "").strip().lower()

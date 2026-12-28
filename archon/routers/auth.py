@@ -430,6 +430,12 @@ def _is_trusted_proxy_peer(request: Request) -> bool:
         entries.extend(["127.0.0.1", "::1", "localhost"])
     if rate_limit_raw:
         entries.extend(item.strip().lower() for item in rate_limit_raw.split(",") if item.strip())
+    try:
+        from backend.passkey_hitl import get_stored_mobile_access
+
+        entries.extend(get_stored_mobile_access()["trusted_proxies"])
+    except Exception:
+        pass
     if peer_raw == "localhost":
         return "localhost" in entries
     try:
@@ -688,21 +694,46 @@ def _resolve_target_passkey_user(request: Request, explicit_user_id: Optional[st
     return target_id, curr_name
 
 
+def _loopback_identity_fallback(
+    origin_hdr: str,
+    host_hdr: str,
+    scheme: str,
+) -> Optional[tuple[str, str]]:
+    """Erlaubt localhost/127.0.0.1/::1 samt Port, wenn keine Env-Identitaet gesetzt ist."""
+    from urllib.parse import urlparse
+
+    host_name = (urlparse(f"http://{host_hdr}").hostname or "").strip().lower() if host_hdr else ""
+    if host_name not in {"localhost", "127.0.0.1", "::1"}:
+        return None
+    if origin_hdr:
+        parsed_origin = urlparse(origin_hdr)
+        if (parsed_origin.hostname or "").strip().lower() != host_name:
+            return None
+    eff_scheme = scheme if scheme in ("http", "https") else "http"
+    return host_name, f"{eff_scheme}://{host_hdr.strip().lower()}"
+
+
 def _request_rp_id_and_origin(request: Request) -> tuple[str, Optional[str]]:
     """R3-04-04/HIGH + Paket 1: WebAuthn-Parameter aus serverseitiger SSOT.
 
-    Bei gesetzter ``ARCHON_PASSKEY_ORIGINS``-Allowlist waehlt die Anfrage
-    ausschliesslich aus dieser festen Liste aus; unbekannte Adressen werden
-    hart mit 403 abgelehnt. Ohne Allowlist bleibt das bisherige Einzel-Verhalten
-    unveraendert aktiv.
+    Bei gesetzter ``ARCHON_PASSKEY_ORIGINS``-Allowlist oder gespeicherten
+    ``mobile_origins`` waehlt die Anfrage ausschliesslich aus dieser festen
+    Liste aus; unbekannte Adressen werden hart mit 403 abgelehnt.
     """
     from backend.passkey_hitl import (
+        get_stored_mobile_access,
         passkey_server_identity,
         resolve_passkey_identity,
         trusted_passkey_hosts,
     )
 
-    if str(os.environ.get("ARCHON_PASSKEY_ORIGINS") or "").strip():
+    env_origins = str(os.environ.get("ARCHON_PASSKEY_ORIGINS") or "").strip()
+    env_single = bool(
+        str(os.environ.get("ARCHON_PASSKEY_RP_ID") or "").strip()
+        or str(os.environ.get("ARCHON_PASSKEY_ORIGIN") or "").strip()
+    )
+    stored_mobile = get_stored_mobile_access()["mobile_origins"]
+    if env_origins or stored_mobile:
         origin_hdr = str((request.headers.get("origin") or "") if request is not None else "").strip()
         host_hdr = str((request.headers.get("host") or "") if request is not None else "").strip()
         if request is not None and _is_trusted_proxy_peer(request):
@@ -717,13 +748,17 @@ def _request_rp_id_and_origin(request: Request) -> tuple[str, Optional[str]]:
                 scheme=scheme,
             )
         except ValueError as exc:
+            if not env_origins and not env_single:
+                loopback = _loopback_identity_fallback(origin_hdr, host_hdr, scheme)
+                if loopback is not None:
+                    return loopback
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     rp_id, origin = passkey_server_identity()
     raw_host = str((request.headers.get("host") or "") if request is not None else "").strip()
     host_name = raw_host.rsplit(":", 1)[0].strip().lower() if raw_host else ""
     # Loopback-Default ohne Env-Identität: RP-ID/Origin nur aus allowlisted Loopback-Host ableiten (sonst Browser-„invalid domain“); fremde Hosts bleiben SSOT (R3-04-04).
-    if not os.environ.get("ARCHON_PASSKEY_RP_ID") and not os.environ.get("ARCHON_PASSKEY_ORIGIN") and host_name.strip("[]") in {"localhost", "127.0.0.1", "::1"}:
+    if not env_single and host_name.strip("[]") in {"localhost", "127.0.0.1", "::1"}:
         scheme = str(getattr(getattr(request, "url", None), "scheme", "") or "http").lower()
         return host_name.strip("[]"), f"{scheme if scheme in ('http', 'https') else 'http'}://{raw_host.strip().lower()}"
     if host_name and host_name not in trusted_passkey_hosts():
@@ -1043,3 +1078,62 @@ def api_verify_agent_authenticator_action(
     if not res.get("verified"):
         raise HTTPException(status_code=403, detail=res)
     return {"status": "success", **res}
+
+
+class MobileAccessConfigRequest(_AuthRequestBase):
+    mobile_origins: List[str] = []
+    trusted_proxies: List[str] = []
+
+
+def _mobile_access_response() -> Dict[str, Any]:
+    from backend.passkey_hitl import (
+        build_mobile_access_env_snippet,
+        get_stored_mobile_access,
+        is_tailscale_installed,
+        passkey_allowed_identities,
+    )
+
+    stored = get_stored_mobile_access()
+    allowed = [
+        {"rp_id": rp_id, "origin": origin}
+        for rp_id, origin in passkey_allowed_identities()
+    ]
+    return {
+        "status": "success",
+        "allowed_identities": allowed,
+        "auth_forced": bool(auth_service._must_force_auth()),
+        "auth_enabled": bool(auth_service.is_auth_enabled()),
+        "tailscale_installed": is_tailscale_installed(),
+        "mobile_origins": stored["mobile_origins"],
+        "trusted_proxies": stored["trusted_proxies"],
+        "env_origins_configured": bool(str(os.environ.get("ARCHON_PASSKEY_ORIGINS") or "").strip()),
+        "env_snippet": build_mobile_access_env_snippet(
+            stored["mobile_origins"],
+            stored["trusted_proxies"],
+        ),
+    }
+
+
+@router.get("/api/auth/passkey/mobile-access")
+def api_get_mobile_access(request: Request):
+    """Status und Konfiguration fuer den sicheren mobilen Zugang (Admin-geschuetzt)."""
+    _resolve_target_passkey_user(request)
+    require_admin(request)
+    return _mobile_access_response()
+
+
+@router.put("/api/auth/passkey/mobile-access")
+def api_put_mobile_access(
+    request: Request,
+    payload: MobileAccessConfigRequest = Body(...),
+):
+    """Speichert mobile Passkey-Origins und vertraute Proxy-IPs in passkey_hitl.json (Admin)."""
+    _resolve_target_passkey_user(request)
+    require_admin(request)
+    from backend.passkey_hitl import save_mobile_access
+
+    try:
+        save_mobile_access(payload.mobile_origins, payload.trusted_proxies)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _mobile_access_response()

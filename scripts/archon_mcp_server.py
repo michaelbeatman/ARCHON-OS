@@ -661,8 +661,10 @@ class McpBridge:
             "Accept": "application/json, text/event-stream",
             "Authorization": f"Bearer {self.api_key}",
         }
-        params = message.get("params") if isinstance(message.get("params"), dict) else {}
-        meta = params.get("_meta") if isinstance(params.get("_meta"), dict) else {}
+        raw_params = message.get("params")
+        params: Dict[str, Any] = raw_params if isinstance(raw_params, dict) else {}
+        raw_meta = params.get("_meta")
+        meta: Dict[str, Any] = raw_meta if isinstance(raw_meta, dict) else {}
         method = str(message.get("method") or "")
         if meta.get(_META_VERSION):
             headers["MCP-Protocol-Version"] = _header_value(str(meta[_META_VERSION]))

@@ -431,6 +431,7 @@ def _compute_node_cost(
     sie also exakt wie zuvor im Facade-Scope. Keine Mechanik-Aenderung.
     """
     _cost_usd: Optional[float] = 0.0
+    _cost_sum = 0.0
     _cost_unverified = True
     try:
         from backend.llm_kernel import estimate_model_cost_usd as _est_cost
@@ -443,12 +444,12 @@ def _compute_node_cost(
         if not (_base_in or _base_out or _rep_in_tok or _rep_out_tok or _esc_in_tok or _esc_out_tok):
             return None, True
         if _base_in or _base_out:
-            _cost_usd += _est_cost(model, _base_in, _base_out)
+            _cost_sum += _est_cost(model, _base_in, _base_out)
         if _rep_in_tok or _rep_out_tok:
-            _cost_usd += _est_cost(locals().get("_repair_model_used") or model, _rep_in_tok, _rep_out_tok)
+            _cost_sum += _est_cost(locals().get("_repair_model_used") or model, _rep_in_tok, _rep_out_tok)
         if _esc_in_tok or _esc_out_tok:
-            _cost_usd += _est_cost(_esc_model or model, _esc_in_tok, _esc_out_tok)
-        _cost_usd = round(_cost_usd, 6)
+            _cost_sum += _est_cost(_esc_model or model, _esc_in_tok, _esc_out_tok)
+        _cost_usd = round(_cost_sum, 6)
         _cost_unverified = False
     except Exception as _cost_exc:
         # D12: kein 0.0 als realer Wert bei fehlgeschlagener Berechnung.

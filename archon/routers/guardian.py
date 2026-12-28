@@ -98,7 +98,7 @@ def api_get_guardian_stats(timeframe: str = "all"):
     grand_cache_tokens = 0.0
     grand_total_cost = 0.0
     grand_total_calls = 0
-    max_overall_ts = 0
+    max_overall_ts: float = 0
     
     min_ts: float = 0
     if timeframe == "24h":

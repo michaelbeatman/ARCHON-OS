@@ -346,7 +346,7 @@ def _is_neutral_color(value: str) -> bool:
             continue
         if low.startswith("#"):
             hex_part = "".join(c * 2 for c in low[1:4]) if len(low) < 7 else low[1:7]
-            parts = [int(hex_part[i:i + 2], 16) for i in (0, 2, 4)]
+            parts = [float(int(hex_part[i:i + 2], 16)) for i in (0, 2, 4)]
         else:
             nums = [float(n) for n in re.findall(r"[\d.]+", low)]
             if len(nums) < 3 or (len(nums) > 3 and nums[3] == 0):
@@ -360,7 +360,8 @@ def _is_neutral_color(value: str) -> bool:
 def _light_only_neutrals(css: str) -> str:
     def split(match):
         selector = match.group(1).strip()
-        keep, light = [], []
+        keep: list[str] = []
+        light: list[str] = []
         for decl in match.group(2).split(";"):
             if not decl.strip():
                 continue

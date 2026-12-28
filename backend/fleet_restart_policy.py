@@ -41,7 +41,7 @@ def is_booting(status: str) -> bool:
     if "starting" in status.lower() or re.match(r"Up (Less than a second|\d+ seconds?|About a minute)\b", status):
         return True
     minutes = re.match(r"Up (\d+) minutes?\b", status)
-    return bool(minutes) and int(minutes.group(1)) < BOOT_GRACE_MINUTES
+    return minutes is not None and int(minutes.group(1)) < BOOT_GRACE_MINUTES
 
 
 def claim_restart(service: str, status: str) -> bool:

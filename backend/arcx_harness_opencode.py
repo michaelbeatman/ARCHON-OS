@@ -57,7 +57,8 @@ class OpenCodeDriver(HarnessDriver):
             return
         if not isinstance(event, dict):
             return
-        part = event.get("part") if isinstance(event.get("part"), dict) else {}
+        raw_part = event.get("part")
+        part = raw_part if isinstance(raw_part, dict) else {}
         kind = event.get("type")
         if kind == "text" and part.get("text"):
             usage.text.append(str(part["text"]))

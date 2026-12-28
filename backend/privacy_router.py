@@ -716,8 +716,8 @@ def test_endpoint_sync(provider: str, url: str, api_key: Optional[str] = None, m
             latency = int((time.time() - start_t) * 1000)
             if int(status) == 200:
                 data = json.loads(raw_data.decode("utf-8", errors="ignore"))
-                entries = data.get("data") if isinstance(data, dict) else []
-                models = [str(m.get("id") or "").strip() for m in entries if isinstance(m, dict) and m.get("id")]
+                raw_entries: Any = data.get("data") if isinstance(data, dict) else []
+                models = [str(m.get("id") or "").strip() for m in raw_entries if isinstance(m, dict) and m.get("id")]
                 return {
                     "available": True, "latency_ms": latency,
                     "models": models[:12], "error": None, "error_code": None,

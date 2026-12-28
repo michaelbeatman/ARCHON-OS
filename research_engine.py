@@ -313,15 +313,21 @@ def _is_valid_http_url(url: Any) -> bool:
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
+def _ddgs_class() -> Any:
+    try:
+        from ddgs import DDGS
+        return DDGS
+    except ImportError:
+        from duckduckgo_search import DDGS as legacy_ddgs
+        return legacy_ddgs
+
+
 def search_duckduckgo(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
     """Sucht via DuckDuckGo (unterstützt Bibliothek oder Instant-Answer Fallback)."""
     results = []
     # 1. Versuch: ddgs oder duckduckgo_search Modul
     try:
-        try:
-            from ddgs import DDGS
-        except ImportError:
-            from duckduckgo_search import DDGS
+        DDGS = _ddgs_class()
         ddgs = DDGS()
         ddg_res = list(ddgs.text(query, max_results=max_results, backend="duckduckgo,mojeek"))
         for r in ddg_res:
@@ -460,10 +466,7 @@ def search_grokipedia(query: str, max_results: int = 2) -> List[Dict[str, Any]]:
     """
     results: List[Dict[str, Any]] = []
     try:
-        try:
-            from ddgs import DDGS
-        except ImportError:
-            from duckduckgo_search import DDGS
+        DDGS = _ddgs_class()
         for r in DDGS().text(f"site:grokipedia.com {query}", max_results=max_results * 3, backend="duckduckgo,mojeek"):
             href = str(r.get("href") or "").strip()
             if not _is_valid_http_url(href) or "grokipedia.com/page/" not in href:

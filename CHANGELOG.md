@@ -1,10 +1,29 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [v0.7.4] — 2026-12-28 (MCP-Steuerung, YouTube-Radar, neue Optik & Härtung)
 
 - **MCP-Server ausgebaut:** spricht MCP `2026-07-28` und ältere Fassungen, 17 neue Werkzeuge zum Steuern (Aufgaben, Agenten, Läufe, Themen). Freigaben laufen über die vorhandene Engine ([Anleitung](docs/system/ARCHON_MCP_SERVER_GUIDE.md)).
   - **Beim Update beachten:** `scripts/archon_mcp_server.py --stdio` und `--call` brauchen jetzt `ARCHON_MCP_API_KEY` und ein laufendes Archon. Vorher liefen sie ohne Rechteprüfung. `/mcp` nimmt nur noch lokale Hostnamen an, weitere über `ARCHON_MCP_ALLOWED_HOSTS`.
   - Über MCP angelegte Aufgaben landen jetzt im Board. Vorher schrieb der Server in eine andere Datenbank.
+- **YouTube-Radar mit echter API:** Trends in 14 Themen, bei wenigen Treffern sucht es mit deutschen Suchwörtern nach. Alle Radar-Seiten lassen sich sortieren, YouTube lässt sich abschalten. Dafür braucht es einen eigenen YouTube-API-Schlüssel.
+- **Oberfläche:**
+  - Ruhigere Gestaltung in Grautönen mit Linien-Icons, die dunkle Ansicht ist durchgehend lesbar. Der Agentenkader hat eine gemeinsame Leiste unten.
+  - Jede Ansicht öffnet sich auch in einem neuen Tab oder Fenster. Der gewählte Reiter in Operations und Autonomie bleibt nach dem Neuladen offen.
+  - Das CSS-Live-Studio blendet nur noch das gewählte Element aus und verändert sich nicht mehr selbst. Token-Diagramme zeigen auch Wochen, Monate und Jahre.
+- **Sicherheit:**
+  - **Beim Update beachten:** Rechte-Freigaben, Paket-Installationen und Systemanträge brauchen jetzt immer einen Passkey. Die API-Beschreibung unter `/docs` gibt es nur noch mit Anmeldung.
+  - Die Hardware-Freigabe prüft die Signatur wirklich. Hermes-Chat und Bibliothekssuche beachten den strengen Datenschutz.
+  - Serverbetrieb mit HTTPS und Passkeys auf der eigenen Domain, `/metrics` ist von außen geschlossen.
+- **Profile und Betrieb:**
+  - Der CEO und Stufe 1 aktivieren und deaktivieren Profile selbst. Daten inaktiver Profile sind gesperrt.
+  - Der Bereich „Wirtschaft & ERP“ ruht ab Werk, ein Schalter blendet ihn wieder ein.
+  - Lokale Sicherung einmal täglich, Lebenszeichen und Alarme lassen sich einstellen.
+  - Veröffentlichen aus Archon heraus nur mit Vorschau und bewusster Auswahl.
+- **Repository:** `config/org_hierarchy.json`, `config/permission_gates.json` und `config/usecase_catalog_state.json` liegen nur noch als `.example.json` im Repo. Archon legt fehlende Dateien beim Start daraus an.
+  - **Beim Update beachten:** Wer von v0.7.3 oder älter aktualisiert, kopiert vorher diese drei Dateien sowie `config/ceo_inbox.json`, `config/kanban_meta.json` und `config/projects_meta.json` und legt sie danach zurück. Das Update entfernt sie sonst aus dem Ordner.
+- **Behobene Fehler:**
+  - Der Systemstatus zählt das Hermes-Dashboard nur mit, wenn es eingerichtet ist. `/readyz` meldet ein fehlendes lokales Modell nur noch mit eingeschaltetem Datenschutz-Modus als Fehler.
+  - Abgelaufene Datensicherungen lassen keine Reste mehr liegen, und Aufräumschritte beim Beenden laufen wieder.
 
 ## [v0.7.3] — 2026-12-22 (Human Interaction, Kurzvideo-Vorlage, Websuche mit Quellen & Tagesbudget für alle Agenten)
 

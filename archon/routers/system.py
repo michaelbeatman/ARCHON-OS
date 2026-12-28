@@ -207,8 +207,10 @@ async def _check_service_health(name: str, url_candidates: List[str], client: ht
 async def _container_missing(name: str, client: httpx.AsyncClient) -> bool:
     """True nur, wenn Docker sicher meldet, dass es diesen Container nicht gibt."""
     try:
-        resp = await client.get(f"http://docker-socket-proxy:2375/containers/{name}/json", timeout=2.0)
-        return resp.status_code == 404
+        # Der Docker-Proxy sperrt Einzelabfragen mit 403, die Liste ist erlaubt.
+        resp = await client.get("http://docker-socket-proxy:2375/containers/json?all=1", timeout=2.0)
+        resp.raise_for_status()
+        return all(f"/{name}" not in (c.get("Names") or []) for c in resp.json())
     except Exception as exc:
         logger.debug(f"[SystemHealth] Container-Abfrage {name} fehlgeschlagen: {exc}")
         return False

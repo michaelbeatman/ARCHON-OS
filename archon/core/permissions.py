@@ -122,6 +122,7 @@ def create_permission_gate(kind: str, detail: str, requested_by: str, payload: d
     knopf_text = {
         "tools_erweiterung": "🧰 Neue Tools vergeben",
         "profil_loeschen": "🗑️ Profil löschen",
+        "paket_installation": "📦 Paket installieren",
     }.get(kind, "Rechte-Erweiterung")
 
     # B6/4a: der Ersteller des Decision-Blocks ist der anfragende Principal.

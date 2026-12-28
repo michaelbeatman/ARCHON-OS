@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { buildTokenBuckets, formatDataSince, TOKEN_RESOLUTION_MAX, type TokenResolution } from "@/lib/tokenBuckets";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { useI18n } from "@/lib/i18n";
+import { gateProofHeaders } from "@/views/approvals/gateProof";
 import { HumanInteractionTile } from "@/views/foryou/HumanInteractionTile";
 import { Button, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 
@@ -411,9 +412,10 @@ export function DashboardView() {
     setGateBusy(id);
     try {
       const body = decision === "approve" ? { approver_id: activeActor() } : { rejected_by: activeActor(), reason: rejectReason.trim() };
+      const proofHeaders = decision === "approve" ? await gateProofHeaders(id) : {};
       const r = await fetch(`/api/operations/approvals/requests/${encodeURIComponent(id)}/${decision}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...proofHeaders },
         body: JSON.stringify(body),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);

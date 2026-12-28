@@ -2,6 +2,7 @@
 
 Ausgelagert aus backend/operations_api.py.
 """
+import asyncio
 import json
 import logging
 from typing import Any, Dict, Optional
@@ -230,12 +231,41 @@ def api_create_approval_request(request: Request, req: ApprovalRequestCreate):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# Rechte-Gates, die nur mit Passkey freigegeben werden. Kader-Modellwechsel
+# (cadre_model_change) bleiben ein Klick.
+_PASSKEY_GATE_KINDS = frozenset({"tools_erweiterung", "profil_loeschen", "paket_installation"})
+
+
+def _is_rights_gate(request_id: str) -> bool:
+    from archon.routers.decisions import _load_permission_gates
+
+    if not str(request_id).startswith("gate-"):
+        return False
+    gates = (_load_permission_gates() or {}).get("gates") or []
+    return any(g.get("id") == request_id and g.get("kind") in _PASSKEY_GATE_KINDS for g in gates)
+
+
+def _approve_rights_gate(request: Request, gate_id: str) -> dict:
+    """Derselbe Weg wie im Kanban: Passkey pruefen, dann der zentrale Gate-Executor."""
+    from archon.routers._decision_api import _decision_hitl_proof
+    from archon.routers._decision_followups import _FOLGE_OK
+    from archon.routers.decisions import _followup_permission_gate
+
+    proof, uid = _decision_hitl_proof(request, {}, "permission_gate", gate_id)
+    ergebnis = asyncio.run(_followup_permission_gate(gate_id, proof, uid))
+    if not ergebnis.startswith(_FOLGE_OK):
+        raise HTTPException(status_code=502, detail=ergebnis)
+    return {"status": "success", "result": {"status": "approved", "gate_id": gate_id, "message": ergebnis}}
+
+
 @router.post("/approvals/requests/{request_id}/approve")
 def api_approve_request(request: Request, request_id: str):
     """Gibt eine anhängige Anfrage frei (unterstützt 1. und 2. Prüfer)."""
     require_admin_or_503(request)
     approver_id = require_session_actor(request)
     try:
+        if _is_rights_gate(request_id):
+            return _approve_rights_gate(request, request_id)
         from plugins.arcx.ceo_cadre_governance_bridge import decide_unified_request
         if (unified := decide_unified_request(request_id, "approve", actor=approver_id)) is not None:
             return {"status": "success", "result": unified}

@@ -10,10 +10,18 @@ Wenn Robert oder ein Subagent ein fehlendes Tool/Paket benötigt:
 import os
 import sys
 import json
+import logging
+import secrets
 import sqlite3
 import datetime
 import subprocess
+import threading
 from typing import Dict, Any, List, Optional
+
+logger = logging.getLogger("archon.tool_permission_manager")
+
+# Art der Freigabe im vorhandenen Rechte-Gate (Freigabe-Seite, Pop-up, Telegram).
+GATE_KIND_INSTALL = "paket_installation"
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -84,7 +92,7 @@ class ToolPermissionManager:
 
     def propose_tool_installation(self, tool_name: str, tool_type: str = "pip", reason: str = "", command: Optional[str] = None, requested_by: str = "Robert (Lead Orchestrator)") -> Dict[str, Any]:
         """Robert reicht einen Antrag zur Installation eines neuen Tools ein."""
-        req_id = f"tool-perm-{datetime.datetime.now().strftime('%m%d%H%M%S')}"
+        req_id = f"tool-perm-{datetime.datetime.now().strftime('%m%d%H%M%S')}-{secrets.token_hex(2)}"
         if not command:
             if tool_type == "pip":
                 command = f"{sys.executable} -m pip install {tool_name}"
@@ -98,6 +106,20 @@ class ToolPermissionManager:
             _validate_install_command(shlex.split(command))
 
         with self._get_conn() as conn:
+            offen = conn.execute(
+                "SELECT id FROM tool_permissions WHERE status = 'pending_permission' AND command_to_run = ?",
+                (command,),
+            ).fetchone()
+            if offen:
+                # Agenten versuchen es oft mehrfach: ein Antrag, eine Freigabe.
+                return {
+                    "status": "pending_permission",
+                    "permission_id": offen["id"],
+                    "tool_name": tool_name,
+                    "tool_type": tool_type,
+                    "command": command,
+                    "message": f"Die Installation von '{tool_name}' wartet bereits auf Freigabe.",
+                }
             conn.execute("""
                 INSERT INTO tool_permissions (id, tool_name, tool_type, reason, command_to_run, requested_by, status, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, 'pending_permission', CURRENT_TIMESTAMP)
@@ -174,5 +196,53 @@ class ToolPermissionManager:
                 "tool_name": item["tool_name"],
                 "log": output[:600]
             }
+
+
+def request_owner_approval(proposal: Dict[str, Any], requested_by: str) -> str:
+    """Legt den Antrag in die vorhandene Freigabe (Seite, Pop-up, Telegram).
+
+    Liefert die Gate-ID oder "". Schlaegt das fehl, bleibt die Installation gesperrt.
+    """
+    permission_id = proposal.get("permission_id")
+    if proposal.get("status") != "pending_permission":
+        return ""
+    try:
+        from archon.core.permissions import create_permission_gate, load_permission_gates
+
+        for gate in load_permission_gates().get("gates") or []:
+            if gate.get("status") == "pending" and (gate.get("payload") or {}).get("permission_id") == permission_id:
+                return str(gate.get("id") or "")
+        gate = create_permission_gate(
+            GATE_KIND_INSTALL,
+            f"Paket '{proposal.get('tool_name')}' installieren: {proposal.get('command')}",
+            requested_by,
+            {"permission_id": permission_id},
+        )
+        return str(gate.get("id") or "")
+    except Exception as exc:
+        logger.error("[ToolPermission] Freigabe fuer %s nicht anlegbar: %s", permission_id, exc)
+        return ""
+
+
+def start_approved_installation(permission_id: str) -> threading.Thread:
+    """Installiert im Hintergrund (bis 120 s) und meldet das Ergebnis per Telegram."""
+
+    def _run() -> None:
+        result = ToolPermissionManager().resolve_proposal(permission_id, action="grant")
+        status = result.get("status")
+        logger.info("[ToolPermission] %s: %s", permission_id, status)
+        try:
+            from telegram_notify import send_telegram_message
+
+            zeichen = "✅" if status == "installed" else "❌"
+            text = result.get("log") or result.get("message") or ""
+            send_telegram_message(f"{zeichen} Installation {result.get('tool_name') or permission_id}: {status}\n{text[:400]}")
+        except Exception as exc:
+            logger.warning("[ToolPermission] Ergebnis-Meldung fehlgeschlagen: %s", exc)
+
+    thread = threading.Thread(target=_run, name=f"install-{permission_id}", daemon=True)
+    thread.start()
+    return thread
+
 
 tool_permission_manager = ToolPermissionManager()

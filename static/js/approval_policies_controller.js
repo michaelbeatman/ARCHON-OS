@@ -280,9 +280,16 @@ async function loadApprovalRequests() {
 
 async function approveRequest(reqId) {
   try {
+    const headers = { "Content-Type": "application/json" };
+    // Rechte-Gates (neue Tools, Profil loeschen, Paket installieren) verlangen einen Passkey.
+    if (String(reqId).startsWith("gate-") && !String(reqId).startsWith("gate-cadre-")) {
+      const ctx = await window.archonDecisionProofContext("permission_gate", reqId);
+      const pk = await window.requirePasskeyForHitl("all", ctx.actionLabel, true, ctx.ref, ctx.sessionUid);
+      if (pk.proof_token) headers["x-passkey-proof"] = pk.proof_token;
+    }
     const res = await fetch(`/api/operations/approvals/requests/${reqId}/approve`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ approver_id: _activeApprovalActor() })
     });
     if (!res.ok) throw new Error("Freigabe fehlgeschlagen");

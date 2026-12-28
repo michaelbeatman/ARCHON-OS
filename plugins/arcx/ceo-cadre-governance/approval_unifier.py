@@ -209,6 +209,11 @@ def decide_unified_request(
             else:
                 applied_msg = f"Permission-Gate '{rid}' freigegeben."
 
+        if not approve and gate.get("kind") == "paket_installation":
+            from backend.tool_permission_manager import ToolPermissionManager
+            ToolPermissionManager().resolve_proposal(
+                str((gate.get("payload") or {}).get("permission_id") or ""), action="reject")
+
         gate["status"] = "approved" if approve else "rejected"
         gate["decided_by"] = actor
         if reason:

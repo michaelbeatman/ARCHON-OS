@@ -19,6 +19,7 @@ def test_tool_runtime_intercepts_unapproved_install_via_permission_manager(tmp_p
         return orig_cls(db_path=db_file)
 
     monkeypatch.setattr(tpm_mod, "ToolPermissionManager", _isolated_mgr)
+    monkeypatch.setattr(tpm_mod, "request_owner_approval", lambda *a: "")
 
     with (
         patch("backend.delegation_isolation.policy_engine.decide", return_value={"allowed": True, "privileged": False}),

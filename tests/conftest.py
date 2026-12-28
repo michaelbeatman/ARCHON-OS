@@ -309,6 +309,7 @@ def _einstellungen_nur_als_kopie(tmp_path_factory: pytest.TempPathFactory):
     Vorher schalteten Testlaeufe den Datenschutzmodus in der echten
     ``settings.json`` um, und Tests wurden je nach Einstellung des Betreibers rot.
     """
+    from archon.core import permissions
     from backend import autonomy_settings, privacy_router, prompt_registry
 
     ordner = tmp_path_factory.mktemp("einstellungen")
@@ -331,7 +332,11 @@ def _einstellungen_nur_als_kopie(tmp_path_factory: pytest.TempPathFactory):
     profile_kopie = ordner / "agent_profiles.json"
     shutil.copyfile(ROOT / "agent_profiles.json", profile_kopie)
 
+    gates_kopie = ordner / "permission_gates.json"
+    gates_kopie.write_text('{"gates": []}', encoding="utf-8")
+
     with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(permissions, "PERMISSION_GATES_FILE", str(gates_kopie))
         mp.setattr(autonomy_settings, "SETTINGS_FILE", str(settings_kopie))
         mp.setattr(privacy_router, "ROOT_SETTINGS_FILE", str(settings_kopie))
         mp.setattr(privacy_router, "PRIVACY_CFG_FILE", str(routing_kopie))

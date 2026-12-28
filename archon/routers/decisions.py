@@ -62,6 +62,11 @@ from archon.routers._decision_steps import (
 )
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._validated_body import PassthroughBody, as_payload
+from backend.tool_permission_manager import (
+    GATE_KIND_INSTALL,
+    ToolPermissionManager,
+    start_approved_installation,
+)
 
 logger = logging.getLogger("archon.routers.decisions")
 
@@ -79,6 +84,27 @@ _ORG_SSOT_LOCK = threading.RLock()
 # =========================================================================
 # PERMISSION-GATE (Owner-Bestaetigung per Telegram)
 # =========================================================================
+
+
+def _execute_gate(app_main: Any, kind: str, gate_id: str, payload: dict) -> str:
+    """Fuehrt ein freigegebenes Gate aus; "" bei unbekannter Gate-Art."""
+    if kind == "tools_erweiterung":
+        fn_save_profile = getattr(app_main, "save_profile", None)
+        if not fn_save_profile:
+            from archon.services.profiles_service import save_profile as fn_save_profile
+        payload["_approved_gate_id"] = gate_id
+        res = fn_save_profile(payload)  # type: ignore[misc]
+        return f"Tools gespeichert fuer '{payload.get('id')}': " + str(res)
+    if kind == "profil_loeschen":
+        fn_delete_profile = getattr(app_main, "delete_profile", None)
+        if not fn_delete_profile:
+            from archon.services.profiles_service import delete_profile as fn_delete_profile
+        res = fn_delete_profile(payload.get("profile_id", ""), approved_gate_id=gate_id)  # type: ignore[misc]
+        return f"Profil '{payload.get('profile_id')}' archiviert/geloescht: " + str(res)[:120]
+    if kind == GATE_KIND_INSTALL:
+        start_approved_installation(str(payload.get("permission_id") or ""))
+        return "Installation gestartet, das Ergebnis kommt per Telegram."
+    return ""
 
 
 @router.post(
@@ -171,23 +197,9 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
         if decision == "approve":
             payload = dict(gate.get("payload") or {})
             try:
-                fn_save_profile = getattr(app_main, "save_profile", None)
-                if not fn_save_profile:
-                    from archon.services.profiles_service import save_profile as fn_save_profile
-                fn_delete_profile = getattr(app_main, "delete_profile", None)
-                if not fn_delete_profile:
-                    from archon.services.profiles_service import delete_profile as fn_delete_profile
-
-                if gate.get("kind") == "tools_erweiterung":
-                    payload["_approved_gate_id"] = gate_id
-                    res = fn_save_profile(payload)  # type: ignore[misc]
-                    ergebnis = f"Tools gespeichert fuer '{payload.get('id')}': " + str(res)
-                    ausgefuehrt = True
-                elif gate.get("kind") == "profil_loeschen":
-                    res = fn_delete_profile(payload.get("profile_id", ""), approved_gate_id=gate_id)  # type: ignore[misc]
-                    ergebnis = f"Profil '{payload.get('profile_id')}' archiviert/geloescht: " + str(res)[:120]
-                    ausgefuehrt = True
-                else:
+                ergebnis = _execute_gate(app_main, str(gate.get("kind") or ""), gate_id, payload)
+                ausgefuehrt = bool(ergebnis)
+                if not ausgefuehrt:
                     # D14/MED: ein unbekanntes Gate-Kind ist KEIN Erfolg. Das
                     # Gate wird blockiert und die Antwort ist ein Fehler —
                     # sonst quittiert der Endpoint "ok", obwohl nichts
@@ -212,6 +224,9 @@ def api_decide_permission_gate(request: Request, gate_id: str, body: Passthrough
             gate["status"] = "rejected"
             gate["decided_at"] = datetime.datetime.now().isoformat()
             fn_save_gates(gates)
+            if gate.get("kind") == GATE_KIND_INSTALL:
+                ToolPermissionManager().resolve_proposal(
+                    str((gate.get("payload") or {}).get("permission_id") or ""), action="reject")
             ergebnis = "Abgelehnt - NICHTS wurde geaendert."
 
     with _consume_sse_trace(body):

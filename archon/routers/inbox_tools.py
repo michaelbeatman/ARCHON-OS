@@ -9,7 +9,7 @@ import logging
 import os
 from typing import Dict, Optional
 
-from fastapi import APIRouter, Body, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 
 logger = logging.getLogger("archon.routers.inbox_tools")
 
@@ -73,17 +73,20 @@ def api_list_tool_proposals(status: Optional[str] = None):
 def api_create_tool_proposal(request: Request, payload: PassthroughBody = Body(...)):
     _require_admin(request)
     data = as_payload(payload)
-    from backend.tool_permission_manager import tool_permission_manager
+    from backend.tool_permission_manager import request_owner_approval, tool_permission_manager
 
     # D04/MED: kein Body-Actor in Freigabe-/Protokollpfaden. Der Actor kommt
     # ausschließlich aus der verifizierten Session (require_session_actor).
-    return tool_permission_manager.propose_tool_installation(
+    actor = _require_session_actor(request)
+    proposal = tool_permission_manager.propose_tool_installation(
         tool_name=data.get("tool_name", ""),
         tool_type=data.get("tool_type", "pip"),
         reason=data.get("reason", ""),
         command=str(data.get("command") or ""),
-        requested_by=_require_session_actor(request),
+        requested_by=actor,
     )
+    request_owner_approval(proposal, actor)
+    return proposal
 
 
 @router.post("/api/tools/proposals/{permission_id}/resolve")
@@ -92,7 +95,13 @@ def api_resolve_tool_proposal(request: Request, permission_id: str, payload: Pas
     data = as_payload(payload)
     from backend.tool_permission_manager import tool_permission_manager
 
-    action = data.get("action", "grant")
+    action = str(data.get("action") or "grant")
+    if action.lower() == "grant":
+        # Installiert wird nur ueber die Freigabe mit Passkey (Rechte-Gate).
+        raise HTTPException(
+            status_code=403,
+            detail="Installationen bitte unter „Autonomie & Freigaben“ mit Passkey freigeben.",
+        )
     return tool_permission_manager.resolve_proposal(permission_id, action=action)
 
 

@@ -277,7 +277,7 @@ def enforce_tool_execution(
     install_req = _extract_install_request(clean_tool, args) if not approval_id else None
     if install_req:
         pkg_name, pkg_type, raw_cmd = install_req
-        from backend.tool_permission_manager import ToolPermissionManager
+        from backend.tool_permission_manager import ToolPermissionManager, request_owner_approval
 
         proposal = ToolPermissionManager().propose_tool_installation(
             tool_name=pkg_name,
@@ -286,6 +286,7 @@ def enforce_tool_execution(
             command=raw_cmd,
             requested_by=clean_requester or clean_agent or "Archon Agent",
         )
+        request_owner_approval(proposal, clean_requester or clean_agent or "Archon Agent")
         _emit_tool_event("tool.blocked", {
             "agent_id": clean_agent,
             "session_id": clean_session,

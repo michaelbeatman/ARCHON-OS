@@ -105,12 +105,12 @@ def detect_drift(allow_missing_hermes: bool = False) -> Dict[str, Any]:
     """Liefert einen maschinenlesbaren Drift-Report (SSOT = agent_profiles.json).
 
     ``allow_missing_hermes`` greift nur, wenn ``.hermes/profiles`` gar nicht
-    existiert (gitignored in einem sauberen CI-Checkout): fehlende Profilordner
-    zaehlen dann nicht als Drift. Rollen-Drift und verwaiste Ordner bleiben
-    weiterhin hart. Existiert das Verzeichnis, ist das Verhalten unveraendert.
+    existiert oder leer ist (gitignored in einem sauberen CI-Checkout, Archon legt
+    den leeren Ordner beim ersten Lesen an): fehlende Profilordner zaehlen dann
+    nicht als Drift. Rollen-Drift und verwaiste Ordner bleiben
+    weiterhin hart. Sobald ein Profilordner da ist, wird voll geprueft.
     """
     src = set(_profile_ids())
-    hermes_present = os.path.isdir(HERMES_PROFILES)
     disk = set(_disk_ids())
     roles = set(_role_ids())
     missing_dirs = sorted(src - disk)
@@ -129,7 +129,7 @@ def detect_drift(allow_missing_hermes: bool = False) -> Dict[str, Any]:
         k for k in src_fields
         if k in role_fields and src_fields[k] != role_fields[k]
     )
-    disk_skipped = (not hermes_present) and allow_missing_hermes
+    disk_skipped = not disk and allow_missing_hermes
     effective_missing_dirs: List[str] = [] if disk_skipped else missing_dirs
     drift = bool(
         effective_missing_dirs or orphan_dirs or missing_roles or stale_roles

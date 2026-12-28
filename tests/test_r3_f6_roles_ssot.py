@@ -44,6 +44,17 @@ def test_r3_15_01_ssot_drift_is_false():
     assert "CHRO" in str(hr.get("negative_scope", ""))
 
 
+def test_r3_15_01_leerer_profilordner_zaehlt_wie_fehlender(monkeypatch, tmp_path):
+    import scripts.sync_profile_ssot as sync
+
+    monkeypatch.setattr(sync, "HERMES_PROFILES", str(tmp_path))
+    assert sync.detect_drift(allow_missing_hermes=True)["drift"] is False
+    assert sync.detect_drift()["drift"] is True  # lokal streng
+    (tmp_path / "hr_recruiter").mkdir()
+    report = sync.detect_drift(allow_missing_hermes=True)
+    assert report["drift"] is True and "hr_recruiter" not in report["missing_dirs"]
+
+
 # ---------------------------------------------------------------------------
 # 15-02 — hr_recruiter darf keine Trennungs-/Abfindungsfälle autorisieren
 # ---------------------------------------------------------------------------
@@ -177,7 +188,7 @@ def test_r3_09_01_apollo_voice_uses_mission_control_mutator(monkeypatch):
 
     def _update(mutator):
         captured["calls"] += 1
-        data = {"tasks": []}
+        data: dict = {"tasks": []}
         result = mutator(data)
         captured["data"] = data
         return result

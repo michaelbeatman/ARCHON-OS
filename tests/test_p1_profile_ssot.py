@@ -41,7 +41,8 @@ def test_p1_profile_ssot_is_consistent():
             p.name for p in profiles_dir.iterdir()
             if p.is_dir() and not p.name.startswith(".")
         }
-        assert disk == ssot
+        # Archon legt den leeren Ordner beim ersten Lesen an. Leer heisst: noch nichts synchronisiert.
+        assert not disk or disk == ssot
 
 
 def test_ensure_profile_env_file_writes_provider_key_and_preserves_existing(tmp_path):

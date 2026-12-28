@@ -127,7 +127,7 @@ def test_produzent_ohne_created_by_ist_fail_closed(selbst_api, typ, aufruf):
     """Jeder der drei Produktivproduzenten ohne created_by darf nichts anlegen."""
     Ergebnis = aufruf()
     assert Ergebnis == {}, f"{typ} wurde trotz fehlendem Ersteller registriert"
-    assert selfbst_aufrufe_ohne_schreibzugriff(selbst_api), selfbst_api["aufrufe"]
+    assert selfbst_aufrufe_ohne_schreibzugriff(selbst_api), selbst_api["aufrufe"]
 
 
 def selfbst_aufrufe_ohne_schreibzugriff(zustand):

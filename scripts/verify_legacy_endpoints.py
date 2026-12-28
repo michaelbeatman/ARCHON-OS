@@ -1,13 +1,15 @@
 """Prüft alle in legacyActions.ts hinterlegten Endpunkte gegen die laufende
 OpenAPI des ARCHON-OS. Meldet fehlende/guess-Pfade."""
-import json
 import re
+import sys
 from pathlib import Path
-import urllib.request
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from route_parity import fetch_openapi  # noqa: E402  (bringt die Anmeldung mit)
 
 la = Path("/app/ui/src/lib/legacyActions.ts").read_text(encoding="utf-8")
 urls = re.findall(r'url:\s*"([^"]+)"', la)
-spec = json.load(urllib.request.urlopen("http://localhost:8501/openapi.json", timeout=10))
+spec = fetch_openapi("http://localhost:8501/openapi.json")
 paths = set(spec.get("paths", {}))
 
 def normalize(u: str) -> str:

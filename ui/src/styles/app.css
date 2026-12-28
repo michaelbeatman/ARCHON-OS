@@ -241,3 +241,10 @@ body {
 .dark #root .agent-card[aria-pressed="false"] {
   border-color: var(--border-subtle) !important;
 }
+
+/* Die Hülle unter dem Dashboard-Kopf füllt das Fenster genau. Ein Außenabstand daran (im
+   CSS-Studio leicht versehentlich verschoben, z. B. -2px) lässt beide Scrollbalken erscheinen.
+   Zwei IDs, damit die Regel auch gegen Studio-Regeln mit !important gilt. */
+#root #view-mission-control > div:nth-child(2) {
+  margin: 0 !important;
+}

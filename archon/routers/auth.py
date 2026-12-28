@@ -839,8 +839,9 @@ class AgentAuthVerifyRequest(BaseModel):
     challenge_id: str
     signed_action_hash: str
     credential_id: str = ""
-    authenticator_attachment: str = "cross-platform"
-    signature_hex: str = ""
+    clientDataJSON: str = ""
+    authenticatorData: str = ""
+    signature: str = ""
 
 
 @router.get("/api/auth/agent-authenticator/policy")
@@ -892,16 +893,22 @@ def api_create_agent_authenticator_challenge(
     elif isinstance(actor_obj, str):
         verified_actor = actor_obj.strip()
 
-    _, origin = _request_rp_id_and_origin(request)
-    challenge = create_action_challenge(
-        agent_id=payload.agent_id,
-        on_behalf_of=verified_actor or payload.on_behalf_of,
-        action_category=payload.action_category,
-        tool_name=payload.tool_name,
-        target=payload.target,
-        payload_hash=payload.payload_hash,
-        origin=str(origin or ""),
-    )
+    user_id, _ = _resolve_target_passkey_user(request)
+    rp_id, origin = _request_rp_id_and_origin(request)
+    try:
+        challenge = create_action_challenge(
+            agent_id=payload.agent_id,
+            on_behalf_of=verified_actor or payload.on_behalf_of,
+            action_category=payload.action_category,
+            tool_name=payload.tool_name,
+            target=payload.target,
+            payload_hash=payload.payload_hash,
+            user_id=user_id,
+            rp_id=rp_id,
+            origin=str(origin or ""),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"status": "success", **challenge}
 
 
@@ -915,13 +922,16 @@ def api_verify_agent_authenticator_action(
     from backend.agent_authenticator import verify_and_record_action
 
     require_admin_or_503(request)
+    user_id, _ = _resolve_target_passkey_user(request)
     _, origin = _request_rp_id_and_origin(request)
     res = verify_and_record_action(
         challenge_id=payload.challenge_id,
         signed_action_hash=payload.signed_action_hash,
         credential_id=payload.credential_id,
-        authenticator_attachment=payload.authenticator_attachment,
-        signature_hex=payload.signature_hex,
+        user_id=user_id,
+        client_data_b64=payload.clientDataJSON,
+        authenticator_data_b64=payload.authenticatorData,
+        signature_b64=payload.signature,
         origin=str(origin or ""),
     )
     if not res.get("verified"):

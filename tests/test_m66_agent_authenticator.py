@@ -6,9 +6,17 @@ Dynamic-Linking-Pruefungen (Hash, Replay, Expiry, Origin) sowie die FastAPI-Endp
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
+from types import SimpleNamespace
+
+import pytest
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from test_f1c_domain04_nontenant import ORIGIN, RP_ID, _b64u, _register
 
 from backend import agent_authenticator as aa
 
@@ -49,133 +57,103 @@ def test_protection_profiles_and_persistence(tmp_path):
     assert aa.requires_hardware_approval("arbitrary_read", is_mutation=False, settings_path=settings_file) is False
 
 
-def test_dynamic_linking_and_fail_closed_checks(tmp_path, monkeypatch):
+USER = "u_m66"
+
+
+def _signiere(challenge: dict, priv, *, counter: int = 1) -> dict:
+    """Spielt den Browser: unterschreibt genau die ausgestellte Challenge."""
+    client_raw = json.dumps(
+        {"type": "webauthn.get", "challenge": challenge["challenge"], "origin": ORIGIN}
+    ).encode("utf-8")
+    auth_data = hashlib.sha256(RP_ID.encode()).digest() + bytes([0x05]) + counter.to_bytes(4, "big")
+    sig = priv.sign(auth_data + hashlib.sha256(client_raw).digest(), ec.ECDSA(hashes.SHA256()))
+    return {
+        "client_data_b64": _b64u(client_raw),
+        "authenticator_data_b64": _b64u(auth_data),
+        "signature_b64": _b64u(sig),
+    }
+
+
+@pytest.fixture()
+def m66(tmp_path, monkeypatch):
+    """Registrierter Schluessel, Stufe guard und mitgeschriebene Audit-Eintraege."""
+    priv, credential_id = _register(tmp_path, monkeypatch, user_id=USER)
     settings_file = str(tmp_path / "settings.json")
     aa.save_authenticator_policy(profile="guard", hardware_key_only=True, settings_path=settings_file)
-
-    audit_events = []
+    events: list = []
     monkeypatch.setattr(
-        aa,
-        "_record_audit_attestation",
-        lambda action, agent_id, payload: audit_events.append((action, agent_id, payload)) or True,
+        aa, "_record_audit_attestation",
+        lambda action, agent_id, payload: events.append((action, payload)) or True,
     )
 
-    # 1. Erfolgreiche Hardware-Key-Verifizierung (cross-platform) + Replay-Schutz
-    ch = aa.create_action_challenge(
-        agent_id="cfo_agent",
-        on_behalf_of="micha",
-        action_category="payments",
-        tool_name="sepa_transfer",
-        target="DE89370400440532013000",
-        payload_hash="abc123",
-        origin="http://localhost:8501",
-        settings_path=settings_file,
-    )
-    assert ch["authenticator_attachment"] == "cross-platform"
+    def challenge(**kw):
+        return aa.create_action_challenge(**{
+            "agent_id": "cfo_agent", "on_behalf_of": "micha", "action_category": "payments",
+            "tool_name": "sepa_transfer", "target": "DE89370400440532013000",
+            "payload_hash": "abc123", "user_id": USER, "rp_id": RP_ID,
+            "origin": ORIGIN, "settings_path": settings_file, **kw,
+        })
+
+    def verify(ch, **kw):
+        return aa.verify_and_record_action(**{
+            "challenge_id": ch["challenge_id"], "signed_action_hash": ch["action_hash"],
+            "credential_id": credential_id, "user_id": USER, "origin": ORIGIN, **kw,
+        })
+
+    return SimpleNamespace(priv=priv, events=events, challenge=challenge, verify=verify)
+
+
+def test_real_signature_is_accepted_once(m66):
+    ch = m66.challenge()
     assert ch["hardware_key_only"] is True
-
-    ok = aa.verify_and_record_action(
-        challenge_id=ch["challenge_id"],
-        signed_action_hash=ch["action_hash"],
-        credential_id="yubikey-5-nfc-01",
-        authenticator_attachment="cross-platform",
-        signature_hex="deadbeef01234567",
-        origin="http://localhost:8501",
-    )
+    ok = m66.verify(ch, **_signiere(ch, m66.priv))
     assert ok["verified"] is True
     assert ok["attestation_level"] == "fido2_hardware_key"
     assert ok["audit_recorded"] is True
-    assert audit_events[-1][0] == "agent_authenticator_verified"
+    assert m66.events[-1][0] == "agent_authenticator_verified"
 
-    replay = aa.verify_and_record_action(
-        challenge_id=ch["challenge_id"],
-        signed_action_hash=ch["action_hash"],
-        credential_id="yubikey-5-nfc-01",
-        authenticator_attachment="cross-platform",
-        origin="http://localhost:8501",
-    )
+    replay = m66.verify(ch, **_signiere(ch, m66.priv, counter=2))
     assert replay == {"verified": False, "error_code": "CHALLENGE_ALREADY_USED"}
 
-    # 2. hardware_key_only lehnt Plattform-Passkey (platform) ab
-    ch_hw = aa.create_action_challenge(
-        agent_id="ops_agent",
-        on_behalf_of="micha",
-        action_category="destructive_actions",
-        tool_name="shell_exec",
-        target="rm -rf /tmp/test",
-        payload_hash="def456",
-        origin="http://localhost:8501",
-        settings_path=settings_file,
-    )
-    rej_hw = aa.verify_and_record_action(
-        challenge_id=ch_hw["challenge_id"],
-        signed_action_hash=ch_hw["action_hash"],
-        credential_id="win-hello",
-        authenticator_attachment="platform",
-        origin="http://localhost:8501",
-    )
-    assert rej_hw == {"verified": False, "error_code": "HARDWARE_KEY_REQUIRED"}
 
-    # 3. Manipulierter Action-Hash wird abgelehnt
-    ch_hash = aa.create_action_challenge(
-        agent_id="ops_agent",
-        on_behalf_of="micha",
-        action_category="payments",
-        tool_name="sepa_transfer",
-        target="DE00000000000000000001",
-        payload_hash="111",
-        origin="http://localhost:8501",
-        settings_path=settings_file,
-    )
-    rej_hash = aa.verify_and_record_action(
-        challenge_id=ch_hash["challenge_id"],
-        signed_action_hash="0" * 64,
-        credential_id="nitrokey-3",
-        authenticator_attachment="cross-platform",
-        origin="http://localhost:8501",
-    )
-    assert rej_hash == {"verified": False, "error_code": "ACTION_HASH_MISMATCH"}
+def test_missing_or_foreign_signature_is_rejected(m66):
+    """Der Action-Hash allein (den jeder Aufrufer kennt) ist keine Freigabe."""
+    ch = m66.challenge()
+    assert m66.verify(ch) == {"verified": False, "error_code": "SIGNATURE_INVALID"}
+    assert m66.events[-1][0] == "agent_authenticator_rejected"
 
-    # 4. Origin-Mismatch wird abgelehnt
-    ch_orig = aa.create_action_challenge(
-        agent_id="ops_agent",
-        on_behalf_of="micha",
-        action_category="payments",
-        tool_name="sepa_transfer",
-        target="DE00000000000000000002",
-        payload_hash="222",
-        origin="https://archon.local",
-        settings_path=settings_file,
-    )
-    rej_orig = aa.verify_and_record_action(
-        challenge_id=ch_orig["challenge_id"],
-        signed_action_hash=ch_orig["action_hash"],
-        credential_id="nitrokey-3",
-        authenticator_attachment="cross-platform",
-        origin="https://evil.example",
-    )
-    assert rej_orig == {"verified": False, "error_code": "ORIGIN_MISMATCH"}
+    ch = m66.challenge()
+    fremd = _signiere(ch, ec.generate_private_key(ec.SECP256R1()))
+    assert m66.verify(ch, **fremd)["error_code"] == "SIGNATURE_INVALID"
 
-    # 5. Abgelaufene Challenge wird abgelehnt
-    ch_exp = aa.create_action_challenge(
-        agent_id="ops_agent",
-        on_behalf_of="micha",
-        action_category="payments",
-        tool_name="sepa_transfer",
-        target="DE00000000000000000003",
-        payload_hash="333",
-        origin="http://localhost:8501",
-        settings_path=settings_file,
-    )
-    rej_exp = aa.verify_and_record_action(
-        challenge_id=ch_exp["challenge_id"],
-        signed_action_hash=ch_exp["action_hash"],
-        credential_id="nitrokey-3",
-        authenticator_attachment="cross-platform",
-        origin="http://localhost:8501",
-        now_ts=time.time() + 999,
-    )
-    assert rej_exp == {"verified": False, "error_code": "CHALLENGE_EXPIRED"}
+
+def test_signature_for_another_action_is_rejected(m66):
+    klein, gross = m66.challenge(target="A"), m66.challenge(target="B")
+    assert m66.verify(gross, **_signiere(klein, m66.priv))["error_code"] == "SIGNATURE_INVALID"
+
+
+def test_hardware_key_only_needs_an_approved_model(m66, monkeypatch):
+    monkeypatch.delenv("ARCHON_PASSKEY_AAGUID_ALLOWLIST")
+    ch = m66.challenge()
+    rejected = m66.verify(ch, **_signiere(ch, m66.priv))
+    assert rejected == {"verified": False, "error_code": "HARDWARE_KEY_REQUIRED"}
+
+
+def test_challenge_without_passkey_is_refused(m66):
+    with pytest.raises(ValueError, match="Kein Passkey"):
+        m66.challenge(user_id="niemand")
+
+
+@pytest.mark.parametrize(("abweichung", "fehler"), [
+    ({"signed_action_hash": "0" * 64}, "ACTION_HASH_MISMATCH"),
+    ({"origin": "https://evil.example"}, "ORIGIN_MISMATCH"),
+    ({"user_id": "jemand_anders"}, "USER_MISMATCH"),
+    ({"now_ts": time.time() + 9999}, "CHALLENGE_EXPIRED"),
+])
+def test_deviations_are_rejected_despite_valid_signature(m66, abweichung, fehler):
+    ch = m66.challenge()
+    result = m66.verify(ch, **{**_signiere(ch, m66.priv), **abweichung})
+    assert result == {"verified": False, "error_code": fehler}
 
 
 def test_auth_router_agent_authenticator_endpoints(tmp_path, monkeypatch):
@@ -187,9 +165,14 @@ def test_auth_router_agent_authenticator_endpoints(tmp_path, monkeypatch):
     monkeypatch.setattr(_rbac, "require_admin_or_503", lambda request: {"username": "admin", "role": "admin"})
     monkeypatch.setattr(aa, "_record_audit_attestation", lambda action, agent_id, payload: True)
 
+    from archon.routers import auth as auth_module
+
+    priv, credential_id = _register(tmp_path, monkeypatch, user_id=USER)
+    monkeypatch.setattr(auth_module, "_resolve_target_passkey_user", lambda request, uid=None: (USER, USER))
+
     app = FastAPI()
     app.include_router(auth_router)
-    client = TestClient(app)
+    client = TestClient(app, base_url=ORIGIN)
 
     r_get = client.get("/api/auth/agent-authenticator/policy")
     assert r_get.status_code == 200
@@ -216,18 +199,35 @@ def test_auth_router_agent_authenticator_endpoints(tmp_path, monkeypatch):
     )
     assert r_ch.status_code == 200
     ch_data = r_ch.json()
-    assert ch_data["authenticator_attachment"] == "cross-platform"
+    assert ch_data["allowCredentials"] == [{"type": "public-key", "id": credential_id}]
 
+    body = {
+        "challenge_id": ch_data["challenge_id"],
+        "signed_action_hash": ch_data["action_hash"],
+        "credential_id": credential_id,
+    }
+    signed = _signiere(ch_data, priv)
     r_ver = client.post(
         "/api/auth/agent-authenticator/verify",
         json={
-            "challenge_id": ch_data["challenge_id"],
-            "signed_action_hash": ch_data["action_hash"],
-            "credential_id": "yubikey-usb-c",
-            "authenticator_attachment": "cross-platform",
-            "signature_hex": "cafe0123",
+            **body,
+            "clientDataJSON": signed["client_data_b64"],
+            "authenticatorData": signed["authenticator_data_b64"],
+            "signature": signed["signature_b64"],
         },
     )
-    assert r_ver.status_code == 200
-    assert r_ver.json()["verified"] is True
+    assert r_ver.status_code == 200, r_ver.text
     assert r_ver.json()["attestation_level"] == "fido2_hardware_key"
+
+    # Bis 28.12.2026 reichte hier eine erfundene Signatur fuer "verified".
+    fake = client.post("/api/auth/agent-authenticator/challenge", json={"agent_id": "architect"}).json()
+    r_fake = client.post(
+        "/api/auth/agent-authenticator/verify",
+        json={
+            **body,
+            "challenge_id": fake["challenge_id"],
+            "signed_action_hash": fake["action_hash"],
+            "signature": "cafe0123",
+        },
+    )
+    assert r_fake.status_code == 403

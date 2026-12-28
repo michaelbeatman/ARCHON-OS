@@ -658,19 +658,42 @@ def delete_user_credential(user_id: str, credential_id: str) -> Dict[str, Any]:
     return get_user_passkey_config(uid)
 
 
+def is_trusted_hardware_credential(user_id: str, credential_id: str) -> bool:
+    """True nur fuer Schluessel mit geprueftem Herkunftsnachweis und freigegebener Bauart.
+
+    Die Angabe ``authenticatorAttachment`` kommt vom Browser und beweist nichts.
+    Massgeblich sind der bei der Registrierung verifizierte Nachweis und die
+    AAGUID aus ``ARCHON_PASSKEY_AAGUID_ALLOWLIST``. Ohne Liste gilt: nein.
+    """
+    allowlist = {
+        s.strip().lower().replace("-", "")
+        for s in os.environ.get("ARCHON_PASSKEY_AAGUID_ALLOWLIST", "").split(",") if s.strip()
+    }
+    uid = str(user_id or "admin").strip() or "admin"
+    with _LOCK:
+        entry = _load_store()["users"].get(uid) or {}
+    cred = next((c for c in (entry.get("credentials") or []) if c.get("id") == credential_id), None)
+    if not cred or not cred.get("attestation_verified"):
+        return False
+    return str(cred.get("aaguid") or "").strip().lower().replace("-", "") in allowlist
+
+
 def create_hitl_assertion_options(
     user_id: str,
     rp_id: str,
     category: str = "all",
     action_label: str = "",
     resource: str = "",
+    *,
+    challenge_b64: str = "",
 ) -> Dict[str, Any]:
+    """Erzeugt die Assertion-Optionen; ``challenge_b64`` bindet einen Action-Hash (M66)."""
     uid = str(user_id or "admin").strip() or "admin"
     cfg = get_user_passkey_config(uid)
     allow = [{"type": "public-key", "id": c["id"]} for c in cfg["credentials"]]
     if not allow:
         raise ValueError("Kein Passkey fuer diesen Benutzer registriert.")
-    challenge_b64 = _b64u_encode(secrets.token_bytes(32))
+    challenge_b64 = challenge_b64 or _b64u_encode(secrets.token_bytes(32))
     with _LOCK:
         _cleanup_challenges()
         _CHALLENGES[challenge_b64] = {

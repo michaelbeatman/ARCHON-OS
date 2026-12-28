@@ -13,6 +13,8 @@ Prinzip (Dynamic Linking / Action-Bound Hardware Signing):
      (Windows Hello, Touch ID).
   3. Vier vom Nutzer frei waehlbare Schutz-Stufen (``off``, ``guard``, ``strict``, ``paranoid``)
      sowie der Schalter ``hardware_key_only`` (``authenticatorAttachment: "cross-platform"``).
+     Als Hardware-Key zaehlt nur ein Schluessel, dessen Bauart (AAGUID) der Betreiber
+     freigegeben hat; die Angabe des Browsers reicht nicht.
   4. Jede verifizierte oder abgelehnte Freigabe wird als signierter Action-Record in
      ``backend/audit_log.py`` protokolliert.
 
@@ -24,11 +26,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import os
 import secrets
 import threading
 import time
 from typing import Any, Dict, List, Literal, Optional, Set
+
+logger = logging.getLogger("agent_authenticator")
 
 ProtectionProfile = Literal["off", "guard", "strict", "paranoid"]
 
@@ -231,10 +236,17 @@ def create_action_challenge(
     tool_name: str,
     target: str,
     payload_hash: str,
+    user_id: str,
+    rp_id: str,
     origin: str = "http://localhost:8501",
     settings_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Erzeugt eine kurzlebige, aktionsgebundene FIDO2/WebAuthn-Challenge (Dynamic Linking)."""
+    """Erzeugt eine kurzlebige, aktionsgebundene FIDO2/WebAuthn-Challenge (Dynamic Linking).
+
+    Ohne registrierten Passkey fuer ``user_id`` gibt es keine Challenge (``ValueError``).
+    """
+    from backend.passkey_hitl import create_hitl_assertion_options
+
     pol = get_authenticator_policy(settings_path=settings_path)
     nonce = secrets.token_hex(16)
     action_hash = compute_action_hash(
@@ -252,8 +264,18 @@ def create_action_challenge(
     ttl = int(pol["challenge_ttl_seconds"])
     challenge_b64url = base64.urlsafe_b64encode(bytes.fromhex(action_hash)).decode("ascii").rstrip("=")
 
+    options = create_hitl_assertion_options(
+        user_id,
+        rp_id,
+        category=action_category,
+        action_label=action_hash,
+        resource=challenge_id,
+        challenge_b64=challenge_b64url,
+    )
+
     record = {
         "challenge_id": challenge_id,
+        "user_id": user_id,
         "action_hash": action_hash,
         "challenge_b64url": challenge_b64url,
         "nonce": nonce,
@@ -277,6 +299,8 @@ def create_action_challenge(
         "challenge_id": challenge_id,
         "action_hash": action_hash,
         "challenge": challenge_b64url,
+        "rpId": rp_id,
+        "allowCredentials": options["allowCredentials"],
         "expires_at": record["expires_at"],
         "authenticator_attachment": pol["authenticator_attachment"],
         "hardware_key_only": bool(pol["hardware_key_only"]),
@@ -299,19 +323,61 @@ def _record_audit_attestation(action: str, agent_id: str, payload: Dict[str, Any
         return False
 
 
+def _signature_is_valid(
+    rec: Dict[str, Any],
+    *,
+    credential_id: str,
+    client_data_b64: str,
+    authenticator_data_b64: str,
+    signature_b64: str,
+) -> bool:
+    """Prueft die WebAuthn-Signatur ueber genau diesen Action-Hash (fail-closed)."""
+    from backend.passkey_hitl import consume_hitl_proof_token, verify_hitl_assertion
+
+    try:
+        proof = verify_hitl_assertion(
+            user_id=rec["user_id"],
+            credential_id=str(credential_id or ""),
+            client_data_b64=client_data_b64,
+            authenticator_data_b64=authenticator_data_b64,
+            signature_b64=signature_b64,
+            expected_origin=rec["origin"],
+            require_uv=True,
+            action=rec["action_hash"],
+            resource=rec["challenge_id"],
+        )
+    except Exception as exc:
+        logger.warning("[M66] Signaturpruefung abgelehnt: %s", exc)
+        return False
+    # Der Nachweis gilt nur fuer diesen Aufruf und bleibt nicht im Speicher liegen.
+    return consume_hitl_proof_token(
+        proof["proof_token"],
+        rec["user_id"],
+        rec["action_category"],
+        action=rec["action_hash"],
+        resource=rec["challenge_id"],
+    )
+
+
 def verify_and_record_action(
     *,
     challenge_id: str,
     signed_action_hash: str,
     credential_id: str,
-    authenticator_attachment: str = "cross-platform",
-    signature_hex: str = "",
+    user_id: str,
+    client_data_b64: str = "",
+    authenticator_data_b64: str = "",
+    signature_b64: str = "",
     origin: Optional[str] = None,
     now_ts: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Verifiziert eine aktionsgebundene Hardware-Signatur (Einmal-Verbrauch, fail-closed)
     und schreibt den signierten Action-Record ins Audit-Log.
+
+    Die Signatur wird gegen den registrierten Schluessel von ``user_id`` geprueft.
     """
+    from backend import passkey_hitl
+
     with _CHALLENGE_LOCK:
         rec = _PENDING_CHALLENGES.get(challenge_id)
         if not rec:
@@ -333,12 +399,22 @@ def verify_and_record_action(
             )
             return {"verified": False, "error_code": "ORIGIN_MISMATCH"}
 
-        if rec["hardware_key_only"] and str(authenticator_attachment).strip().lower() != "cross-platform":
+        if str(user_id or "").strip() != str(rec["user_id"]).strip():
             rec["consumed"] = True
             _record_audit_attestation(
                 "agent_authenticator_rejected",
                 rec["agent_id"],
-                {"challenge_id": challenge_id, "reason": "hardware_key_required", "attachment": authenticator_attachment},
+                {"challenge_id": challenge_id, "reason": "user_mismatch"},
+            )
+            return {"verified": False, "error_code": "USER_MISMATCH"}
+
+        is_hardware_key = passkey_hitl.is_trusted_hardware_credential(user_id, credential_id)
+        if rec["hardware_key_only"] and not is_hardware_key:
+            rec["consumed"] = True
+            _record_audit_attestation(
+                "agent_authenticator_rejected",
+                rec["agent_id"],
+                {"challenge_id": challenge_id, "reason": "hardware_key_required"},
             )
             return {"verified": False, "error_code": "HARDWARE_KEY_REQUIRED"}
 
@@ -353,11 +429,21 @@ def verify_and_record_action(
 
         rec["consumed"] = True
 
-    attestation_level = (
-        "fido2_hardware_key"
-        if str(authenticator_attachment).strip().lower() == "cross-platform"
-        else "fido2_platform_passkey"
-    )
+    if not _signature_is_valid(
+        rec,
+        credential_id=credential_id,
+        client_data_b64=client_data_b64,
+        authenticator_data_b64=authenticator_data_b64,
+        signature_b64=signature_b64,
+    ):
+        _record_audit_attestation(
+            "agent_authenticator_rejected",
+            rec["agent_id"],
+            {"challenge_id": challenge_id, "reason": "signature_invalid"},
+        )
+        return {"verified": False, "error_code": "SIGNATURE_INVALID"}
+
+    attestation_level = "fido2_hardware_key" if is_hardware_key else "fido2_passkey"
     action_record = {
         "challenge_id": challenge_id,
         "action_hash": rec["action_hash"],
@@ -368,9 +454,8 @@ def verify_and_record_action(
         "target": rec["target"],
         "origin": rec["origin"],
         "credential_id": str(credential_id or "").strip(),
-        "authenticator_attachment": authenticator_attachment,
         "attestation_level": attestation_level,
-        "signature_prefix": str(signature_hex or "")[:32],
+        "signature_prefix": str(signature_b64 or "")[:32],
     }
     audit_ok = _record_audit_attestation("agent_authenticator_verified", rec["agent_id"], action_record)
     return {

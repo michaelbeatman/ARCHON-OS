@@ -1,14 +1,9 @@
 /**
- * SidebarIdentityBar — 1:1 Nachbau der Mandanten-/Firmen- und Benutzer-Zeile
- * am unteren Rand der Sidebar (direkt über Sync / Lokal / DSGVO).
- *
- * - Zeile 1: Gelbes Gebäude-Icon + aktive Gesellschaft/Domäne (aus /api/v1/tenants/context;
- *            bei mehreren Mandanten direkt umschaltbar) + Zahnrad für DB-Isolations-Modal.
- * - Zeile 2: Dunkler Avatar-Kreis mit Initiale + Benutzername + Rolle rechts (aus /api/auth/me);
- *            Klick öffnet kompaktes Benutzer-Popover (Einstellungen / Abmelden).
+ * SidebarIdentityBar: Benutzerzeile unten in der Seitenleiste mit einem Satz zum Zustand
+ * („Alles läuft“). Ein Klick öffnet Zustand im Einzelnen, Gesellschaften, Konto und Abmelden.
  */
 import { useCallback, useEffect, useState } from "react";
-import { Building2, LogIn, LogOut, Settings, ShieldCheck, X } from "lucide-react";
+import { Building2, ChevronUp, LogIn, LogOut, ShieldCheck, X } from "lucide-react";
 
 const MONO = "var(--ds-font-sans)";
 
@@ -41,9 +36,14 @@ interface AuthUser {
 
 export interface SidebarIdentityBarProps {
   onOpenSettings: () => void;
+  /** Ein Satz zum Zustand und die Farbe des Punkts davor. */
+  statusText: string;
+  statusTone: string;
+  /** Zeilen mit dem Zustand im Einzelnen. */
+  children?: React.ReactNode;
 }
 
-export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) {
+export function SidebarIdentityBar({ onOpenSettings, statusText, statusTone, children }: SidebarIdentityBarProps) {
   const [tenantCtx, setTenantCtx] = useState<TenantContext | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authStatus, setAuthStatus] = useState<"loading" | "authed" | "unauthed">("loading");
@@ -142,110 +142,17 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
     <div
       id="archon-sidebar-identity"
       style={{
-        padding: "5px 4px 6px",
-        marginBottom: 4,
+        marginBottom: 2,
         position: "relative",
       }}
     >
-      {/* Zeile 1: Firma / Mandant / Domäne */}
-      <div
-        id="archon-tenant-switcher"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 6,
-          marginBottom: 5,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flex: 1 }}>
-          <Building2 size={13} color="var(--nav-icon)" style={{ flexShrink: 0 }} />
-          {companies.length > 1 ? (
-            <select
-              aria-label="Aktive Gesellschaft / Mandant"
-              value={activeTenantId}
-              disabled={switching}
-              onChange={(e) => void handleSwitchTenant(e.target.value)}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                fontSize: "var(--fs-xs)",
-                fontWeight: 600,
-                color: "var(--foreground, #0f172a)",
-                background: "transparent",
-                border: 0,
-                outline: "none",
-                cursor: "pointer",
-                textOverflow: "ellipsis",
-                overflow: "hidden",
-                whiteSpace: "nowrap",
-                padding: 0,
-              }}
-            >
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowTenantModal(true)}
-              title="Mandanten- & DB-Isolation anzeigen"
-              style={{
-                flex: 1,
-                minWidth: 0,
-                textAlign: "left",
-                fontSize: "var(--fs-xs)",
-                fontWeight: 600,
-                color: "var(--foreground, #0f172a)",
-                background: "transparent",
-                border: 0,
-                padding: 0,
-                cursor: "pointer",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {activeCompanyName}
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowTenantModal(true)}
-          title="Multi-Mandanten-DB-Isolation & Gesellschaften"
-          style={{
-            background: "transparent",
-            border: 0,
-            padding: 2,
-            cursor: "pointer",
-            color: "var(--muted-foreground, #71717a)",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
-          <Settings size={12} />
-        </button>
-      </div>
-
-      {/* Zeile 2: Benutzer & Rolle */}
       <button
         type="button"
         id="archon-sidebar-user-btn"
         onClick={() => {
-          if (isUnauthed) {
-            setShowUserMenu(false);
-            window.dispatchEvent(new CustomEvent("archon:open-login"));
-            return;
-          }
           setShowUserMenu((v) => !v);
         }}
-        title={isUnauthed ? "Nicht angemeldet — klicken zum Anmelden" : `Angemeldet als ${displayName} (${roleLabel})`}
+        title={isUnauthed ? "Nicht angemeldet, klicken zum Anmelden" : `Angemeldet als ${displayName} (${roleLabel})`}
         style={{
           width: "100%",
           display: "flex",
@@ -254,16 +161,16 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
           gap: 6,
           background: "transparent",
           border: 0,
-          padding: "2px 0",
+          padding: "3px 4px",
           cursor: "pointer",
           textAlign: "left",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flex: 1 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
           <span
             style={{
-              width: 18,
-              height: 18,
+              width: 26,
+              height: 26,
               borderRadius: 999,
               background: "#18181b",
               color: "#ffffff",
@@ -278,29 +185,17 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
           >
             {initial}
           </span>
-          <span
-            style={{
-              fontSize: "var(--fs-xs)",
-              fontWeight: 600,
-              color: "var(--foreground, #0f172a)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {displayName}
+          <span style={{ minWidth: 0, display: "block" }}>
+            <span style={{ display: "block", fontSize: "var(--fs-xs)", fontWeight: 600, lineHeight: "15px", color: "var(--foreground, #0f172a)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {displayName}
+            </span>
+            <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--fs-xs)", lineHeight: "15px", color: "var(--muted-foreground, #71717a)", whiteSpace: "nowrap" }}>
+              <span style={{ width: 7, height: 7, borderRadius: 999, background: statusTone, flexShrink: 0 }} />
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{statusText}</span>
+            </span>
           </span>
         </div>
-        <span
-          style={{
-            fontSize: "var(--fs-xs)",
-            fontFamily: MONO,
-            color: "var(--muted-foreground, #71717a)",
-            flexShrink: 0,
-          }}
-        >
-          {roleLabel}
-        </span>
+        <ChevronUp size={13} style={{ flexShrink: 0, color: "var(--muted-foreground)", transform: showUserMenu ? "rotate(180deg)" : undefined }} />
       </button>
 
       {/* Benutzer-Popover */}
@@ -327,6 +222,20 @@ export function SidebarIdentityBar({ onOpenSettings }: SidebarIdentityBarProps) 
               {isUnauthed ? "Keine aktive Session" : user?.email || `${roleLabel} · ${activeCompanyName}`}
             </div>
           </div>
+          <div style={{ paddingBottom: 6, marginBottom: 6, borderBottom: "1px solid var(--border, #e4e4e7)" }}>{children}</div>
+          <button
+            type="button"
+            id="archon-tenant-switcher"
+            onClick={() => {
+              setShowUserMenu(false);
+              setShowTenantModal(true);
+            }}
+            title="Gesellschaft wechseln und Datenbanken ansehen"
+            style={{ width: "100%", display: "flex", alignItems: "center", gap: 6, padding: "5px 6px", borderRadius: 6, border: 0, background: "transparent", color: "var(--foreground, #0f172a)", cursor: "pointer", fontSize: "var(--fs-xs)", textAlign: "left" }}
+          >
+            <Building2 size={13} />
+            <span>Gesellschaften und Datenbanken</span>
+          </button>
           {!isUnauthed && (
           <button
             type="button"

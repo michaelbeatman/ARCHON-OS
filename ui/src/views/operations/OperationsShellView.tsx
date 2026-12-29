@@ -9,7 +9,7 @@
  *
  * Erster Tab ist „Human Interaction“ (foryou): alles, was gerade auf den Menschen wartet.
  * Tab-Slugs wie die Capture-Panes: projects, chat, kanban, org,
- * workflows, automation, calendar, usecase. Deep-Link per `?tab=` in der
+ * workflows, automation, calendar. Deep-Link per `?tab=` in der
  * URL (Redirects: /master-chat→chat, /workflow-engine→workflows,
  * /automation→automation — siehe App.tsx).
  *
@@ -38,14 +38,13 @@ const OrgOperationsView = lazy(() => import("@/views/org/OrgOperationsView"));
 const WorkflowsView = lazy(() => import("@/views/workflows/WorkflowsView").then((m) => ({ default: m.WorkflowsView })));
 const N8nAutomationView = lazy(() => import("@/views/automation/N8nAutomationView").then((m) => ({ default: m.N8nAutomationView })));
 const CalendarView = lazy(() => import("@/views/calendar/CalendarView"));
-const UsecaseCatalogView = lazy(() => import("@/views/usecases/UsecaseCatalogView").then((m) => ({ default: m.UsecaseCatalogView })));
 const ExtensionSurfaceView = lazy(() =>
   import("@/views/plugins/ExtensionSurfaceView").then((m) => ({ default: m.ExtensionSurfaceView })),
 );
 
-export type OpsShellTab = "foryou" | "projects" | "chat" | "kanban" | "org" | "workflows" | "automation" | "calendar" | "usecase" | `ext:${string}`;
+export type OpsShellTab = "foryou" | "projects" | "chat" | "kanban" | "org" | "workflows" | "automation" | "calendar" | `ext:${string}`;
 
-const TAB_IDS: OpsShellTab[] = ["foryou", "projects", "chat", "kanban", "org", "workflows", "automation", "calendar", "usecase"];
+const TAB_IDS: OpsShellTab[] = ["foryou", "projects", "chat", "kanban", "org", "workflows", "automation", "calendar"];
 
 function tabFromUrl(): OpsShellTab | null {
   try {
@@ -155,7 +154,6 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
         ? [{ id: "automation" as const, label: n8nSurface?.label || t("ui.ops.tab_n8n", "n8n-Automation"), icon: <LineIcon src="/static/img/cadre_icons/n8n.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> }]
         : []),
       { id: "calendar", label: t("ui.ops.tab_calendar", "Kalender"), icon: <LineIcon src="/static/img/cadre_icons/calendar.png?v=2026112045" alt="" className="h-10 w-10 object-contain" /> },
-      { id: "usecase", label: t("ui.ops.tab_usecase", "Usecases"), icon: <LineIcon src="/static/img/cadre_icons/skills.png" alt="" className="h-10 w-10 object-contain" /> },
     ];
     for (const s of customOpsSurfaces) {
       base.push({
@@ -185,7 +183,6 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
       workflows: { title: t("ui.ops.tab_workflows", "Workflows"), subtitle: "Visueller Multi-Agent Prozessablaufplan & DAG-Vorlagen" },
       automation: { title: t("ui.ops.tab_n8n", "n8n-Automation"), subtitle: "Webhook-Brücke & lokale Automations-Flows" },
       calendar: { title: t("ui.ops.tab_calendar", "Kalender"), subtitle: "Redaktions-, Projekt- & Operations-Termine" },
-      usecase: { title: t("ui.ops.tab_usecase", "Usecases"), subtitle: "Erprobte Agenten-Anwendungsfälle & Blueprints" },
     };
     return map[tab] ?? map.projects!;
   }, [tab, t, customOpsSurfaces]);
@@ -269,12 +266,6 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
               <CalendarView />
             </Suspense>
           </div>
-        </section>
-
-        <section className={paneClass("usecase")} aria-label={t("ui.ops.tab_usecase", "Usecases")}>
-          <Suspense fallback={<PanelFallback />}>
-            <UsecaseCatalogView />
-          </Suspense>
         </section>
 
         {customOpsSurfaces.map((s) => (

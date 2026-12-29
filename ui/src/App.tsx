@@ -83,6 +83,14 @@ function AppShell() {
     }
   }, [path]);
 
+  // Usecases sind ein eigener Menüpunkt; alte Reiter-Adressen führen dorthin.
+  useEffect(() => {
+    if (path === "/operations" && new URLSearchParams(window.location.search).get("tab") === "usecase") {
+      window.history.replaceState(null, "", `${BASE_PATH}/usecases`);
+      setPath("/usecases");
+    }
+  }, [path]);
+
   useEffect(() => {
     const onPop = () => setPath(currentPath());
     window.addEventListener("popstate", onPop);

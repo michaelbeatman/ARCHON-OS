@@ -27,7 +27,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           className={cn(
             "relative h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors",
             checked
-              ? "border-transparent bg-[var(--ds-accent)]"
+              ? "border-transparent bg-[var(--ds-text-primary)]"
               : "border-[var(--ds-border-strong)] bg-[var(--ds-bg-subtle)]",
             disabled && "cursor-not-allowed opacity-50",
           )}
@@ -36,7 +36,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           <span
             aria-hidden
             className={cn(
-              "absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-[var(--ds-on-accent)] shadow transition-all",
+              "absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-[var(--ds-bg-surface)] shadow transition-all",
               checked ? "left-[18px]" : "left-[2px]",
             )}
           />

@@ -15,6 +15,7 @@ export const ROUTE_VIEWS: Record<string, React.LazyExoticComponent<ComponentType
   research: lazy(() => import("@/views/research/ResearchLabView").then((m) => ({ default: m.ResearchLabView }))),
   library: lazy(() => import("@/views/library/LibraryView")),
   "ai-mastermind": lazy(() => import("@/views/boardroom/BoardroomView").then((m) => ({ default: m.BoardroomView }))),
+  usecases: lazy(() => import("@/views/usecases/UsecaseCatalogView").then((m) => ({ default: m.UsecaseCatalogView }))),
   addresses: lazy(() => import("@/views/crm/AddressesView").then((m) => ({ default: m.AddressesView }))),
   items: lazy(() => import("@/views/erp/ItemsView").then((m) => ({ default: m.ItemsView }))),
   "operations-erp": lazy(() => import("@/views/erp/OperationsErpView").then((m) => ({ default: m.OperationsErpView }))),

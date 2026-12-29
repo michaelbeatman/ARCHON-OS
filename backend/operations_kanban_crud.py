@@ -172,6 +172,7 @@ def list_kanban_tasks(archived: Any = False) -> Dict[str, Any]:
             SELECT rowid AS task_num, id, title, body, assignee, status, priority, created_by,
                    created_at, started_at, completed_at, result, model_override, provider_override, block_kind,
                    (SELECT count(*) FROM task_comments c WHERE c.task_id = tasks.id) AS comment_count,
+                   (SELECT max(e.created_at) FROM task_events e WHERE e.task_id = tasks.id) AS last_event_at,
                    (SELECT count(*) FROM task_links l WHERE l.parent_id = tasks.id AND COALESCE(l.kind, 'subtask') = 'subtask') AS subtask_count,
                    (SELECT count(*) FROM task_links l WHERE l.child_id = tasks.id AND COALESCE(l.kind, 'subtask') = 'subtask') AS parent_count
             FROM tasks

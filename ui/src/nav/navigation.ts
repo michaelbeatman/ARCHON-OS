@@ -9,6 +9,7 @@ import {
   Inbox,
   LayoutDashboard,
   LayoutTemplate,
+  Lightbulb,
   Microscope,
   Package,
   Puzzle,
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 
 /**
- * Verbindliche Navigation: 4 Saeulen, 18 Punkte.
+ * Verbindliche Navigation: 4 Säulen.
  * Titel und Untertitel sind woertlich aus static/index.html uebernommen
  * (i18n-Schluessel nav.* der klassischen UI) — keine Erfindungen.
  */
@@ -108,6 +109,13 @@ export const NAV_PILLARS: NavPillar[] = [
         title: "AI-Boardroom",
         subtitle: "C-Level Debatten & Beschlüsse",
         icon: BrainCircuit,
+      },
+      {
+        id: "usecases",
+        path: "/usecases",
+        title: "Usecases",
+        subtitle: "Ideen & Radar",
+        icon: Lightbulb,
       },
     ],
   },

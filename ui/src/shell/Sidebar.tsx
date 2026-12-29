@@ -1,11 +1,13 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Cpu, Moon, Palette, Puzzle, Settings, SlidersHorizontal, Sun } from "lucide-react";
+import { Activity, Cpu, Moon, Palette, Puzzle, Search, Settings, SlidersHorizontal, Sun } from "lucide-react";
 import { appHref, DASHBOARD, NAV_PILLARS, type NavItem, type NavPillar } from "../nav/navigation";
 import { setModuleEnabled, useModuleStates } from "../lib/modules";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
+import { openDialog } from "@/lib/navigate";
 import { syncLook } from "@/lib/lookSync";
 import { useTheme } from "@/lib/theme";
 import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
+import { QuickSearch } from "./QuickSearch";
 import { SidebarIdentityBar } from "./SidebarIdentityBar";
 
 const CssLiveStudio = lazy(() => import("@/views/CssLiveStudio").then((m) => ({ default: m.CssLiveStudio })));
@@ -91,6 +93,47 @@ const iconBtn: React.CSSProperties = {
   justifyContent: "center",
 };
 
+const OK = "#16a34a";
+const WARN = "#f59e0b";
+const BAD = "#dc2626";
+const IDLE = "#a1a1aa";
+
+const searchButton: React.CSSProperties = {
+  width: "100%",
+  height: 32,
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  padding: "0 8px",
+  marginBottom: 6,
+  borderRadius: 8,
+  border: "1px solid var(--border)",
+  background: "transparent",
+  color: "var(--muted-foreground)",
+  fontSize: "var(--fs-sm)",
+  fontFamily: MONO,
+  cursor: "pointer",
+};
+
+const statusRow: React.CSSProperties = {
+  width: "100%",
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  padding: "5px 6px",
+  border: 0,
+  borderRadius: 6,
+  background: "transparent",
+  color: "var(--foreground)",
+  fontSize: "var(--fs-xs)",
+  textAlign: "left",
+  cursor: "pointer",
+};
+
+const statusValue: React.CSSProperties = { color: "var(--muted-foreground)", whiteSpace: "nowrap" };
+
+const withV = (version?: string) => (version ? (version.startsWith("v") ? version : `v${version}`) : "—");
+
 const footerLink: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
@@ -141,6 +184,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [activeAgents, setActiveAgents] = useState<Array<{ id: string; status: string }>>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [showStudio, setShowStudio] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
   const [health, setHealth] = useState<{ archon?: string; core?: string; local?: boolean; dsgvo?: boolean; zeroEgress?: boolean }>({});
   const [healthStatus, setHealthStatus] = useState<"idle" | "ok" | "error">("idle");
   const [killswitch, setKillswitch] = useState<string | null>(null);
@@ -176,6 +220,27 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
       window.removeEventListener("archon:gateway-updated", onGatewayUpdated);
     };
   }, [refreshActiveAgents]);
+
+  const updateReady = versions.archonUpdate === true || versions.coreUpdate === true;
+  const statusTone = killswitch || healthStatus === "error" ? BAD : healthStatus === "idle" ? IDLE : updateReady ? WARN : OK;
+  const statusLabel = killswitch
+    ? "Notstopp aktiv"
+    : healthStatus === "error"
+      ? "Server antwortet nicht"
+      : healthStatus === "idle"
+        ? "Wird geprüft"
+        : updateReady
+          ? "Update verfügbar"
+          : "Alles läuft";
+
+  const openUpdates = () => {
+    try {
+      window.sessionStorage.setItem("archon:settings-intent-tab", "update");
+    } catch {
+      /* sessionStorage optional */
+    }
+    setShowSettings(true);
+  };
 
   const toggleTheme = () => toggleProviderTheme();
 
@@ -257,6 +322,10 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
       if (e.altKey && (e.key === "s" || e.key === "S" || e.code === "KeyS")) {
         e.preventDefault();
         studioOeffnen();
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowSearch((v) => !v);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -572,14 +641,12 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         })}
       </nav>
 
-      {/* Footer 1:1 nach Original: Kill-Switch-Pill, Statuszeile, Update-LEDs,
-          Icon-Leiste (Palette/Gateway/Settings/Hermes/Theme), Rechtliches */}
-      <div
-        id="archon-sidebar-footer"
-        style={{ padding: "3.5px 8.75px", marginTop: "auto" }}
-      >
-        {/* Firma / Mandant & Benutzer / Rolle 1:1 wie im Original */}
-        <SidebarIdentityBar onOpenSettings={() => setShowSettings(true)} />
+      <div id="archon-sidebar-footer" style={{ padding: "6px 8px 4px", marginTop: "auto" }}>
+        <button type="button" id="btn-sidebar-search" onClick={() => setShowSearch(true)} title="Schnellsuche (Strg+K)" style={searchButton}>
+          <Search size={14} />
+          <span style={{ flex: 1, textAlign: "left" }}>Suchen</span>
+          <kbd style={{ fontFamily: MONO, fontSize: "var(--fs-xs)", border: "1px solid var(--border)", borderRadius: 5, padding: "0 5px", background: "var(--card)" }}>Strg K</kbd>
+        </button>
 
         {killswitch ? (
           <div
@@ -615,91 +682,50 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           </div>
         ) : null}
 
-        {/* Mini-Statusleiste: Sync, Lokal, DSGVO */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px", marginBottom: 3, fontSize: "var(--fs-xs)", fontFamily: MONO, color: "var(--muted-foreground)" }}>
-          <button type="button" id="btn-sidebar-sync" onClick={refreshHealth} title="Live-Status synchronisieren & Telemetrie" style={footerLink}>
-            <span id="health-status-dot" style={dotStyle(healthStatus === "ok" ? "#22c55e" : healthStatus === "error" ? "#ef4444" : "#a1a1aa")} />
-            <span>Sync</span>
+        <SidebarIdentityBar
+          onOpenSettings={() => setShowSettings(true)}
+          statusTone={statusTone}
+          statusText={`${statusLabel} · ${withV(versions.archon ?? health.archon)}`}
+        >
+          <button type="button" id="btn-sidebar-sync" onClick={refreshHealth} title="Zustand neu abfragen" style={statusRow}>
+            <span id="health-status-dot" style={dotStyle(healthStatus === "ok" ? OK : healthStatus === "error" ? BAD : IDLE)} />
+            <span style={{ flex: 1 }}>Verbindung zum Server</span>
+            <span style={statusValue}>{healthStatus === "ok" ? "steht" : healthStatus === "error" ? "gestört" : "wird geprüft"}</span>
           </button>
-          <button
-            type="button"
-            id="status-badge-local-llm"
-            onClick={() =>
-              window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPrivacySettingsModal" } }))
-            }
-            title="Datenschutz & Lokales LLM (OmniRoute) öffnen"
-            style={footerLink}
-          >
-            <span id="dot-local-llm" style={dotStyle(health.local ? "#22c55e" : "#a1a1aa")} />
-            <span>Lokal</span>
+          <button type="button" id="status-badge-local-llm" onClick={() => openDialog("openPrivacySettingsModal")} title="Datenschutz und lokales Modell öffnen" style={statusRow}>
+            <span id="dot-local-llm" style={dotStyle(health.local ? OK : IDLE)} />
+            <span style={{ flex: 1 }}>Lokales Modell</span>
+            <span style={statusValue}>{health.local ? "erreichbar" : "nicht erreichbar"}</span>
           </button>
           <button
             type="button"
             id="status-badge-dsgvo"
-            onClick={() =>
-              window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openPrivacySettingsModal" } }))
-            }
-            title={
-              health.zeroEgress
-                ? "Zero-Egress (Strikt) AKTIV — externe Cloud-APIs wie OpenRouter sind blockiert (klicken zum Umstellen)"
-                : "Datenschutz & Lokales LLM (OmniRoute) öffnen"
-            }
-            style={footerLink}
+            onClick={() => openDialog("openPrivacySettingsModal")}
+            title={health.zeroEgress ? "Zero-Egress ist aktiv: Anbieter in der Cloud sind gesperrt" : "Datenschutz und lokales Modell öffnen"}
+            style={statusRow}
           >
-            <span id="dot-dsgvo" style={dotStyle(health.zeroEgress ? "#f59e0b" : health.dsgvo ? "#22c55e" : "#a1a1aa")} />
-            <span style={health.zeroEgress ? { color: "#d97706", fontWeight: 700 } : undefined}>
-              {health.zeroEgress ? "Zero-Egress" : "DSGVO"}
-            </span>
+            <span id="dot-dsgvo" style={dotStyle(health.zeroEgress ? WARN : health.dsgvo ? OK : IDLE)} />
+            <span style={{ flex: 1 }}>{health.zeroEgress ? "Zero-Egress" : "DSGVO-Schutz"}</span>
+            <span style={statusValue}>{health.zeroEgress || health.dsgvo ? "an" : "aus"}</span>
           </button>
-        </div>
-
-        {/* Update-LEDs: Archon & Core mit Versionsnummer */}
-        <div id="sidebar-update-leds-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "0 4px", marginBottom: 3, fontSize: "var(--fs-xs)", fontFamily: MONO, color: "var(--muted-foreground)" }}>
-          <button
-            type="button"
-            id="sidebar-archon-version-row"
-            onClick={() => setShowSettings(true)}
-            title="Archon OS Update-Status"
-            style={{ ...footerLink, minWidth: 0 }}
-          >
-            <span id="dot-archon-update" style={dotStyle(versions.archonUpdate ? "#f43f5e" : versions.archon ? "#22c55e" : "#a1a1aa")} />
-            <span>Archon</span>
-            <span id="sidebar-archon-version-text" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#e11d48", fontWeight: 600 }}>
-              {versions.archon ? (versions.archon.startsWith("v") ? versions.archon : `v${versions.archon}`) : "—"}
-            </span>
+          <button type="button" id="sidebar-archon-version-row" onClick={() => openUpdates()} title="Archon OS Update-Status" style={statusRow}>
+            <span id="dot-archon-update" style={dotStyle(versions.archonUpdate ? WARN : versions.archon ? OK : IDLE)} />
+            <span style={{ flex: 1 }}>Archon</span>
+            <span id="sidebar-archon-version-text" style={statusValue}>{withV(versions.archon)}{versions.archonUpdate ? " · Update da" : ""}</span>
           </button>
-          <button
-            type="button"
-            id="status-badge-update"
-            onClick={() => {
-              // V6: Wie die Archon-Version — Settings direkt im UPDATE-Tab öffnen
-              // (statt des toten Hermes-Dashboards auf Port 9119).
-              try {
-                window.sessionStorage.setItem("archon:settings-intent-tab", "update");
-              } catch {
-                /* sessionStorage optional */
-              }
-              setShowSettings(true);
-            }}
-            title="Hermes Core-Update einsehen"
-            style={{ ...footerLink, minWidth: 0 }}
-          >
-            <span id="dot-update" style={dotStyle(versions.coreUpdate ? "#f43f5e" : versions.core ? "#22c55e" : "#a1a1aa")} />
-            <span id="label-update-text">Core</span>
-            <span id="label-update-version" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#e11d48", fontWeight: 600 }}>
-              {versions.core ? (versions.core.startsWith("v") ? versions.core : `v${versions.core}`) : "—"}
-            </span>
+          <button type="button" id="status-badge-update" onClick={() => openUpdates()} title="Hermes Core-Update einsehen" style={statusRow}>
+            <span id="dot-update" style={dotStyle(versions.coreUpdate ? WARN : versions.core ? OK : IDLE)} />
+            <span id="label-update-text" style={{ flex: 1 }}>Hermes Core</span>
+            <span id="label-update-version" style={statusValue}>{withV(versions.core)}{versions.coreUpdate ? " · Update da" : ""}</span>
           </button>
-        </div>
+        </SidebarIdentityBar>
 
         {/* Icon-Leiste: Palette, Gateway, Settings, Hermes [H], Theme */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, paddingTop: 2 }}>
           <button
             type="button"
             id="btn-sidebar-active-agents"
-            onClick={() =>
-              window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openGatewayManagerModal" } }))
-            }
+            onClick={() => openDialog("openGatewayManagerModal")}
             title={`Gateway-Manager öffnen (${activeAgents.length} aktive Agenten)`}
             style={{ ...iconBtn, position: "relative" }}
           >
@@ -820,6 +846,8 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           <CssLiveStudio onClose={() => setShowStudio(false)} />
         </Suspense>
       ) : null}
+
+      {showSearch ? <QuickSearch onClose={() => setShowSearch(false)} onOpenSettings={() => setShowSettings(true)} /> : null}
 
       {showSettings ? (
         <Suspense fallback={null}>

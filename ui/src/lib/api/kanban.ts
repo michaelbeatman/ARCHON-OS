@@ -33,6 +33,8 @@ export interface KanbanTask {
   created_at?: string;
   started_at?: string;
   completed_at?: string;
+  /** Letztes Lebenszeichen (jüngstes Ereignis der Aufgabe). */
+  last_event_at?: string | null;
   /** Angereichert serverseitig: */
   assignee_name?: string;
   assignee_role?: string;

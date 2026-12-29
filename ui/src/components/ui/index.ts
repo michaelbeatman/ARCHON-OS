@@ -62,3 +62,21 @@ export { MarkdownView, renderInline, type MarkdownViewProps } from "./MarkdownVi
 export { KeyValueList, type KeyValueItem, type KeyValueListProps } from "./KeyValueList";
 export { CodeBlock, type CodeBlockProps } from "./CodeBlock";
 export { ActionMenu, type ActionMenuItem, type ActionMenuProps } from "./ActionMenu";
+
+// Gruppe 6 — Ruhige Bausteine (Umbau 29.12.2026)
+export {
+  Avatar,
+  Chip,
+  Dot,
+  Fold,
+  Hint,
+  IconTile,
+  ListRow,
+  Meter,
+  Pane,
+  PaneHead,
+  PillFilter,
+  SettingRow,
+  TextLink,
+  type Tone,
+} from "./Flat";

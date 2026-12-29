@@ -6,7 +6,6 @@ import {
   ApiError,
   apiFetch,
   type FreeTierConfig,
-  type FreeTierModel,
   type FreeTierSnapshot,
   type WatchdogConfig,
   type WatchdogConfigSaveResponse,
@@ -23,25 +22,12 @@ import { RadarTab } from "@/views/watchdog/RadarTab";
 import { SourcesTab } from "@/views/watchdog/SourcesTab";
 import { OptionsTab } from "@/views/watchdog/OptionsTab";
 import { YouTubeRadarTab } from "@/views/watchdog/YouTubeRadarTab";
-import { by, useSorted, type SortOption } from "@/views/watchdog/sorting";
 import {
   FREE_TIER_BASE,
   WATCHDOG_BASE,
-  type TierFilter,
   type WatchdogSubTab,
-  copyText,
   formatClock,
 } from "@/views/watchdog/shared";
-
-const MODEL_SORTS: ReadonlyArray<SortOption<FreeTierModel>> = [
-  { id: "recommended", label: "Empfohlen" },
-  { id: "date", label: "Neueste zuerst", compare: by((m) => m.days_since_release) },
-  { id: "found", label: "Zuletzt entdeckt", compare: by((m) => m.first_seen_at, "ab") },
-  { id: "expires", label: "Läuft bald ab", compare: by((m) => m.expires_at) },
-  { id: "context", label: "Größter Kontext", compare: by((m) => m.context_length || null, "ab") },
-  { id: "provider", label: "Anbieter A–Z", compare: by((m) => m.provider_label ?? m.provider) },
-  { id: "name", label: "Name A–Z", compare: by((m) => m.name ?? m.model_id) },
-];
 
 export function WatchdogView() {
   const { t, lang } = useI18n();
@@ -60,13 +46,7 @@ export function WatchdogView() {
   const [freeTierLoading, setFreeTierLoading] = useState<boolean>(true);
   const [freeTierError, setFreeTierError] = useState<string | null>(null);
   const [freeTierScanning, setFreeTierScanning] = useState<boolean>(false);
-  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
-  const [hideShared, setHideShared] = useState<boolean>(true);
-  const [only200k, setOnly200k] = useState<boolean>(false);
-  const [onlyTools, setOnlyTools] = useState<boolean>(false);
-  const [freeTierSearch, setFreeTierSearch] = useState<string>("");
-  const [selectedModelKey, setSelectedModelKey] = useState<string | null>(null);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [youtubeSummary, setYoutubeSummary] = useState("");
 
   const applyConfig = useCallback((next: WatchdogConfig) => {
     setConfig(next);
@@ -147,38 +127,6 @@ export function WatchdogView() {
 
   const basketIds = useMemo(() => new Set(basket.map((b) => b.id)), [basket]);
   const counts = freeTier?.counts ?? {};
-
-  const matchingModels = useMemo(() => {
-    const models = freeTier?.models ?? [];
-    const q = freeTierSearch.trim().toLowerCase();
-    return models.filter((m) => {
-      if (tierFilter !== "all" && m.tier !== tierFilter) return false;
-      if (tierFilter === "all" && hideShared && m.tier === "shared_pool") return false;
-      if (only200k && Number(m.context_length ?? 0) < 200_000) return false;
-      if (onlyTools && !m.tools_supported) return false;
-      if (q) {
-        const hay = `${m.name ?? ""} ${m.model_id ?? ""} ${m.provider_label ?? ""} ${m.description ?? ""} ${m.opencode_ref ?? ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [freeTier, tierFilter, hideShared, only200k, onlyTools, freeTierSearch]);
-  const { sorted: filteredModels, control: modelSort } = useSorted("freetier", matchingModels, MODEL_SORTS);
-
-  useEffect(() => {
-    if (filteredModels.length === 0) {
-      if (selectedModelKey !== null) setSelectedModelKey(null);
-      return;
-    }
-    if (!selectedModelKey || !filteredModels.some((m) => m.key === selectedModelKey)) {
-      setSelectedModelKey(filteredModels[0]?.key ?? null);
-    }
-  }, [filteredModels, selectedModelKey]);
-
-  const selectedModel = useMemo(
-    () => (freeTier?.models ?? []).find((m) => m.key === selectedModelKey) ?? null,
-    [freeTier, selectedModelKey],
-  );
 
   const handleRunNow = useCallback(async () => {
     if (subTab === "freetier") {
@@ -295,7 +243,6 @@ export function WatchdogView() {
         body: { key },
       });
       setFreeTier(data ?? {});
-      setSelectedModelKey((prev) => (prev === key ? null : prev));
     } catch (err) {
       setFreeTierError(
         err instanceof ApiError ? `Ausblenden fehlgeschlagen: ${err.message}` : "Ausblenden fehlgeschlagen.",
@@ -313,13 +260,6 @@ export function WatchdogView() {
           ? `Wiederherstellen fehlgeschlagen: ${err.message}`
           : "Wiederherstellen fehlgeschlagen.",
       );
-    }
-  }, []);
-
-  const handleCopy = useCallback(async (field: string, text: string) => {
-    if (await copyText(text)) {
-      setCopiedField(field);
-      window.setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1200);
     }
   }, []);
 
@@ -381,8 +321,10 @@ export function WatchdogView() {
   const failed = targets.filter((tgt) => tgt.active && /fehler|nicht erreichbar/i.test(tgt.last_status ?? "")).length;
   const subtitle =
     subTab === "freetier"
-      ? "Neue Gratis-Modelle und Aktionen"
-      : subTab === "sources"
+      ? `${counts.total ?? 0} Angebote, ${counts.fresh_drop ?? 0} davon frisch`
+      : subTab === "youtube"
+        ? youtubeSummary
+        : subTab === "sources"
         ? `${targets.length} Quellen, ${failed ? `${failed} nicht erreichbar` : "alle erreichbar"}`
         : `${findings.length} Funde${lastRun ? `, zuletzt geprüft um ${lastRun} Uhr` : ", noch nicht geprüft"}`;
 
@@ -444,35 +386,18 @@ export function WatchdogView() {
       {subTab === "freetier" && (
         <FreeTierTab
           freeTier={freeTier}
-          freeTierLoading={freeTierLoading}
-          freeTierError={freeTierError}
-          freeTierScanning={freeTierScanning}
-          tierFilter={tierFilter}
-          hideShared={hideShared}
-          only200k={only200k}
-          onlyTools={onlyTools}
-          freeTierSearch={freeTierSearch}
-          filteredModels={filteredModels}
-          selectedModel={selectedModel}
-          selectedModelKey={selectedModelKey}
-          copiedField={copiedField}
-          sortControl={modelSort}
-          onTierFilterChange={setTierFilter}
-          onHideSharedChange={setHideShared}
-          onOnly200kChange={setOnly200k}
-          onOnlyToolsChange={setOnlyTools}
-          onSearchChange={setFreeTierSearch}
-          onSelectModel={setSelectedModelKey}
+          loading={freeTierLoading}
+          error={freeTierError}
+          scanning={freeTierScanning}
           onPatchConfig={patchFreeTierConfig}
           onDismissModel={handleDismissModel}
           onRestoreDismissed={handleRestoreDismissed}
           onRunScan={handleRunNow}
           onReload={fetchFreeTier}
-          onCopy={handleCopy}
         />
       )}
 
-      {subTab === "youtube" && <YouTubeRadarTab />}
+      {subTab === "youtube" && <YouTubeRadarTab onSummary={setYoutubeSummary} />}
 
       {subTab === "market" && <MarketRadarTab />}
 

@@ -1,544 +1,368 @@
-import {
-  Copy,
-  History,
-  ListFilter,
-  MousePointerClick,
-  Radar,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Trash2,
-  Zap,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import type { FreeTierConfig, FreeTierModel, FreeTierSnapshot } from "@/lib/api";
-import { cn } from "@/lib/cn";
-import { useI18n } from "@/lib/i18n";
-import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from "@/components/ui";
-import { FreeTierModelDetail } from "@/views/watchdog/FreeTierModelDetail";
-import { AutoScanSwitch } from "@/views/watchdog/sorting";
-import {
-  CheckboxRow,
-  FREE_TIER_INTERVALS,
-  FilterChip,
-  SOURCE_DEFS,
-  SectionHeading,
-  TIER_FILTERS,
-  type TierFilter,
-  formatAgeBadge,
-  formatClock,
-  formatContextLabel,
-  leadingCount,
-  tierBadgeLabel,
-  tierBadgeTone,
-} from "@/views/watchdog/shared";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Copy, Cpu, EyeOff, Gift, Plug, RefreshCw, Search, ShieldAlert, SlidersHorizontal } from "lucide-react";
+import { apiFetch, ApiError, type FreeTierConfig, type FreeTierModel, type FreeTierSnapshot } from "@/lib/api";
+import { Button, ConfirmDialog, EmptyState, Input, Skeleton, Switch, Tabs } from "@/components/ui";
+import { Chip, Dot, Fold, Hint, IconTile, ListRow, Pane, PillFilter, TextLink } from "@/components/ui/Flat";
+import { TaskSelect } from "@/views/operations/NewTaskParts";
+import { FREE_TIER_INTERVALS, SOURCE_DEFS, copyText, formatClock, type TierFilter } from "@/views/watchdog/shared";
+import { by, useSorted, type SortOption } from "@/views/watchdog/sorting";
+
+const MODEL_SORTS: ReadonlyArray<SortOption<FreeTierModel>> = [
+  { id: "recommended", label: "Empfohlen" },
+  { id: "date", label: "Neueste zuerst", compare: by((m) => m.days_since_release) },
+  { id: "found", label: "Zuletzt entdeckt", compare: by((m) => m.first_seen_at, "ab") },
+  { id: "expires", label: "Läuft bald ab", compare: by((m) => m.expires_at) },
+  { id: "context", label: "Größter Kontext", compare: by((m) => m.context_length || null, "ab") },
+  { id: "provider", label: "Anbieter A–Z", compare: by((m) => m.provider_label ?? m.provider) },
+  { id: "name", label: "Name A–Z", compare: by((m) => m.name ?? m.model_id) },
+];
+
+const TIERS: ReadonlyArray<{ id: TierFilter; label: string; chip: string }> = [
+  { id: "all", label: "Alle", chip: "" },
+  { id: "fresh_drop", label: "Frisch", chip: "frisch" },
+  { id: "curated_promo", label: "Aktionen", chip: "Aktion" },
+  { id: "codename_test", label: "Codename", chip: "Codename" },
+  { id: "gateway_exclusive", label: "Nur dort", chip: "nur dort" },
+  { id: "shared_pool", label: "Geteilt", chip: "geteilt" },
+];
+
+/** „5 Mio.“ oder „200.000“; leer, wenn unbekannt. */
+function contextText(length: number | undefined): string {
+  const value = Number(length ?? 0);
+  if (!value) return "";
+  if (value >= 1_000_000) return `${(value / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.`;
+  return value.toLocaleString("de-DE");
+}
+
+const days = (n: number) => (n === 1 ? "1 Tag" : `${n} Tagen`);
+
+function since(model: FreeTierModel): string {
+  const age = model.days_since_release;
+  if (age === null || age === undefined) return "";
+  return age === 0 ? "seit heute" : `seit ${days(age)}`;
+}
+
+const germanDate = (value: string | null | undefined) => {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : (value ?? "");
+};
 
 export interface FreeTierTabProps {
   freeTier: FreeTierSnapshot | null;
-  freeTierLoading: boolean;
-  freeTierError: string | null;
-  freeTierScanning: boolean;
-  tierFilter: TierFilter;
-  hideShared: boolean;
-  only200k: boolean;
-  onlyTools: boolean;
-  freeTierSearch: string;
-  filteredModels: FreeTierModel[];
-  selectedModel: FreeTierModel | null;
-  selectedModelKey: string | null;
-  copiedField: string | null;
-  sortControl: ReactNode;
-  onTierFilterChange: (next: TierFilter) => void;
-  onHideSharedChange: (next: boolean) => void;
-  onOnly200kChange: (next: boolean) => void;
-  onOnlyToolsChange: (next: boolean) => void;
-  onSearchChange: (q: string) => void;
-  onSelectModel: (key: string) => void;
+  loading: boolean;
+  error: string | null;
+  scanning: boolean;
   onPatchConfig: (patch: Partial<FreeTierConfig>) => Promise<void>;
   onDismissModel: (key: string) => Promise<void>;
   onRestoreDismissed: () => Promise<void>;
   onRunScan: () => Promise<void>;
   onReload: () => Promise<void>;
-  onCopy: (field: string, text: string) => Promise<void>;
 }
 
 export function FreeTierTab(props: FreeTierTabProps) {
-  const { t, lang } = useI18n();
-  const {
-    freeTier,
-    freeTierLoading,
-    freeTierError,
-    freeTierScanning,
-    tierFilter,
-    hideShared,
-    only200k,
-    onlyTools,
-    freeTierSearch,
-    filteredModels,
-    selectedModel,
-    selectedModelKey,
-    copiedField,
-  } = props;
-
+  const { freeTier } = props;
+  const [tier, setTier] = useState<TierFilter>("all");
+  const [search, setSearch] = useState("");
+  const [hideShared, setHideShared] = useState(true);
+  const [only200k, setOnly200k] = useState(false);
+  const [onlyTools, setOnlyTools] = useState(false);
+  const [view, setView] = useState("active");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const counts = freeTier?.counts ?? {};
-  const freeTierConfig: FreeTierConfig = freeTier?.config ?? {};
+  const expired = freeTier?.removed_recently ?? [];
+  const needle = search.trim().toLowerCase();
+
+  const matching = (freeTier?.models ?? []).filter((m) => {
+    if (tier !== "all" && m.tier !== tier) return false;
+    if (tier === "all" && hideShared && m.tier === "shared_pool") return false;
+    if (only200k && Number(m.context_length ?? 0) < 200_000) return false;
+    if (onlyTools && !m.tools_supported) return false;
+    return !needle || `${m.name} ${m.model_id} ${m.provider_label} ${m.description} ${m.opencode_ref}`.toLowerCase().includes(needle);
+  });
+  const { sorted: models, control } = useSorted("freetier", matching, MODEL_SORTS);
+  const selected = models.find((m) => m.key === selectedKey) ?? models[0] ?? null;
+  const activeFilters = Number(!hideShared) + Number(only200k) + Number(onlyTools);
 
   return (
-    <div className="flex-1 min-h-0 flex gap-3 overflow-hidden select-text">
-      <Card className="shrink-0 flex flex-col overflow-hidden -mt-2 w-[260px] 2xl:w-[356px]">
-        <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-2.5 space-y-3">
-          <div className="space-y-1.5">
-            <SectionHeading
-              icon={<Zap className="w-3.5 h-3.5 text-[var(--status-success)]" />}
-              title={t("view.watchdog.ft_live_gateways", "Live-Gateways")}
-              trailing={
-                <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
-                  {freeTier?.last_scan ? formatClock(freeTier.last_scan, lang) : t("view.watchdog.ft_never", "Noch nie")}
-                </span>
-              }
-            />
-            <div className="space-y-1.5">
-              {SOURCE_DEFS.map((src) => {
-                const status = freeTier?.source_status?.[src.key];
-                const enabled = freeTierConfig.sources?.[src.key] !== false;
-                const dotClass = !enabled
-                  ? "bg-[var(--text-muted)]"
-                  : !status
-                    ? "bg-[var(--status-warning)]"
-                    : status.ok
-                      ? "bg-[var(--status-success)]"
-                      : "bg-[var(--status-danger)]";
-                const meta = !enabled
-                  ? "Aus"
-                  : !status
-                    ? "Bereit"
-                    : status.ok
-                      ? `${status.count ?? 0} Mod. · ${status.latency_ms ?? 0}ms`
-                      : "Fehler";
-                return (
-                  <div
-                    key={src.key}
-                    className="p-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] flex items-center justify-between gap-2"
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className={cn("w-2 h-2 rounded-full shrink-0", dotClass)} />
-                      <div className="min-w-0">
-                        <div className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)] truncate">
-                          {src.label}
-                        </div>
-                        <div
-                          className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate"
-                          title={status?.message ?? ""}
-                        >
-                          {meta}
-                        </div>
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={enabled}
-                      onChange={(e) => void props.onPatchConfig({ sources: { [src.key]: e.target.checked } })}
-                      aria-label={src.label}
-                      className="accent-[var(--accent-primary)] cursor-pointer shrink-0"
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <SectionHeading title={t("view.watchdog.ft_category_age", "Kategorie & Alter")} />
-            <div className="flex flex-wrap gap-1">
-              {TIER_FILTERS.map((tier) => (
-                <FilterChip
-                  key={tier.id}
-                  active={tierFilter === tier.id}
-                  onClick={() => props.onTierFilterChange(tier.id)}
-                >
-                  {t(tier.i18nKey, tier.fallback)}
-                </FilterChip>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <SectionHeading title={t("view.watchdog.ft_coding_filters", "Coding-Filter")} />
-            <CheckboxRow
-              checked={hideShared}
-              onChange={props.onHideSharedChange}
-              label={t("view.watchdog.ft_hide_shared", "Shared-Pool ausblenden")}
-            />
-            <CheckboxRow
-              checked={only200k}
-              onChange={props.onOnly200kChange}
-              label={t("view.watchdog.ft_only_200k", "Nur >= 200k Kontext")}
-            />
-            <CheckboxRow
-              checked={onlyTools}
-              onChange={props.onOnlyToolsChange}
-              label={t("view.watchdog.ft_only_tools", "Nur mit Tool-Calling")}
-            />
-          </div>
-
-          <div className="p-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-mono font-sans! font-bold uppercase text-[var(--text-primary)]">
-                {t("view.watchdog.ft_auto_radar", "Auto-Radar")}
-              </span>
-              <Select
-                aria-label={t("view.watchdog.ft_auto_radar", "Auto-Radar")}
-                value={String(freeTierConfig.interval_minutes ?? 60)}
-                onChange={(e) => void props.onPatchConfig({ interval_minutes: Number(e.target.value) })}
-                className="h-7 text-xs font-mono font-sans!"
-              >
-                {FREE_TIER_INTERVALS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {t(opt.i18nKey, opt.fallback)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <AutoScanSwitch
-              checked={freeTierConfig.enabled !== false && freeTierConfig.auto_scan_with_watchdog !== false}
-              disabled={!freeTier}
-              hint="Fragt alle eingeschalteten Quellen im gewählten Takt ab."
-              onChange={(next) => void props.onPatchConfig({ enabled: next, auto_scan_with_watchdog: next })}
-            />
-            <CheckboxRow
-              checked={freeTierConfig.notify_on_new !== false}
-              onChange={(next) => void props.onPatchConfig({ notify_on_new: next })}
-              label={t("view.watchdog.ft_notify_drops", "Alarm bei neuen Drops (CEO-Inbox)")}
-            />
-            <CheckboxRow
-              checked={freeTierConfig.notify_exclude_shared_pool !== false}
-              onChange={(next) => void props.onPatchConfig({ notify_exclude_shared_pool: next })}
-              label={t("view.watchdog.ft_excl_shared", "Shared-Pool nicht melden")}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <SectionHeading title={t("view.watchdog.ft_ext_trackers", "Externe Promo-Tracker")} />
-            <div className="space-y-1">
-              {(freeTier?.tracker_links ?? []).map((link) => (
-                <a
-                  key={link.id ?? link.url}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={link.note ?? ""}
-                  className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] hover:bg-[var(--surface-muted)] transition-colors no-underline group"
-                >
-                  <span className="text-xs font-mono font-sans! font-semibold text-[var(--text-primary)] truncate">
-                    {link.name}
-                  </span>
-                  <span className="text-xs font-mono font-sans! px-1.5 rounded bg-[var(--surface-muted)] text-[var(--text-muted)] shrink-0 group-hover:text-[var(--status-info)]">
-                    {link.kind ?? "Link"} ↗
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {(counts.dismissed ?? 0) > 0 && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className="w-full justify-center"
-              onClick={() => void props.onRestoreDismissed()}
-            >
-              <RotateCcw className="w-3 h-3" />
-              {t("view.watchdog.ft_restore_dismissed", "Ausgeblendete ({count}) wiederherstellen", {
-                count: counts.dismissed ?? 0,
-              }).replace("(0)", `(${counts.dismissed ?? 0})`)}
-            </Button>
-          )}
+    <div className="flex h-full min-h-0 flex-col gap-3 px-5 pt-1 pb-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <div className="w-full max-w-xs">
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Modell oder Anbieter suchen" aria-label="Modell oder Anbieter suchen" leadingIcon={<Search className="h-4 w-4" />} />
         </div>
-      </Card>
-
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3 overflow-hidden">
-        <Card className="px-2.5 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2 -mt-2">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Badge tone="danger">
-              {leadingCount(t("view.watchdog.ft_kpi_fresh", "0 Frisch (≤14T)"), counts.fresh_drop ?? 0)}
-            </Badge>
-            <Badge tone="success">
-              {leadingCount(t("view.watchdog.ft_kpi_promo", "0 Aktions-Deals"), counts.curated_promo ?? 0)}
-            </Badge>
-            <Badge tone="warning">
-              {leadingCount(t("view.watchdog.ft_kpi_codename", "0 Codename"), counts.codename_test ?? 0)}
-            </Badge>
-            <Badge tone="info">
-              {leadingCount(t("view.watchdog.ft_kpi_exclusive", "0 Gateway-Exklusiv"), counts.gateway_exclusive ?? 0)}
-            </Badge>
-            <Badge tone="neutral">
-              {leadingCount(t("view.watchdog.ft_kpi_shared", "0 Shared Pool"), counts.shared_pool ?? 0)}
-            </Badge>
-            {(counts.new_since_last ?? 0) > 0 && (
-              <Badge tone="success">
-                {leadingCount(t("view.watchdog.ft_kpi_new", "0 Neu"), counts.new_since_last ?? 0)}
-              </Badge>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 flex-1 min-w-[200px] justify-end">
-            <div className="flex-1 max-w-xs min-w-[140px]">
-              <Input
-                value={freeTierSearch}
-                onChange={(e) => props.onSearchChange(e.target.value)}
-                placeholder={t("view.watchdog.ft_search_placeholder", "Modell, Provider, Hy4, Seaglass...")}
-                leadingIcon={<Search className="w-3.5 h-3.5" />}
-                className="font-mono font-sans!"
-              />
+        <PillFilter items={TIERS.map((t) => ({ id: t.id, label: t.label, count: t.id === "all" ? undefined : (counts[t.id as keyof typeof counts] ?? 0) }))} value={tier} onChange={setTier} />
+        <div className="ml-auto flex items-center gap-3">
+          <FilterMenu label={`Filter und Anbieter${activeFilters ? ` ${activeFilters}` : ""}`}>
+            <Settings {...props} />
+            <div className="space-y-2 border-t border-[var(--ds-border)] pt-3">
+              <p className="text-xs font-semibold text-[var(--ds-text-muted)]">Filter</p>
+              <Switch checked={hideShared} onCheckedChange={setHideShared} label="Geteilte Kontingente ausblenden" aria-label="Geteilte Kontingente ausblenden" />
+              <Switch checked={only200k} onCheckedChange={setOnly200k} label="Nur ab 200.000 Kontext" aria-label="Nur ab 200.000 Kontext" />
+              <Switch checked={onlyTools} onCheckedChange={setOnlyTools} label="Nur mit Werkzeug-Aufrufen" aria-label="Nur mit Werkzeug-Aufrufen" />
             </div>
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={freeTierScanning}
-              title={t("view.watchdog.ft_scan_title", "OpenCode Zen, Kilo Gateway & OpenRouter jetzt live abfragen")}
-              onClick={() => void props.onRunScan()}
-              className="shrink-0"
-            >
-              <RefreshCw className={cn("w-3.5 h-3.5", freeTierScanning && "animate-spin")} />
-              {t("view.watchdog.ft_live_scan", "Live-Scan")}
-            </Button>
-          </div>
-        </Card>
-
-        {freeTierError && (
-          <Card className="px-3 py-2 shrink-0 flex items-center justify-between gap-3">
-            <span className="text-xs font-mono font-sans! text-[var(--status-danger)] truncate">{freeTierError}</span>
-            <Button size="xs" variant="ghost" onClick={() => void props.onReload()}>
-              Erneut laden
-            </Button>
-          </Card>
-        )}
-
-        <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
-          <Card className="flex-1 min-w-0 flex flex-col overflow-hidden">
-            <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <Sparkles className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" />
-                <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)] truncate">
-                  {t("view.watchdog.ft_models_heading", "Aktive 0-$-Modelle, Codenamen & Aktions-Deals")}
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                {props.sortControl}
-                <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
-                  {filteredModels.length} / {counts.total ?? 0}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-2.5 space-y-2">
-              {freeTierLoading && !freeTier && (
-                <div className="space-y-2">
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-24 w-full" />
-                </div>
-              )}
-
-              {!freeTierLoading && freeTier?.never_scanned && filteredModels.length === 0 && (
-                <EmptyState
-                  icon={<Radar className="w-4 h-4 text-[var(--status-success)]" />}
-                  title="Free-Tier-Radar bereit für den ersten Live-Scan"
-                  description="Fragt OpenCode Zen, Kilo Gateway und OpenRouter direkt per API ab und trennt echte Stealth-/Launch-Promos sauber von gedrosselten Shared-Pools."
-                  action={
-                    <Button size="xs" variant="primary" onClick={() => void props.onRunScan()}>
-                      Ersten Live-Scan jetzt starten
-                    </Button>
-                  }
-                />
-              )}
-
-              {!freeTierLoading && !freeTier?.never_scanned && filteredModels.length === 0 && (
-                <EmptyState
-                  icon={<ListFilter className="w-4 h-4" />}
-                  title="Keine Modelle für die aktuellen Filter"
-                  description='Tipp: Deaktiviere „Shared-Pool ausblenden" oder setze den Tier-Filter auf „Alle".'
-                />
-              )}
-
-              {filteredModels.map((model) => {
-                const isSelected = model.key === selectedModelKey;
-                const isPromo = model.tier === "curated_promo";
-                const ageLabel = formatAgeBadge(model.days_since_release);
-                return (
-                  <div
-                    key={model.key}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      if (window.getSelection()?.toString().trim()) return;
-                      props.onSelectModel(model.key);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        props.onSelectModel(model.key);
-                      }
-                    }}
-                    className={cn(
-                      "group p-2.5 rounded-[var(--radius-md)] border transition-colors cursor-pointer space-y-1.5 select-text relative",
-                      isSelected
-                        ? "border-[var(--status-info)] bg-[var(--status-info-bg)]"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] hover:bg-[var(--surface-muted)]",
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <Badge tone={tierBadgeTone(model.tier)}>{tierBadgeLabel(model.tier)}</Badge>
-                          {model.is_new && <Badge tone="success">NEU</Badge>}
-                          {model.is_codename && model.tier !== "codename_test" && (
-                            <Badge tone="warning">Codename</Badge>
-                          )}
-                          {model.expires_at && <Badge tone="danger">bis {model.expires_at}</Badge>}
-                          <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
-                            {model.provider_label ?? model.provider}
-                          </span>
-                        </div>
-                        <div className="text-xs font-bold text-[var(--text-primary)] mt-1 truncate">
-                          {model.name ?? model.model_id}
-                        </div>
-                        {!isPromo && (
-                          <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
-                            {model.model_id}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex items-start gap-1.5 shrink-0">
-                        <div className="text-right space-y-1">
-                          {Number(model.context_length ?? 0) > 0 ? (
-                            <div className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)] px-1.5 py-0.5 rounded bg-[var(--surface-muted)] border border-[var(--border-subtle)]">
-                              {formatContextLabel(model.context_length)}
-                            </div>
-                          ) : isPromo ? (
-                            <div className="text-xs font-mono font-sans! font-bold px-1.5 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-                              Aktion
-                            </div>
-                          ) : null}
-                          {ageLabel ? (
-                            <div
-                              className="text-xs font-mono font-sans! text-[var(--text-muted)]"
-                              title={`Release / Start: ${model.release_date ?? ""}`}
-                            >
-                              {ageLabel}
-                            </div>
-                          ) : model.release_date ? (
-                            <div className="text-xs font-mono font-sans! text-[var(--text-muted)]">
-                              {model.release_date}
-                            </div>
-                          ) : null}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void props.onDismissModel(model.key);
-                          }}
-                          title="Vorschlag dauerhaft aus Liste löschen"
-                          aria-label="Ausblenden"
-                          className="w-6 h-6 rounded-[var(--radius-sm)] border border-transparent text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] hover:border-[var(--status-danger-border)] flex items-center justify-center transition-colors cursor-pointer shrink-0 opacity-65 group-hover:opacity-100"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 pointer-events-none" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {model.description && (
-                      <p className="text-xs text-[var(--text-muted)] line-clamp-2">{model.description}</p>
-                    )}
-
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1 flex-wrap">
-                        {model.tools_supported && <Badge tone="success">Tools</Badge>}
-                        {model.reasoning_supported && <Badge tone="info">Reasoning</Badge>}
-                        {model.vision_supported && <Badge tone="warning">Vision</Badge>}
-                        {model.open_weights && <Badge tone="neutral">Open-Weights</Badge>}
-                      </div>
-                      <span className="text-xs font-mono font-sans! text-[var(--status-info)] truncate max-w-[180px]">
-                        {isPromo ? "Details & Link →" : model.opencode_ref ?? ""}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-
-          <div className="w-[360px] shrink-0 hidden lg:flex flex-col gap-3 overflow-hidden">
-            <Card className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0">
-                <Copy className="w-3.5 h-3.5 text-[var(--status-info)]" />
-                <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)] truncate">
-                  {t("view.watchdog.ft_details_heading", "Modell-Details & OpenCode-Config")}
-                </span>
-              </div>
-              <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-3 space-y-3 text-xs">
-                {!selectedModel ? (
-                  <EmptyState
-                    icon={<MousePointerClick className="w-4 h-4" />}
-                    title="Kein Modell ausgewählt"
-                    description={t(
-                      "view.watchdog.ft_details_empty",
-                      "Wähle links ein Modell aus, um Kontext-Limits, Rate-Limit-Einschätzung und OpenCode-/OmniRoute-Snippets mit 1 Klick zu kopieren.",
-                    )}
-                  />
-                ) : (
-                  <FreeTierModelDetail
-                    model={selectedModel}
-                    copiedField={copiedField}
-                    onCopy={props.onCopy}
-                    t={t}
-                  />
-                )}
-              </div>
-            </Card>
-
-            <Card className="h-[155px] shrink-0 flex flex-col overflow-hidden">
-              <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <History className="w-3.5 h-3.5 text-[var(--status-warning)] shrink-0" />
-                  <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)] truncate">
-                    {t("view.watchdog.ft_expired_heading", "Ausgelaufene Promos")}
-                  </span>
-                </div>
-                <span className="text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
-                  {(freeTier?.removed_recently ?? []).length}
-                </span>
-              </div>
-              <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-2 space-y-1">
-                {(freeTier?.removed_recently ?? []).length === 0 ? (
-                  <p className="py-4 text-center text-xs font-mono font-sans! text-[var(--text-muted)]">
-                    {t("view.watchdog.ft_expired_empty", "Noch keine ausgelaufenen Promos protokolliert.")}
-                  </p>
-                ) : (
-                  (freeTier?.removed_recently ?? []).map((item) => (
-                    <div
-                      key={item.key ?? item.model_id}
-                      className="px-2 py-1 rounded-[var(--radius-sm)] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-mono font-sans! font-bold text-[var(--text-primary)] truncate">
-                          {item.model_id ?? item.name}
-                        </div>
-                        <div className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
-                          {item.provider_label ?? item.provider}
-                        </div>
-                      </div>
-                      <span className="text-xs font-mono font-sans! text-[var(--status-warning)] shrink-0">Beendet</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </Card>
-          </div>
+          </FilterMenu>
+          <Button variant="primary" disabled={props.scanning} onClick={() => void props.onRunScan()}>
+            <RefreshCw className={props.scanning ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+            {props.scanning ? "Wird geprüft" : "Jetzt prüfen"}
+          </Button>
         </div>
       </div>
+
+      {props.error ? (
+        <Hint tone="bad">
+          {props.error} <TextLink onClick={() => void props.onReload()}>Erneut laden</TextLink>
+        </Hint>
+      ) : null}
+
+      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <div className="min-h-0 space-y-2 lg:overflow-y-auto">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-sm font-semibold text-[var(--ds-text-muted)]">{view === "active" ? `${models.length} passende Angebote` : `${expired.length} ausgelaufene Angebote`}</h2>
+            <span className="ml-auto flex items-center gap-3">
+              {view === "active" ? control : null}
+              <Tabs variant="segmented" items={[{ id: "active", label: "Aktiv" }, { id: "expired", label: `Ausgelaufen ${expired.length}` }]} value={view} onChange={setView} aria-label="Angebote" />
+            </span>
+          </div>
+          {props.loading && !freeTier ? <Skeleton className="h-16 w-full" /> : null}
+          {view === "expired" ? (
+            expired.length ? (
+              expired.map((item) => (
+                <ListRow key={item.key ?? item.model_id} disabled lead={<IconTile><Gift /></IconTile>} title={item.name ?? item.model_id} sub={item.provider_label ?? item.provider} trail={<Chip tone="warn">beendet</Chip>} />
+              ))
+            ) : (
+              <EmptyState title="Noch keine ausgelaufenen Angebote" />
+            )
+          ) : (
+            <>
+              {models.map((model) => (
+                <ModelRow key={model.key} model={model} selected={model === selected} onSelect={() => setSelectedKey(model.key)} />
+              ))}
+              {!props.loading && models.length === 0 ? (
+                freeTier?.never_scanned ? (
+                  <EmptyState title="Noch nie geprüft" description="„Jetzt prüfen“ fragt die eingeschalteten Anbieter ab." />
+                ) : (
+                  <EmptyState title="Kein Angebot passt zu diesen Filtern" description="Unter „Filter und Anbieter“ lassen sie sich lockern." />
+                )
+              ) : null}
+            </>
+          )}
+        </div>
+        {selected ? (
+          <ModelDetail key={selected.key} model={selected} onDismiss={() => void props.onDismissModel(selected.key)} />
+        ) : (
+          <Pane>
+            <p className="p-4 text-sm text-[var(--ds-text-muted)]">Wähle links ein Angebot aus.</p>
+          </Pane>
+        )}
+      </div>
     </div>
+  );
+}
+
+function ModelRow({ model, selected, onSelect }: { model: FreeTierModel; selected: boolean; onSelect: () => void }) {
+  const chip = TIERS.find((t) => t.id === model.tier)?.chip;
+  const context = contextText(model.context_length);
+  return (
+    <ListRow
+      bordered
+      selected={selected}
+      onClick={onSelect}
+      lead={<IconTile>{model.tier === "curated_promo" ? <Gift /> : <Cpu />}</IconTile>}
+      title={model.name ?? model.model_id}
+      sub={[model.provider_label ?? model.provider, since(model)].filter(Boolean).join(", ")}
+      trail={
+        <span className="flex items-center gap-2">
+          {context ? <Chip>{context} Kontext</Chip> : null}
+          {model.is_new ? <Chip tone="ok">neu</Chip> : null}
+          {model.expires_at ? <Chip tone="warn">bis {germanDate(model.expires_at)}</Chip> : null}
+          {chip ? <Chip tone={model.tier === "fresh_drop" ? "ok" : "neutral"}>{chip}</Chip> : null}
+        </span>
+      }
+    />
+  );
+}
+
+function FilterMenu({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  return (
+    <div ref={root} className="relative" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+      <Button aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <SlidersHorizontal className="h-4 w-4" />
+        {label}
+        <ChevronDown className="h-3.5 w-3.5" />
+      </Button>
+      {open ? (
+        <div className="absolute right-0 z-30 mt-1 max-h-[70vh] w-[320px] space-y-3 overflow-y-auto rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 shadow-lg">{children}</div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Anbieter, automatische Suche, Meldungen, externe Listen. */
+function Settings({ freeTier, onPatchConfig, onRestoreDismissed }: FreeTierTabProps) {
+  const config: FreeTierConfig = freeTier?.config ?? {};
+  const dismissed = freeTier?.counts?.dismissed ?? 0;
+  const auto = config.enabled !== false && config.auto_scan_with_watchdog !== false;
+  return (
+    <>
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-[var(--ds-text-muted)]">Anbieter{freeTier?.last_scan ? `, geprüft um ${formatClock(freeTier.last_scan, "de-DE")} Uhr` : ""}</p>
+        {SOURCE_DEFS.map((source) => {
+          const status = freeTier?.source_status?.[source.key];
+          const enabled = config.sources?.[source.key] !== false;
+          return (
+            <div key={source.key} className="flex items-center gap-2" title={status?.message ?? ""}>
+              <Dot tone={!enabled || !status ? "neutral" : status.ok ? "ok" : "bad"} />
+              <span className="min-w-0 flex-1 text-sm">
+                {source.label}
+                <span className="ml-1.5 text-xs text-[var(--ds-text-muted)]">{!enabled ? "aus" : !status ? "" : status.ok ? `${status.count ?? 0} Angebote` : "Fehler"}</span>
+              </span>
+              <Switch checked={enabled} onCheckedChange={(next) => void onPatchConfig({ sources: { [source.key]: next } })} aria-label={`${source.label} abfragen`} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="space-y-2 border-t border-[var(--ds-border)] pt-3">
+        <Switch checked={auto} disabled={!freeTier} onCheckedChange={(next) => void onPatchConfig({ enabled: next, auto_scan_with_watchdog: next })} label="Automatisch suchen" aria-label="Automatisch suchen" />
+        <TaskSelect id="ft-interval" label="Takt" value={String(config.interval_minutes ?? 60)} options={FREE_TIER_INTERVALS.map((o) => ({ id: String(o.value), label: o.fallback }))} onChange={(v) => void onPatchConfig({ interval_minutes: Number(v) })} />
+        <Switch checked={config.notify_on_new !== false} onCheckedChange={(next) => void onPatchConfig({ notify_on_new: next })} label="Alarm bei neuen Angeboten" aria-label="Alarm bei neuen Angeboten" />
+        <Switch checked={config.notify_exclude_shared_pool !== false} onCheckedChange={(next) => void onPatchConfig({ notify_exclude_shared_pool: next })} label="Geteilte Kontingente nicht melden" aria-label="Geteilte Kontingente nicht melden" />
+        {dismissed > 0 ? <TextLink onClick={() => void onRestoreDismissed()}>Ausgeblendete ({dismissed}) wiederherstellen</TextLink> : null}
+      </div>
+      {freeTier?.tracker_links?.length ? (
+        <div className="space-y-1 border-t border-[var(--ds-border)] pt-3">
+          <p className="text-xs font-semibold text-[var(--ds-text-muted)]">Externe Aktionslisten</p>
+          {freeTier.tracker_links.map((link) => (
+            <a key={link.id ?? link.url} href={link.url} target="_blank" rel="noopener noreferrer" title={link.note ?? ""} className="block truncate text-sm hover:underline">
+              {link.name} ↗
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+interface RoutingConfig {
+  routes?: { task: string; label?: string; provider: string; model: string }[];
+  [key: string]: unknown;
+}
+
+function ModelDetail({ model, onDismiss }: { model: FreeTierModel; onDismiss: () => void }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  // Nur OpenRouter kennt Archon als Anbieter; die übrigen Gateways sind reine Adressen.
+  const usable = model.provider === "openrouter" && Boolean(model.model_id);
+
+  const copy = async (field: string, text: string) => {
+    if (await copyText(text)) setCopied(field);
+  };
+  const setUp = async () => {
+    setConfirm(false);
+    setNote(null);
+    try {
+      const current = await apiFetch<{ config?: RoutingConfig }>("/api/settings/model-routing");
+      const config = current?.config ?? {};
+      const others = (config.routes ?? []).filter((r) => r.task !== "background");
+      const route = { task: "background", label: "Hintergrund / Bulk", provider: "openrouter", model: model.model_id ?? "" };
+      await apiFetch("/api/settings/model-routing", { method: "POST", body: { ...config, routes: [...others, route] } });
+      setNote({ tone: "ok", text: "Eingerichtet für „Hintergrund / Bulk“, auch für die Kurzfassungen im Radar." });
+    } catch (err) {
+      setNote({ tone: "bad", text: err instanceof ApiError ? err.message : "Einrichten fehlgeschlagen." });
+    }
+  };
+
+  const copyIcon = (field: string, value: string, label: string) => (
+    <Button variant="secondary" aria-label={label} title={label} onClick={() => void copy(field, value)}>
+      {copied === field ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+    </Button>
+  );
+
+  const facts: [string, string][] = [
+    ["Kontext", model.context_length ? `${contextText(model.context_length)} Tokens` : ""],
+    ["Höchste Antwort", model.max_output ? `${contextText(model.max_output)} Tokens` : ""],
+    ["Verfügbar seit", germanDate(model.release_date)],
+    ["Läuft ab", germanDate(model.expires_at)],
+    ["Im Radar seit", model.days_tracked ? days(model.days_tracked) : ""],
+    ["Kann", [model.tools_supported && "Werkzeuge", model.reasoning_supported && "Nachdenken", model.vision_supported && "Bilder", model.open_weights && "offene Gewichte"].filter(Boolean).join(", ")],
+  ];
+  const snippet = JSON.stringify({ provider: model.provider_label, base_url: model.base_url, model: model.model_id, opencode_ref: model.opencode_ref }, null, 2);
+
+  return (
+    <Pane className="flex min-h-0 flex-col overflow-hidden">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <div>
+          <h2 className="break-words text-lg font-semibold">{model.name ?? model.model_id}</h2>
+          <p className="break-all text-xs text-[var(--ds-text-muted)]">{[model.model_id, model.provider_label].filter(Boolean).join(" · ")}</p>
+        </div>
+        {model.description ? <p className="text-sm leading-relaxed">{model.description}</p> : null}
+        <dl className="grid grid-cols-[140px_1fr] gap-y-1.5 text-sm">
+          {facts.filter(([, value]) => value).map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-[var(--ds-text-muted)]">{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <Hint tone="warn" icon={<ShieldAlert />}>
+          Datenschutz: {model.privacy_note || "Bedingungen des Anbieters vor dem ersten Einsatz lesen."}
+          {model.rate_limit_hint ? <span className="block">{model.rate_limit_hint}</span> : null}
+        </Hint>
+        {model.opencode_ref ? (
+          <div className="space-y-1.5">
+            <h3 className="text-sm font-semibold">Kennung für OpenCode</h3>
+            <div className="flex items-start gap-2">
+              <code className="min-w-0 flex-1 break-all rounded-[10px] border border-[var(--ds-border)] px-3 py-2 text-[13px]">{model.opencode_ref}</code>
+              {copyIcon("ref", model.opencode_ref, "Kennung kopieren")}
+            </div>
+          </div>
+        ) : null}
+        {model.base_url ? (
+          <Fold label="Weitere Angaben zum Kopieren">
+            <div className="flex items-start gap-2">
+              <code className="min-w-0 flex-1 break-all text-[13px]">{model.base_url}</code>
+              {copyIcon("base", model.base_url, "Basis-Adresse kopieren")}
+            </div>
+            <div className="mt-2 flex items-start gap-2">
+              <pre className="min-w-0 flex-1 overflow-x-auto text-xs">{snippet}</pre>
+              {copyIcon("json", snippet, "JSON kopieren")}
+            </div>
+          </Fold>
+        ) : null}
+        {model.source_url ? (
+          <a href={model.source_url} target="_blank" rel="noopener noreferrer" className="block text-sm hover:underline">
+            Angebot öffnen ↗
+          </a>
+        ) : null}
+        {note ? <Hint tone={note.tone}>{note.text}</Hint> : null}
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[var(--ds-border)] px-4 py-3">
+        <Button variant="secondary" onClick={onDismiss}>
+          <EyeOff className="h-4 w-4" /> Ausblenden
+        </Button>
+        <span className="ml-auto">
+          <Button variant="primary" disabled={!usable} title={usable ? undefined : "Archon kann diesen Anbieter nicht direkt ansprechen."} onClick={() => setConfirm(true)}>
+            <Plug className="h-4 w-4" /> In Archon einrichten
+          </Button>
+        </span>
+      </div>
+      <ConfirmDialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title="Modell für Hintergrundarbeit verwenden?"
+        description={`„${model.name ?? model.model_id}“ ersetzt das bisherige Modell unter „Hintergrund / Bulk“.`}
+        confirmLabel="Einrichten"
+        onConfirm={setUp}
+      />
+    </Pane>
   );
 }

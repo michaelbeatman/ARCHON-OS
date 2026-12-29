@@ -399,6 +399,22 @@ def api_topics_refresh(request: Request) -> dict[str, Any]:
     return {"status": "success", **topic_suggestions.start_generation(manual=True)}
 
 
+class TopicIdeaBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    topic: str = Field(..., min_length=1, max_length=100)
+    trend: str = Field(default="", max_length=300)
+    url: str = Field(default="", max_length=2000)
+    focus: str = Field(default="", max_length=240)
+
+
+@router.post("/topics")
+def api_topics_add(request: Request, body: TopicIdeaBody) -> dict[str, Any]:
+    """Eigene Idee zu den Themen legen (Wartegleis)."""
+    require_approver(request)
+    return {"status": "success", "id": topic_suggestions.add_idea(body.topic.strip(), body.trend, body.url, body.focus)}
+
+
 class TopicActionBody(BaseModel):
     model_config = ConfigDict(extra="ignore")
 

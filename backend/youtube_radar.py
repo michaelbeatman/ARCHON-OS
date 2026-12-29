@@ -56,6 +56,7 @@ _EXTRA_COLUMNS = {
     "published_at": "TEXT NOT NULL DEFAULT ''",
     "description": "TEXT NOT NULL DEFAULT ''",
     "origin": "TEXT NOT NULL DEFAULT ''",
+    "channel_id": "TEXT NOT NULL DEFAULT ''",
 }
 SEARCHES_PER_DAY = 100
 KEEP_DAYS = 30  # YouTube erlaubt, Daten hoechstens 30 Tage ohne Auffrischung zu speichern.
@@ -333,7 +334,7 @@ def _previous_views(conn: sqlite3.Connection, region: str, day: str) -> Dict[str
 
 
 _NUMBERS = ("likes", "comments", "subs", "duration_sec")
-_TEXTS = ("channel", "thumbnail", "published_text", "published_at", "description", "origin")
+_TEXTS = ("channel", "thumbnail", "published_text", "published_at", "description", "origin", "channel_id")
 
 
 def scan_and_save_trends(

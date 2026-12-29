@@ -298,6 +298,22 @@ def _set_state(item_id: str, allowed: tuple[str, ...], new_state: str, run_id: s
     return previous
 
 
+def add_idea(topic: str, trend: str, url: str, focus: str) -> str:
+    """Eine selbst gewählte Idee aufs Wartegleis legen; gestartet wird erst auf Knopfdruck."""
+    links = [{"title": trend or topic, "url": url}] if url.startswith(("http://", "https://")) else []
+    candidate = {"title": trend or topic, "chance": "mittel", "evidence": ["Von dir aus dem YouTube-Radar übernommen"], "links": links}
+    item = _item(candidate, {"thema": topic, "blickwinkel": focus}, [])
+    item["state"] = "parked"
+    with _LOCK:
+        state = _load()
+        known = next((i for i in state["items"] if i["topic"].casefold() == item["topic"].casefold() and i["state"] in ("open", "parked")), None)
+        if known:
+            return str(known["id"])
+        state["items"].append(item)
+        _save(state)
+    return str(item["id"])
+
+
 def park(item_id: str) -> None:
     _set_state(item_id, ("open",), "parked")
 

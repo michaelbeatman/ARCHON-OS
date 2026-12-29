@@ -52,3 +52,14 @@ def test_free_only_drops_paid_fallbacks():
             free_candidates("openrouter", ["openai/gpt-4o-mini"])
     finally:
         FREE_ONLY.reset(token)
+
+
+def test_own_idea_waits_on_the_side_track(monkeypatch, tmp_path):
+    from backend import topic_suggestions
+
+    monkeypatch.setattr(topic_suggestions, "STATE_FILE", tmp_path / "themen.json")
+    first = topic_suggestions.add_idea("Schlamm am Auto", "Erfindung", "https://youtu.be/x", "Winter")
+    assert topic_suggestions.add_idea("schlamm am auto", "", "", "") == first
+    parked = topic_suggestions.overview()["parked"]
+    assert [i["topic"] for i in parked] == ["Schlamm am Auto"]
+    assert parked[0]["links"] == [{"title": "Erfindung", "url": "https://youtu.be/x"}]

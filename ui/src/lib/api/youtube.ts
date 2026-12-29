@@ -10,6 +10,7 @@ export interface YouTubeVideo {
   category: string;
   description: string;
   origin: "" | "kategorie" | "hitliste" | "kanal" | "suche";
+  channel_id?: string;
   views: number;
   views_delta: number;
   is_new: boolean;
@@ -96,3 +97,10 @@ export const addYouTubeChannel = (channel: YouTubeChannel) =>
 
 export const removeYouTubeChannel = (id: string) =>
   apiFetch(`${BASE}/channels/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+/** Legt eine Idee auf das Wartegleis der Themen unter „Für dich“. */
+export const addTopicIdea = (topic: string, video: YouTubeVideo, focus: string) =>
+  apiFetch<{ id: string }>("/api/needs-me/topics", {
+    method: "POST",
+    body: { topic: topic.slice(0, 100), trend: video.title.slice(0, 300), url: video.url, focus: focus.slice(0, 240) },
+  });

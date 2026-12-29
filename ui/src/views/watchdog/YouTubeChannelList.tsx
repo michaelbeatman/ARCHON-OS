@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { Button, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
+import { Fold } from "@/components/ui/Flat";
 import { addYouTubeChannel, removeYouTubeChannel, type YouTubeChannel } from "@/lib/api/youtube";
 
 /** Kanäle, deren neue Videos immer mitgesucht werden (ohne Schlüssel und ohne Kontingent). */
@@ -36,44 +37,33 @@ export function YouTubeChannelList({
   };
 
   return (
-    <Card className="shrink-0">
-      <CardHeader className="py-2.5">
-        <CardTitle className="text-xs">Kanäle, die du beobachtest</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2">
+    <Fold label={`Kanäle, die du beobachtest (${channels.length})`}>
+      <div className="flex flex-col gap-2">
+        {channels.map((channel) => (
+          <div key={channel.channel_id} className="flex items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1 truncate">{channel.name}</span>
+            <button
+              type="button"
+              onClick={() => void run(() => removeYouTubeChannel(channel.channel_id), "Entfernen fehlgeschlagen.")}
+              className="cursor-pointer text-[var(--ds-text-muted)] hover:text-[var(--ds-danger)]"
+              aria-label={`${channel.name} entfernen`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-52">
-            <Input value={id} onChange={(e) => setId(e.target.value)} placeholder="Kanal-Kennung (UC…)" />
+            <Input value={id} onChange={(e) => setId(e.target.value)} placeholder="Kanal-Kennung (UC…)" aria-label="Kanal-Kennung" />
           </div>
           <div className="w-44">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Kanalname" />
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Kanalname" aria-label="Kanalname" />
           </div>
-          <Button size="sm" onClick={() => void add()} disabled={!id.trim() || !name.trim()}>
-            <Plus className="h-3.5 w-3.5" />
-            Kanal hinzufügen
+          <Button onClick={() => void add()} disabled={!id.trim() || !name.trim()}>
+            <Plus className="h-4 w-4" /> Kanal hinzufügen
           </Button>
         </div>
-        {channels.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {channels.map((channel) => (
-              <span
-                key={channel.channel_id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-0.5 text-xs"
-              >
-                {channel.name}
-                <button
-                  type="button"
-                  onClick={() => void run(() => removeYouTubeChannel(channel.channel_id), "Entfernen fehlgeschlagen.")}
-                  className="cursor-pointer text-[var(--text-muted)] hover:text-[var(--ds-danger)]"
-                  aria-label={`${channel.name} entfernen`}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    </Fold>
   );
 }

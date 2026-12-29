@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, RefreshCw, Search, Youtube } from "lucide-react";
-import { Banner, Button, Card, EmptyState, Input, Select, Skeleton } from "@/components/ui";
+import { ArrowLeft, RefreshCw, Search } from "lucide-react";
+import { Button, EmptyState, Input, Skeleton, Switch } from "@/components/ui";
+import { Hint, Pane, TextLink } from "@/components/ui/Flat";
 import {
   fetchYouTubeChannels,
   fetchYouTubeSettings,
@@ -8,17 +9,16 @@ import {
   saveYouTubeAutoScan,
   scanYouTube,
   searchYouTube,
-  startShortVideo,
   type YouTubeChannel,
   type YouTubeSettings,
   type YouTubeVideo,
 } from "@/lib/api/youtube";
-import { CheckboxRow, FilterChip } from "@/views/watchdog/shared";
-import { AutoScanSwitch, by, useSorted, type SortOption } from "@/views/watchdog/sorting";
+import { by, useSorted, type SortOption } from "@/views/watchdog/sorting";
 import { YouTubeChannelList } from "@/views/watchdog/YouTubeChannelList";
-import { YouTubeIdeasDrawer } from "@/views/watchdog/YouTubeIdeasDrawer";
-import { YouTubeKeywords, hasWord } from "@/views/watchdog/YouTubeKeywords";
-import { YouTubeVideoCard } from "@/views/watchdog/YouTubeVideoCard";
+import { VideoDetail, VideoRow, useFavorites } from "@/views/watchdog/YouTubeDetail";
+import { hasWord, wordCounts } from "@/views/watchdog/youtubeWords";
+
+const FIELD = "h-10 rounded-[10px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-3 text-sm";
 
 const REGIONS: ReadonlyArray<[string, string]> = [
   ["DE", "Deutschland"],
@@ -43,7 +43,7 @@ const SORTS: ReadonlyArray<SortOption<YouTubeVideo>> = [
   { id: "views", label: "Meiste Aufrufe", compare: by((v) => v.views, "ab") },
   { id: "date", label: "Neueste zuerst", compare: by((v) => Date.parse(v.published_at), "ab") },
   { id: "speed", label: "Aufrufe pro Stunde", compare: by((v) => v.views_per_hour, "ab") },
-  { id: "reach", label: "Stärker als die Kanalgröße", compare: by((v) => v.reach, "ab") },
+  { id: "reach", label: "Stärkster Ausreißer", compare: by((v) => v.reach, "ab") },
   { id: "growth", label: "Zuwachs seit dem Vortag", compare: by((v) => (v.is_new ? null : v.views_delta), "ab") },
   { id: "engagement", label: "Meiste Reaktionen (%)", compare: by((v) => v.engagement, "ab") },
   { id: "likes", label: "Meiste Likes", compare: by((v) => v.likes || null, "ab") },
@@ -55,7 +55,7 @@ const SORTS: ReadonlyArray<SortOption<YouTubeVideo>> = [
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const germanDate = (iso: string) => iso.split("-").reverse().join(".");
 
-export function YouTubeRadarTab() {
+export function YouTubeRadarTab({ onSummary }: { onSummary: (text: string) => void }) {
   const [region, setRegion] = useState("DE");
   const [date, setDate] = useState("");
   const [dates, setDates] = useState<string[]>([]);
@@ -74,8 +74,8 @@ export function YouTubeRadarTab() {
   const [word, setWord] = useState("");
   const [onlySmall, setOnlySmall] = useState(false);
   const [shown, setShown] = useState(PAGE);
-  const [ideasFor, setIdeasFor] = useState<YouTubeVideo | null>(null);
-  const [startingId, setStartingId] = useState("");
+  const [selectedId, setSelectedId] = useState("");
+  const [favorites, toggleFavorite] = useFavorites();
 
   const loadTrends = useCallback(async (reg: string, day: string) => {
     setLoading(true);
@@ -124,6 +124,13 @@ export function YouTubeRadarTab() {
   );
   const { sorted, control } = useSorted("youtube", filtered, SORTS);
 
+  const counts = useMemo(() => wordCounts(videos), [videos]);
+  const selected = sorted.find((v) => v.video_id === selectedId) ?? sorted[0] ?? null;
+
+  useEffect(() => {
+    onSummary(loading ? "Trends werden geladen" : `${trends.length} Videos in den Trends${date ? `, Stand ${germanDate(date)}` : ""}`);
+  }, [loading, trends.length, date, onSummary]);
+
   const resetFilters = () => {
     setCategory("");
     setWord("");
@@ -171,170 +178,120 @@ export function YouTubeRadarTab() {
     }
   };
 
-  const start = async (video: YouTubeVideo) => {
-    setStartingId(video.video_id);
-    setError("");
-    try {
-      await startShortVideo(video);
-      setIdeasFor(null);
-      setNotice("Der Kurzvideo-Ablauf ist angelegt. Unter „Für dich“ wartet gleich der Plan auf deine Freigabe.");
-    } catch (e) {
-      setIdeasFor(null);
-      setError(message(e, "Der Kurzvideo-Ablauf konnte nicht gestartet werden."));
-    } finally {
-      setStartingId("");
-    }
-  };
-
   const noKey = settings?.has_key === false;
 
   return (
-    <div className="flex flex-col gap-3 pb-4">
-      {noKey && (
-        <Banner
-          tone="warning"
-          title="Es ist kein YouTube-Schlüssel hinterlegt"
-          description="Trends und Suche brauchen die Einstellung YOUTUBE_API_KEY in der Datei .env von Archon. Deine beobachteten Kanäle funktionieren auch ohne."
-        />
-      )}
-      {!noKey && settings?.auto_scan && settings.last_error && (
-        <Banner tone="warning" title="Die letzte automatische Suche hat nicht geklappt" description={settings.last_error} />
-      )}
-      {!noKey && settings?.auto_scan && !settings.last_error && settings.last_note && (
-        <p className="px-1 text-xs text-[var(--text-secondary)]">Letzte automatische Suche: {settings.last_note}</p>
-      )}
-      {error && <Banner tone="danger" description={error} onDismiss={() => setError("")} />}
-      {notice && <Banner tone="success" description={notice} onDismiss={() => setNotice("")} />}
-
-      <Card className="flex shrink-0 flex-col gap-2.5 p-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={region} onChange={(e) => { setRegion(e.target.value); setResults(null); resetFilters(); }} aria-label="Land">
-            {REGIONS.map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
-          </Select>
-          {dates.length > 0 && !results && (
-            <Select value={date} onChange={(e) => { resetFilters(); void loadTrends(region, e.target.value); }} aria-label="Tag">
-              {dates.map((d) => (
-                <option key={d} value={d}>{germanDate(d)}</option>
-              ))}
-            </Select>
-          )}
-          <form
-            className="flex min-w-[240px] flex-1 flex-wrap items-center gap-2"
-            onSubmit={(e) => { e.preventDefault(); void search(); }}
-          >
-            <div className="min-w-[140px] max-w-md flex-1">
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Auf YouTube suchen"
-                maxLength={120}
-                leadingIcon={<Search className="h-3.5 w-3.5" />}
-              />
-            </div>
-            <Select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Zeitraum der Suche">
-              {PERIODS.map(([value, name]) => (
-                <option key={value} value={value}>{name}</option>
-              ))}
-            </Select>
-            <Button type="submit" disabled={!query.trim() || busy !== "" || noKey}>
-              {busy === "search" ? "Sucht…" : "Suchen"}
-            </Button>
-          </form>
-          <AutoScanSwitch
-            checked={settings?.auto_scan ?? false}
-            disabled={!settings}
-            hint="Sucht jeden Morgen ab 6 Uhr die Trends für Deutschland. Gute Funde stehen dann auch in „Themen für heute“."
-            onChange={(next) => void switchAuto(next)}
-          />
-          <Button variant="primary" onClick={() => void scan()} disabled={busy !== ""}>
-            <RefreshCw className={`h-3.5 w-3.5 ${busy === "scan" ? "animate-spin" : ""}`} />
-            {busy === "scan" ? "Sucht…" : "Trends holen"}
+    <div className="flex h-full min-h-0 flex-col gap-3 px-5 pt-1 pb-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <form
+          className="flex min-w-[240px] max-w-md flex-1 items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void search();
+          }}
+        >
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Auf YouTube suchen" aria-label="Auf YouTube suchen" maxLength={120} leadingIcon={<Search className="h-4 w-4" />} />
+          <Button type="submit" disabled={!query.trim() || busy !== "" || noKey}>
+            {busy === "search" ? "Sucht …" : "Suchen"}
           </Button>
-        </div>
-        {videos.length > 0 && (
-          <>
-            <div className="flex flex-wrap items-center gap-1">
-              <FilterChip active={!category} onClick={() => setCategory("")}>Alle {videos.length}</FilterChip>
-              {categories.map(([name, count]) => (
-                <FilterChip key={name} active={category === name} onClick={() => { setCategory(name); setShown(PAGE); }}>
-                  {name} {count}
-                </FilterChip>
-              ))}
-            </div>
-            <YouTubeKeywords videos={videos} active={word} onChange={(next) => { setWord(next); setShown(PAGE); }} />
-          </>
-        )}
-      </Card>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-          {results && (
-            <Button size="xs" onClick={() => { setResults(null); resetFilters(); }}>
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Zurück zu den Trends
-            </Button>
-          )}
-          {results ? `„${results.query}“: ` : ""}
-          {filtered.length} Videos
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <CheckboxRow checked={onlySmall} onChange={setOnlySmall} label="Nur kleine Kanäle (unter 100.000)" />
-          {control}
+        </form>
+        <select className={FIELD} value={region} onChange={(e) => { setRegion(e.target.value); setResults(null); resetFilters(); }} aria-label="Land">
+          {REGIONS.map(([id, name]) => (
+            <option key={id} value={id}>{name}</option>
+          ))}
+        </select>
+        <select className={FIELD} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Zeitraum der Suche">
+          {PERIODS.map(([value, name]) => (
+            <option key={value} value={value}>{name}</option>
+          ))}
+        </select>
+        {dates.length > 0 && !results ? (
+          <select className={FIELD} value={date} onChange={(e) => { resetFilters(); void loadTrends(region, e.target.value); }} aria-label="Stand der Trends">
+            {dates.map((d) => (
+              <option key={d} value={d}>Stand {germanDate(d)}</option>
+            ))}
+          </select>
+        ) : null}
+        <select className={FIELD} value={category} onChange={(e) => { setCategory(e.target.value); setShown(PAGE); }} aria-label="Thema">
+          <option value="">Thema: Alle</option>
+          {categories.map(([name, count]) => (
+            <option key={name} value={name}>{name} ({count})</option>
+          ))}
+        </select>
+        <div className="ml-auto flex items-center gap-3">
+          <Switch checked={settings?.auto_scan ?? false} disabled={!settings} onCheckedChange={(next) => void switchAuto(next)} label="Täglich" aria-label="Täglich automatisch suchen" title="Sucht jeden Morgen ab 6 Uhr die Trends für Deutschland. Gute Funde stehen dann auch in „Themen für heute“." />
+          <Button variant="primary" onClick={() => void scan()} disabled={busy !== ""}>
+            <RefreshCw className={busy === "scan" ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+            {busy === "scan" ? "Sucht …" : "Trends holen"}
+          </Button>
         </div>
       </div>
 
-      {loading && !results ? (
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((n) => (
-            <Skeleton key={n} className="h-72 w-full" />
-          ))}
-        </div>
-      ) : sorted.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<Youtube className="h-4 w-4" />}
-            title={videos.length > 0 ? "Kein Video passt zu diesen Filtern" : results ? "Nichts gefunden" : "Noch keine Trends geholt"}
-            description={
-              videos.length > 0 || results
-                ? "Nimm einen Filter heraus oder wähle einen anderen Begriff oder Zeitraum."
-                : "„Trends holen“ durchsucht alle YouTube-Kategorien nach den stärksten Videos der letzten drei Tage."
-            }
-          />
-        </Card>
-      ) : (
-        <>
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
-            {sorted.slice(0, shown).map((video) => (
-              <YouTubeVideoCard
-                key={video.video_id}
-                video={video}
-                starting={startingId === video.video_id}
-                onIdeas={() => setIdeasFor(video)}
-                onStart={() => void start(video)}
-              />
-            ))}
+      {noKey ? <Hint tone="warn">Es ist kein YouTube-Schlüssel hinterlegt. Trends und Suche brauchen YOUTUBE_API_KEY in der Datei .env; beobachtete Kanäle gehen auch ohne.</Hint> : null}
+      {!noKey && settings?.auto_scan && settings.last_error ? <Hint tone="warn">Die letzte automatische Suche hat nicht geklappt: {settings.last_error}</Hint> : null}
+      {error ? (
+        <Hint tone="bad">
+          {error} <TextLink onClick={() => setError("")}>OK</TextLink>
+        </Hint>
+      ) : null}
+      {notice ? (
+        <Hint tone="ok">
+          {notice} <TextLink onClick={() => setNotice("")}>OK</TextLink>
+        </Hint>
+      ) : null}
+
+      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <div className="min-h-0 space-y-2 lg:overflow-y-auto">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            {results ? (
+              <Button onClick={() => { setResults(null); resetFilters(); }}>
+                <ArrowLeft className="h-4 w-4" /> Zurück zu den Trends
+              </Button>
+            ) : null}
+            <label className="flex cursor-pointer items-center gap-2 text-[var(--ds-text-secondary)]">
+              <input type="checkbox" checked={onlySmall} onChange={(e) => setOnlySmall(e.target.checked)} />
+              Nur kleine Kanäle
+            </label>
+            <span className="text-xs text-[var(--ds-text-muted)]">
+              {results ? `„${results.query}“: ` : ""}
+              {filtered.length} Videos
+            </span>
+            {word ? <TextLink onClick={() => setWord("")}>Stichwort „{word}“ aufheben</TextLink> : null}
+            <span className="ml-auto">{control}</span>
           </div>
-          {sorted.length > shown && (
-            <Button className="self-center" onClick={() => setShown(shown + PAGE)}>
-              Weitere {Math.min(PAGE, sorted.length - shown)} anzeigen
-            </Button>
-          )}
-        </>
-      )}
-
-      <YouTubeChannelList channels={channels} onChanged={loadChannels} onError={setError} />
-
-      {ideasFor && (
-        <YouTubeIdeasDrawer
-          key={ideasFor.video_id}
-          video={ideasFor}
-          starting={startingId === ideasFor.video_id}
-          onStart={() => void start(ideasFor)}
-          onClose={() => setIdeasFor(null)}
-        />
-      )}
+          {loading && !results ? <Skeleton className="h-28 w-full" /> : null}
+          {!loading && sorted.length === 0 ? (
+            <EmptyState
+              title={videos.length > 0 ? "Kein Video passt zu diesen Filtern" : results ? "Nichts gefunden" : "Noch keine Trends geholt"}
+              description={videos.length > 0 || results ? "Nimm einen Filter heraus oder wähle einen anderen Begriff." : "„Trends holen“ durchsucht alle Kategorien nach den stärksten Videos der letzten drei Tage."}
+            />
+          ) : null}
+          {sorted.slice(0, shown).map((video) => (
+            <VideoRow key={video.video_id} video={video} selected={video === selected} onSelect={() => setSelectedId(video.video_id)} />
+          ))}
+          {sorted.length > shown ? (
+            <Button onClick={() => setShown(shown + PAGE)}>Weitere {Math.min(PAGE, sorted.length - shown)} anzeigen</Button>
+          ) : null}
+          <YouTubeChannelList channels={channels} onChanged={loadChannels} onError={setError} />
+        </div>
+        {selected ? (
+          <VideoDetail
+            key={selected.video_id}
+            video={selected}
+            counts={counts}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            word={word}
+            onWord={(next) => { setWord(next); setShown(PAGE); }}
+            watched={channels.some((c) => c.channel_id === selected.channel_id)}
+            onChannelsChanged={loadChannels}
+          />
+        ) : (
+          <Pane>
+            <p className="p-4 text-sm text-[var(--ds-text-muted)]">Wähle links ein Video aus.</p>
+          </Pane>
+        )}
+      </div>
     </div>
   );
 }

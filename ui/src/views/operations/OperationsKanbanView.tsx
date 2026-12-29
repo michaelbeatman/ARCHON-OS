@@ -15,7 +15,6 @@ import { taskFromUrl } from "@/views/foryou/ForYouContext";
 import {
   COLUMNS,
   EMPTY_FILTERS,
-  type ColumnId,
   type KanbanFilters,
 } from "@/views/operations/shared";
 import {
@@ -28,7 +27,7 @@ import { useKanban } from "@/views/operations/useKanban";
  * Undo und Archiv.
  *
  * Alle Schreibwege laufen ueber `useKanban()`; die View selbst haelt nur
- * UI-Zustand (Filter, offenes Modal, Zielspalte).
+ * UI-Zustand (Filter, offenes Modal, Vorbelegung).
  */
 export default function OperationsKanbanView() {
   const { t } = useI18n();
@@ -36,7 +35,6 @@ export default function OperationsKanbanView() {
 
   const [filters, setFilters] = useState<KanbanFilters>(EMPTY_FILTERS);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
-  const [newTaskColumn, setNewTaskColumn] = useState<ColumnId>("todo");
   const [newTaskPrefill, setNewTaskPrefill] = useState<{ title: string; body: string; assignee: string }>({
     title: "",
     body: "",
@@ -56,10 +54,8 @@ export default function OperationsKanbanView() {
       const second = typeof args[1] === "string" ? args[1] : "";
       if (COLUMNS.some((c) => c.id === first)) {
         setNewTaskPrefill({ title: "", body: "", assignee });
-        setNewTaskColumn(first as ColumnId);
       } else {
         setNewTaskPrefill({ title: first, body: second, assignee });
-        setNewTaskColumn("todo");
       }
       setNewTaskOpen(true);
     };
@@ -103,16 +99,17 @@ export default function OperationsKanbanView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [controller]);
 
-  const openCreate = useCallback((column: ColumnId) => {
-    setNewTaskColumn(column);
+  // Neue Aufgaben beginnen immer in „To-Do“, egal über welche Spalte geöffnet wird.
+  const openCreate = useCallback(() => {
+    setNewTaskPrefill({ title: "", body: "", assignee: "" });
     setNewTaskOpen(true);
   }, []);
 
   const handleCreate = useCallback(
-    (payload: Record<string, unknown>) => {
-      void controller.createTask(payload).then((ok) => {
-        if (ok) setNewTaskOpen(false);
-      });
+    async (payload: Record<string, unknown>) => {
+      const ok = await controller.createTask(payload);
+      if (ok) setNewTaskOpen(false);
+      return ok;
     },
     [controller],
   );
@@ -155,7 +152,7 @@ export default function OperationsKanbanView() {
         loading={controller.loading}
         archiveOpen={controller.archiveOpen}
         onToggleArchive={controller.toggleArchive}
-        onNewTask={() => openCreate("todo")}
+        onNewTask={() => openCreate()}
         onReload={() => void controller.reload()}
         t={t}
       />
@@ -187,7 +184,7 @@ export default function OperationsKanbanView() {
                   )}
                   action={
                     <div className="flex items-center gap-1.5">
-                      <Button variant="primary" size="sm" onClick={() => openCreate("todo")}>
+                      <Button variant="primary" size="sm" onClick={() => openCreate()}>
                         {t("view.operations.action_new_task", "Neue Aufgabe")}
                       </Button>
                       <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
@@ -304,12 +301,12 @@ export default function OperationsKanbanView() {
 
       <NewTaskModal
         open={newTaskOpen}
-        initialColumn={newTaskColumn}
         initialTitle={newTaskPrefill.title}
         initialBody={newTaskPrefill.body}
         initialAssignee={newTaskPrefill.assignee}
         profiles={profiles}
         busy={controller.busy}
+        error={controller.actionError?.message}
         t={t}
         onClose={() => setNewTaskOpen(false)}
         onCreate={handleCreate}

@@ -1,624 +1,345 @@
 /**
- * Vollständiges „Neue autonome Aufgabe“-Modal im Settings-Format (`1280px × 92vh`).
- *
- * 1:1 Wiederherstellung aller 20 Backend-Felder aus `TaskCreateRequest`
- * (`backend/operations_kanban_crud.py`) und dem Legacy-Modal `#ops-new-task-modal`:
- * - Master-Chat-Eingabemodul (SOUL, Trust, Anhänge, Paste, Diktat, Prompt Studio, KI-Optimierer)
- * - Provider / Modell / Preis-Katalog / Reasoning-Grad
- * - Spalte, Priorität, Ziel-Team, aktives Agentenprofil (mit Auto-Sync)
- * - Tool-Profil, Token-/Kosten-Cap, Fälligkeit & Cron-Zeitplan, Abhängigkeit (`depends_on`)
- * - Governance & Autonomie: Dekomposition, HITL-Gate, Autonomes Hiring
- * - Task-Presets (lokal speichern/laden/löschen + System-Playbooks)
+ * Dialog „Neue Aufgabe“: links das Ziel, rechts wer es bis wann macht, alles
+ * Seltene unter „Erweitert“. Welche Felder schon wirken, steht in
+ * `TASK_FIELDS_READY` (`newTaskModel.ts`).
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, FolderOpen, HelpCircle, PlusCircle, Save, Trash2, X } from "lucide-react";
-import { Button } from "@/components/ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { apiFetch, type AgentProfile } from "@/lib/api";
-import {
-  COLUMNS,
-  TASKS_API,
-  type ColumnId,
-  type TFn,
-} from "@/views/operations/shared";
-import { truncate } from "@/views/operations/format";
+import { cn } from "@/lib/cn";
+import { TASKS_API, type TFn } from "@/views/operations/shared";
+import { NewTaskAdvanced, type ExistingTaskRef } from "./NewTaskAdvanced";
+import { NewTaskAgentPicker } from "./NewTaskAgentPicker";
 import {
   EMPTY_NEW_TASK_DRAFT,
-  TASK_CRON_OPTIONS,
+  TASK_FIELDS_READY,
   TASK_PRIORITIES,
-  TASK_TEAMS,
-  TASK_TOOL_PRESETS,
-  applyPlaybookToDraft,
-  applyPresetToDraft,
   buildTaskCreatePayload,
-  draftToPreset,
   filterProfilesByTeam,
-  loadSavedTaskPresets,
-  persistSavedTaskPresets,
+  parseEuro,
   type NewTaskDraft,
-  type SavedTaskPreset,
-  type SystemPlaybookPreset,
-  type ToolPreset,
 } from "./newTaskModel";
-import { NewTaskPromptBox, type AttachedTaskFile } from "./NewTaskPromptBox";
+import { FIELD_CLASS, TaskField, TaskSwitch } from "./NewTaskParts";
+import { NewTaskPromptBox } from "./NewTaskPromptBox";
+import { NewTaskTemplates } from "./NewTaskTemplates";
 
 export interface NewTaskModalProps {
   open: boolean;
-  initialColumn: ColumnId;
   initialTitle?: string;
   initialBody?: string;
   initialAssignee?: string;
   profiles: readonly AgentProfile[];
   busy: boolean;
+  /** Letzter Fehler des Aufrufers; erscheint nach einem misslungenen Anlegen. */
+  error?: string | null;
+  promptStudio?: boolean;
   t: TFn;
   onClose: () => void;
-  onCreate: (payload: Record<string, unknown>) => void;
+  /** `true`, wenn die Aufgabe angelegt wurde. */
+  onCreate: (payload: Record<string, unknown>) => Promise<boolean>;
 }
 
-interface ExistingTaskRef {
-  id: string;
-  title: string;
-  status?: string;
+export function NewTaskModal({ open, ...props }: NewTaskModalProps) {
+  // Erst beim Öffnen einhängen: So beginnt jeder Aufruf leer, und nachgeladene
+  // Profile setzen bereits getippten Text nicht mehr zurück.
+  return open ? <NewTaskForm {...props} /> : null;
 }
 
-export function NewTaskModal({
-  open,
-  initialColumn,
-  initialTitle,
-  initialBody,
-  initialAssignee,
-  profiles,
-  busy,
-  t,
-  onClose,
-  onCreate,
-}: NewTaskModalProps) {
-  const [draft, setDraft] = useState<NewTaskDraft>(EMPTY_NEW_TASK_DRAFT);
-  const [attachment, setAttachment] = useState<AttachedTaskFile | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [existingTasks, setExistingTasks] = useState<ExistingTaskRef[]>([]);
-  const [presets, setPresets] = useState<SavedTaskPreset[]>([]);
-  const [playbooks, setPlaybooks] = useState<SystemPlaybookPreset[]>([]);
-  const [selectedPresetKey, setSelectedPresetKey] = useState("");
-  const [presetNotice, setPresetNotice] = useState<string | null>(null);
+async function uploadAttachment(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch("/api/chat/upload", { method: "POST", body: form });
+  const data = res.ok ? ((await res.json()) as { path?: string }) : null;
+  if (!data?.path) throw new Error("upload_failed");
+  return data.path;
+}
 
-  const patchDraft = useCallback((patch: Partial<NewTaskDraft>) => {
-    setDraft((prev) => ({ ...prev, ...patch }));
-  }, []);
-
-  // Beim Öffnen sauber vorbelegen und Presets, Playbooks sowie bestehende Tasks für `depends_on` laden
+/** Bestehende Aufgaben für „Wartet auf“, sobald das Feld wirkt. */
+function useExistingTasks(): ExistingTaskRef[] {
+  const [tasks, setTasks] = useState<ExistingTaskRef[]>([]);
   useEffect(() => {
-    if (!open) return;
-    const column = COLUMNS.find((entry) => entry.id === initialColumn);
-    const assignedProfile = initialAssignee
-      ? profiles.find((p) => p.id === initialAssignee)
-      : undefined;
-    setDraft({
-      ...EMPTY_NEW_TASK_DRAFT,
-      column: column?.writeStatus ?? "todo",
-      title: initialTitle ?? "",
-      body: initialBody ?? "",
-      assignee: initialAssignee ?? "",
-      provider_override: assignedProfile?.provider || "omniroute",
-      model_override: assignedProfile?.model || "",
-    });
-    setAttachment(null);
-    setSelectedPresetKey("");
-    setPresetNotice(null);
-    setPresets(loadSavedTaskPresets());
-
+    if (!TASK_FIELDS_READY.depends_on) return;
     let alive = true;
-    apiFetch<{ playbooks?: SystemPlaybookPreset[] }>("/api/v1/playbooks?active_only=true")
+    apiFetch<{ columns?: Record<string, Array<{ id?: string; title?: string }>> }>(TASKS_API)
       .then((res) => {
-        if (alive && Array.isArray(res?.playbooks)) setPlaybooks(res.playbooks);
+        if (!alive) return;
+        const openTasks = Object.entries(res?.columns ?? {})
+          .filter(([column, items]) => column !== "archived" && column !== "done" && Array.isArray(items))
+          .flatMap(([, items]) => items);
+        setTasks(openTasks.flatMap(({ id, title }) => (id ? [{ id, title: title || id }] : [])));
       })
-      .catch(() => {});
-
-    apiFetch<{ columns?: Record<string, Array<{ id?: string; task_id?: string; title?: string; status?: string }>> }>(
-      TASKS_API,
-    )
-      .then((res) => {
-        if (!alive || !res?.columns) return;
-        const flat: ExistingTaskRef[] = [];
-        for (const [col, items] of Object.entries(res.columns)) {
-          if (!Array.isArray(items) || col === "archived") continue;
-          for (const item of items) {
-            const id = String(item.id || item.task_id || "").trim();
-            if (!id) continue;
-            flat.push({ id, title: String(item.title || id), status: item.status || col });
-          }
-        }
-        setExistingTasks(flat.slice(0, 120));
-      })
-      .catch(() => {});
-
+      .catch(() => {
+        /* Ohne Liste bleibt „Keine andere Aufgabe“ wählbar. */
+      });
     return () => {
       alive = false;
     };
-  }, [open, initialColumn, initialTitle, initialBody, initialAssignee, profiles]);
+  }, []);
+  return tasks;
+}
 
+/** Esc fragt nach, außer ein Menü oder ein anderer Dialog liegt darüber. */
+function useEscape(cardRef: React.RefObject<HTMLDivElement | null>, onEscape: () => void) {
   useEffect(() => {
-    if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      const card = cardRef.current;
+      if (event.key !== "Escape" || !card) return;
+      const box = card.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + 20);
+      if (!card.contains(top) || card.querySelector('[data-popup-open="true"], .os-input[aria-expanded="true"]')) return;
+      // Erst nach diesem Tastendruck, sonst schließt er die Rückfrage gleich wieder.
+      window.setTimeout(onEscape, 0);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    // Vor den Handlern der Menüs, sonst sind diese schon zu, wenn wir nachsehen.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [cardRef, onEscape]);
+}
 
-  const visibleProfiles = useMemo(
-    () => filterProfilesByTeam(profiles, draft.team_id),
-    [profiles, draft.team_id],
-  );
+function NewTaskForm({
+  initialTitle = "",
+  initialBody = "",
+  initialAssignee = "",
+  profiles,
+  busy,
+  error,
+  promptStudio = true,
+  t,
+  onClose,
+  onCreate,
+}: Omit<NewTaskModalProps, "open">) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [initial] = useState<NewTaskDraft>(() => ({
+    ...EMPTY_NEW_TASK_DRAFT,
+    title: initialTitle,
+    body: initialBody,
+    assignee: initialAssignee,
+  }));
+  const [draft, setDraft] = useState(initial);
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<"upload" | "create" | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const existingTasks = useExistingTasks();
 
-  const handleAssigneeChange = useCallback(
-    (agentId: string) => {
-      const prof = profiles.find((p) => p.id === agentId);
-      patchDraft({
-        assignee: agentId,
-        provider_override: prof?.provider || draft.provider_override || "omniroute",
-        model_override: prof?.model || "",
-      });
-    },
-    [draft.provider_override, patchDraft, profiles],
-  );
+  const patchDraft = useCallback((patch: Partial<NewTaskDraft>) => setDraft((prev) => ({ ...prev, ...patch })), []);
 
-  const handleSavePreset = useCallback(() => {
-    const suggested = draft.title.trim() || "Mein Task-Preset";
-    const name = window.prompt("Name für dieses Task-Preset:", suggested);
-    if (!name || !name.trim()) return;
-    const cleanName = name.trim();
-    const nextPreset = draftToPreset(cleanName, draft);
-    const nextList = [...presets.filter((p) => p.name !== cleanName), nextPreset];
-    persistSavedTaskPresets(nextList);
-    setPresets(nextList);
-    setSelectedPresetKey(`user:${cleanName}`);
-    setPresetNotice(`Preset „${cleanName}“ gespeichert.`);
-  }, [draft, presets]);
+  const dirty = attachment !== null || JSON.stringify(draft) !== JSON.stringify(initial);
+  const working = busy || saving;
+  const requestClose = useCallback(() => {
+    if (working) return;
+    if (dirty) setConfirmDiscard(true);
+    else onClose();
+  }, [dirty, onClose, working]);
+  useEscape(cardRef, requestClose);
 
-  const handleLoadPreset = useCallback(() => {
-    if (!selectedPresetKey) return;
-    if (selectedPresetKey.startsWith("user:")) {
-      const name = selectedPresetKey.slice(5);
-      const found = presets.find((p) => p.name === name);
-      if (found) {
-        setDraft((prev) => applyPresetToDraft(prev, found));
-        setPresetNotice(`Preset „${name}“ geladen.`);
-      }
-      return;
+  const teamProfiles = useMemo(() => filterProfilesByTeam(profiles, draft.team_id), [profiles, draft.team_id]);
+
+  const changeTeam = (team_id: string) => {
+    const stillThere = filterProfilesByTeam(profiles, team_id).some((p) => p.id === draft.assignee);
+    patchDraft({ team_id, assignee: stillThere ? draft.assignee : "" });
+  };
+
+  const badCostLimit =
+    TASK_FIELDS_READY.cost_limit_eur && draft.cost_limit_eur.trim() !== "" && parseEuro(draft.cost_limit_eur) === null;
+  const canSubmit = Boolean(draft.title.trim()) && !working && !badCostLimit;
+
+  const submit = async () => {
+    if (!canSubmit) return;
+    setSaving(true);
+    setFailure(null);
+    let step: "upload" | "create" = "upload";
+    try {
+      const path = attachment ? await uploadAttachment(attachment) : null;
+      step = "create";
+      if (!(await onCreate(buildTaskCreatePayload(draft, path)))) setFailure("create");
+    } catch {
+      setFailure(step);
+    } finally {
+      setSaving(false);
     }
-    if (selectedPresetKey.startsWith("pb:")) {
-      const pbId = selectedPresetKey.slice(3);
-      const pb = playbooks.find((p) => String(p.id) === pbId);
-      if (pb) {
-        setDraft((prev) => applyPlaybookToDraft(prev, pb));
-        setPresetNotice(`Playbook „${pb.title}“ geladen.`);
-      }
-    }
-  }, [playbooks, presets, selectedPresetKey]);
+  };
 
-  const handleDeletePreset = useCallback(() => {
-    if (!selectedPresetKey.startsWith("user:")) return;
-    const name = selectedPresetKey.slice(5);
-    const nextList = presets.filter((p) => p.name !== name);
-    persistSavedTaskPresets(nextList);
-    setPresets(nextList);
-    setSelectedPresetKey("");
-    setPresetNotice(`Preset „${name}“ gelöscht.`);
-  }, [presets, selectedPresetKey]);
-
-  const handleSubmit = useCallback(async () => {
-    if (!draft.title.trim() || busy || uploading) return;
-    let uploadedPath: string | null = null;
-    if (attachment?.file) {
-      setUploading(true);
-      try {
-        const fd = new FormData();
-        fd.append("file", attachment.file);
-        const res = await fetch("/api/chat/upload", { method: "POST", body: fd });
-        if (res.ok) {
-          const data = (await res.json()) as { path?: string; filename?: string };
-          uploadedPath = data.path || data.filename || attachment.name;
-        }
-      } catch {
-        /* Upload-Fehler blockiert nicht die Task-Erstellung */
-      } finally {
-        setUploading(false);
-      }
-    }
-    onCreate(buildTaskCreatePayload(draft, uploadedPath));
-  }, [attachment, busy, draft, onCreate, uploading]);
-
-  if (!open) return null;
-
-  const fieldCls =
-    "w-full h-9 px-3 text-xs rounded-lg border border-[var(--border-default)] bg-[var(--surface-base)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--ds-accent)]";
+  const failureText = {
+    upload: "Der Anhang konnte nicht hochgeladen werden. Die Aufgabe wurde nicht angelegt.",
+    create: `Die Aufgabe konnte nicht angelegt werden.${error ? ` ${error}` : ""}`,
+  };
 
   return (
-    <div
-      id="ops-new-task-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("ui.tasks.create_title", "Neue autonome Aufgabe")}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    <>
       <div
-        id="ops-new-task-modal-card"
-        className="relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-primary)] shadow-2xl"
-        style={{ width: 1280, maxWidth: "96vw", height: "92vh", maxHeight: "92vh" }}
+        id="ops-new-task-modal"
+        className="archon-modal-shade fixed inset-0 z-50 flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ops-new-task-heading"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) requestClose();
+        }}
       >
-        {/* Header im Settings-Stil */}
-        <header className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--surface-muted)] shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#d42a2b] text-white flex items-center justify-center shadow-xs">
-              <PlusCircle className="w-5 h-5" />
-            </div>
+        <div
+          ref={cardRef}
+          id="ops-new-task-modal-card"
+          className="flex max-h-[92vh] w-full max-w-[1000px] flex-col overflow-hidden rounded-[16px] bg-[var(--ds-bg-surface)] text-[14px] text-[var(--ds-text-primary)] shadow-[0_20px_40px_rgba(15,23,42,.24)]"
+        >
+          <header className="flex shrink-0 items-start justify-between gap-4 px-7 pt-5 pb-1.5">
             <div>
-              <h2 className="text-base font-bold tracking-tight font-mono">
-                {t("ui.tasks.create_title", "Neue autonome Aufgabe")}
+              <h2 id="ops-new-task-heading" className="text-[24px]! leading-tight font-medium! tracking-[-0.5px]">
+                {t("ui.new_task.title", "Neue Aufgabe")}
               </h2>
-              <p className="text-xs text-[var(--text-muted)] font-mono">
-                {t("ui.tasks.create_subtitle", "Hermes Kanban & OmniRoute Orchestrierung")}
+              <p className="mt-0.5 text-[13px] text-[var(--ds-text-muted)]">
+                {t("ui.new_task.subtitle", "Beschreib das Ziel. Alles Weitere stellt Archon selbst ein.")}
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openContextHelp" } }))
-              }
-              title="Kontext-Hilfe öffnen"
-              className="p-2 rounded-lg hover:bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label={t("view.operations.action_close", "Schließen")}
-              className="p-2 rounded-lg hover:bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
+              className="cursor-pointer rounded-[8px] p-2 text-[var(--ds-text-secondary)] hover:bg-[var(--ds-bg-subtle)]"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
-          </div>
-        </header>
+          </header>
 
-        {/* Scrollbarer Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
-          <div>
-            <label
-              htmlFor="ops-task-title"
-              className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1.5"
-            >
-              {t("ui.tasks.field_title", "Titel der Aufgabe *")}
-            </label>
-            <input
-              id="ops-task-title"
-              type="text"
-              autoFocus
-              value={draft.title}
-              onChange={(e) => patchDraft({ title: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void handleSubmit();
-              }}
-              placeholder={t("ui.tasks.field_title_placeholder", "z. B. Konkurrenzanalyse M&A für Q4 erstellen")}
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border-default)] bg-[var(--surface-base)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--ds-accent)]"
-            />
-          </div>
+          <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-7">
+            <div className="grid grid-cols-1 gap-7 pt-4 pb-5 md:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="flex flex-col gap-4">
+                <TaskField label="Titel" htmlFor="ops-task-title">
+                  <input
+                    id="ops-task-title"
+                    type="text"
+                    autoFocus
+                    value={draft.title}
+                    onChange={(e) => patchDraft({ title: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void submit();
+                    }}
+                    placeholder="Zum Beispiel: Konkurrenzanalyse für das erste Quartal"
+                    className={FIELD_CLASS}
+                  />
+                </TaskField>
+                <TaskField label="Was soll dabei herauskommen?" htmlFor="ops-task-body">
+                  <NewTaskPromptBox
+                    draft={draft}
+                    onPatch={patchDraft}
+                    attachment={attachment}
+                    onAttachmentChange={setAttachment}
+                    onSubmitShortcut={() => void submit()}
+                    promptStudio={promptStudio}
+                  />
+                </TaskField>
+                {TASK_FIELDS_READY.require_hitl && (
+                  <TaskSwitch
+                    label="Vor dem Start freigeben"
+                    description="Die Aufgabe beginnt erst, wenn du zugestimmt hast"
+                    checked={draft.require_hitl}
+                    onChange={(require_hitl) => patchDraft({ require_hitl })}
+                  />
+                )}
+              </div>
 
-          <NewTaskPromptBox
-            draft={draft}
-            onPatch={patchDraft}
-            attachment={attachment}
-            onAttachmentChange={setAttachment}
-            onSubmitShortcut={() => void handleSubmit()}
-          />
-
-          {/* 4er-Raster: Spalte, Priorität, Ziel-Team, Agent */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
-                Start-Spalte
-              </label>
-              <select
-                value={draft.column}
-                onChange={(e) => patchDraft({ column: e.target.value })}
-                className={`${fieldCls} font-mono`}
-              >
-                {COLUMNS.map((col) => (
-                  <option key={col.id} value={col.writeStatus}>
-                    {t(col.labelKey, col.labelFallback)}
-                  </option>
-                ))}
-                <option value="archived">Archiviert</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
-                Priorität
-              </label>
-              <select
-                value={draft.priority}
-                onChange={(e) => patchDraft({ priority: e.target.value })}
-                className={`${fieldCls} font-mono`}
-              >
-                {TASK_PRIORITIES.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
-                Ziel-Team / Fachabteilung
-              </label>
-              <select
-                value={draft.team_id}
-                onChange={(e) => patchDraft({ team_id: e.target.value })}
-                className={fieldCls}
-              >
-                <option value="">Alle Teams</option>
-                {TASK_TEAMS.map((team) => (
-                  <option key={team.id} value={team.id}>
-                    {team.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
-                Zugewiesener Agent ({visibleProfiles.length})
-              </label>
-              <select
-                value={draft.assignee}
-                onChange={(e) => handleAssigneeChange(e.target.value)}
-                className={fieldCls}
-              >
-                <option value="">Auto-Dispatch (Lead)</option>
-                {visibleProfiles.map((profile) => {
-                  const person = profile.person_name || profile.name || profile.id;
-                  const role = profile.name && profile.name !== person ? ` — ${profile.name}` : "";
-                  return (
-                    <option key={profile.id} value={profile.id}>
-                      {truncate(`${person}${role}`, 52)}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          </div>
-
-          {/* 4er-Raster: Tool-Profil, Budget-Cap, Fälligkeit/Cron, Abhängigkeit */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
-                Tool-Profil (Preset)
-              </label>
-              <select
-                value={draft.tool_preset}
-                onChange={(e) => patchDraft({ tool_preset: e.target.value as ToolPreset })}
-                className={`${fieldCls} font-mono`}
-              >
-                {TASK_TOOL_PRESETS.map((tp) => (
-                  <option key={tp.id} value={tp.id}>
-                    {tp.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
-                Token- / Kosten-Cap
-              </label>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  value={draft.token_budget}
-                  onChange={(e) => patchDraft({ token_budget: e.target.value })}
-                  placeholder="Max Tok"
-                  className={`${fieldCls} font-mono w-1/2`}
-                />
-                <input
-                  type="number"
-                  min={0}
-                  step={0.1}
-                  value={draft.cost_limit_usd}
-                  onChange={(e) => patchDraft({ cost_limit_usd: e.target.value })}
-                  placeholder="Max $"
-                  className={`${fieldCls} font-mono w-1/2`}
-                />
+              <div className="flex flex-col gap-4">
+                <TaskField label="Wer macht es?">
+                  <NewTaskAgentPicker
+                    profiles={teamProfiles}
+                    value={draft.assignee}
+                    autoHint={draft.team_id ? "Die Teamleitung übernimmt" : "Archon sucht den passenden Agenten"}
+                    onChange={(assignee) => patchDraft({ assignee })}
+                  />
+                </TaskField>
+                <TaskField label="Priorität">
+                  <div role="radiogroup" aria-label="Priorität" className="flex rounded-[10px] bg-[var(--ds-bg-subtle)] p-[3px]">
+                    {TASK_PRIORITIES.map((priority) => {
+                      const active = draft.priority === priority.id;
+                      return (
+                        <button
+                          key={priority.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => patchDraft({ priority: priority.id })}
+                          className={cn(
+                            "flex-1 cursor-pointer rounded-[8px] py-1.5 text-[13px]",
+                            active
+                              ? "bg-[var(--ds-bg-surface)] font-semibold shadow-[0_1px_3px_rgba(15,23,42,.15)]"
+                              : "text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
+                          )}
+                        >
+                          {priority.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </TaskField>
+                <div className={cn("grid gap-3", TASK_FIELDS_READY.cost_limit_eur && "grid-cols-2")}>
+                  <TaskField label="Fällig" htmlFor="ops-task-due">
+                    <input
+                      id="ops-task-due"
+                      type="date"
+                      value={draft.due_date}
+                      onChange={(e) => patchDraft({ due_date: e.target.value })}
+                      className={FIELD_CLASS}
+                    />
+                  </TaskField>
+                  {TASK_FIELDS_READY.cost_limit_eur && (
+                    <TaskField label="Kostenlimit" htmlFor="ops-task-cost" hint={badCostLimit ? "Bitte so eingeben: 1,50" : undefined}>
+                      <div className="relative">
+                        <input
+                          id="ops-task-cost"
+                          inputMode="decimal"
+                          value={draft.cost_limit_eur}
+                          onChange={(e) => patchDraft({ cost_limit_eur: e.target.value })}
+                          placeholder="Offen"
+                          aria-invalid={badCostLimit}
+                          className={cn(FIELD_CLASS, "pr-8!")}
+                        />
+                        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[var(--ds-text-muted)]">€</span>
+                      </div>
+                    </TaskField>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
-                Fällig &amp; Zeitplan
-              </label>
-              <div className="grid grid-cols-2 gap-1.5">
-                <input
-                  type="date"
-                  value={draft.due_date}
-                  onChange={(e) => patchDraft({ due_date: e.target.value })}
-                  className={`${fieldCls} font-mono px-2 min-w-0`}
-                />
-                <select
-                  value={draft.cron_schedule}
-                  onChange={(e) => patchDraft({ cron_schedule: e.target.value })}
-                  className={`${fieldCls} font-mono pl-2 pr-6 min-w-0`}
-                >
-                  {TASK_CRON_OPTIONS.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
-                Wartet auf Task (Bedingung)
-              </label>
-              <select
-                value={draft.depends_on}
-                onChange={(e) => patchDraft({ depends_on: e.target.value })}
-                className={`${fieldCls} font-mono`}
-              >
-                <option value="">(Keine Abhängigkeit)</option>
-                {existingTasks.map((tk) => (
-                  <option key={tk.id} value={tk.id}>
-                    {truncate(`${tk.id}: ${tk.title}`, 48)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <NewTaskAdvanced draft={draft} existingTasks={existingTasks} onPatch={patchDraft} onTeamChange={changeTeam} />
           </div>
 
-          {/* 3er-Raster: Governance & Autonomie */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <label className="p-3 rounded-xl border border-indigo-500/20 bg-indigo-500/5 flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={draft.decompose}
-                onChange={(e) => patchDraft({ decompose: e.target.checked })}
-                className="mt-0.5 w-4 h-4 rounded cursor-pointer shrink-0"
-              />
-              <div className="text-xs">
-                <span className="font-bold text-[var(--text-primary)] block">
-                  Autonome Ziel-Dekomposition durch Chairman
-                </span>
-                <span className="text-[var(--text-muted)]">
-                  Zerlegt das Ziel selbstständig in Subtasks und weist sie den Fachbereichen zu.
-                </span>
-              </div>
-            </label>
+          {failure && (
+            <p role="alert" className="shrink-0 px-7 pb-3 text-[13px] font-medium text-[var(--ds-danger)]">
+              {failureText[failure]}
+            </p>
+          )}
 
-            <label className="p-3 rounded-xl border border-amber-500/25 bg-amber-500/5 flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={draft.require_hitl}
-                onChange={(e) => patchDraft({ require_hitl: e.target.checked })}
-                className="mt-0.5 w-4 h-4 rounded cursor-pointer shrink-0"
-              />
-              <div className="text-xs">
-                <span className="font-bold text-[var(--text-primary)] block">HITL-Freigabe-Gate erzwingen</span>
-                <span className="text-[var(--text-muted)]">
-                  Aufgabe stoppt vor Ausführung / Abschluss und wartet auf menschliche Freigabe.
-                </span>
-              </div>
-            </label>
-
-            <label className="p-3 rounded-xl border border-emerald-500/25 bg-emerald-500/5 flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={draft.allow_autonomous_hiring}
-                onChange={(e) => patchDraft({ allow_autonomous_hiring: e.target.checked })}
-                className="mt-0.5 w-4 h-4 rounded cursor-pointer shrink-0"
-              />
-              <div className="text-xs">
-                <span className="font-bold text-[var(--text-primary)] block">
-                  Autonomes Hiring (CEO-Agent)
-                </span>
-                <span className="text-[var(--text-muted)]">
-                  CEO-Agent darf bei Bedarf temporäre Spezial-Agenten anlegen und das Budget aufteilen.
-                </span>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        {/* Footer: Task-Presets links, Abbrechen + Erstellen rechts */}
-        <footer className="px-6 py-3 border-t border-[var(--border-subtle)] bg-[var(--surface-muted)] flex items-center justify-between gap-3 flex-wrap shrink-0">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <select
-              value={selectedPresetKey}
-              onChange={(e) => setSelectedPresetKey(e.target.value)}
-              className="h-8 px-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--surface-base)] text-xs font-mono text-[var(--text-primary)] min-w-[190px] cursor-pointer"
-            >
-              <option value="">Vorlage / Preset wählen...</option>
-              {presets.length > 0 && (
-                <optgroup label="Eigene Task-Presets">
-                  {presets.map((p) => (
-                    <option key={p.name} value={`user:${p.name}`}>
-                      {p.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {playbooks.length > 0 && (
-                <optgroup label="System-Vorlagen (Playbooks)">
-                  {playbooks.map((pb) => (
-                    <option key={pb.id} value={`pb:${pb.id}`}>
-                      {pb.title} ({pb.category || "Workflow"})
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleLoadPreset}
-              disabled={!selectedPresetKey}
-              title="Ausgewähltes Preset laden"
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-              Öffnen
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleSavePreset}
-              title="Aktuelle Einstellungen als wiederverwendbares Preset speichern"
-            >
-              <Save className="w-3.5 h-3.5" />
-              Speichern
-            </Button>
-            {selectedPresetKey.startsWith("user:") && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleDeletePreset}
-                title="Ausgewähltes Preset löschen"
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[var(--ds-border)] px-7 py-3.5">
+            <NewTaskTemplates draft={draft} onApply={setDraft} />
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={requestClose}
+                disabled={working}
+                className="cursor-pointer rounded-[8px] px-2.5 py-2 text-[14px] text-[var(--ds-text-secondary)] hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
               >
-                <Trash2 className="w-3.5 h-3.5 text-[#d42a2b]" />
+                {t("view.operations.action_cancel", "Abbrechen")}
+              </button>
+              <Button variant="primary" size="md" onClick={() => void submit()} disabled={!canSubmit} className="px-4!">
+                {working ? "Wird angelegt …" : t("ui.new_task.submit", "Aufgabe anlegen")}
               </Button>
-            )}
-            {presetNotice && <span className="text-xs font-mono text-[var(--text-muted)] ml-1">{presetNotice}</span>}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={onClose} disabled={busy || uploading}>
-              {t("view.operations.action_cancel", "Abbrechen")}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => void handleSubmit()}
-              disabled={busy || uploading || !draft.title.trim()}
-            >
-              <Check className="w-3.5 h-3.5" />
-              {uploading
-                ? "Lade Anhang hoch..."
-                : busy
-                  ? "Erstelle..."
-                  : t("ui.operations_kanban.create_task", "Aufgabe erstellen")}
-            </Button>
-          </div>
-        </footer>
+            </div>
+          </footer>
+        </div>
       </div>
-    </div>
+
+      <ConfirmDialog
+        open={confirmDiscard}
+        onClose={() => setConfirmDiscard(false)}
+        onConfirm={onClose}
+        title="Eingaben verwerfen?"
+        description="Die Aufgabe ist noch nicht angelegt."
+        confirmLabel="Verwerfen"
+        cancelLabel="Weiter bearbeiten"
+      />
+    </>
   );
 }

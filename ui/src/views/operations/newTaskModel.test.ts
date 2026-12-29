@@ -5,101 +5,119 @@ import {
   applyPlaybookToDraft,
   applyPresetToDraft,
   buildTaskCreatePayload,
+  draftToPreset,
   filterProfilesByTeam,
+  parseEuro,
+  type NewTaskDraft,
+  type TaskFieldReadiness,
 } from "./newTaskModel.ts";
 
-test("buildTaskCreatePayload maps all 20 backend fields and appends attachment note", () => {
-  const payload = buildTaskCreatePayload(
-    {
-      ...EMPTY_NEW_TASK_DRAFT,
-      title: "  M&A Analyse Q4  ",
-      body: "Wettbewerber vergleichen",
-      column: "in_progress",
-      priority: "2",
-      team_id: "team_strategy",
-      assignee: "ceo_agent",
-      provider_override: "openrouter",
-      model_override: "anthropic/claude-sonnet-4",
-      reasoning_effort: "high",
-      soul_mode: "pro",
-      tool_preset: "research",
-      token_budget: "50000",
-      cost_limit_usd: "2.5",
-      due_date: "2026-12-31",
-      cron_schedule: "0 9 * * 1",
-      depends_on: "TASK-0042",
-      require_hitl: true,
-      allow_autonomous_hiring: true,
-      trusted_input: true,
-      decompose: true,
-    },
-    "uploads/briefing.pdf",
-  );
+const ALL_READY: TaskFieldReadiness = {
+  require_hitl: true,
+  tool_preset: true,
+  depends_on: true,
+  cron_schedule: true,
+  reasoning_effort: true,
+  cost_limit_eur: true,
+  attachment: true,
+};
 
-  assert.equal(payload.title, "M&A Analyse Q4");
-  assert.equal(payload.body, "Wettbewerber vergleichen\n\n[Datei angehängt: uploads/briefing.pdf]");
-  assert.equal(payload.column, "in_progress");
-  assert.equal(payload.priority, 2);
-  assert.equal(payload.team_id, "team_strategy");
-  assert.equal(payload.assignee, "ceo_agent");
-  assert.equal(payload.provider_override, "openrouter");
-  assert.equal(payload.model_override, "anthropic/claude-sonnet-4");
-  assert.equal(payload.reasoning_effort, "high");
-  assert.equal(payload.soul_mode, "pro");
-  assert.equal(payload.tool_preset, "research");
-  assert.equal(payload.token_budget, 50000);
-  assert.equal(payload.cost_limit_usd, 2.5);
-  assert.equal(payload.due_date, "2026-12-31");
-  assert.equal(payload.cron_schedule, "0 9 * * 1");
-  assert.equal(payload.depends_on, "TASK-0042");
-  assert.equal(payload.require_hitl, true);
-  assert.equal(payload.allow_autonomous_hiring, true);
-  assert.equal(payload.trusted_input, true);
-  assert.equal(payload.decompose, true);
-});
+const FULL_DRAFT: NewTaskDraft = {
+  title: "  M&A Analyse Q4  ",
+  body: "Wettbewerber vergleichen",
+  priority: "2",
+  team_id: "team_strategy",
+  assignee: "ceo_agent",
+  provider_override: "openrouter",
+  model_override: "anthropic/claude-sonnet-4",
+  reasoning_effort: "high",
+  tool_preset: "research",
+  cost_limit_eur: "2,50",
+  due_date: "2026-12-31",
+  cron_schedule: "0 9 * * 1",
+  depends_on: "TASK-0042",
+  require_hitl: true,
+  allow_autonomous_hiring: true,
+  decompose: true,
+};
 
-test("buildTaskCreatePayload omits blank optional fields cleanly", () => {
-  const payload = buildTaskCreatePayload({
-    ...EMPTY_NEW_TASK_DRAFT,
-    title: "Minimal",
-  });
-  assert.equal(payload.title, "Minimal");
-  assert.equal(payload.token_budget, null);
-  assert.equal(payload.cost_limit_usd, null);
-  assert.equal(payload.assignee, null);
-  assert.equal(payload.team_id, null);
-  assert.equal(payload.depends_on, null);
-});
-
-test("applyPresetToDraft overlays saved preset onto current draft", () => {
-  const next = applyPresetToDraft(EMPTY_NEW_TASK_DRAFT, {
-    name: "Wochenreport",
-    title: "Wochenreport erstellen",
-    body: "KPIs zusammenfassen",
+test("buildTaskCreatePayload maps every field and appends the attachment note", () => {
+  assert.deepEqual(buildTaskCreatePayload(FULL_DRAFT, "uploads/briefing.pdf", ALL_READY), {
+    title: "M&A Analyse Q4",
+    body: "Wettbewerber vergleichen\n\n[Datei angehängt: uploads/briefing.pdf]",
     column: "todo",
-    priority: "1",
-    team_id: "team_operations",
-    assignee: "ops_lead",
-    provider: "omniroute",
-    model: "auto/best",
-    reasoning: "medium",
-    soul_mode: "full",
-    tool_preset: "erp",
-    token_budget: "25000",
-    cost_limit_usd: "1.25",
+    priority: 2,
+    team_id: "team_strategy",
+    assignee: "ceo_agent",
+    provider_override: "openrouter",
+    model_override: "anthropic/claude-sonnet-4",
+    reasoning_effort: "high",
+    tool_preset: "research",
+    cost_limit_eur: 2.5,
+    due_date: "2026-12-31",
     cron_schedule: "0 9 * * 1",
+    depends_on: "TASK-0042",
     require_hitl: true,
-    allow_autonomous_hiring: false,
+    allow_autonomous_hiring: true,
     decompose: true,
   });
+});
 
+test("buildTaskCreatePayload never sends fields that have no effect yet", () => {
+  const none = Object.fromEntries(Object.keys(ALL_READY).map((key) => [key, false])) as unknown as TaskFieldReadiness;
+  const payload = buildTaskCreatePayload(FULL_DRAFT, "uploads/briefing.pdf", none);
+  assert.equal(payload.body, "Wettbewerber vergleichen");
+  for (const key of ["require_hitl", "tool_preset", "depends_on", "cron_schedule", "reasoning_effort", "cost_limit_eur"]) {
+    assert.equal(key in payload, false, key);
+  }
+});
+
+test("without a model the provider is left to Archon as well", () => {
+  const payload = buildTaskCreatePayload({ ...EMPTY_NEW_TASK_DRAFT, title: "Minimal", provider_override: "google" });
+  assert.equal(payload.title, "Minimal");
+  assert.equal(payload.model_override, null);
+  assert.equal(payload.provider_override, null);
+  assert.equal(payload.assignee, null);
+  assert.equal(payload.team_id, null);
+  assert.equal(payload.due_date, null);
+});
+
+test("parseEuro accepts comma and point and rejects everything else", () => {
+  assert.equal(parseEuro("1,50"), 1.5);
+  assert.equal(parseEuro(" 2.25 "), 2.25);
+  for (const bad of ["", "0", "-1", "abc", "1.000,50", "1e3"]) {
+    assert.equal(parseEuro(bad), null, bad);
+  }
+});
+
+test("applyPresetToDraft understands presets saved by the old dialog", () => {
+  const legacy = {
+    name: "Wochenreport",
+    title: "Wochenreport erstellen",
+    column: "in_progress",
+    priority: "3",
+    provider: "omniroute",
+    model: "auto/best",
+    soul_mode: "full",
+    tool_preset: "erp" as const,
+    token_budget: "25000",
+    cost_limit_usd: "1.25",
+    require_hitl: true,
+    decompose: true,
+  };
+  const next = applyPresetToDraft(EMPTY_NEW_TASK_DRAFT, legacy);
+  assert.deepEqual(Object.keys(next).sort(), Object.keys(EMPTY_NEW_TASK_DRAFT).sort());
   assert.equal(next.title, "Wochenreport erstellen");
-  assert.equal(next.soul_mode, "full");
+  assert.equal(next.priority, "2");
   assert.equal(next.tool_preset, "erp");
-  assert.equal(next.token_budget, "25000");
-  assert.equal(next.cost_limit_usd, "1.25");
+  assert.equal(next.cost_limit_eur, "1,15");
   assert.equal(next.require_hitl, true);
   assert.equal(next.decompose, true);
+});
+
+test("a saved preset restores the same draft", () => {
+  const restored = applyPresetToDraft(EMPTY_NEW_TASK_DRAFT, draftToPreset("Test", FULL_DRAFT));
+  assert.deepEqual(restored, { ...FULL_DRAFT, title: "M&A Analyse Q4", due_date: "", depends_on: "" });
 });
 
 test("applyPlaybookToDraft formats variables and steps into task body", () => {

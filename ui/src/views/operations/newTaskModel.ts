@@ -1,55 +1,46 @@
 /**
- * Datenmodell, Payload-Builder und Preset-/Playbook-Logik für das
- * „Neue autonome Aufgabe“-Modal (1:1 Parität mit Legacy `#ops-new-task-modal`
- * und Backend `TaskCreateRequest`).
+ * Datenmodell, Payload-Builder und Vorlagen-Logik für den Dialog „Neue Aufgabe“
+ * (Backend: `TaskCreateRequest` in `backend/operations_kanban_crud.py`).
  */
 
-export type SoulMode = "compact" | "pro" | "full";
 export type ToolPreset = "standard" | "research" | "code" | "erp" | "readonly";
 
 export interface NewTaskDraft {
   title: string;
   body: string;
-  column: string;
   priority: string;
   team_id: string;
   assignee: string;
   provider_override: string;
   model_override: string;
   reasoning_effort: string;
-  soul_mode: SoulMode;
   tool_preset: ToolPreset;
-  token_budget: string;
-  cost_limit_usd: string;
+  /** Betrag in Euro, Komma oder Punkt erlaubt. */
+  cost_limit_eur: string;
   due_date: string;
   cron_schedule: string;
   depends_on: string;
   require_hitl: boolean;
   allow_autonomous_hiring: boolean;
-  trusted_input: boolean;
   decompose: boolean;
 }
 
 export const EMPTY_NEW_TASK_DRAFT: NewTaskDraft = {
   title: "",
   body: "",
-  column: "todo",
   priority: "0",
   team_id: "",
   assignee: "",
-  provider_override: "omniroute",
+  provider_override: "",
   model_override: "",
   reasoning_effort: "",
-  soul_mode: "compact",
   tool_preset: "standard",
-  token_budget: "",
-  cost_limit_usd: "",
+  cost_limit_eur: "",
   due_date: "",
   cron_schedule: "",
   depends_on: "",
   require_hitl: false,
   allow_autonomous_hiring: false,
-  trusted_input: false,
   decompose: false,
 };
 
@@ -62,46 +53,60 @@ export const TASK_TEAMS = [
   { id: "team_operations", label: "6. Operations, Personal & Backoffice", keywords: ["operat", "hr", "personal", "backoffice", "ops", "admin", "support"] },
 ] as const;
 
-export const TASK_PROVIDERS = [
-  { id: "omniroute", label: "OmniRoute" },
-  { id: "openrouter", label: "OpenRouter" },
-  { id: "google", label: "Google AI (Gemini)" },
-  { id: "groq", label: "Groq" },
-  { id: "openai", label: "OpenAI" },
-  { id: "nvidia", label: "NVIDIA NIM" },
-] as const;
-
 export const TASK_REASONING_OPTIONS = [
-  { id: "", label: "Auto (Agenten-Standard)" },
-  { id: "off", label: "Aus (0 Tok)" },
-  { id: "minimal", label: "Minimal (~1k Tok)" },
-  { id: "low", label: "Niedrig (~2k Tok)" },
-  { id: "medium", label: "Mittel (~4k Tok)" },
-  { id: "high", label: "Hoch (~8k Tok)" },
-  { id: "max", label: "Maximal (~16k Tok)" },
+  { id: "", label: "Standard des Agenten" },
+  { id: "off", label: "Aus" },
+  { id: "minimal", label: "Minimal" },
+  { id: "low", label: "Niedrig" },
+  { id: "medium", label: "Mittel" },
+  { id: "high", label: "Hoch" },
+  { id: "max", label: "Maximal" },
 ] as const;
 
 export const TASK_TOOL_PRESETS: ReadonlyArray<{ id: ToolPreset; label: string }> = [
-  { id: "standard", label: "Standard (Profil)" },
-  { id: "research", label: "Nur Recherche & Web" },
-  { id: "code", label: "Code & Terminal" },
-  { id: "erp", label: "ERP & Finanzen" },
-  { id: "readonly", label: "Nur Lesen (Read-Only)" },
+  { id: "standard", label: "Wie im Profil" },
+  { id: "research", label: "Nur Recherche und Web" },
+  { id: "code", label: "Code und Terminal" },
+  { id: "erp", label: "ERP und Finanzen" },
+  { id: "readonly", label: "Nur lesen" },
 ];
 
 export const TASK_CRON_OPTIONS = [
   { id: "", label: "Einmalig" },
   { id: "0 * * * *", label: "Stündlich" },
-  { id: "0 9 * * *", label: "Täglich (09:00)" },
-  { id: "0 9 * * 1", label: "Wöchentlich (Mo)" },
+  { id: "0 9 * * *", label: "Täglich um 9 Uhr" },
+  { id: "0 9 * * 1", label: "Montags um 9 Uhr" },
 ] as const;
 
 export const TASK_PRIORITIES = [
-  { id: "0", label: "P3 - Normal (0)" },
-  { id: "1", label: "P2 - Hoch (1)" },
-  { id: "2", label: "P1 - Dringend (2)" },
-  { id: "3", label: "P0 - Kritisch (3)" },
+  { id: "0", label: "Normal" },
+  { id: "1", label: "Hoch" },
+  { id: "2", label: "Dringend" },
 ] as const;
+
+/**
+ * Felder, die das Backend beim Ausführen wirklich beachtet. Solange ein Feld nur
+ * gespeichert wird, bleibt es im Dialog ausgeblendet und wird nicht gesendet.
+ */
+export interface TaskFieldReadiness {
+  require_hitl: boolean;
+  tool_preset: boolean;
+  depends_on: boolean;
+  cron_schedule: boolean;
+  reasoning_effort: boolean;
+  cost_limit_eur: boolean;
+  attachment: boolean;
+}
+
+export const TASK_FIELDS_READY: Readonly<TaskFieldReadiness> = {
+  require_hitl: false,
+  tool_preset: false,
+  depends_on: false,
+  cron_schedule: false,
+  reasoning_effort: false,
+  cost_limit_eur: false,
+  attachment: false,
+};
 
 export const TASK_PRESETS_STORAGE_KEY = "archon_task_presets_v1";
 
@@ -109,16 +114,15 @@ export interface SavedTaskPreset {
   name: string;
   title?: string;
   body?: string;
-  column?: string;
   priority?: string;
   team_id?: string;
   assignee?: string;
   provider?: string;
   model?: string;
   reasoning?: string;
-  soul_mode?: SoulMode;
   tool_preset?: ToolPreset;
-  token_budget?: string;
+  cost_limit_eur?: string;
+  /** Alte Vorlagen: Betrag in Dollar. */
   cost_limit_usd?: string;
   cron_schedule?: string;
   require_hitl?: boolean;
@@ -135,41 +139,51 @@ export interface SystemPlaybookPreset {
   steps?: Array<{ order?: number; title?: string; agent_id?: string; prompt_template?: string }>;
 }
 
-/** Baut den vollständigen `TaskCreateRequest`-Body für `POST /api/operations/kanban/tasks`. */
+/** Liest einen Euro-Betrag („1,50“ oder „1.50“); `null`, wenn leer oder nicht positiv. */
+export function parseEuro(value: string): number | null {
+  const clean = value.trim().replace(",", ".");
+  const amount = /^\d+(\.\d+)?$/.test(clean) ? Number(clean) : Number.NaN;
+  return amount > 0 ? amount : null;
+}
+
+/** Vorlagen kannten früher eine vierte Stufe; sie zählt jetzt als „Dringend“. */
+function normalizePriority(value: string): string {
+  const level = Number.parseInt(value, 10);
+  return Number.isFinite(level) ? String(Math.min(Math.max(level, 0), 2)) : "0";
+}
+
+/**
+ * Baut den Body für `POST /api/operations/kanban/tasks`.
+ *
+ * Neue Aufgaben beginnen immer in „To-Do“. Ohne gewähltes Modell bleiben Modell
+ * und Anbieter leer, damit Archon beides selbst bestimmt.
+ */
 export function buildTaskCreatePayload(
   draft: NewTaskDraft,
-  uploadedAttachmentPath?: string | null,
+  uploadedAttachmentPath: string | null = null,
+  ready: TaskFieldReadiness = TASK_FIELDS_READY,
 ): Record<string, unknown> {
-  const title = draft.title.trim();
-  let body = draft.body.trim();
-  if (uploadedAttachmentPath) {
-    body = `${body ? `${body}\n\n` : ""}[Datei angehängt: ${uploadedAttachmentPath}]`;
-  }
-  const parsedTokens = draft.token_budget.trim() ? Number.parseInt(draft.token_budget, 10) : NaN;
-  const parsedCost = draft.cost_limit_usd.trim() ? Number.parseFloat(draft.cost_limit_usd) : NaN;
-  const parsedPriority = Number.parseInt(draft.priority, 10);
+  const attachment = ready.attachment && uploadedAttachmentPath ? `[Datei angehängt: ${uploadedAttachmentPath}]` : "";
+  const model = draft.model_override.trim();
 
   return {
-    title,
-    body,
-    column: draft.column || "todo",
-    priority: Number.isFinite(parsedPriority) ? parsedPriority : 0,
+    title: draft.title.trim(),
+    body: [draft.body.trim(), attachment].filter(Boolean).join("\n\n"),
+    column: "todo",
+    priority: Number(normalizePriority(draft.priority)),
     team_id: draft.team_id.trim() || null,
     assignee: draft.assignee.trim() || null,
-    provider_override: draft.provider_override.trim() || null,
-    model_override: draft.model_override.trim() || null,
-    reasoning_effort: draft.reasoning_effort.trim() || null,
-    soul_mode: draft.soul_mode || "compact",
-    tool_preset: draft.tool_preset || "standard",
-    token_budget: Number.isFinite(parsedTokens) && parsedTokens > 0 ? parsedTokens : null,
-    cost_limit_usd: Number.isFinite(parsedCost) && parsedCost > 0 ? parsedCost : null,
+    provider_override: model ? draft.provider_override.trim() || null : null,
+    model_override: model || null,
     due_date: draft.due_date.trim() || null,
-    cron_schedule: draft.cron_schedule.trim() || null,
-    depends_on: draft.depends_on.trim() || null,
-    require_hitl: Boolean(draft.require_hitl),
-    allow_autonomous_hiring: Boolean(draft.allow_autonomous_hiring),
-    trusted_input: Boolean(draft.trusted_input),
-    decompose: Boolean(draft.decompose),
+    allow_autonomous_hiring: draft.allow_autonomous_hiring,
+    decompose: draft.decompose,
+    ...(ready.reasoning_effort && { reasoning_effort: draft.reasoning_effort || null }),
+    ...(ready.tool_preset && { tool_preset: draft.tool_preset }),
+    ...(ready.cost_limit_eur && { cost_limit_eur: parseEuro(draft.cost_limit_eur) }),
+    ...(ready.cron_schedule && { cron_schedule: draft.cron_schedule || null }),
+    ...(ready.depends_on && { depends_on: draft.depends_on || null }),
+    ...(ready.require_hitl && { require_hitl: draft.require_hitl }),
   };
 }
 
@@ -196,17 +210,14 @@ export function draftToPreset(name: string, draft: NewTaskDraft): SavedTaskPrese
     name,
     title: draft.title.trim(),
     body: draft.body,
-    column: draft.column,
     priority: draft.priority,
     team_id: draft.team_id,
     assignee: draft.assignee,
     provider: draft.provider_override,
     model: draft.model_override,
     reasoning: draft.reasoning_effort,
-    soul_mode: draft.soul_mode,
     tool_preset: draft.tool_preset,
-    token_budget: draft.token_budget,
-    cost_limit_usd: draft.cost_limit_usd,
+    cost_limit_eur: draft.cost_limit_eur,
     cron_schedule: draft.cron_schedule,
     require_hitl: draft.require_hitl,
     allow_autonomous_hiring: draft.allow_autonomous_hiring,
@@ -214,22 +225,25 @@ export function draftToPreset(name: string, draft: NewTaskDraft): SavedTaskPrese
   };
 }
 
+/** Gleicher Umrechnungsfaktor wie im Backend (`cost_limit_usd` zu `cost_limit_eur`). */
+function euroFromLegacyDollar(value: string | undefined): string {
+  const dollar = parseEuro(value ?? "");
+  return dollar === null ? "" : (dollar * 0.92).toFixed(2).replace(".", ",");
+}
+
 export function applyPresetToDraft(current: NewTaskDraft, preset: SavedTaskPreset): NewTaskDraft {
   return {
     ...current,
     title: preset.title ?? current.title,
     body: preset.body ?? current.body,
-    column: preset.column ?? current.column,
-    priority: preset.priority ?? current.priority,
+    priority: normalizePriority(preset.priority ?? current.priority),
     team_id: preset.team_id ?? "",
     assignee: preset.assignee ?? "",
-    provider_override: preset.provider ?? "omniroute",
+    provider_override: preset.provider ?? "",
     model_override: preset.model ?? "",
     reasoning_effort: preset.reasoning ?? "",
-    soul_mode: preset.soul_mode ?? "compact",
     tool_preset: preset.tool_preset ?? "standard",
-    token_budget: preset.token_budget ?? "",
-    cost_limit_usd: preset.cost_limit_usd ?? "",
+    cost_limit_eur: preset.cost_limit_eur ?? euroFromLegacyDollar(preset.cost_limit_usd),
     cron_schedule: preset.cron_schedule ?? "",
     require_hitl: Boolean(preset.require_hitl),
     allow_autonomous_hiring: Boolean(preset.allow_autonomous_hiring),

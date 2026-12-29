@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { apiFetch, type AgentProfile } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { NewTaskModal } from "@/views/operations/NewTaskModal";
-import { COLUMNS, TASKS_API, type ColumnId } from "@/views/operations/shared";
+import { describeError } from "@/views/operations/errors";
+import { COLUMNS, PROFILES_API, TASKS_API } from "@/views/operations/shared";
 
 export interface NewTaskDialogProps {
   detail?: { args?: unknown[]; assignee?: string } | null;
@@ -16,13 +17,13 @@ export interface NewTaskDialogProps {
 export function NewTaskDialog({ detail, onClose }: NewTaskDialogProps) {
   const { t } = useI18n();
   const [profiles, setProfiles] = useState<AgentProfile[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    apiFetch<{ profiles?: AgentProfile[] }>("/api/hermes/profiles?include_inactive=0")
+    apiFetch<AgentProfile[]>(`${PROFILES_API}?active_only=true`)
       .then((res) => {
-        if (alive && Array.isArray(res?.profiles)) setProfiles(res.profiles);
+        if (alive && Array.isArray(res)) setProfiles(res);
       })
       .catch(() => {});
     return () => {
@@ -34,7 +35,6 @@ export function NewTaskDialog({ detail, onClose }: NewTaskDialogProps) {
   const first = typeof args[0] === "string" ? args[0] : "";
   const second = typeof args[1] === "string" ? args[1] : "";
   const isColumn = COLUMNS.some((c) => c.id === first);
-  const initialColumn: ColumnId = isColumn ? (first as ColumnId) : "todo";
   const assignee =
     typeof detail?.assignee === "string" && detail.assignee
       ? detail.assignee
@@ -44,34 +44,30 @@ export function NewTaskDialog({ detail, onClose }: NewTaskDialogProps) {
   const initialTitle = isColumn ? "" : first;
   const initialBody = isColumn ? "" : second;
 
-  const handleCreate = (payload: Record<string, unknown>) => {
-    setBusy(true);
-    apiFetch<{ task_id?: string }>(TASKS_API, {
-      method: "POST",
-      body: payload,
-    })
-      .then(() => {
-        window.dispatchEvent(new CustomEvent("archon:ops-task-created"));
-        onClose();
-      })
-      .catch((err) => {
-        // eslint-disable-next-line no-console
-        console.error("[NewTaskDialog] Task konnte nicht erstellt werden:", err);
-      })
-      .finally(() => {
-        setBusy(false);
-      });
+  const handleCreate = async (payload: Record<string, unknown>) => {
+    setError(null);
+    try {
+      await apiFetch<{ task_id?: string }>(TASKS_API, { method: "POST", body: payload });
+    } catch (err) {
+      setError(describeError(err)?.message ?? null);
+      return false;
+    }
+    window.dispatchEvent(new CustomEvent("archon:ops-task-created"));
+    onClose();
+    return true;
   };
 
   return (
     <NewTaskModal
       open
-      initialColumn={initialColumn}
       initialTitle={initialTitle}
       initialBody={initialBody}
       initialAssignee={assignee}
       profiles={profiles}
-      busy={busy}
+      busy={false}
+      error={error}
+      // Das Prompt Studio öffnet im selben Host und würde diesen Dialog samt Text schließen.
+      promptStudio={false}
       t={(k, fallback) => t(k, fallback ?? k)}
       onClose={onClose}
       onCreate={handleCreate}

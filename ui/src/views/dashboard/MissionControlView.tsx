@@ -41,7 +41,7 @@ export function MissionControlView() {
     try {
       const [mc, diag] = await Promise.allSettled([
         apiFetch<MissionControlResponse>("/api/mission-control"),
-        apiFetch<DiagnosticsResponse>("/api/system/diagnostics"),
+        apiFetch<DiagnosticsResponse>("/api/system/health-score"),
       ]);
       if (mc.status === "fulfilled") {
         setTasks(Array.isArray(mc.value.tasks) ? mc.value.tasks : []);

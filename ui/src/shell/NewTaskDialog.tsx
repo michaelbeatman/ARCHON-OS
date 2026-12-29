@@ -20,7 +20,7 @@ export function NewTaskDialog({ detail, onClose }: NewTaskDialogProps) {
 
   useEffect(() => {
     let alive = true;
-    apiFetch<{ profiles?: AgentProfile[] }>("/api/profiles?include_inactive=0")
+    apiFetch<{ profiles?: AgentProfile[] }>("/api/hermes/profiles?include_inactive=0")
       .then((res) => {
         if (alive && Array.isArray(res?.profiles)) setProfiles(res.profiles);
       })

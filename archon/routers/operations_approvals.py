@@ -186,6 +186,7 @@ def api_approve_policy_change_proposal(request: Request, proposal_id: str):
 
 
 def _enrich_approval_items(items: list) -> list:
+    from archon.routers._approval_passkey import _needs_passkey
     from backend.approval_content_hash import resolve_request_content_hash
 
     out = []
@@ -197,8 +198,9 @@ def _enrich_approval_items(items: list) -> list:
         if not rec.get("content_hash") and rid:
             rec["content_hash"] = resolve_request_content_hash(rid)
         if "requires_passkey" not in rec:
-            dom = str(rec.get("domain") or "").strip().lower()
-            rec["requires_passkey"] = _is_rights_gate(rid) or (dom == "system" and not rid.startswith("gate-"))
+            # Vereinte Eintraege (gate-, dec:, kanban:) ordnet der Server beim Freigeben nur nach ID ein.
+            unified = rid.startswith(("gate-", "dec:", "kanban:"))
+            rec["requires_passkey"] = _is_rights_gate(rid) or _needs_passkey({"id": rid} if unified else rec)
         out.append(rec)
     return out
 
@@ -362,7 +364,7 @@ def api_approve_request(request: Request, request_id: str):
         from plugins.arcx.ceo_cadre_governance_bridge import decide_unified_request
 
         raw_proof = str(request.headers.get("x-passkey-proof") or "").strip()
-        req_row = approval_engine.get_request(request_id)
+        req_row = approval_engine.get_request(request_id) or {"id": request_id}
         if _needs_passkey(req_row):
             # Erst gueltigen/nicht-abgelaufenen Passkey pruefen (403), dann Content-Hash (409), dann verbrauchen.
             require_passkey(request, req_row, consume=False)

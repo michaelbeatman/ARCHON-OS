@@ -194,6 +194,11 @@ def check_workflow_gate_waiting(
     return True, ""
 
 
+def is_price_gate(ref_id: str) -> bool:
+    """Ob an diesem Haltepunkt eine Preisabweichung freigegeben wird."""
+    return any(f.get("label") == "Preisvergleich" for f in load_workflow_gate_context(ref_id)["facts"])
+
+
 def load_workflow_gate_context(
     ref_id: str,
     db_path: Optional[str] = None,

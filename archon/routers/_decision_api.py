@@ -19,6 +19,7 @@ from typing import Any, Dict, Optional
 from fastapi import HTTPException, Request
 
 from archon.core.permissions import load_permission_gates as _load_permission_gates
+from backend.agent_authenticator import PASSKEY_DECISION_TYPES
 
 logger = logging.getLogger("archon.routers.decisions")
 
@@ -206,9 +207,8 @@ def _run_coro_on_app_loop(coro: Any, timeout: float) -> Any:
 
 # A (Audit 23.11.2026): Decision-Freigaben dieser Typen duerfen niemals ohne
 # verifizierten, an die ref_id gebundenen Passkey-Proof ausgefuehrt werden.
-_DECISION_HITL_TYPEN = {
-    "permission_gate", "mission_freigabe", "boardroom_no_consensus", "synthesis_freigabe",
-}
+# Workflow-Haltepunkte haengen zusaetzlich an der Schutzstufe (decision_needs_passkey).
+_DECISION_HITL_TYPEN = PASSKEY_DECISION_TYPES
 
 
 def _decision_authority_check(actor: str) -> tuple[bool, str]:
@@ -383,7 +383,7 @@ def _decision_hitl_proof(request: Request, body: dict, typ: str, ref: str) -> tu
             gates = {}  # Kategorie bleibt 'system' (Hochrisiko) -> fail-closed
         gate = next((g for g in gates.get("gates", []) if str(g.get("id")) == str(ref)), None)
         category = "destructive_actions" if gate and gate.get("kind") == "profil_loeschen" else "system"
-    elif typ in ("boardroom_no_consensus", "synthesis_freigabe"):
+    elif typ in ("boardroom_no_consensus", "synthesis_freigabe", "workflow_hitl_gate"):
         # M2/N14-F01: "governance" ist in der passkey-SSOT (M1-Datei, tabu)
         # weder HIGH-RISK noch DEFAULT — is_passkey_required() lieferte False
         # und der Decide-Endpoint finalisierte ohne HITL-Nachweis. Lokal auf

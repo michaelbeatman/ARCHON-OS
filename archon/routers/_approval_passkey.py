@@ -1,5 +1,6 @@
 """Freigabeanfragen der Domain ``system`` (z. B. Agenten-Modell per MCP aendern)
-verlangen denselben Passkey wie Rechte-Gates. Alle anderen bleiben ein Klick."""
+verlangen immer denselben Passkey wie Rechte-Gates. Fuer alle anderen entscheidet
+die eingestellte Schutzstufe (``backend.agent_authenticator``)."""
 
 from __future__ import annotations
 
@@ -13,7 +14,13 @@ PASSKEY_DOMAIN = "system"
 
 
 def _needs_passkey(record: Optional[Mapping[str, Any]]) -> bool:
-    return str((record or {}).get("domain") or "").strip().lower() == PASSKEY_DOMAIN
+    if str((record or {}).get("domain") or "").strip().lower() == PASSKEY_DOMAIN:
+        return True
+    if not record:
+        return False
+    from backend.agent_authenticator import approval_category, approval_needs_passkey
+
+    return approval_needs_passkey(approval_category(record))
 
 
 def require_passkey(request: Request, record: Optional[Mapping[str, Any]], *, consume: bool = True) -> None:

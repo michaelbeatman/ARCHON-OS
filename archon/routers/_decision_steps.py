@@ -11,7 +11,8 @@ from typing import Any, Dict, Optional
 from fastapi import HTTPException, Request
 
 from archon.routers import _decision_api
-from archon.routers._decision_api import _DECISION_HITL_TYPEN, _PK_REG_HINT, _decision_task_lock
+from archon.routers._decision_api import _PK_REG_HINT, _decision_task_lock
+from backend.agent_authenticator import decision_needs_passkey
 
 logger = logging.getLogger("archon.routers.decisions")
 
@@ -198,7 +199,7 @@ def _cas_claim(turn: _DecisionTurn) -> dict:
         if not error and approve:
             error = _authority_claim_error(turn, dec_local)
         if not error and approve:
-            is_hitl_typ = str(dec_local.get("typ") or "") in _DECISION_HITL_TYPEN
+            is_hitl_typ = decision_needs_passkey(str(dec_local.get("typ") or ""), str(dec_local.get("ref_id") or ""))
             req_hdrs = getattr(turn.request, "headers", None)
             raw_proof = (
                 (str((turn.body or {}).get("passkey_proof_token") or "") if isinstance(turn.body, dict) else "").strip()

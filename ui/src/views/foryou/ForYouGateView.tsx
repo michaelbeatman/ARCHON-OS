@@ -10,6 +10,7 @@ import {
   type ForYouGate,
   type UploadMeta,
 } from "@/lib/api/forYou";
+import { decisionProof } from "@/lib/api/decisionProof";
 import { cn } from "@/lib/cn";
 import { WorkflowScriptReview } from "@/views/operations/WorkflowScriptReview";
 import { ActionBadge } from "./actionKinds";
@@ -108,7 +109,11 @@ export function ForYouGateView({
         if (upload) await saveUploadMeta(taskId, { ...upload, title: upload.title.trim() || item.topic || "Kurzvideo" });
       }
       setBusy("Wird übernommen …");
-      await decideForYou(taskId, decision, { contentHash: item.content_hash });
+      const passkeyProofToken =
+        decision === "approve" && item.requires_passkey && item.decision_typ && item.ref_id
+          ? await decisionProof(item.decision_typ, item.ref_id, taskId, item.content_hash)
+          : null;
+      await decideForYou(taskId, decision, { contentHash: item.content_hash, passkeyProofToken });
       onDone(
         decision === "reject"
           ? "Der Lauf ist beendet."

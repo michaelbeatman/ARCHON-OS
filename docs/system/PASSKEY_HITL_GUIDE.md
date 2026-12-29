@@ -29,3 +29,29 @@ Die Passkey-Verifizierung stellt kryptographisch sicher, dass sensible **Human-i
   - `POST /api/auth/passkey/register/options` & `/verify`
   - `DELETE /api/auth/passkey/credentials/{cred_id}`
   - `POST /api/auth/passkey/hitl/options` & `/verify`
+
+## Schutzstufen: welche Freigabe braucht den Schlüssel?
+
+Einstellbar unter `Einstellungen → Benutzer`. Ohne eigene Einstellung gilt **Guard**.
+
+| Freigabe | Off | Guard | Strict | Paranoid |
+|---|---|---|---|---|
+| Rechte-Änderungen, Installationen, Missionen, Boardroom-Ergebnisse, Systemanträge | ja | ja | ja | ja |
+| Geld: Finanz-Freigaben, jeder Antrag mit Betrag, Preisabweichung im Workflow | nein | ja | ja | ja |
+| Löschende Befehle aus dem Code-Modus | nein | ja | ja | ja |
+| Aufgaben, Workflow-Haltepunkte, MCP-Aufträge, Regeln, Kader-Modellwechsel | nein | nein | ja | ja |
+| Alle übrigen Freigaben | nein | nein | nein | ja |
+
+- Ablehnen geht immer ohne Schlüssel.
+- Freigaben mit Schlüssel gehen nicht über Telegram.
+- Ein Passkey gilt nur für die Adresse, unter der er registriert wurde. Für das Handy ist ein eigener nötig.
+- Eine höhere Stufe lässt sich erst mit einem registrierten Passkey einstellen. Eine niedrigere braucht den Passkey.
+- „Nur Hardware-Schlüssel“ geht erst, wenn ein geprüfter Hardware-Schlüssel registriert ist.
+- Die Stufen betreffen Freigaben. Was du selbst direkt anklickst (Workflow starten, Regel ändern, E-Mail-Entwurf oder Mahnung freigeben, Baustein einschalten), fragt nicht nach dem Schlüssel. Der Zahlungsbereich hat seine eigene feste Passkey-Pflicht.
+
+## Notfall: Schlüssel weg oder ausgesperrt
+
+Beides geht nur direkt am Rechner, auf dem Archon läuft, und wirkt ohne Neustart.
+
+1. **Stufe senken:** `docker compose exec archon-os python -m backend.agent_authenticator --stufe off --ohne-hardware-zwang`. Das steht danach im Prüfprotokoll. Rechte-Änderungen und Missionen brauchen den Passkey trotzdem.
+2. **Neuen Passkey anlegen, wenn der alte verloren ist:** `config/passkey_hitl.json` umbenennen (nicht löschen), in Archon unter `http://localhost:8501` anmelden und einen neuen Passkey registrieren. Danach die Passkey-Pflicht wieder einschalten. Das setzt die Passkeys aller Benutzer zurück.

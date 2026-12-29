@@ -295,6 +295,15 @@ def test_telegram_callback_rejects_unauthorized_chats_and_allows_deputy_router(
     )
     assert r_403.status_code == 403
 
+    # Ab Stufe Guard geht Geld nie ohne Passkey, auch nicht fuer den richtigen Vertreter.
+    guard = client.post(
+        "/api/telegram/hitl-callback",
+        json={"callback_data": f"hitl:approve:{req_id}", "chat_id": "222222"},
+    )
+    assert guard.status_code == 403 and "Passkey" in guard.json()["detail"]
+    assert eng.get_request(req_id)["status"] != "approved"
+
+    monkeypatch.setattr("backend.agent_authenticator.approval_needs_passkey", lambda category: False)
     r_200 = client.post(
         "/api/telegram/hitl-callback",
         json={"callback_data": f"hitl:approve:{req_id}", "chat_id": "222222"},

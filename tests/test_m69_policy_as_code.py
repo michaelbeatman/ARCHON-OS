@@ -289,6 +289,8 @@ def test_rbac_403_and_200(
             "is_active": True, "telegram_chat_id": "",
         }
 
+    # Geprueft wird der Freigabeweg selbst; Stufe Off laesst Geld ohne Passkey zu.
+    monkeypatch.setattr("backend.agent_authenticator.approval_needs_passkey", lambda category: False)
     monkeypatch.setattr(ape.ApprovalPolicyEngine, "_lookup_human_user", _human)
     created = engine.evaluate_and_enqueue("finance", "RBAC", amount=100.0, requester_id="carol")
     issued = ape.issue_approval_token(
@@ -340,6 +342,8 @@ def test_rbac_not_configured_returns_503(tmp_path: Path, monkeypatch: pytest.Mon
 def test_telegram_button_payload_and_callback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, admin_rbac_bypass: Dict[str, Any]
 ) -> None:
+    # Geprueft wird der Freigabeweg selbst; Stufe Off laesst Geld ohne Passkey zu.
+    monkeypatch.setattr("backend.agent_authenticator.approval_needs_passkey", lambda category: False)
     _, engine, db = _setup_users(tmp_path, monkeypatch)
     created = engine.evaluate_and_enqueue(
         "finance", "Telegram-Freigabe", amount=800.0, requester_id="carol"

@@ -214,6 +214,8 @@ def test_p03_approver_comes_from_session_not_request_body():
     with patch.object(mod, "require_admin_or_503"), patch.object(
         mod, "require_session_actor", return_value="alice"
     ), patch(
+        "backend.agent_authenticator.approval_needs_passkey", return_value=False,
+    ), patch(
         "backend.approval_policy_engine.approval_engine.get_request",
         return_value=req_row,
     ), patch(

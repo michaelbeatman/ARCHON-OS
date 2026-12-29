@@ -748,6 +748,13 @@ def _approve_kanban_task_db(task_id: str) -> dict:
 async def approve_kanban_task(request: Request, task_id: str):
     """Erteilt die Autonomie-Freigabe (approval) und startet die Aufgabe."""
     require_admin_or_503(request)
+    from backend.agent_authenticator import approval_category, approval_needs_passkey
+
+    if await asyncio.to_thread(approval_needs_passkey, approval_category({"id": f"kanban:{task_id}"})):
+        raise HTTPException(
+            status_code=403,
+            detail="Deine Schutzstufe verlangt hier den Passkey. Bitte unter „Autonomie & Freigaben“ freigeben.",
+        )
     await asyncio.to_thread(_approve_kanban_task_db, task_id)
     # F: to_thread gibt im aktiven Event-Loop zurück; registry-gestuetzter
     # Spawn statt nacktem create_task (Shutdown kennt den Worker sonst nicht).

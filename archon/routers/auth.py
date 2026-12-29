@@ -968,8 +968,11 @@ def api_passkey_hitl_options(request: Request, payload: PasskeyHitlOptionsReques
 @router.post("/api/auth/passkey/hitl/verify")
 def api_passkey_hitl_verify(request: Request, payload: PasskeyHitlVerifyRequest = Body(...)):
     data = payload.model_dump()
-    from backend.passkey_hitl import verify_hitl_assertion
+    from backend.agent_authenticator import hardware_key_enforced
+    from backend.passkey_hitl import is_trusted_hardware_credential, verify_hitl_assertion
     target_id, _ = _resolve_target_passkey_user(request, data.get("user_id"))
+    if hardware_key_enforced(target_id) and not is_trusted_hardware_credential(target_id, str(data.get("id") or "")):
+        raise HTTPException(status_code=403, detail="Eingestellt ist: nur geprüfte Hardware-Schlüssel. Bitte den USB- oder NFC-Schlüssel benutzen.")
     _, origin = _request_rp_id_and_origin(request)
     try:
         proof = verify_hitl_assertion(
@@ -1028,9 +1031,38 @@ def api_save_agent_authenticator_policy(
 ):
     """M66 Phase 1: Speichert Schutz-Stufe & USB/NFC Hardware-Key-Zwang (Admin-geschuetzt)."""
     from archon.routers._rbac import require_admin_or_503
-    from backend.agent_authenticator import save_authenticator_policy
+    from backend.agent_authenticator import (
+        PROTECTION_PROFILES,
+        get_authenticator_policy,
+        has_trusted_hardware_key,
+        save_authenticator_policy,
+        weakens_policy,
+    )
+    from backend.passkey_hitl import (
+        consume_hitl_proof_token,
+        get_user_passkey_config,
+        is_additional_passkey_registration_protected,
+    )
 
     require_admin_or_503(request)
+    user_id, _ = _resolve_target_passkey_user(request)
+    current = get_authenticator_policy()
+    requested = PROTECTION_PROFILES.get(str(payload.profile or "").strip().lower())
+    # Nicht in eine Sperre laufen: erst Schluessel, dann hoehere Stufe.
+    if requested and requested["level"] > current["level"] and not get_user_passkey_config(user_id)["has_credentials"]:
+        raise HTTPException(status_code=409, detail="Bitte zuerst einen Passkey registrieren. Sonst könntest du nichts mehr freigeben.")
+    if payload.hardware_key_only and not current["hardware_key_only"] and not has_trusted_hardware_key(user_id):
+        raise HTTPException(
+            status_code=409,
+            detail="Dafür fehlt ein geprüfter Hardware-Schlüssel. Bitte erst einen registrieren und seine Bauart in "
+            "ARCHON_PASSKEY_AAGUID_ALLOWLIST eintragen.",
+        )
+    if weakens_policy(current, payload.model_dump()) and is_additional_passkey_registration_protected(user_id):
+        proof = str(request.headers.get("x-passkey-proof") or "").strip()
+        if not proof or not consume_hitl_proof_token(
+            proof, user_id, "system", action="Schutzstufe senken", resource=user_id,
+        ):
+            raise HTTPException(status_code=403, detail="Passkey-Verifizierung erforderlich, um die Schutzstufe zu senken.")
     try:
         updated = save_authenticator_policy(
             profile=payload.profile,

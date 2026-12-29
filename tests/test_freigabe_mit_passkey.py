@@ -181,4 +181,7 @@ def test_telegram_und_token_geben_keinen_systemantrag_frei():
 
     with pytest.raises(HTTPException):
         deny_without_passkey({"domain": "system"})
-    deny_without_passkey({"domain": "finance"})
+    deny_without_passkey({"domain": "email"})
+    # Stufe Guard ist der Standard: Geld braucht den Passkey, also nicht per Telegram.
+    with pytest.raises(HTTPException):
+        deny_without_passkey({"domain": "finance"})

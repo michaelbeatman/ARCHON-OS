@@ -10,6 +10,8 @@ import {
   type KanbanTask,
   type KanbanTaskDetailResponse,
 } from "@/lib/api";
+import { decisionProof, needsPasskey } from "@/lib/api/decisionProof";
+import { approveRequest } from "@/views/approvals/approveRequest";
 import { requirePasskeyProof } from "@/views/settings/webauthn";
 import {
   ACTION_TIMEOUT_MS,
@@ -128,6 +130,9 @@ export function useKanbanActions(host: KanbanActionsHost) {
           apiFetch(`${TASKS_API}/${encodeURIComponent(taskId)}/approve`, {
             method: "POST",
             timeoutMs: ACTION_TIMEOUT_MS,
+          }).catch((err: unknown) => {
+            if (!needsPasskey(err)) throw err;
+            return approveRequest(`kanban:${taskId}`);
           }),
         { refreshDetail: true },
       ),
@@ -145,9 +150,11 @@ export function useKanbanActions(host: KanbanActionsHost) {
               : null;
           let contentHash = String(displayedDec?.content_hash ?? "").trim();
           let proofToken: string | null = null;
+          let typ = "";
+          let refId = "";
           if (decision === "approve") {
-            let typ = String(displayedDec?.typ ?? "");
-            let refId = String(displayedDec?.ref_id ?? "");
+            typ = String(displayedDec?.typ ?? "");
+            refId = String(displayedDec?.ref_id ?? "");
             if (!typ || !refId || !contentHash) {
               const detail = await apiFetch<KanbanTaskDetailResponse>(
                 `${TASKS_API}/${encodeURIComponent(taskId)}`,
@@ -188,19 +195,26 @@ export function useKanbanActions(host: KanbanActionsHost) {
             }
           }
           try {
-            const res = await apiFetch<{ status?: string; ergebnis?: string }>("/api/decisions/decide", {
-              method: "POST",
-              body: {
-                task_id: taskId,
-                decision,
-                ...(contentHash ? { content_hash: contentHash } : {}),
-                ...(proofToken ? { passkey_proof_token: proofToken } : {}),
-              },
-              headers: {
-                ...(contentHash ? { "x-content-hash": contentHash } : {}),
-                ...(proofToken ? { "x-passkey-proof": proofToken } : {}),
-              },
-              timeoutMs: ACTION_TIMEOUT_MS,
+            const send = () =>
+              apiFetch<{ status?: string; ergebnis?: string }>("/api/decisions/decide", {
+                method: "POST",
+                body: {
+                  task_id: taskId,
+                  decision,
+                  ...(contentHash ? { content_hash: contentHash } : {}),
+                  ...(proofToken ? { passkey_proof_token: proofToken } : {}),
+                },
+                headers: {
+                  ...(contentHash ? { "x-content-hash": contentHash } : {}),
+                  ...(proofToken ? { "x-passkey-proof": proofToken } : {}),
+                },
+                timeoutMs: ACTION_TIMEOUT_MS,
+              });
+            const res = await send().catch(async (err: unknown) => {
+              // Ob ein Haltepunkt den Passkey braucht, haengt an der Schutzstufe und steht nur auf dem Server.
+              if (decision !== "approve" || proofToken || !typ || !refId || !needsPasskey(err)) throw err;
+              proofToken = await decisionProof(typ, refId, taskId, contentHash);
+              return send();
             });
             setNotice(
               decision === "approve"

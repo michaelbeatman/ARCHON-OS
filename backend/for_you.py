@@ -304,6 +304,7 @@ def _gate_card_details(ref_id: str, who: str, exact_text: str, where: str) -> Tu
 
 def _card_details(task: Dict[str, Any], decision: Dict[str, Any]) -> Dict[str, Any]:
     """Liest ehrliche Metadaten fuer Karten-Freigaben ohne KI-Zusammenfassung."""
+    from backend.agent_authenticator import decision_needs_passkey
     from backend.approval_content_hash import resolve_decision_content_hash
 
     typ = str(decision.get("typ") or "").strip()
@@ -315,7 +316,6 @@ def _card_details(task: Dict[str, Any], decision: Dict[str, Any]) -> Dict[str, A
     where = str(extra.get("wo") or extra.get("where") or "").strip()
     if typ == "permission_gate" and ref_id:
         who, exact_text, exact_is_code, where = _gate_card_details(ref_id, who, exact_text, where)
-    hitl_types = {"permission_gate", "mission_freigabe", "boardroom_no_consensus", "synthesis_freigabe"}
     return {
         "decision_typ": typ,
         "ref_id": ref_id,
@@ -325,12 +325,13 @@ def _card_details(task: Dict[str, Any], decision: Dict[str, Any]) -> Dict[str, A
         "where": where,
         "cost": str(extra.get("kosten") or extra.get("cost") or "").strip(),
         "reversible": str(extra.get("rueckgaengig") or extra.get("reversible") or "").strip(),
-        "requires_passkey": typ in hitl_types,
+        "requires_passkey": decision_needs_passkey(typ, ref_id),
         "content_hash": resolve_decision_content_hash(task["id"], decision) if decision else "",
     }
 
 
 def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
+    from backend.agent_authenticator import decision_needs_passkey
     from backend.approval_content_hash import resolve_decision_content_hash
 
     run_id, _, node_id = ref_id.partition(":")
@@ -367,7 +368,7 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
         "ref_id": ref_id,
         "who": str(decision.get("created_by") or "").strip(),
         "cost": cost_fact,
-        "requires_passkey": False,
+        "requires_passkey": decision_needs_passkey(GATE_TYP, ref_id),
         "content_hash": resolve_decision_content_hash(task["id"], decision, gate_context=context),
         **gate,
     }

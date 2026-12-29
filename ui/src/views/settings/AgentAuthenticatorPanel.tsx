@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { Badge, Button, Select } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
+import { needsPasskey } from "@/lib/api/decisionProof";
+import { requirePasskeyProof } from "./webauthn";
 import { CheckRow, Field } from "./SettingsKit";
 
 interface AuthenticatorPolicy {
@@ -15,10 +17,10 @@ interface AuthenticatorPolicy {
 }
 
 const PROFILE_OPTIONS = [
-  { value: "off", label: "Stufe 0 · Off (nur Login)" },
+  { value: "off", label: "Stufe 0 · Off (nur Grundschutz)" },
   { value: "guard", label: "Stufe 1 · Guard (High-Risk — Empfohlen)" },
   { value: "strict", label: "Stufe 2 · Strict (Zero-Trust)" },
-  { value: "paranoid", label: "Stufe 3 · Paranoid (Jede Mutation)" },
+  { value: "paranoid", label: "Stufe 3 · Paranoid (jede Freigabe)" },
 ];
 
 export function AgentAuthenticatorPanel() {
@@ -53,13 +55,20 @@ export function AgentAuthenticatorPanel() {
     setError(null);
     setNotice(null);
     try {
-      const res = await apiFetch<{ policy?: AuthenticatorPolicy }>(
-        "/api/auth/agent-authenticator/policy",
-        {
+      const send = (proofToken?: string | null) =>
+        apiFetch<{ policy?: AuthenticatorPolicy }>("/api/auth/agent-authenticator/policy", {
           method: "POST",
           body: { profile, hardware_key_only: hwOnly },
-        },
-      );
+          headers: proofToken ? { "x-passkey-proof": proofToken } : undefined,
+        });
+      const res = await send().catch(async (err: unknown) => {
+        // Schutz senken verlangt selbst den Passkey.
+        if (!needsPasskey(err)) throw err;
+        const me = await apiFetch<{ user?: { id?: string; username?: string } }>("/api/auth/me");
+        const uid = String(me.user?.id || me.user?.username || "").trim();
+        const proof = await requirePasskeyProof(uid, "system", "Schutzstufe senken", uid, true);
+        return send(proof.proofToken);
+      });
       if (res.policy) setPolicy(res.policy);
       setNotice("M66 Hardware-Schutzprofil gespeichert.");
     } catch (err) {
@@ -82,10 +91,11 @@ export function AgentAuthenticatorPanel() {
       </div>
 
       <p className="text-xs leading-snug text-[var(--text-muted)]">
-        Bindet kritische Agenten-Aktionen per SHA-256-Action-Hash direkt an deinen YubiKey, Nitrokey (USB/NFC) oder Plattform-Passkey.
+        Legt fest, welche Freigaben deinen Passkey oder Hardware-Schlüssel brauchen. Ablehnen geht immer ohne. Freigaben mit
+        Schlüssel gehen nicht über Telegram, und jede Adresse, unter der du Archon öffnest, braucht einen eigenen Passkey.
       </p>
 
-      <Field label="Schutz-Stufe für Agenten-Aktionen" htmlFor="m66-profile">
+      <Field label="Schutzstufe für Freigaben" htmlFor="m66-profile">
         <Select
           id="m66-profile"
           value={profile}
@@ -104,7 +114,7 @@ export function AgentAuthenticatorPanel() {
         checked={hwOnly}
         onChange={setHwOnly}
         label="Nur physische USB-/NFC-Hardware-Keys erzwingen (YubiKey, Nitrokey, SoloKey)"
-        hint="Setzt WebAuthn authenticatorAttachment='cross-platform' — verhindert Software-/Plattform-Fallback."
+        hint="Windows Hello und Handy-Passkeys gelten dann nicht mehr. Geht erst, wenn ein geprüfter Hardware-Schlüssel registriert ist."
       />
 
       {policy?.description && (

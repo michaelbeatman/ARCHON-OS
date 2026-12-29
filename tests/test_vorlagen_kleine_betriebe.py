@@ -93,7 +93,10 @@ def test_kleiner_aufschlag_laeuft_durch_bis_zum_entwurf(env):
 
 
 @pytest.mark.parametrize(("neu", "einkauf"), [("4.920,00", "ja"), ("4.810,00", "nein")])
-def test_haelt_an_und_laeuft_erst_nach_freigabe_weiter(env, neu, einkauf):
+def test_haelt_an_und_laeuft_erst_nach_freigabe_weiter(env, neu, einkauf, monkeypatch):
+    from fastapi import HTTPException
+
+    from archon.routers import _decision_api
     from backend.for_you import _gate_definition
     from backend.workflow_gate_context import load_workflow_gate_context
 
@@ -106,6 +109,18 @@ def test_haelt_an_und_laeuft_erst_nach_freigabe_weiter(env, neu, einkauf):
         assert any(f["label"] == "Preisvergleich" for f in shown["facts"])
         assert _gate_definition("kb_preiszuschlag", "preis")["step"] == 1
         body = {"task_id": decision, "decision": "approve", "content_hash": _shown_hash(client, decision, HEADERS)}
+
+        # Ein hoeherer Preis ist eine Zahlung: Ab Schutzstufe Guard geht es nur mit Passkey weiter.
+        def _proof(request, body, typ, ref):
+            if not body.get("passkey_proof_token"):
+                raise HTTPException(status_code=403, detail="Passkey-Verifizierung erforderlich")
+            return body["passkey_proof_token"], "admin"
+
+        monkeypatch.setattr(_decision_api, "_decision_hitl_proof", _proof)
+        monkeypatch.setattr(_decision_api, "_verify_decision_content_hash", lambda *a, **k: None)
+        assert client.post("/api/decisions/decide", json=body, headers=HEADERS).status_code == 403
+        assert "antwort" not in env["gelaufen"]
+        body["passkey_proof_token"] = "nachweis"
         assert client.post("/api/decisions/decide", json=body, headers=HEADERS).status_code == 200
         run = _wait_for_status(env["dres"], run_id, {"completed", "failed"}, env["wf_db"])
     assert run["status"] == "completed", run

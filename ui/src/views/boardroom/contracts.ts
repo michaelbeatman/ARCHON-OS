@@ -318,6 +318,7 @@ export interface ParticipantOption {
   category?: string;
   provider?: string;
   model?: string;
+  avatar?: string;
 }
 
 /** Maps `GET /api/hermes/profiles` to the slot picker's options. */
@@ -333,6 +334,7 @@ export function toParticipantOptions(profiles: ReadonlyArray<AgentProfile>): Par
       category: profile.category,
       provider: profile.provider,
       model: profile.model,
+      avatar: typeof profile.avatar === "string" ? profile.avatar : undefined,
     });
   }
   return out;

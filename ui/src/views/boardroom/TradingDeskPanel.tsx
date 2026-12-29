@@ -10,10 +10,10 @@
  */
 
 import { useEffect, useMemo } from "react";
-import { Gavel, MessageSquare } from "lucide-react";
-import { Badge, Card } from "@/components/ui";
+import { Gavel, Square } from "lucide-react";
+import { Badge, Button, Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { ErrorBanner, NoticeBanner, PanelHeading } from "./BoardroomKit";
+import { ErrorBanner, NoticeBanner } from "./BoardroomKit";
 import { TradeTicketCard } from "./TradeTicketCard";
 import { TradingDeskFeed } from "./TradingDeskFeed";
 import { TradingDeskHistory } from "./TradingDeskHistory";
@@ -60,7 +60,7 @@ export function TradingDeskPanel({ t, lang, debate, inputs, history }: TradingDe
   };
 
   return (
-    <div className="grid min-h-0 flex-1 gap-2.5 lg:grid-cols-[minmax(300px,26rem)_1fr]">
+    <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
       <div className="min-h-0 space-y-2.5 overflow-y-auto pr-0.5">
         <TradingDeskSetup
           t={t}
@@ -74,7 +74,6 @@ export function TradingDeskPanel({ t, lang, debate, inputs, history }: TradingDe
           onParseFile={(file) => void inputs.parseFile(file)}
           onClearAttachment={inputs.clearAttachment}
           onStart={onStart}
-          onStop={debate.stop}
         />
         <Card className="p-2.5">
           <TradingDeskHistory
@@ -101,18 +100,15 @@ export function TradingDeskPanel({ t, lang, debate, inputs, history }: TradingDe
         )}
         <ErrorBanner error={debate.state.error} />
 
-        <div className="flex min-h-0 flex-1 flex-col rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
-          <PanelHeading
-            title={t("ui.boardroom.desk_arena_title", "DESK-ARENA / SEAT-BEITRÄGE")}
-            badge={
-              debate.state.turns.length > 0 ? (
-                <Badge tone="neutral">
-                  <MessageSquare className="w-3 h-3" />
-                  {debate.state.turns.length}
-                </Badge>
-              ) : undefined
-            }
-          />
+        <div className="flex min-h-0 flex-1 flex-col rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] p-4">
+          <div className="mb-3 flex items-center gap-3">
+            <p className="flex-1 text-[14px] font-semibold">Gespräch</p>
+            {debate.isRunning ? (
+              <Button variant="secondary" onClick={debate.stop}>
+                <Square className="h-4 w-4" /> Stoppen
+              </Button>
+            ) : null}
+          </div>
 
           {desk && (
             <div className="mb-2 space-y-1">

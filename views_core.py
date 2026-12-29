@@ -460,6 +460,31 @@ async def library_ask_question(request: Request, body: LibraryAskBody):
         raise HTTPException(status_code=502, detail=str(exc)[:300])
 
 
+class VcSuggestBody(BaseModel):
+    name: str = Field("", max_length=300)
+    oneLiner: str = Field("", max_length=600)
+    icp: str = Field("", max_length=300)
+    pricing: str = Field("", max_length=300)
+    traction: str = Field("", max_length=600)
+    ask: str = Field("", max_length=300)
+    factors: list[dict[str, str]] = Field(..., min_length=1, max_length=20)
+
+
+@router.post("/boardroom/vc-suggest", dependencies=[Depends(forbid_viewer_writes)])
+async def boardroom_vc_suggest(request: Request, body: VcSuggestBody):
+    require_admin_or_503(request)
+    from backend import vc_suggest, watchdog_digest
+
+    if any(not f.get("id") or not f.get("label") for f in body.factors):
+        raise HTTPException(status_code=422, detail="Jeder Punkt braucht id und label.")
+    try:
+        return await vc_suggest.suggest(body.model_dump(exclude={"factors"}), body.factors)
+    except watchdog_digest.NoFreeModel as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:300])
+
+
 # =========================================================================
 # 3. VIEW: SHOWROOM (/api/views/showroom)
 # =========================================================================

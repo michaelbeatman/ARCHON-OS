@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Flame, RefreshCw, Scale, ShieldAlert } from "lucide-react";
-import { Badge, Button, Card, EmptyState, Input } from "@/components/ui";
+import { Play, RefreshCw, ShieldAlert } from "lucide-react";
+import { Button, EmptyState, Input } from "@/components/ui";
+import { Avatar, Chip, Hint, ListRow, Pane } from "@/components/ui/Flat";
+import { FIELD_CLASS, TaskField } from "@/views/operations/NewTaskParts";
 import { apiFetch } from "@/lib/api";
 
 interface AdversaryEvaluation {
@@ -40,11 +42,13 @@ interface WarRoomHistoryRow {
   };
 }
 
-function riskTone(level?: string): "danger" | "warning" | "success" | "neutral" {
+const riskWord = (level?: string) => ({ CRITICAL: "kritisch", HIGH: "hoch", MEDIUM: "mittel", LOW: "niedrig" })[String(level ?? "").toUpperCase()] ?? "offen";
+
+function riskTone(level?: string): "bad" | "warn" | "ok" | "neutral" {
   const up = String(level || "").toUpperCase();
-  if (up === "CRITICAL" || up === "HIGH") return "danger";
-  if (up === "MEDIUM") return "warning";
-  if (up === "LOW") return "success";
+  if (up === "CRITICAL" || up === "HIGH") return "bad";
+  if (up === "MEDIUM") return "warn";
+  if (up === "LOW") return "ok";
   return "neutral";
 }
 
@@ -102,169 +106,109 @@ export function WarRoomTab() {
   };
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[400px_1fr]">
-      <div className="flex min-h-0 flex-col gap-3">
-        <Card className="flex flex-col gap-2.5 p-3.5">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-            <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              <ShieldAlert className="h-4 w-4 text-[var(--status-danger)]" />
-              Pre-Mortem Stresstest
-            </span>
-            <Badge tone="danger">3 Gegner-Rollen</Badge>
+    <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+      <Pane className="flex min-h-[320px] flex-col overflow-hidden">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+          <TaskField label="Thema" htmlFor="war-topic">
+            <Input id="war-topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="z. B. Rollout der neuen Version" />
+          </TaskField>
+          <TaskField label="Entwurf" htmlFor="war-proposal">
+            <textarea id="war-proposal" rows={6} value={proposal} onChange={(e) => setProposal(e.target.value)} placeholder="Plan, Vertragsbedingungen oder Annahmen" className={FIELD_CLASS} />
+          </TaskField>
+          <TaskField label="Aufgaben-Nummer (optional)" htmlFor="war-task">
+            <Input id="war-task" value={taskId} onChange={(e) => setTaskId(e.target.value)} placeholder="Bei hohem Risiko wird diese Aufgabe gesperrt" />
+          </TaskField>
+          <p className="text-xs text-[var(--ds-text-muted)]">Großkunde, Angreifer und Datenschutzprüfer greifen den Entwurf an. Bei hohem Risiko wartet er auf deine Freigabe.</p>
+          {error ? <p role="alert" className="text-xs text-red-600">{error}</p> : null}
+          <div className="border-t border-[var(--ds-border)] pt-3">
+            <div className="mb-1 flex items-center justify-between">
+              <p className="text-[13px] font-semibold">Frühere Prüfungen</p>
+              <Button variant="ghost" size="icon" title="Neu laden" aria-label="Neu laden" onClick={() => void loadHistory()} disabled={loadingHistory}>
+                <RefreshCw className="h-4 w-4 shrink-0" />
+              </Button>
+            </div>
+            {history.length === 0 ? <p className="text-xs text-[var(--ds-text-muted)]">Noch keine.</p> : null}
+            {history.map((row) => {
+              const lvl = String(row.overall_risk_level || row.risk_level || "MEDIUM").toUpperCase();
+              return (
+                <ListRow
+                  key={row.id}
+                  title={row.topic || `Prüfung ${row.id}`}
+                  sub={row.created_at}
+                  trail={<Chip tone={riskTone(lvl)}>{riskWord(lvl)}</Chip>}
+                  onClick={() =>
+                    setResult({
+                      topic: row.topic,
+                      overall_risk_level: lvl,
+                      blocked: lvl === "HIGH" || lvl === "CRITICAL",
+                      recommendation: row.mitigation_plan || "",
+                      adversary_evaluations: row.simulation_json?.adversary_evaluations || [],
+                      mitigation_plan: row.mitigation_plan ? [row.mitigation_plan] : [],
+                    })
+                  }
+                />
+              );
+            })}
           </div>
-          <p className="text-xs leading-snug text-[var(--text-muted)]">
-            Prüft Entwürfe durch Großkunde, Pentester & Compliance-Auditor. Hohes Risiko löst fail-closed ein HITL-Gate aus.
-          </p>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
-            <span>Thema / Vorhaben</span>
-            <Input
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              placeholder="z. B. Rollout Zero-Egress-Gateway v1.0"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
-            <span>Entwurf / Entscheidungs-Vorschlag</span>
-            <textarea
-              rows={5}
-              value={proposal}
-              onChange={(e) => setProposal(e.target.value)}
-              placeholder="Architektur, Rollout-Plan, Vertragsbedingungen oder Sicherheitsannahmen..."
-              className="w-full resize-none rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
-            <span>Optionale Kanban Task-ID</span>
-            <Input
-              value={taskId}
-              onChange={(e) => setTaskId(e.target.value)}
-              placeholder="Optional, z. B. task-42"
-            />
-          </label>
-          {error && <p className="text-xs font-medium text-[var(--status-danger)]">{error}</p>}
-          <Button variant="primary" onClick={() => void onRun()} disabled={running}>
-            <Flame className="h-3.5 w-3.5" />
-            {running ? "Simulation läuft..." : "War-Room Simulation starten"}
-          </Button>
-        </Card>
-
-        <Card className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
-            <span className="text-xs font-bold uppercase text-[var(--text-primary)]">
-              Vergangene Stresstests
-            </span>
-            <Button size="xs" variant="ghost" onClick={() => void loadHistory()} disabled={loadingHistory}>
-              <RefreshCw className="h-3 w-3" />
-            </Button>
-          </div>
-          <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
-            {history.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)]">Noch keine War-Room-Läufe gespeichert.</p>
-            ) : (
-              history.map((row) => {
-                const lvl = String(row.overall_risk_level || row.risk_level || "MEDIUM").toUpperCase();
-                return (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() =>
-                      setResult({
-                        topic: row.topic,
-                        overall_risk_level: lvl,
-                        blocked: lvl === "HIGH" || lvl === "CRITICAL",
-                        recommendation: row.mitigation_plan || "",
-                        adversary_evaluations: row.simulation_json?.adversary_evaluations || [],
-                        mitigation_plan: row.mitigation_plan ? [row.mitigation_plan] : [],
-                      })
-                    }
-                    className="flex w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-left transition hover:border-[var(--accent-primary)]"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                        {row.topic || `Simulation #${row.id}`}
-                      </div>
-                      <div className="font-mono font-sans! text-xs text-[var(--text-muted)]">{row.created_at || ""}</div>
-                    </div>
-                    <Badge tone={riskTone(lvl)}>{lvl}</Badge>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </Card>
-      </div>
-
-      <Card className="flex min-h-0 flex-col gap-3 overflow-hidden p-3.5">
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-          <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            <Scale className="h-4 w-4 text-[var(--status-warn)]" />
-            War-Room Auswertung & Gegner-Gutachten
-          </span>
-          {result?.overall_risk_level && (
-            <Badge tone={riskTone(result.overall_risk_level)}>
-              RISIKO: {String(result.overall_risk_level).toUpperCase()}
-              {result.blocked ? " · BLOCKIERT" : ""}
-            </Badge>
-          )}
         </div>
-        <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+        <div className="flex shrink-0 justify-end border-t border-[var(--ds-border)] px-4 py-3">
+          <Button variant="primary" onClick={() => void onRun()} disabled={running}>
+            <Play className="h-4 w-4" /> {running ? "Prüfung läuft …" : "Prüfung starten"}
+          </Button>
+        </div>
+      </Pane>
+
+      <Pane className="flex min-h-[360px] flex-col overflow-hidden">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--ds-border)] px-4 py-3">
+          <p className="min-w-0 flex-1 truncate text-[14px] font-semibold">{result?.topic || "Einschätzung der Gegner"}</p>
+          {result?.overall_risk_level ? (
+            <Chip tone={riskTone(result.overall_risk_level)}>
+              Risiko {riskWord(result.overall_risk_level)}
+              {result.blocked ? ", gesperrt" : ""}
+            </Chip>
+          ) : null}
+        </div>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           {!result ? (
-            <EmptyState
-              icon={<ShieldAlert className="h-6 w-6" />}
-              title="Noch keine War-Room-Simulation gestartet"
-              description="Starte links einen Stresstest oder wähle einen vergangenen Lauf aus der Historie."
-            />
+            <EmptyState icon={<ShieldAlert className="h-8 w-8" />} title="Noch keine Prüfung" description="Starte links eine Prüfung oder öffne eine frühere." />
           ) : (
             <>
-              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-1">
-                <div className="text-xs font-bold text-[var(--text-primary)]">{result.topic}</div>
-                <p className="font-mono font-sans! text-xs text-[var(--text-secondary)]">{result.recommendation}</p>
-                {result.hitl_enforcement && (
-                  <p className="font-mono font-sans! text-xs text-[var(--text-muted)]">
-                    HITL-Gate: Decision={String(Boolean(result.hitl_enforcement.decision_created))}, Task-Block=
-                    {String(Boolean(result.hitl_enforcement.task_blocked))}
-                  </p>
-                )}
-              </div>
-              {Array.isArray(result.adversary_evaluations) && result.adversary_evaluations.length > 0 && (
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
-                  {result.adversary_evaluations.map((ev, idx) => {
-                    const evLvl = String(ev.risk_level || ev.severity || "MEDIUM").toUpperCase();
-                    return (
-                      <div
-                        key={idx}
-                        className="flex flex-col gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="truncate font-mono font-sans! text-xs font-bold text-[var(--text-primary)]">
-                            {ev.adversary || ev.role || ev.persona || "Gegner"}
-                          </span>
-                          <Badge tone={riskTone(evLvl)}>{evLvl}</Badge>
-                        </div>
-                        <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-secondary)]">
-                          {ev.critique || ev.findings || ev.analysis || ev.response || ""}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {Array.isArray(result.mitigation_plan) && result.mitigation_plan.length > 0 && (
-                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-1">
-                  <div className="font-mono font-sans! text-xs font-bold uppercase text-[var(--status-warn)]">
-                    Empfohlene Gegenmaßnahmen
-                  </div>
-                  <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--text-primary)]">
+              {result.recommendation ? <Hint tone={riskTone(result.overall_risk_level)}>{result.recommendation}</Hint> : null}
+              {result.hitl_enforcement ? (
+                <p className="text-xs text-[var(--ds-text-muted)]">
+                  Freigabe angelegt: {result.hitl_enforcement.decision_created ? "ja" : "nein"}. Aufgabe gesperrt: {result.hitl_enforcement.task_blocked ? "ja" : "nein"}.
+                </p>
+              ) : null}
+              {(result.adversary_evaluations ?? []).map((ev, idx) => {
+                const name = ev.adversary || ev.role || ev.persona || "Gegner";
+                const level = String(ev.risk_level || ev.severity || "MEDIUM").toUpperCase();
+                return (
+                  <article key={idx} className="flex items-start gap-3">
+                    <Avatar name={name} size={34} />
+                    <div className="min-w-0 flex-1">
+                      <header className="flex flex-wrap items-center gap-2">
+                        <span className="text-[13px] font-semibold">{name}</span>
+                        <Chip tone={riskTone(level)}>{riskWord(level)}</Chip>
+                      </header>
+                      <p className="mt-1 whitespace-pre-wrap text-[13.5px] leading-relaxed">{ev.critique || ev.findings || ev.analysis || ev.response || ""}</p>
+                    </div>
+                  </article>
+                );
+              })}
+              {result.mitigation_plan?.length ? (
+                <div className="rounded-[var(--ds-radius-lg)] bg-[var(--ds-bg-subtle)] p-4">
+                  <p className="mb-1 text-[13px] font-semibold">Gegenmaßnahmen</p>
+                  <ul className="list-disc space-y-1 pl-4 text-[13px]">
                     {result.mitigation_plan.map((item, idx) => (
                       <li key={idx}>{typeof item === "string" ? item : JSON.stringify(item)}</li>
                     ))}
                   </ul>
                 </div>
-              )}
+              ) : null}
             </>
           )}
         </div>
-      </Card>
+      </Pane>
     </div>
   );
 }

@@ -18,9 +18,10 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Mic, Paperclip, Play, Plus, RotateCcw, Square, Trash2, Users, X } from "lucide-react";
-import { Badge, Button, Input, ProviderModelPicker, Select } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { Mic, Paperclip, Play, Plus, Square, X } from "lucide-react";
+import { Button, Input, ProviderModelPicker, Tabs } from "@/components/ui";
+import { Avatar, Fold, Pane } from "@/components/ui/Flat";
+import { FIELD_CLASS, TaskField, TaskSelect, TaskSwitch } from "@/views/operations/NewTaskParts";
 import {
   BUDGET_PRESETS,
   REASONING_LEVELS,
@@ -33,7 +34,8 @@ import {
   type ParsedAttachment,
   type ParticipantOption,
 } from "./contracts";
-import { FieldLabel, PanelHeading } from "./BoardroomKit";
+import { costLabel } from "./decisions";
+import { useDebateCost } from "./useDebateCost";
 
 export interface SetupFormProps {
   t: (key: string, fallback?: string, params?: Record<string, string | number>) => string;
@@ -45,9 +47,13 @@ export interface SetupFormProps {
   isRunning: boolean;
   onParseFile: (file: File) => void;
   onClearAttachment: () => void;
+  /** Aufgabe von außen, etwa „Neu beraten“. */
+  preset?: string;
   onStart: (payload: BoardroomRequestPayload) => void;
-  onStop: () => void;
 }
+
+const SEATS_KEY = "archon:boardroom-seats";
+const DEFAULT_CHAIR = "executive_decision_architect";
 
 export function SetupForm({
   t,
@@ -59,10 +65,10 @@ export function SetupForm({
   isRunning,
   onParseFile,
   onClearAttachment,
+  preset,
   onStart,
-  onStop,
 }: SetupFormProps) {
-  const [task, setTask] = useState("");
+  const [task, setTask] = useState(preset ?? "");
   const [frameworkKey, setFrameworkKey] = useState("");
   const [rounds, setRounds] = useState(2);
   const [reasoning, setReasoning] = useState("profile");
@@ -73,7 +79,16 @@ export function SetupForm({
   ]);
   const [moaAggModel, setMoaAggModel] = useState("");
   const [moaAggProvider, setMoaAggProvider] = useState("");
-  const [slotIds, setSlotIds] = useState<string[]>([]);
+  const [savedSeats, setSavedSeats] = useState<string[] | null>(() => {
+    try {
+      const list: unknown = JSON.parse(localStorage.getItem(SEATS_KEY) || "null");
+      return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : null;
+    } catch {
+      return null;
+    }
+  });
+  const [openSeat, setOpenSeat] = useState("");
+  const [adding, setAdding] = useState(false);
   const [slotOverrides, setSlotOverrides] = useState<Record<string, { model: string; provider: string }>>({});
   const [customSlots, setCustomSlots] = useState<Array<{ role: string; profileId: string }>>([]);
   const [customRole, setCustomRole] = useState("");
@@ -186,9 +201,22 @@ export function SetupForm({
     setRounds(preset.rounds);
   };
 
-  const toggleSlot = (id: string) => {
-    setSlotIds((prev) => (prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id]));
+  const chair = participants.find((p) => p.id === (chairmanId || DEFAULT_CHAIR));
+  const slotIds = (savedSeats ?? participants.filter((p) => p.id !== chair?.id).slice(0, 3).map((p) => p.id)).filter((id) => participants.some((p) => p.id === id));
+  const setSlotIds = (next: string[]) => {
+    setSavedSeats(next);
+    try {
+      localStorage.setItem(SEATS_KEY, JSON.stringify(next));
+    } catch {
+      /* optional */
+    }
   };
+  const seatModel = (id: string) => slotOverrides[id]?.model.trim() || participants.find((p) => p.id === id)?.model || "";
+  const cost = useDebateCost(
+    [...slotIds.map((id) => ({ model: seatModel(id) })), ...customSlots.map((c) => ({ model: seatModel(c.profileId) }))],
+    { model: chair?.model ?? "" },
+    rounds,
+  );
 
   const trimmed = task.trim();
   const tooShort = trimmed.length < 10;
@@ -258,390 +286,40 @@ export function SetupForm({
     onStart(payload);
   };
 
+  const seatRow = (key: string, name: string, role: string, avatar: string | undefined, onRemove?: () => void, onClick?: () => void) => (
+    <div key={key} className="flex items-center gap-3 rounded-[10px] border border-[var(--ds-border)] px-3 py-2">
+      <button type="button" onClick={onClick} disabled={!onClick} title={onClick ? "Modell für diesen Platz wählen" : undefined} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left disabled:cursor-default">
+        <Avatar src={avatar} name={name} size={28} />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{name}</span>
+        <span className="truncate text-xs text-[var(--ds-text-muted)]">{role}</span>
+      </button>
+      {onRemove ? (
+        <button type="button" onClick={onRemove} disabled={isRunning} aria-label={`${name} entfernen`} className="cursor-pointer text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]">
+          <X className="h-4 w-4" />
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const free = participants.filter((p) => p.id !== chair?.id && !slotIds.includes(p.id));
+
   return (
-    <div className="flex min-h-0 flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
-      <PanelHeading
-        title={t("ui.boardroom.method_title", "METHODIK & FRAMEWORK")}
-        badge={
-          selectedFramework ? (
-            <Badge tone="accent">{selectedFramework.name}</Badge>
-          ) : (
-            <Badge tone="neutral">{t("ui.boardroom.frameworks", "Decision Frameworks")}</Badge>
-          )
-        }
-      />
-
-      {/* Framework */}
-      <div>
-        <FieldLabel htmlFor="boardroom-framework">
-          {t("ui.boardroom.framework_label", "Framework auswählen")}
-        </FieldLabel>
-        <Select
-          id="boardroom-framework"
-          className="w-full"
-          value={frameworkKey}
-          onChange={(event) => setFrameworkKey(event.target.value)}
-          disabled={isRunning}
-        >
-          <option value="">{t("view.boardroom.framework_default", "Backend-Standard verwenden")}</option>
-          {grouped.map(([category, options]) => (
-            <optgroup key={category} label={category}>
-              {options.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </Select>
-      </div>
-
-      {selectedFramework && (
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] p-2">
-          <FieldLabel>{t("ui.boardroom.framework_spec", "Framework-Spezifikation & Leitlinien")}</FieldLabel>
+    <Pane className="flex min-h-0 flex-col overflow-hidden">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <TaskField label="Worum geht es?" htmlFor="boardroom-task">
           <textarea
-            readOnly
+            id="boardroom-task"
             rows={4}
-            value={selectedFramework.prompt}
-            className="w-full resize-y bg-transparent font-mono font-sans! text-xs leading-relaxed text-[var(--text-secondary)] focus:outline-none select-text"
-            aria-label={t("ui.boardroom.framework_placeholder", "Methodik-Beschreibung & Leitlinien...")}
+            value={task}
+            disabled={isRunning}
+            onChange={(event) => setTask(event.target.value)}
+            placeholder="Welche Frage soll der Tisch entscheiden?"
+            className={FIELD_CLASS}
           />
-        </div>
-      )}
-
-      {/* Budget stage */}
-      <div>
-        <FieldLabel>{t("view.boardroom.budget_label", "Budget-Stufe")}</FieldLabel>
-        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t("view.boardroom.budget_label", "Budget-Stufe")}>
-          {BUDGET_PRESETS.map((preset) => {
-            const active = preset.id === budget;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyBudget(preset.id)}
-                disabled={isRunning}
-                aria-pressed={active}
-                className={cn(
-                  "rounded-[var(--radius-md)] border px-2 py-1.5 text-left transition cursor-pointer disabled:opacity-50",
-                  active
-                    ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-muted)] hover:border-[var(--border-strong)]",
-                )}
-              >
-                <span
-                  className={cn(
-                    "block text-xs font-semibold",
-                    active ? "text-[var(--accent-primary)]" : "text-[var(--text-primary)]",
-                  )}
-                >
-                  {t(preset.labelKey, preset.fallback)}
-                </span>
-                <span className="block text-xs leading-snug text-[var(--text-muted)]">
-                  {t(preset.hintKey, preset.hintFallback)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
-          {t(
-            "view.boardroom.budget_gap_note",
-            "Hinweis: Die Stufe setzt nur Runden und Reasoning — der Boardroom kennt kein eigenes Budget-Feld, die Modell-Tier prüft der Server.",
-          )}
-        </p>
-      </div>
-
-      {/* Rounds + reasoning + MoA */}
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <FieldLabel htmlFor="boardroom-rounds">{t("ui.boardroom.rounds", "Runden")}</FieldLabel>
-          <Input
-            id="boardroom-rounds"
-            type="number"
-            min={ROUNDS_MIN}
-            max={ROUNDS_MAX}
-            value={rounds}
-            disabled={isRunning}
-            onChange={(event) => setRounds(Number(event.target.value) || ROUNDS_MIN)}
-            className="w-full"
-          />
-        </div>
-        <div>
-          <FieldLabel htmlFor="boardroom-reasoning">{t("ui.boardroom.reasoning", "Reasoning")}</FieldLabel>
-          <Select
-            id="boardroom-reasoning"
-            className="w-full"
-            value={reasoning}
-            disabled={isRunning}
-            onChange={(event) => setReasoning(event.target.value)}
-            title={t("ui.boardroom.reasoning_title", "Reasoning-Tiefe für Boardroom-Teilnehmer")}
-          >
-            {REASONING_LEVELS.map((level) => (
-              <option key={level.value} value={level.value}>
-                {t(level.labelKey, level.fallback)}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-
-      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={useMoa}
-          disabled={isRunning}
-          onChange={(event) => setUseMoa(event.target.checked)}
-          className="w-3.5 h-3.5 rounded accent-[var(--accent-primary)] cursor-pointer"
-        />
-        <span>{t("ui.boardroom.moa", "MoA")}</span>
-        <span className="text-xs text-[var(--text-muted)]">
-          {t("ui.boardroom.strategy", "Multi-Subagent Strategy")}
-        </span>
-      </label>
-
-      {useMoa && (
-        <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] p-2">
-          <FieldLabel>{t("view.boardroom.moa_refs", "MoA Referenzmodelle (optional — leer = Backend-Standard)")}</FieldLabel>
-          {moaRefs.map((row, index) => (
-            <div key={index} className="flex items-end gap-1.5">
-              <ProviderModelPicker
-                compact
-                provider={row.provider || "omniroute"}
-                model={row.model}
-                disabled={isRunning}
-                onChange={({ provider, model }) =>
-                  setMoaRefs((prev) => prev.map((r, i) => (i === index ? { provider, model } : r)))
-                }
-                className="min-w-0 flex-1"
-              />
-              <Button
-                size="icon"
-                variant="ghost"
-                disabled={isRunning || moaRefs.length <= 1}
-                onClick={() => setMoaRefs((prev) => prev.filter((_, i) => i !== index))}
-                aria-label="Referenzmodell entfernen"
-              >
-                <X className="w-3 h-3" />
-              </Button>
-            </div>
-          ))}
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={isRunning}
-            onClick={() => setMoaRefs((prev) => [...prev, { model: "", provider: "" }])}
-          >
-            <Plus className="w-3 h-3" />
-            <span>{t("view.boardroom.moa_add_ref", "Referenzmodell hinzufügen")}</span>
-          </Button>
-          <div>
-            <FieldLabel>{t("view.boardroom.moa_aggregator", "MoA Aggregator (optional)")}</FieldLabel>
-            <ProviderModelPicker
-              compact
-              provider={moaAggProvider || "omniroute"}
-              model={moaAggModel}
-              disabled={isRunning}
-              providerId="boardroom-moa-agg-provider"
-              modelId="boardroom-moa-agg-model"
-              onChange={({ provider, model }) => {
-                setMoaAggProvider(provider);
-                setMoaAggModel(model);
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Chairman */}
-      {participants.length > 0 && (
-        <div>
-          <FieldLabel htmlFor="boardroom-chairman">{t("view.boardroom.chairman", "Vorsitzender (Chairman)")}</FieldLabel>
-          <Select
-            id="boardroom-chairman"
-            className="w-full"
-            value={chairmanId}
-            disabled={isRunning}
-            onChange={(event) => setChairmanId(event.target.value)}
-          >
-            <option value="">{t("view.boardroom.chairman_default", "Backend-Standard (executive_decision_architect)")}</option>
-            {participants.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name} — {person.role}
-              </option>
-            ))}
-          </Select>
-          <p className="mt-1 text-xs leading-snug text-[var(--text-muted)]">
-            {t(
-              "view.boardroom.chairman_hint",
-              "Modell/Provider-Override läuft über die Slot-Felder der Teilnehmer (aktive Slots unten).",
-            )}
-          </p>
-        </div>
-      )}
-
-      {/* Participants */}
-      <div>
-        <FieldLabel>
-          <span className="inline-flex items-center gap-1">
-            <Users className="w-3 h-3" />
-            {t("ui.boardroom.slots_title", "BOARDROOM & SLOTS")}
-            {slotIds.length > 0 && <Badge tone="info">{slotIds.length}</Badge>}
-          </span>
-        </FieldLabel>
-        {participants.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">
-            {t("view.boardroom.no_participants", "Keine Profile verfügbar — der Server wählt die Besetzung selbst.")}
-          </p>
-        ) : (
-          <div className="max-h-40 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-            {participants.map((person) => {
-              const active = slotIds.includes(person.id);
-              const override = slotOverrides[person.id] ?? { model: "", provider: "" };
-              return (
-                <div key={person.id}>
-                  <label
-                    className={cn(
-                      "flex items-center gap-2 px-2 py-1.5 text-xs cursor-pointer transition",
-                      active ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-muted)]",
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={active}
-                      disabled={isRunning}
-                      onChange={() => toggleSlot(person.id)}
-                      className="w-3.5 h-3.5 rounded accent-[var(--accent-primary)] cursor-pointer shrink-0"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-[var(--text-primary)]">{person.name}</span>
-                      <span className="block truncate text-xs text-[var(--text-muted)]">{person.role}</span>
-                    </span>
-                  </label>
-                  {active && (
-                    <div className="px-2 pb-2 pl-7">
-                      <ProviderModelPicker
-                        compact
-                        provider={override.provider || "omniroute"}
-                        model={override.model}
-                        disabled={isRunning}
-                        onChange={({ provider, model }) => setOverride(person.id, { provider, model })}
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {/* Custom slot: freie Rolle + echtes Profil (Backend verlangt beides) */}
-        <div className="mt-2 space-y-1.5">
-          <FieldLabel>{t("view.boardroom.custom_slot", "Eigener Slot (freie Rolle + Profil)")}</FieldLabel>
-          <div className="flex items-center gap-1.5">
-            <Input
-              value={customRole}
-              disabled={isRunning}
-              onChange={(event) => setCustomRole(event.target.value)}
-              placeholder={t("view.boardroom.custom_role_ph", "Rollenname (z. B. Datenschutz-Experte)")}
-              aria-label={t("view.boardroom.custom_slot", "Eigener Slot")}
-              className="min-w-0 flex-1"
-            />
-            <Select
-              value={customProfileId}
-              disabled={isRunning || participants.length === 0}
-              onChange={(event) => setCustomProfileId(event.target.value)}
-              aria-label="Profil für eigenen Slot"
-              className="w-36 shrink-0"
-            >
-              <option value="">{participants[0]?.name ?? "—"}</option>
-              {participants.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name}
-                </option>
-              ))}
-            </Select>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={isRunning || !customRole.trim() || customSlots.length >= 12}
-              onClick={addCustomSlot}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{t("view.boardroom.add_slot", "Slot")}</span>
-            </Button>
-          </div>
-          {customSlots.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {customSlots.map((custom, index) => {
-                const person = participants.find((entry) => entry.id === custom.profileId);
-                return (
-                  <span
-                    key={`${custom.role}-${index}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs text-[var(--text-secondary)]"
-                  >
-                    {custom.role} · {person?.name ?? custom.profileId}
-                    <button
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => setCustomSlots((prev) => prev.filter((_, i) => i !== index))}
-                      aria-label={`Eigenen Slot ${custom.role} entfernen`}
-                      className="cursor-pointer text-[var(--text-muted)] hover:text-[var(--status-danger)]"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        {slotIds.length > 0 && (
-          <Button
-            size="xs"
-            variant="ghost"
-            className="mt-1"
-            onClick={() => setSlotIds([])}
-            disabled={isRunning}
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>{t("view.boardroom.clear_slots", "Auswahl zurücksetzen")}</span>
-          </Button>
-        )}
-      </div>
-
-      {/* Attachment */}
-      <div>
-        <FieldLabel>{t("ui.boardroom.attach_title", "Datei anhängen (Code, TXT, Docs)")}</FieldLabel>
-        {attachment ? (
-          <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
-            <Paperclip className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-medium text-[var(--text-primary)]">
-                {attachment.filename}
-              </div>
-              <div className="text-xs text-[var(--text-muted)]">
-                {attachment.text.length.toLocaleString("de-DE")} Zeichen
-                {attachment.is_truncated ? " · serverseitig gekürzt" : ""}
-              </div>
-            </div>
-            <Button size="icon" variant="ghost" onClick={onClearAttachment} aria-label="Anhang entfernen">
-              <Trash2 className="w-3 h-3" />
-            </Button>
-          </div>
-        ) : (
-          <label
-            className={cn(
-              "flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed px-2 py-2 text-xs cursor-pointer transition",
-              "border-[var(--border-default)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
-              isParsing && "opacity-60 pointer-events-none",
-            )}
-          >
-            <Paperclip className="w-3 h-3" />
-            <span>
-              {isParsing
-                ? t("view.boardroom.parsing", "Anhang wird gelesen…")
-                : t("view.boardroom.attach_cta", "Datei wählen (max. 25 MB)")}
-            </span>
+        </TaskField>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] px-3 py-1.5 text-[13px] font-semibold">
+            <Paperclip className="h-4 w-4" /> {isParsing ? "Wird gelesen …" : "Datei"}
             <input
               type="file"
               className="hidden"
@@ -653,66 +331,150 @@ export function SetupForm({
               }}
             />
           </label>
-        )}
-        {attachmentError && (
-          <p className="mt-1 text-xs text-[var(--status-danger)]">{attachmentError}</p>
-        )}
-      </div>
-
-      {/* Briefing */}
-      <div className="min-h-0">
-        <div className="flex items-center justify-between gap-2">
-          <FieldLabel htmlFor="boardroom-task">{t("ui.boardroom.task_title", "DEBATTEN-AUFGABENSTELLUNG")}</FieldLabel>
-          <Button
-            size="xs"
-            variant={recording ? "danger" : "secondary"}
-            disabled={isRunning}
-            onClick={() => void toggleDictation()}
-            title={
-              recording
-                ? t("view.boardroom.dictation_stop", "Aufnahme stoppen & transkribieren")
-                : t("ui.boardroom.dictate_title", "Aufgabe diktieren (Mikrofon)")
-            }
-          >
-            {recording ? <Square className="w-3 h-3" /> : <Mic className="w-3 h-3" />}
-            <span>{recording ? t("view.boardroom.dictation_running", "Aufnahme läuft …") : t("view.boardroom.dictate", "Diktieren")}</span>
+          <Button variant={recording ? "danger" : "secondary"} disabled={isRunning} onClick={() => void toggleDictation()}>
+            {recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />} {recording ? "Aufnahme stoppen" : "Diktieren"}
           </Button>
+          {attachment ? (
+            <span className="inline-flex items-center gap-1 text-xs text-[var(--ds-text-muted)]">
+              {attachment.filename} ({attachment.text.length.toLocaleString("de-DE")} Zeichen{attachment.is_truncated ? ", gekürzt" : ""})
+              <button type="button" onClick={onClearAttachment} aria-label="Anhang entfernen" className="cursor-pointer">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ) : null}
         </div>
-        <textarea
-          id="boardroom-task"
-          rows={5}
-          value={task}
-          disabled={isRunning}
-          onChange={(event) => setTask(event.target.value)}
-          placeholder={t(
-            "ui.boardroom.task_placeholder",
-            "Gib hier deine strategische Fragestellung oder Aufgabe für das AI Mastermind Boardroom ein...",
-          )}
-          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2.5 py-2 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
-        />
-        {dictationError && (
-          <p className="mt-1 text-xs text-[var(--status-danger)]" role="alert">
-            {dictationError}
+        {attachmentError || dictationError || (touched && tooShort) ? (
+          <p role="alert" className="text-xs text-red-600">
+            {attachmentError || dictationError || "Bitte formuliere die Frage mit mindestens 10 Zeichen."}
           </p>
-        )}
-        {touched && tooShort && (
-          <p className="mt-1 text-xs text-[var(--status-danger)]">
-            {t("view.boardroom.task_too_short", "Bitte formuliere die Fragestellung (mindestens 10 Zeichen).")}
-          </p>
-        )}
-      </div>
+        ) : null}
 
-      {/* Actions */}
-      <div className="flex items-center gap-2">
-        <Button variant="primary" size="sm" onClick={submit} disabled={isRunning || tooShort}>
-          <Play className="w-3.5 h-3.5" />
-          <span>{t("ui.boardroom.start", "Starten")}</span>
-        </Button>
-        <Button variant="secondary" size="sm" onClick={onStop} disabled={!isRunning}>
-          <Square className="w-3.5 h-3.5" />
-          <span>{t("ui.boardroom.stop", "Stopp")}</span>
-        </Button>
+        <div className="space-y-2">
+          <p className="text-[13px] font-semibold">Wer sitzt am Tisch?</p>
+          {participants.length === 0 ? <p className="text-xs text-[var(--ds-text-muted)]">Keine Profile verfügbar. Archon besetzt den Tisch selbst.</p> : null}
+          {chair ? seatRow("chair", chair.name, "leitet", chair.avatar) : null}
+          {slotIds.map((id) => {
+            const person = participants.find((p) => p.id === id)!;
+            const override = slotOverrides[id] ?? { model: "", provider: "" };
+            return (
+              <div key={id} className="space-y-1">
+                {seatRow(id, person.name, person.role, person.avatar, () => setSlotIds(slotIds.filter((x) => x !== id)), () => setOpenSeat(openSeat === id ? "" : id))}
+                {openSeat === id ? (
+                  <ProviderModelPicker compact provider={override.provider || "omniroute"} model={override.model} disabled={isRunning} onChange={({ provider, model }) => setOverride(id, { provider, model })} />
+                ) : null}
+              </div>
+            );
+          })}
+          {customSlots.map((custom, index) => {
+            const person = participants.find((p) => p.id === custom.profileId);
+            return seatRow(`${custom.role}-${index}`, person?.name ?? custom.profileId, custom.role, person?.avatar, () => setCustomSlots((prev) => prev.filter((_, i) => i !== index)));
+          })}
+          {slotIds.length + customSlots.length === 0 && participants.length > 0 ? <p className="text-xs text-[var(--ds-text-muted)]">Ohne Plätze wählt Archon drei Teilnehmer selbst.</p> : null}
+          <button type="button" onClick={() => setAdding((v) => !v)} disabled={isRunning} className="inline-flex cursor-pointer items-center gap-1 text-[13px] text-[var(--ds-text-muted)] hover:underline">
+            <Plus className="h-4 w-4" /> Platz hinzufügen
+          </button>
+          {adding ? (
+            <div className="space-y-2 rounded-[10px] bg-[var(--ds-bg-subtle)] p-3">
+              <TaskSelect
+                id="boardroom-add-seat"
+                label="Aus dem Kader"
+                value=""
+                options={[{ id: "", label: "Person wählen" }, ...free.map((p) => ({ id: p.id, label: `${p.name} · ${p.role}` }))]}
+                onChange={(id) => id && setSlotIds([...slotIds, id])}
+              />
+              <TaskSelect
+                id="boardroom-custom-profile"
+                label="Oder freie Rolle mit dem Profil von"
+                value={customProfileId}
+                options={[{ id: "", label: participants[0]?.name ?? "–" }, ...participants.map((p) => ({ id: p.id, label: p.name }))]}
+                onChange={setCustomProfileId}
+              />
+              <div className="flex gap-2">
+                <Input value={customRole} onChange={(event) => setCustomRole(event.target.value)} placeholder="Rolle, z. B. Datenschutz" aria-label="Freie Rolle" className="min-w-0 flex-1" />
+                <Button variant="secondary" disabled={!customRole.trim() || customSlots.length >= 12} onClick={addCustomSlot}>
+                  Hinzufügen
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <TaskSelect
+          id="boardroom-framework"
+          label="Methode"
+          value={frameworkKey}
+          options={[{ id: "", label: "Automatisch wählen" }, ...grouped.flatMap(([category, options]) => options.map((o) => ({ id: o.key, label: `${category}: ${o.name}` })))]}
+          onChange={setFrameworkKey}
+        />
+
+        <div className="space-y-1.5">
+          <p className="text-[13px] font-semibold">Wie gründlich?</p>
+          <Tabs variant="segmented" aria-label="Wie gründlich?" items={BUDGET_PRESETS.map((p) => ({ id: p.id, label: t(p.labelKey, p.fallback) }))} value={budget} onChange={applyBudget} />
+        </div>
+
+        <Fold label="Weitere Einstellungen" hint={`${rounds} ${rounds === 1 ? "Runde" : "Runden"}`}>
+          <div className="space-y-3 pt-2">
+            <TaskSelect
+              id="boardroom-rounds"
+              label="Runden"
+              value={String(rounds)}
+              options={Array.from({ length: ROUNDS_MAX - ROUNDS_MIN + 1 }, (_, i) => ({ id: String(ROUNDS_MIN + i), label: String(ROUNDS_MIN + i) }))}
+              onChange={(v) => setRounds(Number(v))}
+            />
+            <TaskSelect id="boardroom-reasoning" label="Nachdenktiefe" value={reasoning} options={REASONING_LEVELS.map((l) => ({ id: l.value, label: t(l.labelKey, l.fallback) }))} onChange={setReasoning} />
+            {participants.length > 0 ? (
+              <TaskSelect
+                id="boardroom-chairman"
+                label="Vorsitz"
+                value={chairmanId}
+                options={[{ id: "", label: "Standard" }, ...participants.map((p) => ({ id: p.id, label: `${p.name} · ${p.role}` }))]}
+                onChange={setChairmanId}
+              />
+            ) : null}
+            <TaskSwitch checked={useMoa} onChange={setUseMoa} label="Mehrere Modelle mischen" description="Mixture of Agents: Referenzmodelle beraten vor" />
+            {useMoa ? (
+              <div className="space-y-2">
+                <p className="text-xs text-[var(--ds-text-muted)]">Referenzmodelle, leer bedeutet Standard</p>
+                {moaRefs.map((row, index) => (
+                  <div key={index} className="flex items-end gap-1.5">
+                    <ProviderModelPicker compact provider={row.provider || "omniroute"} model={row.model} disabled={isRunning} onChange={({ provider, model }) => setMoaRefs((prev) => prev.map((r, i) => (i === index ? { provider, model } : r)))} className="min-w-0 flex-1" />
+                    <Button size="icon" variant="ghost" disabled={moaRefs.length <= 1} onClick={() => setMoaRefs((prev) => prev.filter((_, i) => i !== index))} aria-label="Referenzmodell entfernen">
+                      <X className="h-4 w-4 shrink-0" />
+                    </Button>
+                  </div>
+                ))}
+                <Button variant="ghost" onClick={() => setMoaRefs((prev) => [...prev, { model: "", provider: "" }])}>
+                  <Plus className="h-4 w-4" /> Referenzmodell
+                </Button>
+                <p className="text-xs text-[var(--ds-text-muted)]">Zusammenführendes Modell (optional)</p>
+                <ProviderModelPicker
+                  compact
+                  provider={moaAggProvider || "omniroute"}
+                  model={moaAggModel}
+                  disabled={isRunning}
+                  providerId="boardroom-moa-agg-provider"
+                  modelId="boardroom-moa-agg-model"
+                  onChange={({ provider, model }) => {
+                    setMoaAggProvider(provider);
+                    setMoaAggModel(model);
+                  }}
+                />
+              </div>
+            ) : null}
+            {selectedFramework ? <p className="whitespace-pre-wrap rounded-[10px] bg-[var(--ds-bg-subtle)] p-3 text-xs">{selectedFramework.prompt}</p> : null}
+          </div>
+        </Fold>
       </div>
-    </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-[var(--ds-border)] px-4 py-3">
+        <p className="text-[13px] text-[var(--ds-text-muted)]" title="Schätzung aus den Listenpreisen der gewählten Modelle">
+          {costLabel(cost)}
+        </p>
+        <span className="ml-auto">
+          <Button variant="primary" onClick={submit} disabled={isRunning || tooShort}>
+            <Play className="h-4 w-4" /> Debatte starten
+          </Button>
+        </span>
+      </div>
+    </Pane>
   );
 }

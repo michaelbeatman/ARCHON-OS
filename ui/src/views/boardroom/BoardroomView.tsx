@@ -13,21 +13,16 @@
  * its form state survives a tab change.
  */
 
-import { LineIcon } from "@/components/ui/LineIcon";
 import { useEffect, useMemo, useState } from "react";
-import { AlertOctagon } from "lucide-react";
-import { Badge, Button, PageHeader, PageShell, SyncHeaderButton, Tabs } from "@/components/ui";
+import { ChartCandlestick, Gavel, MessagesSquare, OctagonX, Presentation, ShieldAlert, Shapes } from "lucide-react";
+import { Button, ConfirmDialog, PageHeader, PageShell, SyncHeaderButton, Tabs } from "@/components/ui";
 import { tabPanelProps } from "@/components/ui/Tabs";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/cn";
-import { BUDGET_PRESETS } from "./contracts";
-import { ErrorBanner, NoticeBanner, PanelHeading } from "./BoardroomKit";
+import { NoticeBanner } from "./BoardroomKit";
+import { DebateTab } from "./DebateTab";
+import { DecisionsTab } from "./DecisionsTab";
 import { FrameworkManager } from "./FrameworkManager";
-import { HistoryPanel } from "./HistoryPanel";
-import { LiveFeed } from "./LiveFeed";
-import { SetupForm } from "./SetupForm";
 import { TradingDeskPanel } from "./TradingDeskPanel";
-import { VerdictCard, downloadTranscript } from "./VerdictCard";
 import { VcSimulationTab } from "./VcSimulationTab";
 import { WarRoomTab } from "./WarRoomTab";
 import { useBoardroomDebate } from "./useBoardroomDebate";
@@ -44,6 +39,16 @@ export function BoardroomView() {
   const { t, lang } = useI18n();
   const [tab, setTab] = useState<BoardroomTab>("debate");
   const [killNotice, setKillNotice] = useState<string | null>(null);
+  const [confirmStop, setConfirmStop] = useState(false);
+  const [preset, setPreset] = useState(() => {
+    try {
+      const task = sessionStorage.getItem("archon:boardroom-prefill-task") ?? "";
+      sessionStorage.removeItem("archon:boardroom-prefill-task");
+      return task;
+    } catch {
+      return "";
+    }
+  });
 
   const debate = useBoardroomDebate();
   const desk = useBoardroomDebate();
@@ -69,38 +74,26 @@ export function BoardroomView() {
     if (finished === "done" || finished === "cancelled") void history.reload();
   }, [finished, history.reload]);
 
-  const tabs = useMemo(
-    () => [
-      { id: "debate" as const, label: t("ui.boardroom.tab_debate", "Debatte"), icon: <LineIcon src="/static/img/cadre_icons/debate.png" alt="" className="h-10 w-10 object-contain" /> },
-      {
-        id: "history" as const,
-        label: t("ui.boardroom.tab_overview", "Übersicht"),
-        icon: <LineIcon src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" />,
-        badge: history.items.length || undefined,
-      },
-      {
-        id: "frameworks" as const,
-        label: t("ui.boardroom.frameworks", "Decision Frameworks"),
-        icon: <LineIcon src="/static/img/cadre_icons/workflows.png" alt="" className="h-10 w-10 object-contain" />,
-      },
-      {
-        id: "warroom" as const,
-        label: t("ui.boardroom.tab_warroom", "War-Room"),
-        icon: <LineIcon src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-10 w-10 object-contain" />,
-      },
-      {
-        id: "desk" as const,
-        label: t("ui.boardroom.tab_desk", "Trading Desk"),
-        icon: <LineIcon src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
-      },
-      {
-        id: "vc" as const,
-        label: t("ui.boardroom.tab_vc", "VC-Simulation"),
-        icon: <LineIcon src="/static/img/cadre_icons/berichte.png" alt="" className="h-10 w-10 object-contain" />,
-      },
-    ],
-    [t, history.items.length],
-  );
+  const tabs = useMemo(() => {
+    const entry = (id: BoardroomTab, label: string, Icon: typeof Gavel) => ({ id, label, icon: <Icon className="h-6 w-6" /> });
+    return [
+      entry("debate", t("ui.boardroom.tab_debate", "Debatte"), MessagesSquare),
+      entry("history", "Beschlüsse", Gavel),
+      entry("frameworks", "Methoden", Shapes),
+      entry("warroom", t("ui.boardroom.tab_warroom", "War-Room"), ShieldAlert),
+      entry("desk", t("ui.boardroom.tab_desk", "Trading Desk"), ChartCandlestick),
+      entry("vc", t("ui.boardroom.tab_vc", "VC-Simulation"), Presentation),
+    ];
+  }, [t]);
+
+  const subtitle: Record<BoardroomTab, string> = {
+    debate: "Mehrere Agenten beraten, am Ende steht ein Beschluss",
+    history: "Alle abgeschlossenen Debatten",
+    frameworks: "Nach welcher Methode der Tisch berät",
+    warroom: "Drei Gegner prüfen deinen Entwurf",
+    desk: "Nur Papier-Analyse, es wird nichts gehandelt",
+    vc: "Wie würde ein Investor deine Idee sehen?",
+  };
 
   const onStart = (payload: Parameters<typeof debate.start>[0]) => {
     setTab("debate");
@@ -112,190 +105,65 @@ export function BoardroomView() {
     setKillNotice(result.message);
   };
 
-  const budgetHint = BUDGET_PRESETS.find((preset) => preset.id === "balanced");
-
-  const tabLabel = tabs.find((x) => x.id === tab)?.label ?? "Übersicht";
-
   return (
     <PageShell
       noScroll
       padded={false}
       header={
         <PageHeader
-          title={`AI-Boardroom · ${tabLabel}`}
-          subtitle={t("ui.boardroom.subtitle", "C-Level Debatten, Konsens-Beschlüsse & strategische Analysen")}
+          title="AI-Boardroom"
+          subtitle={subtitle[tab]}
           actions={
             <>
-              {debate.state.phase === "running" && (
-                <Badge tone="info">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--status-info)] animate-pulse" />
-                  {t("ui.boardroom.live_streaming", "LIVE STREAMING")}
-                </Badge>
-              )}
-              {debate.state.maxRounds !== null && debate.state.phase === "running" && (
-                <Badge tone="neutral">
-                  Runde {debate.state.round}/{debate.state.maxRounds}
-                </Badge>
-              )}
-              <SyncHeaderButton
-                onClick={() => void history.reload()}
-                spinning={history.isLoading}
-                title={t("ui.boardroom.sync_title", "Boardroom-Historie aktualisieren (Sync)")}
-                className="-mt-4"
-              />
+              <Button variant="ghost" onClick={() => setConfirmStop(true)} title="Stoppt alle laufenden Debatten auf dem Server">
+                <OctagonX className="h-4 w-4" /> Alle stoppen
+              </Button>
+              <SyncHeaderButton onClick={() => void history.reload()} spinning={history.isLoading} title="Beschlüsse neu laden" />
             </>
           }
-          tabs={
-            <Tabs
-              variant="tiles"
-              id={TAB_BASE_ID}
-              aria-label={t("ui.boardroom.title", "AI-Boardroom")}
-              items={tabs}
-              value={tab}
-              onChange={setTab}
-              className="pb-2.5"
-            />
-          }
+          tabs={<Tabs variant="tiles" id={TAB_BASE_ID} aria-label={t("ui.boardroom.title", "AI-Boardroom")} items={tabs} value={tab} onChange={setTab} className="pb-2.5" />}
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto gap-2 p-2 light:bg-white">
-
-      {/* Global kill-switch — separate from the normal stop button on purpose. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="xs"
-          variant="ghost"
-          onClick={() => void onKillSwitch()}
-          title={t(
-            "view.boardroom.kill_switch_hint",
-            "Globaler Admin-Kill-Switch: stoppt alle laufenden Debatten sofort.",
-          )}
-        >
-          <AlertOctagon className="w-3 h-3 text-[var(--status-warning)]" />
-          <span>{t("view.boardroom.kill_switch", "Globaler Kill-Switch")}</span>
-        </Button>
-        {budgetHint && tab === "debate" && (
-          <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
-            {t(budgetHint.hintKey, budgetHint.hintFallback)}
-          </span>
-        )}
-      </div>
-
+      <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto px-5 pt-1 pb-3">
       <NoticeBanner text={killNotice} tone="info" onDismiss={() => setKillNotice(null)} />
+      <ConfirmDialog
+        open={confirmStop}
+        onClose={() => setConfirmStop(false)}
+        title="Alle Debatten stoppen?"
+        description="Jede laufende Debatte auf diesem Server wird sofort abgebrochen, auch die in anderen Fenstern."
+        confirmLabel="Alle stoppen"
+        tone="danger"
+        onConfirm={() => {
+          setConfirmStop(false);
+          void onKillSwitch();
+        }}
+      />
 
       {/* Body — each tab has a real `tabpanel` with a stable id, so the tab's
           `aria-controls` always resolves. Only the desk panel keeps its
           content mounted while hidden: its stream and form state must survive
           a tab change. */}
       <div {...panel("debate")}>
-        {tab === "debate" && (
-          <div className="grid min-h-0 flex-1 gap-2.5 lg:grid-cols-[minmax(300px,26rem)_1fr]">
-            <div className="min-h-0 overflow-y-auto pr-0.5">
-              <SetupForm
-                t={t}
-                frameworks={frameworks.options}
-                participants={inputs.participants}
-                attachment={inputs.attachment}
-                isParsing={inputs.isParsing}
-                attachmentError={inputs.attachmentError}
-                isRunning={debate.isRunning}
-                onParseFile={(file) => void inputs.parseFile(file)}
-                onClearAttachment={inputs.clearAttachment}
-                onStart={onStart}
-                onStop={debate.stop}
-              />
-              {inputs.participantsError && (
-                <div className="mt-1.5">
-                  <ErrorBanner error={inputs.participantsError} />
-                </div>
-              )}
-            </div>
-
-            <div className="flex min-h-0 flex-col gap-2">
-              {debate.state.warning && (
-                <NoticeBanner
-                  text={debate.state.warning}
-                  tone={debate.state.phase === "error" ? "warning" : "info"}
-                />
-              )}
-              <ErrorBanner error={debate.state.error} />
-
-              <div className="flex min-h-0 flex-1 flex-col rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
-                <PanelHeading
-                  title={t("ui.boardroom.arena_title", "LIVE-DEBATTEN-ARENA / TRANSKRIPT")}
-                  badge={
-                    debate.state.turns.length > 0 ? (
-                      <Badge tone="neutral">{debate.state.turns.length} Beiträge</Badge>
-                    ) : undefined
-                  }
-                  actions={
-                    debate.state.result?.transcript && debate.state.task ? (
-                      <Button
-                        size="xs"
-                        variant="secondary"
-                        onClick={() =>
-                          downloadTranscript(debate.state.task ?? "boardroom", debate.state.result?.transcript ?? "")
-                        }
-                        title={t("ui.boardroom.export_debate_title", "Debatte als Markdown herunterladen")}
-                      >
-                        {t("ui.boardroom.export", "Exportieren")}
-                      </Button>
-                    ) : undefined
-                  }
-                />
-                {debate.state.framework && (
-                  <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                    <Badge tone="accent">{debate.state.framework}</Badge>
-                    {debate.state.chairman && <Badge tone="neutral">Chair: {debate.state.chairman}</Badge>}
-                  </div>
-                )}
-                <LiveFeed
-                  turns={debate.state.turns}
-                  isRunning={debate.isRunning}
-                  placeholder={t("view.boardroom.waiting", "Warte auf den nächsten Beitrag…")}
-                  emptyTitle={t("ui.boardroom.empty_title", "Noch keine Boardroom-Debatte aktiv")}
-                  emptyHint={t("ui.boardroom.empty_hint", "Wähle links Methodik & Agenten, formuliere die Aufgabe und klicke auf „Starten“.")}
-                />
-              </div>
-
-              {debate.state.result && (
-                <div className={cn("min-h-0", debate.state.result.synthesis ? "overflow-y-auto max-h-[45%]" : "")}>
-                  <VerdictCard result={debate.state.result} t={t} />
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        {tab === "debate" && <DebateTab t={t} debate={debate} frameworks={frameworks} inputs={inputs} preset={preset} onStart={onStart} />}
       </div>
 
       <div {...panel("history")}>
         {tab === "history" && (
-          <div className="min-h-0 flex-1 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
-            <HistoryPanel
-              t={t}
-              items={history.items}
-              filtered={history.filtered}
-              query={history.query}
-              onQueryChange={history.setQuery}
-              isLoading={history.isLoading}
-              error={history.error}
-              notice={history.notice}
-              onDismissNotice={history.dismissNotice}
-              onReload={() => void history.reload()}
-              onOpen={(id) => void history.openItem(id)}
-              onDelete={(id) => void history.removeItem(id)}
-              selected={history.selected}
-              onBack={() => history.select(null)}
-              isDetailLoading={history.isDetailLoading}
-            />
-          </div>
+          <DecisionsTab
+            history={history}
+            participants={inputs.participants}
+            onAgain={(task) => {
+              setPreset(task);
+              setTab("debate");
+            }}
+          />
         )}
       </div>
 
       <div {...panel("frameworks")}>
         {tab === "frameworks" && (
-          <div className="min-h-0 flex-1 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+          <div className="min-h-0 flex-1 overflow-y-auto rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] p-4">
             <FrameworkManager
               t={t}
               map={frameworks.map}

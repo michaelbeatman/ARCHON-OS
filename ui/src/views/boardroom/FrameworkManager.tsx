@@ -143,7 +143,7 @@ export function FrameworkManager({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <PanelHeading
-        title={t("ui.boardroom.frameworks", "Decision Frameworks")}
+        title={"Methoden"}
         badge={<Badge tone="accent">{categories.length} Kategorien</Badge>}
         actions={
           <>

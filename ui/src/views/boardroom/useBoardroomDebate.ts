@@ -239,7 +239,7 @@ export function useBoardroomDebate(): UseBoardroomDebate {
       const aborted = err instanceof DOMException && err.name === "AbortError";
       patch(
         aborted
-          ? { phase: "cancelled", warning: "Debatte lokal abgebrochen. Kein serverseitiger Abbruch." }
+          ? { phase: "cancelled", warning: "Debatte gestoppt. Der Server bricht sie beim nächsten Schritt ab." }
           : { phase: "error", error: toBoardroomError(err) },
       );
     } finally {

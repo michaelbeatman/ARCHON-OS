@@ -97,6 +97,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
   const [projectSummary, setProjectSummary] = useState("Lade …");
   const [orgSummary, setOrgSummary] = useState("Lade …");
   const [flowSummary, setFlowSummary] = useState("Lade …");
+  const [calendarSummary, setCalendarSummary] = useState("Lade …");
   const openChat = useCallback(() => setTab("chat"), [setTab]);
 
   const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
@@ -187,10 +188,10 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
       org: { title: t("ui.ops.tab_organisation", "Organisation"), subtitle: orgSummary },
       workflows: { title: t("ui.ops.tab_workflows", "Workflows"), subtitle: flowSummary },
       automation: { title: t("ui.ops.tab_n8n", "n8n-Automation"), subtitle: "Webhook-Brücke & lokale Automations-Flows" },
-      calendar: { title: t("ui.ops.tab_calendar", "Kalender"), subtitle: "Redaktions-, Projekt- & Operations-Termine" },
+      calendar: { title: t("ui.ops.tab_calendar", "Kalender"), subtitle: calendarSummary },
     };
     return map[tab] ?? map.projects!;
-  }, [tab, t, customOpsSurfaces, projectSummary, orgSummary, flowSummary]);
+  }, [tab, t, customOpsSurfaces, projectSummary, orgSummary, flowSummary, calendarSummary]);
 
   const paneClass = (id: OpsShellTab) => (tab === id ? "absolute inset-0 overflow-y-auto" : "hidden");
 
@@ -266,11 +267,9 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
         </section>
 
         <section className={paneClass("calendar")} aria-label={t("ui.ops.tab_calendar", "Kalender")}>
-          <div className="p-3">
-            <Suspense fallback={<PanelFallback />}>
-              <CalendarView />
-            </Suspense>
-          </div>
+          <Suspense fallback={<PanelFallback />}>
+            <CalendarView onSummary={setCalendarSummary} />
+          </Suspense>
         </section>
 
         {customOpsSurfaces.map((s) => (

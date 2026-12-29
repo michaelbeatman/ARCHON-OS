@@ -5,7 +5,7 @@
  * Datums-Strings (`YYYY-MM-DD`), nicht mit Zeitzonen-Instanten.
  */
 
-import type { CalendarMode } from "./shared";
+import { WEEKDAYS, type CalendarMode } from "./shared.ts";
 
 /** `YYYY-MM-DD` aus einem Date in lokaler Zeit. */
 export function toIsoDate(d: Date): string {
@@ -71,17 +71,84 @@ export function monthGridDays(cursor: Date): Date[] {
   return days;
 }
 
-/** Erster und letzter Tag des sichtbaren Zeitfensters (`getDateWindow`). */
+/** Die Tage der Tages- oder Wochenansicht. */
+export function timeGridDays(cursor: Date, mode: CalendarMode): Date[] {
+  if (mode === "day") return [cursor];
+  const monday = startOfWeek(cursor);
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/** Erster und letzter Tag des geladenen Zeitraums. */
 export function dateWindowFor(cursor: Date, mode: CalendarMode): { startIso: string; endIso: string } {
-  if (mode === "month") {
-    const days = monthGridDays(cursor);
-    const first = days[0] ?? startOfMonth(cursor);
-    const last = days[days.length - 1] ?? startOfMonth(cursor);
-    return { startIso: toIsoDate(first), endIso: toIsoDate(last) };
+  if (mode === "year") return { startIso: `${cursor.getFullYear()}-01-01`, endIso: `${cursor.getFullYear()}-12-31` };
+  if (mode === "list") {
+    const from = startOfMonth(cursor);
+    return { startIso: toIsoDate(from), endIso: toIsoDate(addDays(addMonths(from, 1), -1)) };
   }
-  // Listenansicht: 30 Tage ab Monatsbeginn, damit der Vorlauf mitlaeuft.
-  const from = startOfMonth(addMonths(cursor, -1));
-  return { startIso: toIsoDate(from), endIso: toIsoDate(addDays(from, 75)) };
+  const days = mode === "month" ? monthGridDays(cursor) : timeGridDays(cursor, mode);
+  return { startIso: toIsoDate(days[0] ?? cursor), endIso: toIsoDate(days[days.length - 1] ?? cursor) };
+}
+
+/** Ein Schritt vor oder zurück in der gewählten Ansicht. */
+export function stepCursor(cursor: Date, mode: CalendarMode, delta: number): Date {
+  if (mode === "day") return addDays(cursor, delta);
+  if (mode === "week") return addDays(cursor, delta * 7);
+  if (mode === "year") return new Date(cursor.getFullYear() + delta, cursor.getMonth(), 1);
+  return addMonths(cursor, delta);
+}
+
+const dayMonth = (d: Date) => d.toLocaleDateString("de-DE", { day: "numeric", month: "long" });
+
+/** Überschrift neben „Heute“. */
+export function headline(cursor: Date, mode: CalendarMode): string {
+  if (mode === "year") return String(cursor.getFullYear());
+  if (mode === "day") return cursor.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return cursor.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+}
+
+/** Untertitel der Seite, z. B. „28. Dezember bis 3. Januar, KW 53“. */
+export function rangeSummary(cursor: Date, mode: CalendarMode): string {
+  if (mode === "week") {
+    const days = timeGridDays(cursor, mode);
+    return `${dayMonth(days[0] ?? cursor)} bis ${dayMonth(days[6] ?? cursor)}, KW ${isoWeek(cursor)}`;
+  }
+  return mode === "day" ? `${dayMonth(cursor)}, KW ${isoWeek(cursor)}` : headline(cursor, mode);
+}
+
+/** „Mi 30.12.“ */
+export function dayLabel(iso: string): string {
+  const d = parseIsoDate(iso);
+  return `${WEEKDAYS[(d.getDay() + 6) % 7]} ${d.getDate()}.${d.getMonth() + 1}.`;
+}
+
+/** Titel ohne die technischen Vorsätze der Sammelquellen. */
+export function cleanEventTitle(event: { title?: string; source_name?: unknown }): string {
+  let title = String(event.title ?? "").replace(/^\[(Kanban|n8n|Workflow|ERP)\]\s*/i, "").replace(/\s*\([A-Z]{2}\)$/, "");
+  const from = typeof event.source_name === "string" ? `[${event.source_name}] ` : "";
+  if (from && title.startsWith(from)) title = title.slice(from.length);
+  return title || "Ohne Titel";
+}
+
+/** Woher ein Termin stammt, in einem Wort. */
+export function originOf(event: { source?: string; category?: string; source_name?: unknown }): string {
+  switch (event.source) {
+    case "kanban":
+      return "Kanban";
+    case "workflow":
+      return "Workflow geplant";
+    case "n8n":
+      return "n8n";
+    case "erp":
+      return "ERP";
+    case "external":
+      return String(event.source_name || "Verbundener Kalender");
+    case "holiday":
+      return "Feiertag";
+    case "school_holiday":
+      return "Schulferien";
+    default:
+      return "";
+  }
 }
 
 /** Datum eines Termins, unabhaengig davon, ob `date` oder nur `start` gefuellt ist. */
@@ -108,14 +175,11 @@ export function minutesOf(hhmm: string): number | null {
   return h * 60 + min;
 }
 
-/** `09:30 – 10:15` oder `Ganztägig`. */
-export function eventTimeRange(event: CalendarEventLike, allDayLabel: string): string {
-  if (event.all_day) return allDayLabel;
+/** „14:00 bis 14:45“, leer bei ganztägig. */
+export function timeRange(event: CalendarEventLike): string {
   const start = eventTime(event);
-  if (!start) return allDayLabel;
-  const endRaw = String(event.end || "");
-  const end = endRaw.length >= 16 ? endRaw.slice(11, 16) : "";
-  return end ? `${start} – ${end}` : start;
+  const end = String(event.end || "").slice(11, 16);
+  return start && end ? `${start} bis ${end}` : start;
 }
 
 export interface CalendarEventLike {
@@ -133,6 +197,7 @@ export interface CalendarEventLike {
   notes?: string;
   resource?: string;
   id?: string;
+  source_name?: unknown;
 }
 
 /** Gruppiert Termine nach `YYYY-MM-DD`. */
@@ -170,39 +235,4 @@ export function matchesQuery(event: CalendarEventLike, query: string): boolean {
     .join(" ")
     .toLowerCase();
   return hay.includes(q);
-}
-
-/** Ein Monatsname in der Sprache des i18n-Dictionaries (`2026-12`-Format). */
-export function monthKey(cursor: Date): string {
-  const m = String(cursor.getMonth() + 1).padStart(2, "0");
-  return `${cursor.getFullYear()}-${m}`;
-}
-
-/** Lange Datumsanzeige fuer Kopfzeilen, z. B. `1. Dezember 2026`. */
-export function formatLongDate(d: Date, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }).format(d);
-  } catch {
-    return toIsoDate(d);
-  }
-}
-
-/** `Dezember 2026`. */
-export function formatMonthYear(d: Date, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(d);
-  } catch {
-    return monthKey(d);
-  }
-}
-
-/** `Mo, 1. Dez.` fuer die Listenansicht. */
-export function formatShortDay(iso: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(
-      parseIsoDate(iso),
-    );
-  } catch {
-    return iso;
-  }
 }

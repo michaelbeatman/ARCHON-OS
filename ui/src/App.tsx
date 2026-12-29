@@ -5,6 +5,7 @@ import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { ROUTE_VIEWS } from "@/views/routes";
 import { DialogHost } from "@/shell/DialogHost";
+import { CalendarReminders } from "@/shell/CalendarReminders";
 import { GlobalApprovalOverlay } from "@/shell/GlobalApprovalOverlay";
 import { LoginDialog } from "@/shell/LoginDialog";
 import { I18nProvider } from "@/lib/i18n";
@@ -177,7 +178,8 @@ function AppShell() {
             />
           </Suspense>
         </ErrorBoundary>
-        <LoginDialog open={showLogin} onClose={() => setShowLogin(false)} onSuccess={handleLoginSuccess} />
+        <CalendarReminders enabled={authState === "authenticated"} />
+      <LoginDialog open={showLogin} onClose={() => setShowLogin(false)} onSuccess={handleLoginSuccess} />
       </div>
     );
   }
@@ -268,6 +270,7 @@ function AppShell() {
         enabled={authState === "authenticated"}
         onOpenApprovals={() => navigate("/autonomie")}
       />
+      <CalendarReminders enabled={authState === "authenticated"} />
       <LoginDialog open={showLogin} onClose={() => setShowLogin(false)} onSuccess={handleLoginSuccess} />
     </div>
   );

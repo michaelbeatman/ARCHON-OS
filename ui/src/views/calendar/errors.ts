@@ -16,7 +16,6 @@
  */
 
 import { ApiError } from "@/lib/api";
-import type { TFn } from "./shared";
 
 export type CalendarErrorKind =
   | "session"
@@ -106,70 +105,11 @@ export function toCalendarError(error: unknown): CalendarError {
   return { kind: "unknown", status: 0, message: String(error) };
 }
 
-/** Kurzer, handlungsleitender Titel je Fehlerart. */
-export function errorTitle(error: CalendarError, t: TFn): string {
-  switch (error.kind) {
-    case "session":
-      return t("view.calendar.err_admin_title", "Nur für Administratoren");
-    case "forbidden":
-      return t("view.calendar.err_forbidden_title", "Keine Berechtigung");
-    case "not_found":
-      return t("view.calendar.err_notfound_title", "Nicht gefunden");
-    case "invalid":
-      return t("view.calendar.err_invalid_title", "Eingabe ungültig");
-    case "conflict":
-      return t("view.calendar.err_conflict_title", "Konflikt");
-    case "upstream":
-      return t("view.calendar.err_upstream_title", "Externe Quelle antwortet nicht");
-    case "network":
-      return t("view.calendar.err_network_title", "Verbindung fehlgeschlagen");
-    case "abort":
-      return t("view.calendar.err_abort_title", "Abgebrochen");
-    default:
-      return t("view.calendar.err_unknown_title", "Unerwarteter Fehler");
-  }
-}
 
-/**
- * Erklaerender Zusatz. Bei 503 ist die Ursache fast immer die fehlende
- * Adminrolle, nicht ein Serverausfall — das muss im Text stehen, sonst
- * sucht der Nutzer am falschen Ende.
- */
-export function errorHint(error: CalendarError, t: TFn): string {
-  switch (error.kind) {
-    case "session":
-      return t(
-        "view.calendar.err_admin_hint",
-        "Diese Aktion ist Administratoren vorbehalten. Lesen ist für alle Rollen möglich.",
-      );
-    case "forbidden":
-      return t(
-        "view.calendar.err_forbidden_hint",
-        "Deine Rolle darf Termine lesen, aber nicht verändern.",
-      );
-    case "invalid":
-      return t(
-        "view.calendar.err_invalid_hint",
-        "Prüfe Titel, Zeitraum und die Feldgrenzen (z. B. Dauer 15–240 Minuten).",
-      );
-    case "upstream":
-      return t(
-        "view.calendar.err_upstream_hint",
-        "Der ICS-Feed oder OAuth-Anbieter war nicht erreichbar. Bestandsdaten bleiben erhalten.",
-      );
-    default:
-      return "";
-  }
-}
-
-/** 503/403 → Warning/Info, alles andere → Danger (Tonalitaet des Banners). */
-export function errorTone(error: CalendarError): "danger" | "warning" | "info" {
-  if (error.kind === "session") return "warning";
-  if (error.kind === "forbidden") return "info";
-  if (error.kind === "abort") return "info";
-  return "danger";
-}
-
-export function isAdminGated(error: CalendarError | null): boolean {
-  return error?.kind === "session";
+/** Ein Satz für die Anzeige, bei fehlenden Rechten mit dem Grund. */
+export function errorText(error: CalendarError): string {
+  if (error.kind === "session") return "Das darf nur ein Administrator ändern. Melde dich als Administrator an.";
+  if (error.kind === "forbidden") return "Deine Rolle darf Termine lesen, aber nicht ändern.";
+  if (error.kind === "network") return "Archon antwortet gerade nicht. Versuche es gleich noch einmal.";
+  return error.message;
 }

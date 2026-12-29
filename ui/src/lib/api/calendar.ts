@@ -37,6 +37,8 @@ export interface CalendarEvent {
   created_at?: string;
   /** Nur bei Serien-Expansion gesetzt (`_expand_recurring`). */
   occurrence_date?: string;
+  /** Erster Tag der Serie. */
+  series_start?: string;
   [key: string]: unknown;
 }
 
@@ -102,6 +104,32 @@ export interface CalendarEventUpdatePayload extends Partial<CalendarEventCreateP
 /** Body für `POST /api/v1/calendar/quick-add` (`CalendarTextRequest`). */
 export interface CalendarQuickAddPayload {
   text: string;
+  /** Nur verstehen, nicht eintragen; die Antwort nennt Überschneidungen. */
+  preview?: boolean;
+}
+
+
+/** Antwort von `/quick-add` mit `preview` und von `/check-conflict`. */
+export interface CalendarConflictResponse {
+  status?: string;
+  event?: CalendarEventCreatePayload;
+  conflicts?: CalendarEvent[];
+}
+
+
+/** Antwort von `GET /api/v1/calendar/free-busy`. */
+export interface CalendarFreeBusyResponse {
+  date: string;
+  busy?: Record<string, Array<{ start: string; end: string; title?: string }>>;
+  common_free_slots?: Array<{ start: string; end: string; label: string }>;
+}
+
+
+/** Antwort von `GET /api/v1/calendar/booking/{slug}`: das, was Gäste sehen. */
+export interface CalendarPublicBookingResponse {
+  slug: string;
+  duration_min: number;
+  slots?: Array<{ start: string; end: string; label?: string }>;
 }
 
 

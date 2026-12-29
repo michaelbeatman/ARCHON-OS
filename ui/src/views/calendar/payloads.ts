@@ -6,7 +6,7 @@
  * statt einen Fehler zu erzeugen — die Namen hier sind daher verbindlich.
  */
 
-import { eventDate, eventTime, toIsoDate, type CalendarEventLike } from "./format";
+import { addDays, eventDate, eventTime, parseIsoDate, toIsoDate, type CalendarEventLike } from "./format";
 
 export interface EventFormValues {
   title: string;
@@ -99,6 +99,13 @@ export function buildEventPayload(form: EventFormValues): {
   };
 }
 
+/** Ende nach einer Dauer in Minuten, am selben Tag. */
+export function endAfter(start: string, minutes: number): string {
+  if (start.length < 16) return start;
+  const total = Math.min(1439, Number(start.slice(11, 13)) * 60 + Number(start.slice(14, 16)) + minutes);
+  return `${start.slice(0, 10)}T${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
 /** Formularwerte aus einem bestehenden Termin (Editor-Vorbelegung). */
 export function formFromEvent(event: CalendarEventLike & {
   recurrence?: string;
@@ -118,7 +125,7 @@ export function formFromEvent(event: CalendarEventLike & {
   const time = eventTime(event) || "09:00";
   const start = composeStart(dateIso, time, Boolean(event.all_day));
   const endRaw = String(event.end || "");
-  const end = endRaw.length >= 16 ? endRaw.slice(0, 16) : `${dateIso}T10:00`;
+  const end = endRaw.length >= 16 ? endRaw.slice(0, 16) : event.all_day && endRaw ? endRaw : endAfter(start, 60);
   return {
     title: String(event.title ?? ""),
     start,
@@ -136,6 +143,19 @@ export function formFromEvent(event: CalendarEventLike & {
     allowConflict: false,
     notes: String(event.notes ?? ""),
   };
+}
+
+/**
+ * Verschiebt die Zeiten einer Änderung an der ganzen Serie auf deren ersten Tag;
+ * sonst begänne die Serie erst an dem Tag, den jemand angeklickt hat.
+ */
+export function forSeries<T extends { start: string; end: string; date: string }>(payload: T, event: { occurrence_date?: string; series_start?: unknown }): T {
+  const base = String(event.series_start || "");
+  const occurrence = String(event.occurrence_date || "");
+  if (!base || !occurrence || base === occurrence) return payload;
+  const days = Math.round((parseIsoDate(base).getTime() - parseIsoDate(occurrence).getTime()) / 86_400_000);
+  const shift = (value: string) => (value ? toIsoDate(addDays(parseIsoDate(value.slice(0, 10)), days)) + value.slice(10) : value);
+  return { ...payload, start: shift(payload.start), end: shift(payload.end), date: shift(payload.date) };
 }
 
 export function clampInt(value: number, min: number, max: number): number {

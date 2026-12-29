@@ -33,7 +33,7 @@ import {
   type CalendarMode,
   type LayerVisibility,
 } from "./shared";
-import { dateWindowFor, matchesQuery, toIsoDate } from "./format";
+import { addDays, dateWindowFor, eventDate, eventTime, matchesQuery, parseIsoDate, stepCursor, toIsoDate } from "./format";
 import { isAbort, toCalendarError, type CalendarError } from "./errors";
 import { useCalendarActions } from "./useCalendarActions";
 
@@ -44,10 +44,6 @@ export interface CalendarData {
   bookingTypes: CalendarBookingType[];
 }
 
-/**
- * Farben und Labels der Layer. `workflow` und `n8n` teilen sich im Backend
- * denselben Layer-String, werden im UI aber getrennt geschaltet.
- */
 export interface CalendarController {
   cursor: Date;
   mode: CalendarMode;
@@ -58,6 +54,7 @@ export interface CalendarController {
   notice: string | null;
   query: string;
   layers: LayerVisibility;
+  region: string;
   focusDuration: number;
   focusDays: number;
   visibleEvents: CalendarEvent[];
@@ -68,13 +65,26 @@ export interface CalendarController {
   setMode: (mode: CalendarMode) => void;
   setQuery: (query: string) => void;
   setNotice: (message: string | null) => void;
+  clearError: () => void;
   setFocusDuration: (minutes: number) => void;
   setFocusDays: (days: number) => void;
   toggleLayer: (layer: CalendarLayer) => void;
-  stepMonth: (delta: number) => void;
+  setRegion: (code: string) => void;
+  step: (delta: number) => void;
   goToday: () => void;
-  goToDate: (iso: string) => void;
+  goToDate: (iso: string, mode?: CalendarMode) => void;
   reload: () => void;
+}
+
+const REGION_KEY = "archon_calendar_region";
+const LAYERS_KEY = "archon_calendar_layers";
+
+function storedLayers(): LayerVisibility {
+  try {
+    return { ...ALL_LAYERS_VISIBLE, ...(JSON.parse(localStorage.getItem(LAYERS_KEY) || "{}") as Partial<LayerVisibility>) };
+  } catch {
+    return ALL_LAYERS_VISIBLE;
+  }
 }
 
 function sortEvents(events: CalendarEvent[]): CalendarEvent[] {
@@ -89,7 +99,7 @@ function sortEvents(events: CalendarEvent[]): CalendarEvent[] {
 
 export function useCalendar(): CalendarController {
   const [cursor, setCursor] = useState<Date>(() => new Date());
-  const [mode, setMode] = useState<CalendarMode>("month");
+  const [mode, setMode] = useState<CalendarMode>("week");
   const [data, setData] = useState<CalendarData>({
     events: [],
     focusSlots: [],
@@ -101,7 +111,8 @@ export function useCalendar(): CalendarController {
   const [error, setError] = useState<CalendarError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState<string>("");
-  const [layers, setLayers] = useState<LayerVisibility>(ALL_LAYERS_VISIBLE);
+  const [layers, setLayers] = useState<LayerVisibility>(storedLayers);
+  const [region, setRegion] = useState<string>(() => localStorage.getItem(REGION_KEY) || "BY");
   const [focusDuration, setFocusDuration] = useState<number>(FOCUS_DURATION_DEFAULT);
   const [focusDays, setFocusDays] = useState<number>(FOCUS_DAYS_DEFAULT);
   const [reloadToken, setReloadToken] = useState<number>(0);
@@ -126,7 +137,7 @@ export function useCalendar(): CalendarController {
 
     const eventsUrl =
       `${EVENTS_API}?start_date=${encodeURIComponent(startIso)}` +
-      `&end_date=${encodeURIComponent(endIso)}&source=all`;
+      `&end_date=${encodeURIComponent(endIso)}&source=all&holiday_state=${region}`;
     const focusUrl =
       `${FOCUS_SLOTS_API}?duration_min=${encodeURIComponent(String(focusDuration))}` +
       `&days_ahead=${encodeURIComponent(String(focusDays))}`;
@@ -167,7 +178,16 @@ export function useCalendar(): CalendarController {
     })();
 
     return () => controller.abort();
-  }, [startIso, endIso, focusDuration, focusDays, reloadToken]);
+  }, [startIso, endIso, focusDuration, focusDays, region, reloadToken]);
+
+  useEffect(() => localStorage.setItem(REGION_KEY, region), [region]);
+  useEffect(() => localStorage.setItem(LAYERS_KEY, JSON.stringify(layers)), [layers]);
+
+  useEffect(() => {
+    const refresh = () => setReloadToken((token) => token + 1);
+    window.addEventListener("archon:sync", refresh);
+    return () => window.removeEventListener("archon:sync", refresh);
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -210,9 +230,6 @@ export function useCalendar(): CalendarController {
     const list = data.events.filter((ev) => {
       const layer = layerForEvent(ev);
       if (layers[layer as CalendarLayer] === false) return false;
-      // `workflow` und `n8n` teilen sich serverseitig den Layer-String
-      // "n8n"; die Checkbox "workflow" schaltet beide mit.
-      if (layer === "n8n" && layers.workflow === false) return false;
       return matchesQuery(ev, query);
     });
     return list;
@@ -221,33 +238,33 @@ export function useCalendar(): CalendarController {
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
     for (const ev of visibleEvents) {
-      const key = String(ev.date || ev.start || "").slice(0, 10);
-      if (!key) continue;
-      const bucket = map.get(key);
-      if (bucket) bucket.push(ev);
-      else map.set(key, [ev]);
+      const first = eventDate(ev);
+      if (!first) continue;
+      // Mehrtägige ganze Tage stehen an jedem ihrer Tage.
+      const last = eventTime(ev) ? first : String(ev.end || "").slice(0, 10);
+      for (let day = first, i = 0; i === 0 || (day <= last && i < 62); i += 1) {
+        if (day >= startIso && day <= endIso) {
+          const bucket = map.get(day);
+          if (bucket) bucket.push(ev);
+          else map.set(day, [ev]);
+        }
+        day = toIsoDate(addDays(parseIsoDate(day), 1));
+      }
     }
     return map;
-  }, [visibleEvents]);
+  }, [visibleEvents, startIso, endIso]);
 
-  const stepMonth = useCallback((delta: number) => {
-    setCursor((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
-  }, []);
+  const step = useCallback((delta: number) => setCursor((current) => stepCursor(current, mode, delta)), [mode]);
 
   const goToday = useCallback(() => setCursor(new Date()), []);
 
-  const goToDate = useCallback((iso: string) => {
-    const parts = iso.split("-").map((p) => Number.parseInt(p, 10));
-    const [y, m, d] = parts;
-    if (y && m && d) setCursor(new Date(y, m - 1, d));
+  const goToDate = useCallback((iso: string, nextMode?: CalendarMode) => {
+    setCursor(parseIsoDate(iso));
+    if (nextMode) setMode(nextMode);
   }, []);
 
   const toggleLayer = useCallback((layer: CalendarLayer) => {
-    setLayers((current) => {
-      const next = { ...current, [layer]: !current[layer] };
-      if (layer === "workflow") next.n8n = next.workflow;
-      return next;
-    });
+    setLayers((current) => ({ ...current, [layer]: !current[layer] }));
   }, []);
 
   const reload = useCallback(() => setReloadToken((token) => token + 1), []);
@@ -262,6 +279,7 @@ export function useCalendar(): CalendarController {
     notice,
     query,
     layers,
+    region,
     focusDuration,
     focusDays,
     visibleEvents,
@@ -272,17 +290,14 @@ export function useCalendar(): CalendarController {
     setMode,
     setQuery,
     setNotice,
+    clearError: () => setError(null),
     setFocusDuration,
     setFocusDays,
     toggleLayer,
-    stepMonth,
+    setRegion,
+    step,
     goToday,
     goToDate,
     reload,
   };
-}
-
-/** Heutiges Datum als `YYYY-MM-DD` — fuer die Hervorhebung im Raster. */
-export function todayIso(): string {
-  return toIsoDate(new Date());
 }

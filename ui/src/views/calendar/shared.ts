@@ -8,7 +8,6 @@
  * `archon/routers/operations_calendar.py` (Prefix `/api/v1/calendar`).
  */
 
-export type TFn = (key: string, fallback?: string, params?: Record<string, string | number>) => string;
 
 /* --------------------------------------------------------------------------
  * Endpunkte (nur konsumieren, niemals aendern)
@@ -47,7 +46,7 @@ export const FOCUS_DAYS_DEFAULT = 5;
  * ------------------------------------------------------------------------ */
 
 export type CalendarTab = "calendar" | "sources" | "booking";
-export type CalendarMode = "month" | "list";
+export type CalendarMode = "day" | "week" | "month" | "year" | "list";
 
 export const TAB_ORDER: readonly CalendarTab[] = ["calendar", "sources", "booking"] as const;
 
@@ -86,48 +85,38 @@ export const ALL_LAYERS_VISIBLE: LayerVisibility = {
  * Ein gesetztes `event.color` hat immer Vorrang.
  */
 const LAYER_COLORS: Record<string, string> = {
-  custom: "#ef233c",
-  focus: "#10b981",
+  custom: "#2f7fd8",
+  focus: "#8a8f98",
   kanban: "#f59e0b",
-  workflow: "#a855f7",
-  n8n: "#a855f7",
+  workflow: "#7c5ce0",
+  n8n: "#7c5ce0",
   erp: "#f43f5e",
   external: "#0ea5e9",
-  holiday: "#64748b",
+  holiday: "#17a34a",
 };
 
 /** `layerForEvent` aus dem Legacy-Kalender. */
 export function layerForEvent(event: { source?: string; category?: string }): string {
   if (event.source === "custom" && event.category === "focus") return "focus";
+  if (event.source === "school_holiday") return "holiday";
   return event.source || "custom";
 }
 
 /** `colorForEvent` aus dem Legacy-Kalender: explizite Farbe gewinnt. */
 export function colorForEvent(event: { color?: string; source?: string; category?: string }): string {
   if (event.color) return event.color;
-  return LAYER_COLORS[layerForEvent(event)] ?? LAYER_COLORS.custom ?? "#ef233c";
+  return LAYER_COLORS[layerForEvent(event)] ?? "#2f7fd8";
 }
 
-export const LAYER_LABEL_KEYS: Record<CalendarLayer, string> = {
-  custom: "view.calendar.layer_custom",
-  focus: "view.calendar.layer_focus",
-  kanban: "view.calendar.layer_kanban",
-  workflow: "view.calendar.layer_workflow",
-  n8n: "view.calendar.layer_n8n",
-  erp: "view.calendar.layer_erp",
-  external: "view.calendar.layer_external",
-  holiday: "view.calendar.layer_holiday",
-};
-
-export const LAYER_LABEL_FALLBACKS: Record<CalendarLayer, string> = {
+export const LAYER_LABELS: Record<CalendarLayer, string> = {
   custom: "Eigene Termine",
   focus: "Fokuszeit",
-  kanban: "Kanban",
-  workflow: "Workflows",
-  n8n: "n8n-Crons",
+  kanban: "Fristen aus dem Kanban",
+  workflow: "Geplante Workflows",
+  n8n: "n8n-Abläufe",
   erp: "ERP-Fälligkeiten",
-  external: "Externe Quellen",
-  holiday: "Feiertage",
+  external: "Verbundene Kalender",
+  holiday: "Feiertage und Ferien",
 };
 
 /* --------------------------------------------------------------------------
@@ -135,32 +124,34 @@ export const LAYER_LABEL_FALLBACKS: Record<CalendarLayer, string> = {
  * ------------------------------------------------------------------------ */
 
 export const CATEGORY_OPTIONS = [
-  { value: "appointment", labelKey: "view.calendar.cat_appointment", fallback: "Termin / Meeting" },
-  { value: "focus", labelKey: "view.calendar.cat_focus", fallback: "Deep-Work / Fokusblock" },
-  { value: "deadline", labelKey: "view.calendar.cat_deadline", fallback: "Frist / Meilenstein" },
-] as const;
+  { id: "appointment", label: "Termin" },
+  { id: "focus", label: "Fokuszeit" },
+  { id: "deadline", label: "Frist" },
+  { id: "birthday", label: "Geburtstag" },
+];
 
 export const RECURRENCE_OPTIONS = [
-  { value: "none", labelKey: "view.calendar.rec_none", fallback: "Keine" },
-  { value: "daily", labelKey: "view.calendar.rec_daily", fallback: "Täglich" },
-  { value: "weekly", labelKey: "view.calendar.rec_weekly", fallback: "Wöchentlich" },
-  { value: "monthly", labelKey: "view.calendar.rec_monthly", fallback: "Monatlich" },
-] as const;
+  { id: "none", label: "Einmalig" },
+  { id: "daily", label: "Täglich" },
+  { id: "weekly", label: "Wöchentlich" },
+  { id: "monthly", label: "Monatlich" },
+];
 
 export const REMINDER_OPTIONS = [
-  { value: 0, labelKey: "view.calendar.rem_off", fallback: "Aus" },
-  { value: 5, labelKey: "view.calendar.rem_5", fallback: "5 Min vorher" },
-  { value: 15, labelKey: "view.calendar.rem_15", fallback: "15 Min vorher" },
-  { value: 30, labelKey: "view.calendar.rem_30", fallback: "30 Min vorher" },
-  { value: 60, labelKey: "view.calendar.rem_60", fallback: "60 Min vorher" },
-] as const;
+  { id: "0", label: "Keine" },
+  { id: "5", label: "5 Min vorher" },
+  { id: "15", label: "15 Min vorher" },
+  { id: "30", label: "30 Min vorher" },
+  { id: "60", label: "1 Stunde vorher" },
+  { id: "1440", label: "1 Tag vorher" },
+];
 
-export const SOURCE_PROVIDER_OPTIONS = [
-  { value: "ics_feed", labelKey: "view.calendar.provider_ics", fallback: "ICS-Feed (URL)" },
-  { value: "caldav", labelKey: "view.calendar.provider_caldav", fallback: "CalDAV" },
-  { value: "google_oauth", labelKey: "view.calendar.provider_google", fallback: "Google (OAuth)" },
-] as const;
+/** Wochentags-Kürzel, Montag zuerst. */
+export const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] as const;
 
-/** Wochentags-Kuerzel, Montag zuerst — wie `DAYS_SHORT` im Legacy-Kalender. */
-export const WEEKDAY_KEYS = ["mo", "tu", "we", "th", "fr", "sa", "su"] as const;
-export const WEEKDAY_FALLBACKS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] as const;
+/** Bundesländer für Feiertage und Ferien. */
+export const STATES = [
+  ["BW", "Baden-Württemberg"], ["BY", "Bayern"], ["BE", "Berlin"], ["BB", "Brandenburg"], ["HB", "Bremen"], ["HH", "Hamburg"],
+  ["HE", "Hessen"], ["MV", "Mecklenburg-Vorpommern"], ["NI", "Niedersachsen"], ["NW", "Nordrhein-Westfalen"], ["RP", "Rheinland-Pfalz"],
+  ["SL", "Saarland"], ["SN", "Sachsen"], ["ST", "Sachsen-Anhalt"], ["SH", "Schleswig-Holstein"], ["TH", "Thüringen"],
+] as const;

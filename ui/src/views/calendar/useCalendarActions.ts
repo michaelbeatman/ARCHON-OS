@@ -26,7 +26,6 @@ import {
   EXPORT_ICS_API,
   EVENTS_API,
   IMPORT_ICS_API,
-  QUICK_ADD_API,
   SOURCES_API,
   SYNC_TIMEOUT_MS,
   ICS_IMPORT_TIMEOUT_MS,
@@ -104,17 +103,20 @@ export function useCalendarActions(host: CalendarActionsHost) {
     [run, setNotice],
   );
 
-  const quickAdd = useCallback(
-    (text: string, successMessage: string) =>
-      run("quick-add", async () => {
-        const res = await apiFetch<CalendarEventResponse>(QUICK_ADD_API, {
-          method: "POST",
-          body: { text },
-          timeoutMs: CALENDAR_TIMEOUT_MS,
-        });
-        setNotice(successMessage);
-        return res.event;
-      }),
+  /** Entwirft E-Mails an die Teilnehmer; verschickt wird erst aus dem Eingang. */
+  const draftInvites = useCallback(
+    (eventId: string) =>
+      run(
+        "invite",
+        async () => {
+          const res = await apiFetch<{ draft_ids?: string[]; draft_error?: string | null }>(`${EVENTS_API}/${encodeURIComponent(eventId)}/invite`, { method: "POST", timeoutMs: CALENDAR_TIMEOUT_MS });
+          const count = res.draft_ids?.length ?? 0;
+          if (!count) throw new Error(res.draft_error || "Es konnte kein Entwurf angelegt werden.");
+          setNotice(count === 1 ? "Einladung liegt als Entwurf im Eingang." : `${count} Einladungen liegen als Entwürfe im Eingang.`);
+          return count;
+        },
+        { reload: false },
+      ),
     [run, setNotice],
   );
 
@@ -225,7 +227,7 @@ export function useCalendarActions(host: CalendarActionsHost) {
     createEvent,
     updateEvent,
     deleteEvent,
-    quickAdd,
+    draftInvites,
     saveSource,
     deleteSource,
     syncSource,

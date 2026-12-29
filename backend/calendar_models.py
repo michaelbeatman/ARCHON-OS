@@ -113,6 +113,7 @@ class ResourcesSaveRequest(BaseModel):
 class CalendarTextRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     text: Optional[str] = Field(None, max_length=10_000)
+    preview: bool = False
 
 
 class OAuthClientConfig(BaseModel):

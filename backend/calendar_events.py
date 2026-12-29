@@ -8,14 +8,59 @@ P3-B Strangler: Logik aus backend/operations_calendar.py (Verhalten unveraendert
 from __future__ import annotations
 
 import datetime
+import re
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from archon.core.runtime import logger
-
-
 from backend._mixin_protocols import CalendarMixinBase
+from backend.calendar_ics import add_months, build_ics, local_now
 from backend.module_registry import is_module_enabled
+
+
+def _occurrence_days(ev: Dict[str, Any], rec: str, first: datetime.date, last: datetime.date) -> Iterator[datetime.date]:
+    weekdays = [int(x) for x in (ev.get("recurrence_days") or []) if 0 <= int(x) <= 6]
+    day, step = first, 0
+    while day <= last and step < 20000:
+        if not (rec == "weekly" and weekdays) or day.weekday() in weekdays:
+            yield day
+        step += 1
+        if rec == "monthly":
+            day = add_months(first, step)
+        elif rec == "weekly" and not weekdays:
+            day = first + datetime.timedelta(days=7 * step)
+        elif rec in ("daily", "weekly"):
+            day = first + datetime.timedelta(days=step)
+        else:
+            return
+
+
+def _span_days(ev: Dict[str, Any]) -> int:
+    try:
+        return max(0, (datetime.date.fromisoformat(str(ev.get("end") or "")[:10]) - datetime.date.fromisoformat(str(ev.get("date"))[:10])).days)
+    except ValueError:
+        return 0
+
+
+def _shifted_end(ev: Dict[str, Any], days: int) -> str:
+    end = str(ev.get("end") or "")
+    try:
+        return (datetime.date.fromisoformat(end[:10]) + datetime.timedelta(days=days)).isoformat() + end[10:]
+    except ValueError:
+        return end
+
+
+def busy_minutes(ev: Dict[str, Any]) -> Optional[Tuple[int, int]]:
+    """Beginn und Ende in Minuten des Tages; ohne Ende gilt eine Stunde."""
+    start = str(ev.get("time") or str(ev.get("start") or "")[11:16])
+    if ev.get("all_day") or not re.match(r"^\d{2}:\d{2}$", start):
+        return None
+    begin = int(start[:2]) * 60 + int(start[3:5])
+    end = str(ev.get("end") or "")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", end):
+        return begin, begin + 60
+    finish = int(end[11:13]) * 60 + int(end[14:16])
+    return begin, 24 * 60 if end[:10] > str(ev.get("date") or "")[:10] else (finish if finish > begin else begin + 60)
 
 
 class CalendarEventsMixin(CalendarMixinBase):
@@ -61,7 +106,7 @@ class CalendarEventsMixin(CalendarMixinBase):
             "meeting_url": str(payload.get("meeting_url") or "").strip(),
             "attendees": str(payload.get("attendees") or "").strip(),
             "resource": str(payload.get("resource") or "").strip(),
-            "reminder_min": int(payload.get("reminder_min") or 15),
+            "reminder_min": 15 if payload.get("reminder_min") is None else int(payload["reminder_min"]),
             "recurrence": str(payload.get("recurrence") or "none").strip(),
             "recurrence_days": [int(x) for x in (payload.get("recurrence_days") or []) if str(x).isdigit()],
             "recurrence_until": str(payload.get("recurrence_until") or "").strip()[:10],
@@ -74,6 +119,7 @@ class CalendarEventsMixin(CalendarMixinBase):
             events = self._load_custom()
             events.append(ev)
             self._save_custom(events)
+        self._auto_writeback(ev)
         try:
             from backend.workflow_scheduler import dispatch_workflow_event
             dispatch_workflow_event(
@@ -173,7 +219,10 @@ class CalendarEventsMixin(CalendarMixinBase):
             if len(new_events) == len(events):
                 return False
             self._save_custom(new_events)
-            return True
+        for gone in events:
+            if gone not in new_events:
+                self._remove_from_sources(gone)
+        return True
 
     def send_invites(self, event_id: str, company_id: Optional[str] = None) -> Dict[str, Any]:
         with self._lock:
@@ -189,15 +238,7 @@ class CalendarEventsMixin(CalendarMixinBase):
                 rsvp.setdefault(a, "pending")
             self._save_custom(events)
 
-        ics_body = (
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Archon OS//Calendar//DE\r\nMETHOD:REQUEST\r\n"
-            f"BEGIN:VEVENT\r\nUID:{ev['id']}@archon.local\r\nSUMMARY:{ev['title']}\r\n"
-            f"DTSTART:{str(ev.get('start') or ev['date']).replace('-', '').replace(':', '')}\r\n"
-            f"DTEND:{str(ev.get('end') or ev['date']).replace('-', '').replace(':', '')}\r\n"
-            f"LOCATION:{ev.get('location') or ev.get('meeting_url') or ''}\r\n"
-            + "".join(f"ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:{a}\r\n" for a in attendees)
-            + "END:VEVENT\r\nEND:VCALENDAR\r\n"
-        )
+        ics_body = build_ics([ev], method="REQUEST", attendees=attendees)
         draft_ids = []
         draft_error = None
         try:
@@ -251,63 +292,32 @@ class CalendarEventsMixin(CalendarMixinBase):
             win_s = datetime.date.fromisoformat(start_date[:10])
             win_e = datetime.date.fromisoformat(end_date[:10])
             until_raw = str(ev.get("recurrence_until") or "").strip()[:10]
-            if until_raw:
-                win_e = min(win_e, datetime.date.fromisoformat(until_raw))
+            until = datetime.date.fromisoformat(until_raw) if until_raw else None
         except Exception:
             return [ev]
 
         ex_dates = set(ev.get("excluded_dates") or [])
         overrides = ev.get("occurrence_overrides") or {}
-        rec_days = [int(x) for x in (ev.get("recurrence_days") or []) if 0 <= int(x) <= 6]
+        # Verschobene Einzeltermine koennen aus dem Nachbarzeitraum hereinrutschen; gefiltert wird danach.
+        reach = datetime.timedelta(days=62 if overrides else _span_days(ev))
         out: List[Dict[str, Any]] = []
-        cur = base_d
-        step = 0
-        if rec == "weekly" and rec_days:
-            # Tagweise ueber den Zeitraum iterieren und gewaehlte Wochentage (Mo=0..So=6) matchen
-            while cur <= win_e and step < 366:
-                d_iso = cur.isoformat()
-                if cur >= win_s and cur.weekday() in rec_days and d_iso not in ex_dates:
-                    clone = dict(ev)
-                    clone["date"] = d_iso
-                    clone["start"] = f"{d_iso}T{clone['time']}" if clone.get("time") else d_iso
-                    if d_iso in overrides and isinstance(overrides[d_iso], dict):
-                        clone.update(overrides[d_iso])
-                    if cur != base_d:
-                        clone["id"] = f"{ev['id']}__occ_{d_iso}"
-                        clone["parent_id"] = ev["id"]
-                        clone["occurrence_date"] = d_iso
-                    out.append(clone)
-                cur = cur + datetime.timedelta(days=1)
-                step += 1
-            return out
-
-        while cur <= win_e and step < 120:
-            d_iso = cur.isoformat()
-            if cur >= win_s and d_iso not in ex_dates:
-                clone = dict(ev)
-                clone["date"] = d_iso
-                clone["start"] = f"{d_iso}T{clone['time']}" if clone.get("time") else d_iso
-                if d_iso in overrides and isinstance(overrides[d_iso], dict):
-                    clone.update(overrides[d_iso])
-                if step > 0:
-                    clone["id"] = f"{ev['id']}__occ_{d_iso}"
-                    clone["parent_id"] = ev["id"]
-                    clone["occurrence_date"] = d_iso
-                out.append(clone)
-            step += 1
-            if rec == "daily":
-                cur = cur + datetime.timedelta(days=1)
-            elif rec == "weekly":
-                cur = cur + datetime.timedelta(days=7)
-            elif rec == "monthly":
-                m = cur.month + 1
-                y = cur.year + (1 if m > 12 else 0)
-                m = 1 if m > 12 else m
-                d_num = min(cur.day, 28)
-                cur = datetime.date(y, m, d_num)
-            else:
-                break
-        return out or [ev]
+        for day in _occurrence_days(ev, rec, base_d, min(win_e + reach, until) if until else win_e + reach):
+            d_iso = day.isoformat()
+            if day < win_s - reach or d_iso in ex_dates:
+                continue
+            clone = dict(ev)
+            clone["date"] = d_iso
+            clone["start"] = f"{d_iso}T{clone['time']}" if clone.get("time") else d_iso
+            clone["end"] = _shifted_end(ev, (day - base_d).days)
+            clone["occurrence_date"] = d_iso
+            clone["series_start"] = base_d.isoformat()
+            if isinstance(overrides.get(d_iso), dict):
+                clone.update(overrides[d_iso])
+            if day != base_d:
+                clone["id"] = f"{ev['id']}__occ_{d_iso}"
+                clone["parent_id"] = ev["id"]
+            out.append(clone)
+        return out
 
     def _easter_sunday(self, year: int) -> datetime.date:
         a = year % 19
@@ -349,11 +359,11 @@ class CalendarEventsMixin(CalendarMixinBase):
                 (datetime.date(year, 12, 26), "2. Weihnachtstag"),
             ]
             if st in ("BW", "BY", "ST"):
-                items.append((datetime.date(year, 1, 6), "Heilige Drei Koenige"))
+                items.append((datetime.date(year, 1, 6), "Heilige Drei Könige"))
             if st in ("BW", "BY", "HE", "NW", "RP", "SL"):
                 items.append((easter + datetime.timedelta(days=60), "Fronleichnam"))
             if st in ("BY", "SL"):
-                items.append((datetime.date(year, 8, 15), "Mariae Himmelfahrt"))
+                items.append((datetime.date(year, 8, 15), "Mariä Himmelfahrt"))
             if st in ("BB", "HB", "HH", "MV", "NI", "SH", "SN", "ST", "TH"):
                 items.append((datetime.date(year, 10, 31), "Reformationstag"))
             if st in ("BW", "BY", "NW", "RP", "SL"):
@@ -377,20 +387,16 @@ class CalendarEventsMixin(CalendarMixinBase):
         return out
 
     def find_focus_slots(self, duration_min: int = 90, days_ahead: int = 5) -> List[Dict[str, Any]]:
-        today = datetime.date.today()
+        now = local_now()
+        today = now.date()
         end_d = today + datetime.timedelta(days=days_ahead)
         busy = self.list_events(start_date=today.isoformat(), end_date=end_d.isoformat())
         busy_by_day: Dict[str, List[tuple]] = {}
         for ev in busy:
             d = str(ev.get("date") or "")[:10]
-            t = str(ev.get("time") or "")
-            if d and len(t) == 5 and ":" in t:
-                try:
-                    hh, mm = int(t[:2]), int(t[3:5])
-                    s_min = hh * 60 + mm
-                    busy_by_day.setdefault(d, []).append((s_min, s_min + 60))
-                except (ValueError, TypeError) as exc:
-                    logger.debug(f"[Calendar] Ungueltige Terminzeit {t!r} uebersprungen: {exc}")
+            span = busy_minutes(ev)
+            if d and span:
+                busy_by_day.setdefault(d, []).append(span)
         slots: List[Dict[str, Any]] = []
         for offset in range(days_ahead + 1):
             day = today + datetime.timedelta(days=offset)
@@ -400,6 +406,8 @@ class CalendarEventsMixin(CalendarMixinBase):
             intervals = busy_by_day.get(d_str, [])
             for start_m in range(9 * 60, 17 * 60 - duration_min + 1, 30):
                 end_m = start_m + duration_min
+                if offset == 0 and start_m < now.hour * 60 + now.minute:
+                    continue
                 if not any(not (end_m <= bs or start_m >= be) for bs, be in intervals):
                     slots.append({
                         "date": d_str,
@@ -409,6 +417,20 @@ class CalendarEventsMixin(CalendarMixinBase):
                     })
                     break
         return slots
+
+    def find_overlaps(self, start: str, end: str, exclude_id: str = "", company_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Eigene und verbundene Termine, die in denselben Zeitraum fallen."""
+        wanted = busy_minutes({"start": start, "end": end, "date": start[:10]})
+        if not wanted or len(start) < 16:
+            return []
+        out = []
+        for source in ("custom", "external"):
+            for ev in self.list_events(start_date=start[:10], end_date=start[:10], source=source, company_id=company_id):
+                span = busy_minutes(ev) if str(ev.get("date")) == start[:10] else None
+                same = exclude_id and exclude_id in (ev.get("id"), ev.get("parent_id"))
+                if span and not same and wanted[0] < span[1] and wanted[1] > span[0]:
+                    out.append(ev)
+        return out
 
     def list_events(
         self,
@@ -433,7 +455,8 @@ class CalendarEventsMixin(CalendarMixinBase):
         if source in ("all", "workflow"):
             events.extend(self._collect_workflow_schedules())
         if source in ("all", "external"):
-            events.extend(self._load_external_events())
+            for ev in self._load_external_events():
+                events.extend(self._expand_recurring(ev, start_date, end_date))
         if source in ("all", "holiday"):
             events.extend(self._collect_german_holidays(start_date, end_date, state=holiday_state))
         if source in ("all", "school_holiday"):
@@ -442,7 +465,7 @@ class CalendarEventsMixin(CalendarMixinBase):
         filtered: List[Dict[str, Any]] = []
         for ev in events:
             d = str(ev.get("date") or "")[:10]
-            if start_date and d and d < start_date[:10]:
+            if start_date and d and max(d, str(ev.get("end") or "")[:10]) < start_date[:10]:
                 continue
             if end_date and d and d > end_date[:10]:
                 continue

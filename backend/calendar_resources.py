@@ -13,8 +13,6 @@ import os
 from typing import Any, Dict, List, Optional
 
 from archon.core.runtime import logger
-
-
 from backend._mixin_protocols import CalendarMixinBase
 
 

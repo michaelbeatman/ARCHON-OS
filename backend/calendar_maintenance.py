@@ -52,7 +52,7 @@ class CalendarMaintenanceMixin(CalendarMixinBase):
                     renewed.append({"source_id": src["id"], **res})
                 except Exception as exc:
                     renewed.append({"source_id": src["id"], "error": str(exc)})
-        return {"imap": imap_res, "webhooks_renewed": renewed}
+        return {"imap": imap_res, "webhooks_renewed": renewed, "synced": self.sync_due_sources()}
 
     def start_background_maintenance(self, interval_sec: int = 900, initial_delay_sec: int = 45) -> None:
         from backend.runtime_hooks import resolve_hook

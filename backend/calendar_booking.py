@@ -13,9 +13,8 @@ import os
 from typing import Any, Dict, List, Optional
 
 from archon.core.runtime import logger
-
-
 from backend._mixin_protocols import CalendarMixinBase
+from backend.calendar_ics import local_now
 
 
 class CalendarBookingMixin(CalendarMixinBase):
@@ -48,7 +47,7 @@ class CalendarBookingMixin(CalendarMixinBase):
                 "max_per_day": 4,
                 "brand_name": "Archon OS",
                 "brand_color": "#6366f1",
-                "welcome_text": "Waehle einen passenden 30-Minuten-Termin.",
+                "welcome_text": "Wähle einen passenden 30-Minuten-Termin.",
             },
             {
                 "slug": "workshop-60",
@@ -59,7 +58,7 @@ class CalendarBookingMixin(CalendarMixinBase):
                 "max_per_day": 2,
                 "brand_name": "Archon OS",
                 "brand_color": "#10b981",
-                "welcome_text": "Ausfuehrliche Strategie- & Architektur-Session.",
+                "welcome_text": "Ausführliche Strategie- & Architektur-Session.",
             },
         ]
         p = self._booking_types_path()
@@ -86,7 +85,7 @@ class CalendarBookingMixin(CalendarMixinBase):
             "max_per_day": 8,
             "brand_name": "Archon OS",
             "brand_color": "#6366f1",
-            "welcome_text": "Waehle einen freien Zeitslot.",
+            "welcome_text": "Wähle einen freien Zeitslot.",
         }
 
     def upsert_booking_type(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -155,7 +154,8 @@ class CalendarBookingMixin(CalendarMixinBase):
         buf_a = int(bt.get("buffer_after_min") or 0)
         max_per_day = int(bt.get("max_per_day") or 8)
 
-        today = datetime.date.today()
+        now = local_now()
+        today = now.date()
         end_d = today + datetime.timedelta(days=7)
         evs = self.list_events(start_date=today.isoformat(), end_date=end_d.isoformat())
 
@@ -194,6 +194,8 @@ class CalendarBookingMixin(CalendarMixinBase):
 
             for cand_s in range(9 * 60, 17 * 60 - dur + 1, 30):
                 cand_e = cand_s + dur
+                if offset == 0 and cand_s <= now.hour * 60 + now.minute:
+                    continue
                 chk_s = cand_s - buf_b
                 chk_e = cand_e + buf_a
                 if any(not (chk_e <= bs or chk_s >= be) for bs, be in busy_ranges):
@@ -254,6 +256,8 @@ class CalendarBookingMixin(CalendarMixinBase):
         booked_count = sum(1 for e in day_evs if f"Buchung ({slug})" in str(e.get("title") or ""))
         if booked_count >= int(bt.get("max_per_day") or 8):
             raise ValueError(f"Tageslimit ({bt.get('max_per_day')}) fuer '{slug}' am {d_iso} erreicht.")
+        if not bt.get("team_members") and self.find_overlaps(start, end):
+            raise ValueError("Dieser Termin ist inzwischen vergeben. Bitte waehle einen anderen.")
         members = [str(m).strip() for m in (bt.get("team_members") or []) if str(m).strip()]
         assigned = self._next_round_robin_member(slug, members, d_iso, start, end) if members else ""
         answers_raw = payload.get("answers")

@@ -14,9 +14,9 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from archon.core.runtime import WORKSPACE_DIR, logger
-
-
+from backend import calendar_remote
 from backend._mixin_protocols import CalendarMixinBase
+from backend.calendar_ics import build_ics, parse_ics
 
 
 class CalendarSyncMixin(CalendarMixinBase):
@@ -70,7 +70,7 @@ class CalendarSyncMixin(CalendarMixinBase):
         with self._lock:
             existing = next((s for s in self.list_sources() if s.get("id") == sid), None)
             if existing:
-                for sec_k in ("password", "access_token", "refresh_token", "expires_at"):
+                for sec_k in ("username", "password", "access_token", "refresh_token", "expires_at", "last_sync", "event_count", "last_status"):
                     if not src.get(sec_k) and existing.get(sec_k):
                         src[sec_k] = existing[sec_k]
             sources = [s for s in self.list_sources() if s.get("id") != sid]
@@ -85,6 +85,10 @@ class CalendarSyncMixin(CalendarMixinBase):
             if len(filtered) == len(sources):
                 return False
             self.save_sources(filtered)
+            # Kopien der getrennten Quelle liessen sich sonst nie mehr entfernen.
+            kept = [e for e in self._load_external_events() if e.get("source_id") != src_id]
+            with open(self._external_cache_path(), "w", encoding="utf-8") as f:
+                json.dump(kept, f, ensure_ascii=False, indent=2)
         return True
 
     def _load_external_events(self) -> List[Dict[str, Any]]:
@@ -99,120 +103,27 @@ class CalendarSyncMixin(CalendarMixinBase):
             return []
 
     def sync_source(self, src_id: str) -> Dict[str, Any]:
-        import base64
-        import urllib.request
-
-        from backend.calendar_sync_blocker import parse_ics_events
-
         sources = self.list_sources()
         src = next((s for s in sources if s.get("id") == src_id), None)
         if not src:
             raise KeyError("source_not_found")
         prov = str(src.get("provider") or "")
-        mapped: List[Dict[str, Any]] = []
-
         if prov == "google_oauth":
-            token = self._ensure_fresh_oauth_token(src)
-            req = urllib.request.Request(
-                "https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=100&singleEvents=true",
-                headers={"Authorization": f"Bearer {token}"},
-                method="GET",
-            )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                items = json.loads(resp.read().decode("utf-8")).get("items") or []
-            for it in items:
-                st = str((it.get("start") or {}).get("dateTime") or (it.get("start") or {}).get("date") or "")
-                en = str((it.get("end") or {}).get("dateTime") or (it.get("end") or {}).get("date") or "")
-                if not st:
-                    continue
-                mapped.append({
-                    "id": f"ext_{src_id}_{it.get('id', len(mapped))}",
-                    "source_id": src_id,
-                    "title": f"[{src['name']}] {it.get('summary') or 'Termin'}",
-                    "date": st[:10],
-                    "time": st[11:16] if "T" in st else "",
-                    "start": st[:16],
-                    "end": en[:16],
-                    "all_day": "T" not in st,
-                    "category": "external",
-                    "source": "external",
-                    "color": src.get("color") or "#0ea5e9",
-                    "location": it.get("location") or "",
-                })
+            found: Optional[List[Dict[str, Any]]] = calendar_remote.fetch_google(self._ensure_fresh_oauth_token(src))
         elif prov == "outlook_oauth":
-            token = self._ensure_fresh_oauth_token(src)
-            req = urllib.request.Request(
-                "https://graph.microsoft.com/v1.0/me/events?$top=100",
-                headers={"Authorization": f"Bearer {token}"},
-                method="GET",
-            )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                items = json.loads(resp.read().decode("utf-8")).get("value") or []
-            for it in items:
-                st = str((it.get("start") or {}).get("dateTime") or "")
-                en = str((it.get("end") or {}).get("dateTime") or "")
-                if not st:
-                    continue
-                is_all = bool(it.get("isAllDay"))
-                mapped.append({
-                    "id": f"ext_{src_id}_{it.get('id', len(mapped))}",
-                    "source_id": src_id,
-                    "title": f"[{src['name']}] {it.get('subject') or 'Termin'}",
-                    "date": st[:10],
-                    "time": "" if is_all else st[11:16],
-                    "start": st[:10] if is_all else st[:16],
-                    "end": en[:16],
-                    "all_day": is_all,
-                    "category": "external",
-                    "source": "external",
-                    "color": src.get("color") or "#0ea5e9",
-                    "location": str(((it.get("location") or {}).get("displayName")) or ""),
-                })
+            found = calendar_remote.fetch_outlook(self._ensure_fresh_oauth_token(src))
         else:
-            from utils.safe_http import safe_http_request
-            headers = {"User-Agent": "ArchonOS-Calendar/1.0"}
-            if src.get("username") and src.get("password"):
-                tok = base64.b64encode(f"{src['username']}:{src['password']}".encode("utf-8")).decode("ascii")
-                headers["Authorization"] = f"Basic {tok}"
-            _status_ics, _headers_ics, body_ics = safe_http_request(src["url"], method="GET", headers=headers, timeout=15.0, max_bytes=8 * 1024 * 1024)
-            ics_text = (body_ics or b"").decode("utf-8", errors="ignore")
+            found = calendar_remote.fetch_ics(src)
+        if found is None:
             # D12/MED: HTTP 200 ohne ICS-Nutzlast ist KEIN leerer Kalender.
             # Cache und last_sync duerfen nicht mit 0 Terminen ueberschrieben
             # werden — sonst verschwinden Bestandsdaten still.
-            if "BEGIN:VCALENDAR" not in ics_text.upper():
-                logger.error("[Calendar] ICS_EMPTY_OR_INVALID fuer Quelle %s", src_id)
-                with self._lock:
-                    src["last_status"] = "Fehler: ICS_EMPTY_OR_INVALID"
-                    self.save_sources(sources)
-                return {
-                    "source_id": src_id,
-                    "imported": None,
-                    "status": "error",
-                    "error": "ICS_EMPTY_OR_INVALID",
-                }
-            parsed = parse_ics_events(ics_text)
-            for idx, pe in enumerate(parsed):
-                st = str(pe.get("start") or "")
-                en = str(pe.get("end") or "")
-                d = f"{st[:4]}-{st[4:6]}-{st[6:8]}" if len(st) >= 8 and "-" not in st else st[:10]
-                t = f"{st[9:11]}:{st[11:13]}" if len(st) >= 13 and "T" in st and ":" not in st else (st[11:16] if len(st) >= 16 else "")
-                end_iso = f"{en[:4]}-{en[4:6]}-{en[6:8]}T{en[9:11]}:{en[11:13]}" if len(en) >= 13 and "T" in en and "-" not in en else en
-                if not d:
-                    continue
-                mapped.append({
-                    "id": f"ext_{src_id}_{idx}",
-                    "source_id": src_id,
-                    "title": f"[{src['name']}] {pe.get('summary') or 'Termin'}",
-                    "date": d,
-                    "time": t,
-                    "start": f"{d}T{t}" if t else d,
-                    "end": end_iso,
-                    "all_day": not bool(t),
-                    "category": "external",
-                    "source": "external",
-                    "color": src.get("color") or "#0ea5e9",
-                    "location": pe.get("location") or "",
-                })
+            logger.error("[Calendar] ICS_EMPTY_OR_INVALID fuer Quelle %s", src_id)
+            with self._lock:
+                src["last_status"] = "Fehler: ICS_EMPTY_OR_INVALID"
+                self.save_sources(sources)
+            return {"source_id": src_id, "imported": None, "status": "error", "error": "ICS_EMPTY_OR_INVALID"}
+        mapped = self._map_external(src, found)
         with self._lock:
             existing = [e for e in self._load_external_events() if e.get("source_id") != src_id]
             existing.extend(mapped)
@@ -222,6 +133,7 @@ class CalendarSyncMixin(CalendarMixinBase):
                 json.dump(existing, f, ensure_ascii=False, indent=2)
             src["last_sync"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
             src["event_count"] = len(mapped)
+            src["last_status"] = ""
             self.save_sources(sources)
         try:
             from backend.workflow_scheduler import dispatch_workflow_event
@@ -236,99 +148,101 @@ class CalendarSyncMixin(CalendarMixinBase):
             logger.debug(f"[Calendar] Event-Bus-Benachrichtigung (sync) uebersprungen: {exc}")
         return {"source_id": src_id, "imported": len(mapped)}
 
-    def import_ics_text(self, ics_text: str, company_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        from backend.calendar_sync_blocker import parse_ics_events
-        parsed = parse_ics_events(ics_text)
-        created: List[Dict[str, Any]] = []
-        for pe in parsed:
-            st = str(pe.get("start") or "")
-            d = f"{st[:4]}-{st[4:6]}-{st[6:8]}" if len(st) >= 8 and "-" not in st else st[:10]
-            t = f"{st[9:11]}:{st[11:13]}" if len(st) >= 13 and "T" in st and ":" not in st else (st[11:16] if len(st) >= 16 else "")
-            if not d:
+    def _map_external(self, src: Dict[str, Any], found: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Fremde Termine im eigenen Format, ohne die, die Archon selbst dort angelegt hat."""
+        own = {str((ev.get("remote_ids") or {}).get(src["id"]) or "") for ev in self._load_custom()} - {""}
+        mapped: List[Dict[str, Any]] = []
+        for idx, it in enumerate(found):
+            uid = str(it.get("uid") or "")
+            if uid in own or it.get("series") in own or uid.endswith(calendar_remote.OWN_UID):
                 continue
-            created.append(self.create_event({
-                "title": pe.get("summary") or "Importierter Termin",
-                "date": d,
-                "time": t,
-                "location": pe.get("location") or "",
-                "category": "appointment",
-            }, company_id=company_id))
+            start = str(it["start"])
+            mapped.append({
+                "id": f"ext_{src['id']}_{uid or idx}",
+                "source_id": src["id"],
+                "source_name": src["name"],
+                "title": f"[{src['name']}] {it.get('title') or 'Termin'}",
+                "date": start[:10],
+                "time": "" if it.get("all_day") else start[11:16],
+                "start": start,
+                "end": it.get("end") or "",
+                "all_day": bool(it.get("all_day")),
+                "category": "external",
+                "source": "external",
+                "color": src.get("color") or "#0ea5e9",
+                "location": it.get("location") or "",
+                **{k: it[k] for k in ("recurrence", "recurrence_days", "recurrence_until", "excluded_dates") if it.get(k)},
+            })
+        return mapped
+
+    def sync_due_sources(self, min_age_sec: int = 600) -> List[Dict[str, Any]]:
+        """Gleicht eingeschaltete Kalender ab, deren letzter Stand zu alt ist."""
+        now = datetime.datetime.now(datetime.timezone.utc)
+        done: List[Dict[str, Any]] = []
+        for src in self.list_sources():
+            if not src.get("enabled"):
+                continue
+            try:
+                last = datetime.datetime.fromisoformat(str(src.get("last_sync") or "1970-01-01T00:00:00+00:00"))
+                if (now - last).total_seconds() < min_age_sec:
+                    continue
+                done.append(self.sync_source(src["id"]))
+            except Exception as exc:
+                logger.warning("[Calendar] Abgleich von '%s' fehlgeschlagen: %s", src.get("id"), exc)
+                self._note_source_status(src["id"], f"Fehler: {str(exc)[:160]}")
+        return done
+
+    def _note_source_status(self, src_id: str, status: str) -> None:
+        with self._lock:
+            sources = self.list_sources()
+            for src in sources:
+                if src.get("id") == src_id:
+                    src["last_status"] = status
+            self.save_sources(sources)
+
+    def import_ics_text(self, ics_text: str, company_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        keys = ("start", "end", "all_day", "location", "notes", "recurrence", "recurrence_days", "recurrence_until")
+        known = {(e.get("title"), e.get("start")) for e in self._load_custom()}
+        created: List[Dict[str, Any]] = []
+        for pe in parse_ics(ics_text):
+            title = pe.get("title") or "Importierter Termin"
+            if (title, pe["start"]) in known:
+                continue
+            ev = self.create_event({
+                "title": title, "date": pe["start"][:10], "time": "" if pe["all_day"] else pe["start"][11:16],
+                "category": "appointment", **{k: pe[k] for k in keys if k in pe},
+            }, company_id=company_id)
+            for day in pe["excluded_dates"]:
+                self.delete_event(ev["id"], occurrence_date=day)
+            created.append(ev)
         return created
 
     def export_ics_text(self, company_id: Optional[str] = None) -> str:
-        from backend.calendar_sync_blocker import export_ics_events
-        evs = self.list_events(source="custom", company_id=company_id)
-        mapped = [
-            {
-                "uid": e.get("id"),
-                "summary": e.get("title"),
-                "start": str(e.get("start") or e.get("date") or "").replace("-", "").replace(":", ""),
-                "end": str(e.get("end") or e.get("date") or "").replace("-", "").replace(":", ""),
-                "location": e.get("location") or "",
-            }
-            for e in evs
-        ]
-        return export_ics_events(mapped)
+        return build_ics(self.list_events(source="custom", company_id=company_id))
 
     def push_event_to_source(self, src_id: str, ev: Dict[str, Any]) -> Dict[str, Any]:
-        import base64
-        import urllib.request  # noqa: F401
-
         src = next((s for s in self.list_sources() if s.get("id") == src_id), None)
         if not src:
             raise KeyError("source_not_found")
-        prov = str(src.get("provider") or "").lower()
+        token = self._ensure_fresh_oauth_token(src) if str(src.get("provider") or "").endswith("_oauth") else ""
+        res = calendar_remote.push(src, ev, token, str((ev.get("remote_ids") or {}).get(src_id) or ""))
+        if res.get("pushed") and res.get("remote_id"):
+            with self._lock:
+                events = self._load_custom()
+                for item in events:
+                    if item.get("id") == ev["id"]:
+                        item.setdefault("remote_ids", {})[src_id] = res["remote_id"]
+                        ev["remote_ids"] = item["remote_ids"]
+                self._save_custom(events)
+        return res
 
-        from utils.safe_http import safe_http_request
-        if prov == "caldav":
-            target_url = f"{src['url'].rstrip('/')}/{ev['id']}.ics"
-            ics = (
-                "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Archon OS//CalDAV//DE\r\nBEGIN:VEVENT\r\n"
-                f"UID:{ev['id']}@archon.local\r\nSUMMARY:{ev['title']}\r\n"
-                f"DTSTART:{str(ev.get('start') or ev['date']).replace('-', '').replace(':', '')}\r\n"
-                f"DTEND:{str(ev.get('end') or ev['date']).replace('-', '').replace(':', '')}\r\n"
-                "END:VEVENT\r\nEND:VCALENDAR\r\n"
-            ).encode("utf-8")
-            headers = {"Content-Type": "text/calendar; charset=utf-8"}
-            if src.get("username") and src.get("password"):
-                tok = base64.b64encode(f"{src['username']}:{src['password']}".encode("utf-8")).decode("ascii")
-                headers["Authorization"] = f"Basic {tok}"
-            status_code, _, _ = safe_http_request(target_url, method="PUT", headers=headers, data=ics, timeout=12.0)
-            return {"pushed": True, "provider": prov, "status_code": status_code}
-
-        if prov == "google_oauth":
-            token = self._ensure_fresh_oauth_token(src)
-            body = json.dumps({
-                "summary": ev["title"],
-                "description": ev.get("notes") or "",
-                "location": ev.get("location") or ev.get("meeting_url") or "",
-                "start": {"date": ev["date"]} if ev.get("all_day") else {"dateTime": f"{ev['start'][:16]}:00Z"},
-                "end": {"date": ev["date"]} if ev.get("all_day") else {"dateTime": f"{(ev.get('end') or ev['start'])[:16]}:00Z"},
-            }).encode("utf-8")
-            status_code, _, _ = safe_http_request(
-                "https://www.googleapis.com/calendar/v3/calendars/primary/events",
-                method="POST",
-                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-                data=body,
-                timeout=12.0,
-            )
-            return {"pushed": True, "provider": prov, "status_code": status_code}
-
-        if prov == "outlook_oauth":
-            token = self._ensure_fresh_oauth_token(src)
-            body = json.dumps({
-                "subject": ev["title"],
-                "body": {"contentType": "Text", "content": ev.get("notes") or ""},
-                "start": {"dateTime": f"{ev['start'][:16]}:00", "timeZone": "Europe/Berlin"},
-                "end": {"dateTime": f"{(ev.get('end') or ev['start'])[:16]}:00", "timeZone": "Europe/Berlin"},
-            }).encode("utf-8")
-            status_code, _, _ = safe_http_request(
-                "https://graph.microsoft.com/v1.0/me/events",
-                method="POST",
-                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-                data=body,
-                timeout=12.0,
-            )
-            return {"pushed": True, "provider": prov, "status_code": status_code}
-
-        return {"pushed": False, "reason": "read_only_ics_provider"}
+    def _remove_from_sources(self, ev: Dict[str, Any]) -> None:
+        for src in self.list_sources():
+            remote_id = (ev.get("remote_ids") or {}).get(src.get("id"))
+            if not (remote_id and src.get("enabled") and src.get("two_way_sync")):
+                continue
+            try:
+                token = self._ensure_fresh_oauth_token(src) if str(src.get("provider") or "").endswith("_oauth") else ""
+                calendar_remote.remove(src, str(remote_id), token)
+            except Exception as exc:
+                logger.warning("[Calendar] Loeschen in Quelle '%s' fehlgeschlagen: %s", src.get("id"), exc)

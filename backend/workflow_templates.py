@@ -1133,6 +1133,12 @@ def _run_budget_to_keep(payload: Dict[str, Any], tpl_id: str) -> Dict[str, float
 _KEPT_NODE_KEYS = ("user_actions", "user_instruction", "media_config", "max_turns", "max_budget_eur", "cost_limit_eur")
 
 
+def _keep_hidden_fields(node_obj: Dict[str, Any], raw: Dict[str, Any]) -> None:
+    for key in _KEPT_NODE_KEYS:
+        if key not in node_obj and raw.get(key) is not None:
+            node_obj[key] = raw[key]
+
+
 def _retries(raw: Dict[str, Any]) -> int:
     for key in ("max_retries", "retries"):
         if raw.get(key) not in (None, ""):
@@ -1228,9 +1234,7 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
             node_obj["token_budget"] = int(raw["token_budget"])
         if raw.get("cost_limit_usd") is not None and raw.get("cost_limit_usd") != "":
             node_obj["cost_limit_usd"] = float(raw["cost_limit_usd"])
-        for key in _KEPT_NODE_KEYS:
-            if key not in node_obj and raw.get(key) is not None:
-                node_obj[key] = raw[key]
+        _keep_hidden_fields(node_obj, raw)
         if raw.get("x") is not None and raw.get("y") is not None:
             node_obj["x"] = int(raw["x"])
             node_obj["y"] = int(raw["y"])

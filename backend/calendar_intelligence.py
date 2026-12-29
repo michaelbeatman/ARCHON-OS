@@ -8,25 +8,43 @@ P3-B Strangler: Logik aus backend/operations_calendar.py (Verhalten unveraendert
 from __future__ import annotations
 
 import datetime
+import re
 from typing import Any, Dict, Optional
 
 from archon.core.runtime import logger
-
-
 from backend._mixin_protocols import CalendarMixinBase
+from backend.calendar_ics import local_now
+
+_DATE = r"\b20\d{2}-\d{2}-\d{2}\b|\b\d{1,2}\.\s?\d{1,2}\.(?:20\d{2}\b)?"
+
+
+def _named_date(raw: str, today: datetime.date) -> Optional[datetime.date]:
+    """Ausgeschriebenes Datum; ohne Jahr ist der naechste solche Tag gemeint."""
+    iso = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", raw)
+    german = re.search(r"\b(\d{1,2})\.\s?(\d{1,2})\.(20\d{2}\b)?", raw)
+    try:
+        if iso:
+            return datetime.date.fromisoformat(iso.group(1))
+        if not german:
+            return None
+        day = datetime.date(int(german.group(3) or today.year), int(german.group(2)), int(german.group(1)))
+        return day.replace(year=day.year + 1) if day < today and not german.group(3) else day
+    except ValueError:
+        raise ValueError("Dieses Datum gibt es nicht.")
 
 
 class CalendarIntelligenceMixin(CalendarMixinBase):
     """Domänenmixin des Operations-Kalenders."""
 
     def parse_and_create_quick_add(self, text: str, company_id: Optional[str] = None) -> Dict[str, Any]:
-        import re
+        return self.create_event(self.parse_quick_add(text), company_id=company_id)
 
+    def parse_quick_add(self, text: str) -> Dict[str, Any]:
         raw = str(text or "").strip()
         if not raw:
             raise ValueError("Text fuer Quick-Add fehlt.")
         low = raw.lower()
-        today = datetime.date.today()
+        today = local_now().date()
         target_date = today
 
         if re.search(r"\b(uebermorgen|übermorgen)\b", low):
@@ -44,23 +62,13 @@ class CalendarIntelligenceMixin(CalendarMixinBase):
                         delta = delta or 7
                     target_date = today + datetime.timedelta(days=delta)
                     break
-            m_iso = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", raw)
-            m_de = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(20\d{2})?\b", raw)
-            if m_iso:
-                target_date = datetime.date.fromisoformat(m_iso.group(1))
-            elif m_de:
-                dd, mm = int(m_de.group(1)), int(m_de.group(2))
-                yy = int(m_de.group(3)) if m_de.group(3) else today.year
-                target_date = datetime.date(yy, mm, dd)
+        target_date = _named_date(raw, today) or target_date
+        without_date = re.sub(_DATE, " ", low)
 
         hour, minute = 9, 0
-        has_time = False
-        m_time = re.search(r"\b(?:um\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr|h)?\b", low)
-        if m_time and (m_time.group(2) is not None or "uhr" in m_time.group(0) or re.search(r"\bum\s+\d", low)):
-            hh = int(m_time.group(1))
-            mm = int(m_time.group(2) or 0)
-            if 0 <= hh <= 23 and 0 <= mm <= 59:
-                hour, minute, has_time = hh, mm, True
+        m_time = re.search(r"\b(\d{1,2})[:.](\d{2})\b", without_date) or re.search(r"\b(\d{1,2})()\s*uhr\b", without_date) or re.search(r"\bum\s+(\d{1,2})()\b", without_date)
+        if m_time and int(m_time.group(1)) <= 23 and int(m_time.group(2) or 0) <= 59:
+            hour, minute = int(m_time.group(1)), int(m_time.group(2) or 0)
 
         duration_min = 60
         m_dur_m = re.search(r"\b(\d{1,3})\s*(?:min|minuten|m)\b", low)
@@ -77,36 +85,33 @@ class CalendarIntelligenceMixin(CalendarMixinBase):
             cat = "deadline"
 
         cleaned = re.sub(
-            r"\b(heute|morgen|uebermorgen|übermorgen|tomorrow|today|nächsten|naechsten|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|um)\b",
+            r"\b(heute|morgen|uebermorgen|übermorgen|tomorrow|today|nächsten|naechsten|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b",
             "",
             raw,
             flags=re.IGNORECASE,
         )
-        cleaned = re.sub(r"\b20\d{2}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.(?:20\d{2})?\b", "", cleaned)
-        cleaned = re.sub(r"\b\d{1,2}(?:[:.]\d{2})?\s*(?:uhr|h)?\b", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(_DATE, " ", cleaned)
+        cleaned = re.sub(r"\b\d{1,2}[:.]\d{2}\b(?:\s*uhr\b)?|\b\d{1,2}\s*uhr\b", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\bum\s+\d{1,2}\b|\bum\b", "", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\b\d{1,3}\s*(?:min|minuten|m|std|stunden|h)\b", "", cleaned, flags=re.IGNORECASE)
         title = re.sub(r"\s{2,}", " ", cleaned).strip(" ,.-:") or raw
 
-        d_iso = target_date.isoformat()
-        t_str = f"{hour:02d}:{minute:02d}"
         start_dt = datetime.datetime.combine(target_date, datetime.time(hour, minute))
         end_dt = start_dt + datetime.timedelta(minutes=duration_min)
-        return self.create_event({
+        return {
             "title": title,
-            "date": d_iso,
-            "time": t_str if has_time else "09:00",
+            "date": target_date.isoformat(),
+            "time": f"{hour:02d}:{minute:02d}",
             "start": start_dt.isoformat(timespec="minutes"),
             "end": end_dt.isoformat(timespec="minutes"),
             "all_day": False,
             "category": cat,
-        }, company_id=company_id)
+        }
 
     def handle_calendar_nl_query(self, text: str, company_id: Optional[str] = None) -> str:
-        import re
-
         raw = str(text or "").strip()
         low = raw.lower()
-        today = datetime.date.today()
+        today = local_now().date()
 
         # 1. Freie Slots abfragen ("wann ... frei", "freie zeit")
         if ("wann" in low and "frei" in low) or "freie zeit" in low or "freier slot" in low:

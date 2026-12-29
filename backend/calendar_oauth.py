@@ -14,8 +14,6 @@ import uuid
 from typing import Any, Dict
 
 from archon.core.runtime import logger
-
-
 from backend._mixin_protocols import CalendarMixinBase
 
 
@@ -128,9 +126,12 @@ class CalendarOAuthMixin(CalendarMixinBase):
             tok = json.loads(resp.read().decode("utf-8"))
         expires_in = int(tok.get("expires_in") or 3600)
         expires_at = datetime.datetime.now(datetime.timezone.utc).timestamp() + expires_in
+        provider = "google_oauth" if prov == "google" else "outlook_oauth"
+        known = next((s for s in self.list_sources() if s.get("provider") == provider and s.get("name") == st["source_name"]), None)
         src = self.upsert_source({
+            **({"id": known["id"]} if known else {}),
             "name": st["source_name"],
-            "provider": "google_oauth" if prov == "google" else "outlook_oauth",
+            "provider": provider,
             "url": "https://www.googleapis.com/calendar/v3/calendars/primary/events" if prov == "google" else "https://graph.microsoft.com/v1.0/me/events",
             "access_token": tok.get("access_token") or "",
             "refresh_token": tok.get("refresh_token") or "",

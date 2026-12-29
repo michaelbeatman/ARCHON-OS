@@ -291,6 +291,10 @@ def _block_task_budget_allocation_failed_sync(
     return {"blocked": True, "task_id": task_id, "reason": detail}
 
 
+def _clean_or_none(value: Optional[str]) -> Optional[str]:
+    return str(value or "").strip() or None
+
+
 def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[str, Any]:
     """Erstellt eine neue Aufgabe im Hermes Kanban über CLI-Execution oder direkten Insert."""
     d = _deps()
@@ -345,7 +349,7 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
                 req.model_override,
                 req.provider_override,
                 "hitl_gate" if req.require_hitl else None,
-                str(req.project_id or "").strip() or None,
+                _clean_or_none(req.project_id),
             ),
         )
 

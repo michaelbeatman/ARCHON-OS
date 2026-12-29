@@ -13,9 +13,8 @@ import sqlite3
 from typing import Any, Dict, List, Optional
 
 from archon.core.runtime import logger
-
-
 from backend._mixin_protocols import CalendarMixinBase
+from backend.calendar_ics import local_now, to_local
 
 
 class CalendarSourcesMixin(CalendarMixinBase):
@@ -100,28 +99,26 @@ class CalendarSourcesMixin(CalendarMixinBase):
         return out
 
     def _collect_n8n_routines(self, start_date: Optional[str], end_date: Optional[str]) -> List[Dict[str, Any]]:
-        today = datetime.date.today()
-        base_d = datetime.date.fromisoformat(start_date[:10]) if start_date else today
-        return [
-            {
-                "id": "n8n_morning_briefing",
-                "title": "[n8n] Morning-Briefing Routine (Mo–Fr 07:30)",
-                "date": base_d.isoformat(),
-                "time": "07:30",
-                "category": "cron",
-                "source": "n8n",
-                "recurrence": "weekdays",
-            },
-            {
-                "id": "n8n_weekly_audit",
-                "title": "[n8n] Weekly Maintenance & SQLite-Backup (So 23:00)",
-                "date": (base_d + datetime.timedelta(days=(6 - base_d.weekday()) % 7)).isoformat(),
-                "time": "23:00",
-                "category": "cron",
-                "source": "n8n",
-                "recurrence": "weekly",
-            },
-        ]
+        base_d = datetime.date.fromisoformat(start_date[:10]) if start_date else local_now().date()
+        last_d = datetime.date.fromisoformat(end_date[:10]) if end_date else base_d + datetime.timedelta(days=6)
+        routines = (
+            ("n8n_morning_briefing", "[n8n] Morgen-Briefing", "07:30", range(5)),
+            ("n8n_weekly_audit", "[n8n] Datenbank-Sicherung", "23:00", (6,)),
+        )
+        out: List[Dict[str, Any]] = []
+        for offset in range(min((last_d - base_d).days, 400) + 1):
+            day = base_d + datetime.timedelta(days=offset)
+            for rid, title, clock, weekdays in routines:
+                if day.weekday() in weekdays:
+                    out.append({
+                        "id": f"{rid}_{day.isoformat()}",
+                        "title": title,
+                        "date": day.isoformat(),
+                        "time": clock,
+                        "category": "cron",
+                        "source": "n8n",
+                    })
+        return out
 
     def _collect_workflow_schedules(self) -> List[Dict[str, Any]]:
         out: List[Dict[str, Any]] = []
@@ -130,7 +127,7 @@ class CalendarSourcesMixin(CalendarMixinBase):
             for s in list_schedules():
                 if not s.get("enabled"):
                     continue
-                nxt = str(s.get("next_run_at") or "").strip()
+                nxt = to_local(str(s.get("next_run_at") or ""))
                 if len(nxt) >= 10:
                     out.append({
                         "id": f"wfsched_{s['id']}",

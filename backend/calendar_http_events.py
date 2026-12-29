@@ -141,6 +141,9 @@ def push_calendar_event(request: Request, event_id: str, payload: CalendarEventP
 def quick_add_calendar_event(request: Request, payload: CalendarTextRequest = Body(...), company_id: Optional[str] = Query(None)):
     require_admin_or_503(request)
     try:
+        if payload.preview:
+            draft = operations_calendar.parse_quick_add(str(payload.text or ""))
+            return {"status": "success", "event": draft, "conflicts": operations_calendar.find_overlaps(draft["start"], draft["end"], company_id=company_id)}
         ev = operations_calendar.parse_and_create_quick_add(str(payload.text or ""), company_id=company_id)
         broadcast_calendar_update("quick_add", {"id": ev.get("id")})
         return {"status": "success", "event": ev}

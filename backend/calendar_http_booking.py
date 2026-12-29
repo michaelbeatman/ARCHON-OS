@@ -182,7 +182,10 @@ def check_resource_conflict_endpoint(
     exclude_id: str = Query(""),
     company_id: Optional[str] = Query(None),
 ):
-    conflicts = operations_calendar.check_resource_conflict(
-        resource=resource, date_str=date, start_str=start, end_str=end, exclude_id=exclude_id, company_id=company_id
-    )
+    if resource:
+        conflicts = operations_calendar.check_resource_conflict(
+            resource=resource, date_str=date, start_str=start, end_str=end, exclude_id=exclude_id, company_id=company_id
+        )
+    else:
+        conflicts = operations_calendar.find_overlaps(start, end, exclude_id=exclude_id, company_id=company_id)
     return {"status": "success", "has_conflict": bool(conflicts), "conflicts": conflicts}

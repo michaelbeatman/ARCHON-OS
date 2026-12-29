@@ -321,6 +321,7 @@ async def run_auth_gate_middleware(
     elif "archon_session" in request.cookies:
         token = request.cookies.get("archon_session", "").strip()
 
+    verified = False
     try:
         session_user = (await asyncio.to_thread(_auth.verify_session, token)) if token else None
         if session_user:
@@ -339,10 +340,13 @@ async def run_auth_gate_middleware(
                         "detail": f"Nur Administratoren oder Operatoren duerfen schreibende Aktionen ausfuehren (erkannte Rolle: {user_role or 'anonymous'}).",
                     },
                 )
-            return await call_next(request)
+            verified = True
     except Exception as err:
         logger.error(f"[Auth] Session-Prüfung fehlgeschlagen: {err}")
         return deps.auth_unavailable_response()
+    if verified:
+        # Ausserhalb des try: Ein Fehler in der Route selbst ist kein Fehler der Anmeldung.
+        return await call_next(request)
 
     if path.startswith("/api/") or is_forced_api:
         return JSONResponse(

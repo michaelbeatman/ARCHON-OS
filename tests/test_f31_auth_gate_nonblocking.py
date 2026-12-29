@@ -5,6 +5,7 @@ import asyncio
 import time
 from types import SimpleNamespace
 
+import pytest
 from fastapi.responses import JSONResponse
 
 from archon.middleware.auth_gate import (
@@ -134,3 +135,20 @@ def test_f31_tenant_middleware_list_companies_is_non_blocking_and_enforces_known
         assert resp_403.status_code == 403
 
     asyncio.run(_run())
+
+
+def test_a_failing_route_is_not_reported_as_failed_login(monkeypatch):
+    from backend.auth_service import auth_service
+
+    monkeypatch.setattr(auth_service, "is_auth_enabled", lambda: True)
+    monkeypatch.setattr(auth_service, "verify_session", lambda token: {"username": "alice", "role": "admin"} if token == "gut" else None)
+    calls = []
+
+    async def broken_route(_req):
+        calls.append(1)
+        raise PermissionError("Datei gesperrt")
+
+    with pytest.raises(PermissionError):
+        asyncio.run(run_auth_gate_middleware(_make_request(headers={"authorization": "Bearer gut"}), broken_route, _make_deps()))
+    assert asyncio.run(run_auth_gate_middleware(_make_request(headers={"authorization": "Bearer falsch"}), broken_route, _make_deps())).status_code == 401
+    assert calls == [1]

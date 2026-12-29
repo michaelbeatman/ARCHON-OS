@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 from urllib.parse import urlparse
@@ -27,6 +28,8 @@ WORKSPACE_DIR = Path(__file__).resolve().parents[1]
 AEX_ROOT_DIR = WORKSPACE_DIR / "plugins" / "arcx"
 NEXUS_LOCAL_DIR = WORKSPACE_DIR / "archon-nexus"
 NEXUS_DEFAULT_REGISTRY_URL = "https://raw.githubusercontent.com/michaelbeatman/archon-nexus/main/registry.json"
+# Eigene Schluesseldatei im Datenordner. Die .env von Hermes gehoert einem anderen Benutzer und ist im Container nicht beschreibbar.
+KEY_FILE_PATH = WORKSPACE_DIR / "data" / "arcx_keys.env"
 ENV_FILE_PATH = Path("/opt/data/.env") if Path("/opt/data").is_dir() else (WORKSPACE_DIR / ".env")
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,47}$")
@@ -257,11 +260,13 @@ def compute_manifest_sha256(manifest: AexManifest) -> str:
 
 
 def _read_env_map(env_path: Optional[Path] = None) -> Dict[str, str]:
-    target = Path(env_path) if env_path else ENV_FILE_PATH
+    if env_path is None:
+        return {**_read_env_map(ENV_FILE_PATH), **_read_env_map(KEY_FILE_PATH)}
+    target = Path(env_path)
     out: Dict[str, str] = {}
-    if not target.is_file():
-        return out
     try:
+        if not target.is_file():
+            return out
         for line in target.read_text(encoding="utf-8", errors="replace").splitlines():
             s = line.strip()
             if not s or s.startswith("#") or "=" not in s:
@@ -312,6 +317,18 @@ def resolve_aex_credential_values(
     return resolved
 
 
+def _write_private(target: Path, text: str) -> None:
+    """Schreibt erst daneben und tauscht dann, damit bei einem Abbruch keine Schluessel verloren gehen."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    draft = target.with_name(f".{target.name}.{os.getpid()}.{threading.get_ident()}")
+    try:
+        with os.fdopen(os.open(draft, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as out:
+            out.write(text)
+        os.replace(draft, target)
+    finally:
+        draft.unlink(missing_ok=True)
+
+
 def save_aex_credentials(
     aex_id: str,
     secrets: Dict[str, str],
@@ -319,7 +336,10 @@ def save_aex_credentials(
     root_dir: Optional[Path] = None,
     env_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Speichert ausschliesslich im Manifest deklarierte Secret-Keys sicher in `.env` (0600)."""
+    """Speichert ausschliesslich im Manifest deklarierte Secret-Keys in `data/arcx_keys.env` (0600).
+
+    Erst wenn die Datei geschrieben ist, gelten die Schluessel. `OSError` geht an den Aufrufer.
+    """
     target_dir = _resolve_aex_dir(aex_id, root_dir)
     mf_path = _find_manifest_file(target_dir)
     if mf_path is None:
@@ -337,7 +357,7 @@ def save_aex_credentials(
         clean_v = str(v or "").replace("\r", "").replace("\n", "").strip()
         updates[clean_k] = clean_v
 
-    target_env = Path(env_path) if env_path else ENV_FILE_PATH
+    target_env = Path(env_path) if env_path else KEY_FILE_PATH
     lines: List[str] = []
     if target_env.is_file():
         lines = target_env.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -352,28 +372,24 @@ def save_aex_credentials(
                 seen.add(key)
                 if updates[key]:
                     new_lines.append(f"{key}={updates[key]}")
-                    os.environ[key] = updates[key]
-                else:
-                    os.environ.pop(key, None)
                 continue
         new_lines.append(line)
 
     for key, val in updates.items():
         if key not in seen and val:
             new_lines.append(f"{key}={val}")
-            os.environ[key] = val
 
-    target_env.parent.mkdir(parents=True, exist_ok=True)
-    target_env.write_text("\n".join(new_lines) + ("\n" if new_lines else ""), encoding="utf-8")
-    try:
-        os.chmod(target_env, 0o600)
-    except OSError:
-        pass
+    _write_private(target_env, "\n".join(new_lines) + ("\n" if new_lines else ""))
+    for key, val in updates.items():
+        if val:
+            os.environ[key] = val
+        else:
+            os.environ.pop(key, None)
 
     return {
         "status": "ok",
         "id": manifest.id,
-        "credential_status": get_aex_credential_status(manifest, env_path=target_env),
+        "credential_status": get_aex_credential_status(manifest, env_path=env_path),
     }
 
 

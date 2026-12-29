@@ -6,6 +6,7 @@ sichere `.env`-Credentials, README-Dokumentation und Dry-Run-Test.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -29,6 +30,8 @@ from backend.arcx_loader import (
     update_aex_manifest,
 )
 from backend.arcx_runtime import execute_aex_plugin
+
+logger = logging.getLogger("archon.arcx")
 
 router = APIRouter(dependencies=[Depends(forbid_viewer_writes)], tags=["aex"])
 
@@ -155,12 +158,15 @@ def api_get_aex_readme(aex_id: str, remote: bool = False):
 
 @router.post("/api/aex/{aex_id}/credentials")
 def api_save_aex_credentials(aex_id: str, request: Request, body: SaveAexCredentialsRequest):
-    """Speichert deklarierte API-Keys/Zugangsdaten sicher in `.env` (0600, nie Klartext zurück)."""
+    """Speichert deklarierte API-Keys/Zugangsdaten in `data/arcx_keys.env` (0600, nie Klartext zurück)."""
     require_admin_or_503(request)
     try:
         return save_aex_credentials(aex_id, body.secrets)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    except OSError as exc:
+        logger.error("[ARCX] Schluessel fuer %s nicht gespeichert: %s", aex_id, exc)
+        raise HTTPException(status_code=500, detail="Der Schlüssel konnte nicht gespeichert werden, weil Archon die Datei nicht schreiben darf.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 

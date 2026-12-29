@@ -2,6 +2,9 @@
 Discovery, OmniRoute-Proxy-Env, GitHub-Inspector & HITL-Approve."""
 from __future__ import annotations
 
+import json
+import os
+
 import pytest
 
 from backend.arcx_loader import (
@@ -103,6 +106,7 @@ def test_aex_wired_into_workflow_studio_and_fastapi():
     assert any(f.get("key") == "workspace_dir" for f in schema["fields"])
 
     import warnings
+
     import main as app_main
 
     with warnings.catch_warnings():
@@ -159,6 +163,7 @@ def test_aex_toggle_config_update_and_delete(tmp_path):
 @pytest.mark.asyncio
 async def test_aex_runtime_cli_execution_and_guards(tmp_path, monkeypatch):
     import sys
+
     from backend.arcx_loader import toggle_aex_manifest
     from backend.arcx_runtime import execute_aex_plugin
 
@@ -267,7 +272,7 @@ def test_aex_v11_core_hook_blocked_for_external_import():
 
 
 def test_aex_v11_credentials_vault_never_leaks_and_enforces_schema(tmp_path):
-    from backend.arcx_loader import get_aex_credential_status, save_aex_credentials
+    from backend.arcx_loader import save_aex_credentials
 
     approve_and_save_aex_manifest(
         {
@@ -286,6 +291,48 @@ def test_aex_v11_credentials_vault_never_leaks_and_enforces_schema(tmp_path):
     res = save_aex_credentials("erp-demo", {"DEMO_ERP_TOKEN": "placeholder-token-123"}, root_dir=tmp_path, env_path=env_file)
     assert res["credential_status"][0]["configured"] is True
     assert "placeholder-token-123" not in str(res)
+
+
+def _demo_with_key(root):
+    approve_and_save_aex_manifest(
+        {"aex_version": "1.1", "id": "key-demo", "name": "Demo", "adapter": {"type": "http", "protocol": "rest", "endpoint": "https://api.example.com/v1"},
+         "credentials": [{"env_key": "DEMO_KEY", "label": "Schlüssel", "required": True}]}, root_dir=root)
+
+
+def test_keys_go_to_their_own_file_and_hermes_env_stays_untouched(tmp_path, monkeypatch):
+    from backend import arcx_loader
+
+    _demo_with_key(tmp_path)
+    hermes, own = tmp_path / "hermes.env", tmp_path / "data" / "arcx_keys.env"
+    hermes.write_text("DEMO_KEY=alt\nANDERER=1\n", encoding="utf-8")
+    monkeypatch.setattr(arcx_loader, "ENV_FILE_PATH", hermes)
+    monkeypatch.setattr(arcx_loader, "KEY_FILE_PATH", own)
+    monkeypatch.setenv("DEMO_KEY", "")
+    manifest = arcx_loader.AexManifest.model_validate(json.loads(next((tmp_path / "key-demo").glob("*.json")).read_text(encoding="utf-8")))
+    assert arcx_loader.resolve_aex_credential_values(manifest) == {"DEMO_KEY": "alt"}
+    assert arcx_loader.save_aex_credentials("key-demo", {"DEMO_KEY": "neu"}, root_dir=tmp_path)["credential_status"][0]["configured"]
+    monkeypatch.setenv("DEMO_KEY", "")  # wie nach einem Neustart
+    assert arcx_loader.resolve_aex_credential_values(manifest) == {"DEMO_KEY": "neu"}
+    assert hermes.read_text(encoding="utf-8") == "DEMO_KEY=alt\nANDERER=1\n" and [f.name for f in own.parent.iterdir()] == ["arcx_keys.env"]
+    assert os.name == "nt" or own.stat().st_mode & 0o777 == 0o600
+
+
+def test_a_key_that_cannot_be_written_is_reported_and_not_used(tmp_path, monkeypatch):
+    from fastapi import HTTPException
+
+    from archon.routers import arcx as router
+    from backend import arcx_loader
+
+    _demo_with_key(tmp_path)
+    blocked = tmp_path / "datei"
+    blocked.write_text("", encoding="utf-8")
+    monkeypatch.setattr(arcx_loader, "AEX_ROOT_DIR", tmp_path)
+    monkeypatch.setattr(arcx_loader, "KEY_FILE_PATH", blocked / "arcx_keys.env")
+    monkeypatch.setattr(router, "require_admin_or_503", lambda _request: None)
+    monkeypatch.setenv("DEMO_KEY", "")
+    with pytest.raises(HTTPException) as caught:
+        router.api_save_aex_credentials("key-demo", None, router.SaveAexCredentialsRequest(secrets={"DEMO_KEY": "neu"}))
+    assert caught.value.status_code == 500 and "nicht gespeichert" in caught.value.detail and not os.environ["DEMO_KEY"]
 
 
 @pytest.mark.asyncio
@@ -337,6 +384,7 @@ async def test_aex_v11_ros2_safety_gate_mqtt_packets_and_a2a(tmp_path):
 
 def test_archon_nexus_registry_load_install_and_tamper_detection(tmp_path):
     import json
+
     from backend.arcx_loader import install_from_nexus_registry, load_nexus_registry
 
     cat = load_nexus_registry()

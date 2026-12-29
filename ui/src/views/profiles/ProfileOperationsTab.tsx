@@ -203,7 +203,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
       </section>
 
       {/* Gateway-Lifecycle */}
-      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 -mt-10" aria-label="Gateway">
+      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label="Gateway">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-bold text-[var(--text-primary)]">Gateway</span>
           <span className="ml-auto flex items-center gap-1.5">

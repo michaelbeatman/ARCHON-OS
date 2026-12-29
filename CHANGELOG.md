@@ -4,6 +4,8 @@
 
 - **Grunddesign fest eingebaut:** Der Studio-Look steckt direkt in den Bausteinen und Seiten der Oberfläche statt in einer Überlagerung. `tests/test_grunddesign_fest.py` schlägt an, wenn er verändert wird.
 - **UI-Pakete 1–4 aus v0.7.4.2 zurückgenommen:** Sie hatten das Grunddesign geleert und Menü, Reiter und Dashboard umgebaut. Der Studio-Look vom 28.12. gilt wieder. Seitenleiste mit Untertiteln, Reiter-Kacheln, Seitenkopf und Dashboard sind wie in `v0.7.4.1`, die Schnellsuche (`Strg+K`) entfällt.
+- **Anzeigefehler behoben:** Der Watchdog passt auch auf schmalere Bildschirme und lässt sich links wieder einklappen, Hinweisfelder und Überschriften werden nicht mehr abgeschnitten, und die Knöpfe „Neue Aufgabe“, „VoiceOver-Studio“, „Zurücksetzen“ und die Dashboard-Einstellungen sind wieder sichtbar.
+- **Token-Aktivität:** Feste Stufen von 10 Minuten bis Jahre statt eines Reglers, dazu Balken mit Skala, Kennzahlen und genauen Werten. Die gewählte Stufe springt nicht mehr von selbst zurück.
 - **Organigramm:** Beziehungen lassen sich ziehen und Vorgesetzte bearbeiten; Kreisbeziehungen werden abgelehnt.
 - **Korrekturen:** Bearbeiteter Mahntext wird übernommen, Bausteine der Berichtsvorlagen lassen sich umsortieren, wirkungslose Schaltflächen sind angeschlossen, „Neue Aufgabe“ und die Systemübersicht rufen die richtigen API-Adressen auf.
 

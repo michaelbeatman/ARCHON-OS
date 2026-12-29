@@ -33,7 +33,7 @@ export function BasketTab({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-      <Card className="-mt-2 w-[356px] px-3 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-3">
+      <Card className="px-3 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] flex items-center justify-center text-[var(--status-warning)] shrink-0">
             <ShoppingBag className="w-5 h-5" />
@@ -70,7 +70,6 @@ export function BasketTab({
       <Card className="flex-1 min-h-0 p-3 overflow-y-auto archon-scroll">
         {basket.length === 0 ? (
           <EmptyState
-            className="w-[996px]"
             icon={<ShoppingBag className="w-4 h-4" />}
             title="Der Sammelkorb ist leer"
             description={t(

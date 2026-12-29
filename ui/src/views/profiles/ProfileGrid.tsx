@@ -153,7 +153,7 @@ export function ProfileGrid({
         </button>
       </div>
       {filtersDirty && (
-        <Button size="xs" variant="ghost" onClick={onResetFilters} className="hidden!">
+        <Button size="xs" variant="ghost" onClick={onResetFilters} className="self-start">
           {t("ui.agent_profiles.reset", "Zurücksetzen")}
         </Button>
       )}

@@ -32,7 +32,7 @@ export function SourcesTab({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto archon-scroll pr-0.5">
-      <Card className="px-3 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-3 -mt-2 w-[356px]">
+      <Card className="px-3 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--status-info-bg)] border border-[var(--status-info-border)] flex items-center justify-center text-[var(--status-info)] shrink-0">
             <Radar className="w-5 h-5" />
@@ -69,7 +69,7 @@ export function SourcesTab({
             )}
           />
         ) : (
-          <div className="space-y-2 w-[996px]">
+          <div className="space-y-2">
             {sorted.map((tgt) => (
               <div
                 key={tgt.id ?? tgt.name}

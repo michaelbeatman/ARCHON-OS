@@ -43,7 +43,7 @@ export function Banner({ tone = "info", title, description, action, onDismiss, c
   return (
     <div
       role={tone === "danger" || tone === "warning" ? "alert" : "status"}
-      className={cn("os-banner m-0! ml-4! flex w-[192px]! items-start gap-2.5 rounded-[var(--ds-radius-md)] border-0! bg-transparent! p-px!", t.box, className)}
+      className={cn("os-banner m-0! ml-4! flex items-start gap-2.5 rounded-[var(--ds-radius-md)] border-0! bg-transparent! p-px!", t.box, className)}
       {...props}
     >
       <span className="mt-0.5">{t.icon}</span>

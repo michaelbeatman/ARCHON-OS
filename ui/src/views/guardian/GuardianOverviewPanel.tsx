@@ -3,7 +3,8 @@ import { Activity, BarChart3, Search } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { GuardianSessionUsage, GuardianStats } from "@/lib/api";
-import { buildTokenBuckets, formatDataSince, TOKEN_RESOLUTION_MAX, type TokenResolution } from "@/lib/tokenBuckets";
+import { TokenResolutionTabs } from "@/components/charts/TokenResolutionTabs";
+import { buildTokenBuckets, formatDataSince, type TokenResolution } from "@/lib/tokenBuckets";
 import {
   barHeightClass,
   compactNumber,
@@ -330,20 +331,7 @@ function TrendCard({ t, stats, loading }: { t: TFn; stats: GuardianStats | null;
           <BarChart3 className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
           <CardTitle>{t("view.guardian.chart_title", "Token- & Kostenverlauf")}</CardTitle>
         </div>
-        <label className="flex items-center gap-2 text-xs font-mono font-sans! text-[var(--text-muted)] shrink-0">
-          <span>Auflösung:</span>
-          <input
-            type="range"
-            min={0}
-            max={TOKEN_RESOLUTION_MAX}
-            step={1}
-            value={resolution}
-            onChange={(e) => setResolution(Number(e.target.value) as TokenResolution)}
-            className="w-20 accent-[var(--accent-primary)] cursor-pointer"
-            aria-label="Zeitreihen-Auflösung"
-          />
-          <span className="font-semibold text-[var(--text-primary)] min-w-[124px]">{resLabel}</span>
-        </label>
+        <TokenResolutionTabs value={resolution} onChange={setResolution} />
       </CardHeader>
       <CardContent>
         {loading && bars.length === 0 && <Skeleton className="h-24 w-full" />}

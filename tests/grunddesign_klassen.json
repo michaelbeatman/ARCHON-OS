@@ -22,8 +22,7 @@
   "border-0!": 1,
   "m-0!": 1,
   "ml-4!": 1,
-  "p-px!": 1,
-  "w-[192px]!": 1
+  "p-px!": 1
  },
  "ui/src/components/ui/Button.tsx": {
   "leading-[1.3333]": 1,
@@ -102,7 +101,6 @@
  },
  "ui/src/views/dashboard/DashboardView.tsx": {
   "-m-[2px]": 1,
-  "hidden!": 1,
   "light:bg-white": 1
  },
  "ui/src/views/inbox/InboxView.tsx": {
@@ -119,8 +117,7 @@
   "h-6": 1,
   "light:text-[var(--ds-label)]": 1,
   "mt-2": 1,
-  "text-[18px]/[24px]": 1,
-  "w-[88px]": 1
+  "text-[18px]/[24px]": 1
  },
  "ui/src/views/logs/AuditLogTab.tsx": {
   "-mt-2": 2
@@ -138,9 +135,6 @@
  },
  "ui/src/views/operations/KanbanBoard.tsx": {
   "shadow-[var(--ds-shadow-column)]": 1
- },
- "ui/src/views/operations/KanbanToolbar.tsx": {
-  "hidden": 2
  },
  "ui/src/views/operations/OperationsKanbanView.tsx": {
   "light:bg-white": 1,
@@ -199,7 +193,6 @@
   "w-full": 1
  },
  "ui/src/views/profiles/ProfileBotScreenTab.tsx": {
-  "-mt-10": 1,
   "h-[792px]": 1,
   "mt-8": 1
  },
@@ -248,7 +241,6 @@
  },
  "ui/src/views/profiles/ProfileGrid.tsx": {
   "h-full": 1,
-  "hidden!": 1,
   "p-2": 1
  },
  "ui/src/views/profiles/ProfileMarketplaceTab.tsx": {
@@ -259,7 +251,6 @@
   "light:text-[var(--ds-label)]": 1
  },
  "ui/src/views/profiles/ProfileOperationsTab.tsx": {
-  "-mt-10": 1,
   "h-[792px]": 1,
   "mt-8": 1
  },
@@ -291,23 +282,20 @@
   "h-6": 1,
   "light:text-[var(--ds-label)]": 1,
   "mt-2": 1,
-  "text-[18px]/[24px]": 1,
-  "w-[88px]": 1
+  "text-[18px]/[24px]": 1
  },
  "ui/src/views/showroom/FileTreePanel.tsx": {
   "-mt-2": 2,
   "h-6": 2,
   "light:text-[var(--ds-label)]": 1,
   "mt-2": 1,
-  "text-[18px]/[24px]": 1,
-  "w-[88px]": 1
+  "text-[18px]/[24px]": 1
  },
  "ui/src/views/showroom/ReportsPanel.tsx": {
   "h-6": 1,
   "light:text-[var(--ds-label)]": 1,
   "mt-2": 1,
-  "text-[18px]/[24px]": 1,
-  "w-[88px]": 1
+  "text-[18px]/[24px]": 1
  },
  "ui/src/views/showroom/ShowroomView.tsx": {
   "gap-2": 4,
@@ -321,41 +309,19 @@
   "p-1": 1,
   "shadow-[var(--ds-shadow-raised)]": 1
  },
- "ui/src/views/watchdog/BasketTab.tsx": {
-  "-mt-2": 1,
-  "w-[356px]": 1,
-  "w-[996px]": 1
- },
  "ui/src/views/watchdog/FreeTierTab.tsx": {
   "-mt-2": 2,
-  "w-[356px]": 1,
-  "w-[996px]": 1
- },
- "ui/src/views/watchdog/MarketRadarTab.tsx": {
-  "w-[356px]": 1,
-  "w-[996px]": 1
- },
- "ui/src/views/watchdog/OptionsTab.tsx": {
-  "w-[356px]": 1
+  "2xl:w-[356px]": 1
  },
  "ui/src/views/watchdog/RadarTab.tsx": {
   "-mt-2": 2,
-  "w-[356px]": 1,
-  "w-[484px]": 1,
-  "w-[996px]": 1
- },
- "ui/src/views/watchdog/SourcesTab.tsx": {
-  "-mt-2": 1,
-  "w-[356px]": 1,
-  "w-[996px]": 1
+  "2xl:w-[356px]": 1,
+  "2xl:w-[484px]": 1
  },
  "ui/src/views/watchdog/WatchdogView.tsx": {
   "gap-2": 1,
   "light:bg-white": 1,
   "p-2": 1
- },
- "ui/src/views/watchdog/YouTubeRadarTab.tsx": {
-  "w-[996px]": 1
  },
  "ui/src/views/workflows/WorkflowStationConfigModal.tsx": {
   "rounded-[10px]": 3,

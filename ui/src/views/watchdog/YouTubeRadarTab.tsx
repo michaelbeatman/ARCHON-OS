@@ -207,7 +207,7 @@ export function YouTubeRadarTab() {
       {notice && <Banner tone="success" description={notice} onDismiss={() => setNotice("")} />}
 
       <Card className="flex shrink-0 flex-col gap-2.5 p-2.5">
-        <div className="flex flex-wrap items-center gap-2 w-[996px]">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={region} onChange={(e) => { setRegion(e.target.value); setResults(null); resetFilters(); }} aria-label="Land">
             {REGIONS.map(([id, name]) => (
               <option key={id} value={id}>{name}</option>

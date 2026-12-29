@@ -209,7 +209,7 @@ export function FileTreePanel({
       <div className="flex shrink-0 items-center justify-between gap-1 -mt-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
-          <h2 className="truncate font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)] mt-2 h-6 w-[88px] text-[18px]/[24px] light:text-[var(--ds-label)]">
+          <h2 className="truncate font-mono font-sans! font-bold uppercase tracking-tight text-[var(--text-primary)] mt-2 h-6 text-[18px]/[24px] light:text-[var(--ds-label)]">
             {t("view.showroom.tree_title", "Projekt-Explorer")}
           </h2>
         </div>

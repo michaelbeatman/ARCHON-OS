@@ -78,24 +78,18 @@ export function KanbanToolbar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onNewTask}
-          className="h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 hidden"
-        >
+        <Button variant="primary" onClick={onNewTask}>
           <Plus className="w-3.5 h-3.5" />
           <span>{t("view.operations.action_new_task", "Neue Aufgabe")}</span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
           onClick={() => setStudioOpen(true)}
-          className="h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] dark:text-[var(--ds-danger)] hidden"
           title="Persistentes 3-Spur VoiceOver-Studio (Mini-DAW) öffnen"
         >
           <Mic className="w-3.5 h-3.5" />
           <span>VoiceOver-Studio</span>
-        </button>
+        </Button>
 
         <VoiceOverStudioModal
           open={studioOpen}

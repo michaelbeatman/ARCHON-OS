@@ -165,7 +165,7 @@ export function MarketRadarTab() {
   return (
     <div className="flex flex-col gap-3">
       {/* Read-Only Governance-Hinweis */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-success)] w-[356px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-success)]">
         <span className="flex items-center gap-1.5 font-semibold">
           <ShieldCheck className="h-4 w-4 text-[var(--ds-success)]" />
           M143 Markt-Radar — Strikt Read-Only (0 Broker-/Wallet-Keys, Zitationspflicht pro Datenpunkt)
@@ -189,7 +189,7 @@ export function MarketRadarTab() {
 
       {/* Watchlist hinzufügen + Scan */}
       <Card>
-        <CardHeader className="flex w-[996px] flex-row flex-wrap items-center justify-between gap-2 py-2.5">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 py-2.5">
           <CardTitle className="flex items-center gap-1.5 text-xs">
             <TrendingUp className="h-4 w-4 text-[var(--ds-accent)]" />
             Read-Only Watchlist (Yahoo Finance / CoinGecko — ohne API-Key)

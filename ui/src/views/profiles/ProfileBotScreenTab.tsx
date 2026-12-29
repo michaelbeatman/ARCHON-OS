@@ -170,7 +170,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
       </section>
 
       {/* Takeover / Resume / Abort */}
-      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 -mt-10" aria-label={t("view.agent_profiles.bs_takeover_title", "Übernahme")}>
+      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label={t("view.agent_profiles.bs_takeover_title", "Übernahme")}>
         <div className="flex flex-wrap items-end gap-1.5">
           <label className="min-w-[180px] flex-1">
             <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">

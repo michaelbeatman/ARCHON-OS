@@ -6,8 +6,6 @@
 /** 0 = 10 Min, 1 = Stunden, 2 = Tage, 3 = Wochen, 4 = Monate, 5 = Jahre. */
 export type TokenResolution = 0 | 1 | 2 | 3 | 4 | 5;
 
-export const TOKEN_RESOLUTION_MAX = 5;
-
 export interface TokenSessionPoint {
   ts: number;
   tokens: number;

@@ -290,7 +290,10 @@ export function RadarTab(props: RadarTabProps) {
   return (
     <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
       <Card
-        className="-mt-2 w-[356px] shrink-0 flex flex-col overflow-hidden transition-all"
+        className={cn(
+          "-mt-2 shrink-0 flex flex-col overflow-hidden transition-all",
+          sourcesCollapsed ? "w-14" : "w-60 2xl:w-[356px]",
+        )}
       >
         {sourcesCollapsed ? (
           <div className="flex flex-col items-center gap-2 p-1.5 border-b border-[var(--border-subtle)]">
@@ -462,7 +465,7 @@ export function RadarTab(props: RadarTabProps) {
       </Card>
 
       <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3 overflow-hidden">
-        <Card className="px-2.5 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2 -mt-2 w-[996px]">
+        <Card className="px-2.5 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2 -mt-2">
           <div className="flex-1 min-w-[180px] max-w-md">
             <Input
               value={findingSearch}
@@ -560,14 +563,14 @@ export function RadarTab(props: RadarTabProps) {
             </div>
           </Card>
 
-          <Card className="shrink-0 hidden lg:flex flex-col overflow-hidden w-[360px]">
+          <Card className="shrink-0 hidden lg:flex flex-col overflow-hidden w-[360px] 2xl:w-[484px]">
             <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0">
               <FileCheck className="w-3.5 h-3.5 text-[var(--status-warning)]" />
               <span className="text-xs font-bold font-mono font-sans! uppercase tracking-wider text-[var(--text-primary)] truncate">
                 {t("view.watchdog.detail_title", "Fund-Details & Aktionen")}
               </span>
             </div>
-            <div className="w-[484px] flex-1 min-h-0 overflow-y-auto archon-scroll p-3 space-y-3 text-xs select-text">
+            <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-3 space-y-3 text-xs select-text">
               {!selectedFinding ? (
                 <EmptyState
                   icon={<MousePointerClick className="w-4 h-4" />}

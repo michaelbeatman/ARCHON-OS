@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import threading
 from typing import Any, Dict, List, Optional
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -520,7 +521,7 @@ class EUAIActInventoryManager:
         inventory = sorted(inventory, key=lambda x: (tier_order.get(x["risk_tier"], 9), x["agent_name"]))
 
         if save:
-            tmp = f"{self.inventory_file}.tmp.{os.getpid()}"
+            tmp = f"{self.inventory_file}.tmp.{os.getpid()}.{threading.get_ident()}"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(inventory, f, ensure_ascii=False, indent=2)
             os.replace(tmp, self.inventory_file)
@@ -672,7 +673,7 @@ class EUAIActInventoryManager:
         else:
             return None
 
-        tmp = f"{self.inventory_file}.tmp.{os.getpid()}"
+        tmp = f"{self.inventory_file}.tmp.{os.getpid()}.{threading.get_ident()}"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(inventory, f, ensure_ascii=False, indent=2)
         os.replace(tmp, self.inventory_file)

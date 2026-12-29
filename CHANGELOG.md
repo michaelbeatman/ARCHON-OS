@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- **Oberfläche neu aufgeräumt:** ruhigere Seiten in allen Bereichen, gleiche Bausteine, weniger Fachsprache. Funktionen bleiben erhalten; manche sind an einen neuen Ort gezogen.
+- **Einstellungen:** eine eigene Seite mit neun Bereichen und Suche statt des Fensters.
+- **Fenster und Handy:** Agenten-Gateway, Modellpreise, Prompt Studio und Einrichtung neu aufgebaut; am Handy lässt sich direkt auf der Startseite freigeben.
+- **Behoben:** fehlende deutsche Texte in der Einrichtung, falscher Fortschrittsbalken am Handy, Versionsnummer in der Verfahrensdokumentation, gelegentlicher Fehler im KI-Verzeichnis.
+
 ## [v0.7.4.3] — 2026-12-29
 
 - **Grunddesign fest eingebaut:** Der Studio-Look steckt direkt in den Bausteinen und Seiten der Oberfläche statt in einer Überlagerung. `tests/test_grunddesign_fest.py` schlägt an, wenn er verändert wird.

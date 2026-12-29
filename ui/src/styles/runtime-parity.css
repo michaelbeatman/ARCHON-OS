@@ -121,6 +121,7 @@ html { font-size: 16px !important; }
    war der Footer 13px zu kurz und die Navigation entsprechend zu hoch. */
 #archon-sidebar-footer { padding: 4px 10px !important; }
 #archon-sidebar-footer > * + * { margin-top: 4px !important; }
+#archon-sidebar-footer > div:nth-child(5) { margin-top: 9px !important; }
 #archon-sidebar-footer > div:nth-child(3) { height: 26px !important; }
 #archon-sidebar-footer > div:nth-child(4) { height: 12px !important; }
 

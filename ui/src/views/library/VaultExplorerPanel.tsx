@@ -129,7 +129,7 @@ export function VaultExplorerPanel({
           className="h-7 shrink-0 text-xs"
         />
 
-        <div className="min-h-0 flex-1 overflow-auto pr-0.5">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-0.5">
           {controller.treeError ? (
             <GateHint error={controller.treeError} />
           ) : controller.treeLoading && controller.tree.length === 0 ? (
@@ -145,7 +145,7 @@ export function VaultExplorerPanel({
                 : "Der Vault ist leer."}
             </p>
           ) : (
-            <div className="min-w-max pb-2">
+            <div className="pb-2">
               <TreeNodeList
                 nodes={filtered}
                 depth={0}
@@ -278,7 +278,7 @@ function TreeNodeList({
   onSelect: (node: FilteredNode) => void;
 }) {
   return (
-    <div className={cn("space-y-0.5", depth > 0 && "ml-2.5 border-l border-[var(--border-subtle)] pl-2")}>
+    <div className={cn("space-y-0.5", depth > 0 && "border-l border-[var(--border-subtle)]", depth > 0 && (depth <= 3 ? "ml-2.5 pl-2" : "ml-0.5 pl-1"))}>
       {nodes.map((node) => (
         <TreeRow
           key={node.path}
@@ -337,7 +337,7 @@ function TreeRow({
           ) : (
             <Folder className="h-3.5 w-3.5 shrink-0 text-[var(--status-warning)]" />
           )}
-          <span className="truncate font-mono font-sans! text-xs font-semibold">{node.name}</span>
+          <span className="min-w-0 truncate font-mono font-sans! text-xs font-semibold">{node.name}</span>
           <span className="ml-auto shrink-0 pl-1 font-mono font-sans! text-xs text-[var(--text-muted)]">
             {children.length}
           </span>
@@ -381,7 +381,7 @@ function TreeRow({
       ) : (
         <FileQuestion className="h-3 w-3 shrink-0" />
       )}
-      <span className="truncate font-mono font-sans! text-xs">{node.name}</span>
+      <span className="min-w-0 truncate font-mono font-sans! text-xs">{node.name}</span>
       <span className="ml-auto flex shrink-0 items-center gap-1 pl-1">
         {node.size !== undefined && (
           <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">

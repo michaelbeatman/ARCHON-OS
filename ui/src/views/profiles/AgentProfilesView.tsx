@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Fingerprint, IdCard, LayoutDashboard, MessageSquare, Monitor, RefreshCw, Store, Workflow, Wrench, X } from "lucide-react";
+import { menuTitle } from "@/nav/navigation";
 import { apiFetch } from "@/lib/api";
 import { PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -202,7 +203,7 @@ export function AgentProfilesView() {
         <PageHeader
           className="kader-kopf relative z-20 overflow-visible border-b-0"
           compactTitle
-          title={t("view.agent_profiles.agentenkader", "Agentenkader")}
+          title={menuTitle("/agenten-kader")}
           subtitle={
             // Zeile immer belegen, damit die Überschrift beim Melden nicht springt.
             <span id="agent-status-message" role="status" className="flex min-h-4 items-center gap-1 text-[var(--ds-success)]">

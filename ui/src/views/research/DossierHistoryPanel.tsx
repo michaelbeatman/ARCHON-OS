@@ -31,7 +31,7 @@ export function DossierHistoryPanel({
   );
 
   return (
-    <Card className="flex flex-col min-h-0">
+    <Card className="flex min-h-0 min-w-0 flex-1 flex-col">
       <CardHeader className="shrink-0">
         <CardTitle>{t("view.research.dossiers_title", "GESPEICHERTE DOSSIERS")}</CardTitle>
         <Badge tone={entries.length ? "neutral" : "warning"}>

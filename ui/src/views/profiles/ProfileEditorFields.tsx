@@ -72,9 +72,9 @@ export function ProfileEditorFields({
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
 
   return (
-    <div className="flex min-h-full flex-col gap-3 mt-2.5 h-[728px] p-1">
+    <div className="@container flex min-h-full flex-col gap-3 mt-2.5 h-[728px] p-1">
       <SectionLabel className="text-[16px]/[1.3333] light:text-white">{t("view.agent_profiles.section_identity", "Identität")}</SectionLabel>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 @[340px]:grid-cols-2">
         <Field
           label={t("view.agent_profiles.persoenlicher_name", "Persönlicher Name")}
           htmlFor="prof-person"
@@ -142,8 +142,8 @@ export function ProfileEditorFields({
       </Field>
 
       <SectionLabel>{t("view.agent_profiles.section_model", "Modell & Reasoning")}</SectionLabel>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="sm:col-span-2">
+      <div className="grid grid-cols-1 gap-2 @[340px]:grid-cols-2">
+        <div className="col-span-full">
           <ProviderModelPicker
             provider={draft.provider}
             model={draft.model}
@@ -196,7 +196,7 @@ export function ProfileEditorFields({
       <Field
         label={t("view.agent_profiles.beschreibung", "Kurzbeschreibung")}
         htmlFor="prof-description"
-        className="flex h-[252px] min-h-0 flex-1 flex-col gap-0.5 space-y-0"
+        className="flex h-[252px] min-h-36 flex-1 flex-col gap-0.5 space-y-0"
       >
         {/* Die Box nimmt den Restplatz. Das Feld liegt darin und drückt die Spalte nie über den
             Rand; eine Höhe aus dem CSS-Studio gilt trotzdem (höchstens bis zur Unterkante). */}

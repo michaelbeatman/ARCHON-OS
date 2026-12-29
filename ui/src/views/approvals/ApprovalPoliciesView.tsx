@@ -1,3 +1,4 @@
+import { menuTitle } from "@/nav/navigation";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
@@ -103,7 +104,7 @@ export function ApprovalPoliciesView() {
       padded={false}
       header={
         <PageHeader
-          title={t("view.approval_policies.title", "Autonomie & Freigaben")}
+          title={menuTitle("/autonomie")}
           subtitle={t(
             "view.approval_policies.subtitle",
             "Schwellenwerte, 4-Augen-Prinzip, 24h-Eskalationsfristen & lückenlose SHA-256 Hashverkettung",

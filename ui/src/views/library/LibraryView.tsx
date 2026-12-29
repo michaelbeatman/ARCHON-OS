@@ -1,3 +1,4 @@
+import { menuTitle } from "@/nav/navigation";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
@@ -71,7 +72,7 @@ export default function LibraryView() {
       padded={false}
       header={
         <PageHeader
-          title={tf("view.library.title", "Zentralbibliothek")}
+          title={menuTitle("/zentralbibliothek")}
           subtitle={tf(
             "view.library.subtitle",
             "Obsidian-Vault, Dokumenten-Katalog und adaptives Memory an einem Ort.",

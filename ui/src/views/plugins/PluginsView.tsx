@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { menuTitle } from "@/nav/navigation";
 import { apiFetch } from "@/lib/api";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import {
@@ -33,7 +34,6 @@ import {
   SyncHeaderButton,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { useI18n } from "@/lib/i18n";
 import { AexCreateImportModal } from "./ArcxCreateImportModal";
 import {
   ADAPTER_LABELS,
@@ -43,7 +43,6 @@ import {
 } from "./arcxTypes";
 
 export function PluginsView() {
-  const { t } = useI18n();
   const [items, setItems] = useState<AexItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -340,7 +339,7 @@ export function PluginsView() {
           title={
             <span className="flex items-center gap-2.5">
               <Puzzle className="h-6 w-6 shrink-0 text-[var(--ds-accent)]" aria-hidden />
-              {t("view.plugins.title", "Erweiterungen & ARCX v1.1 Studio")}
+              {menuTitle("/plugins")}
             </span>
           }
           subtitle="Archon Extension Standard (ARCX) & ARCHON-NEXUS — Core-Hooks, ERP, Media, OCR, WASM, A2A, MQTT & ROS 2"
@@ -508,7 +507,7 @@ export function PluginsView() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 [&>button]:whitespace-nowrap">
                   <Button variant="secondary" size="xs" onClick={() => void handleDryRunTest()} disabled={busy}>
                     <FlaskConical className="h-3.5 w-3.5" />
                     Dry-Run Test
@@ -561,12 +560,12 @@ export function PluginsView() {
               {/* API-Keys & Zugangsdaten (.env, 0600) */}
               {(selected.credential_status?.length ?? 0) > 0 && (
                 <div className="space-y-2.5 rounded-[var(--ds-radius-md)] p-3 m-1!">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--ds-text-primary)]">
                       <KeyRound className="h-4 w-4 text-[var(--ds-accent)]" />
-                      API-Keys &amp; Zugangsdaten (sicher in <code>.env</code>)
+                      <span>API-Keys &amp; Zugangsdaten (sicher in <code>.env</code>)</span>
                     </span>
-                    <Button variant="primary" size="xs" onClick={() => void handleSaveCredentials()} disabled={busy}>
+                    <Button variant="primary" size="xs" className="whitespace-nowrap" onClick={() => void handleSaveCredentials()} disabled={busy}>
                       Keys speichern
                     </Button>
                   </div>

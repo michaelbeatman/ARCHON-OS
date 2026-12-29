@@ -1,3 +1,4 @@
+import { menuTitle } from "@/nav/navigation";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
@@ -68,7 +69,7 @@ export default function ShowroomView() {
       padded={false}
       header={
         <PageHeader
-          title={tf("view.showroom.title", "Showroom")}
+          title={menuTitle("/showroom")}
           subtitle={tf(
             "view.showroom.subtitle",
             "Projekt-Artefakte, Berichte und Micro-Apps an einem Ort.",

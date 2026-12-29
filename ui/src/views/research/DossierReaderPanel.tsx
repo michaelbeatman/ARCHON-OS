@@ -94,7 +94,7 @@ export function DossierReaderPanel({
   const qualityGate = runResult?.quality_gate;
 
   return (
-    <Card className="flex flex-col min-h-0">
+    <Card className="flex min-h-0 min-w-0 flex-1 flex-col">
       <CardHeader className="shrink-0 flex-wrap">
         <div className="min-w-0 flex items-center gap-2 flex-wrap">
           <CardTitle className="truncate">{t("nav.research", "Forschungslabor")}</CardTitle>

@@ -97,6 +97,6 @@
   "verification": {
     "state": "broken",
     "needs": "",
-    "note": "Es fehlt ein Remotion-Projekt, das gerendert werden kann."
+    "note": "Es fehlt ein Remotion-Projekt, das gerendert werden kann. Animierte Videos macht der Baustein HyperFrames."
   }
 }

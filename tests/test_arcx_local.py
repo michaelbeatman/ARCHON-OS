@@ -71,7 +71,7 @@ def folder(tmp_path, monkeypatch):
 
 def _run(module: str, inputs: dict, settings: dict, folder: Path) -> dict:
     run = importlib.import_module(f"backend.arcx_local.{module}").run_aex
-    extra = {"credentials": {}} if module in ("docling", "omnivoice") else {}
+    extra = {"credentials": {}} if module in ("docling", "hyperframes", "omnivoice") else {}
     return asyncio.run(run(inputs, settings, str(folder), node={"timeout_sec": 40}, **extra))
 
 
@@ -255,3 +255,19 @@ def test_docling_failure_is_an_error(server, folder, state, result, code):
     server.answers = {"/v1/convert/file/async": (200, {"task_id": "abcdefgh"}), "/v1/status/poll/abcdefgh": (200, {"task_status": state}),
                       "/v1/result/abcdefgh": (200, result)}
     assert _run("docling", _document(folder), {"server_url": server.url}, folder)["error_code"] == code
+
+
+def test_hyperframes_builds_the_page_itself(server, folder):
+    server.answers = {"/render": (200, {"success": True, "outputToken": "abc-123_token"}), "/outputs/abc-123_token": (200, b"\x00\x00\x00\x18ftypmp42")}
+    text = "Kardamom <script>x</script>\n- aus Guatemala\n\nZweites Bild"
+    res = _run("hyperframes", {"scenes": text, "aspect_ratio": "16:9"}, {"server_url": server.url}, folder)
+    assert res["status"] == "ok" and Path(res["video_path"]).read_bytes().endswith(b"ftypmp42")
+    page = json.loads(server.body("/render"))["html"]
+    assert "<script" not in page and page.count('class="clip"') == 2 and 'data-width="1920"' in page and ">aus Guatemala<" in page
+
+
+@pytest.mark.parametrize("inputs,settings", [
+    ({"scenes": ""}, {}), ({"scenes": "a\n\n" * 13}, {}), ({"scenes": "\n".join("abcdefgh")}, {}), ({"scenes": "a", "aspect_ratio": "2:1"}, {}),
+    ({"scenes": "a", "seconds_per_scene": "99"}, {}), ({"scenes": "a"}, {"accent": "red;}body{"})])
+def test_hyperframes_bad_input_sends_nothing(server, folder, inputs, settings):
+    assert _run("hyperframes", inputs, {"server_url": server.url, **settings}, folder)["error_code"] == "INPUT_INVALID" and not server.seen

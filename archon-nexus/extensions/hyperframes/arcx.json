@@ -1,0 +1,115 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "hyperframes",
+  "name": "Animiertes Video (HyperFrames)",
+  "version": "1.0.0",
+  "description": "Macht aus kurzen Texten ein animiertes Video mit Überschriften und Stichpunkten, für Shorts, Reels oder Präsentationen. Läuft auf deinem Rechner, ohne Kosten.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.hyperframes",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 1800,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [
+    {
+      "env_key": "HYPERFRAMES_TOKEN",
+      "label": "Schlüssel des HyperFrames-Servers",
+      "required": true,
+      "description": "Denkst du dir beim Start selbst aus",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "✨",
+    "banner_color": "#4f46e5",
+    "logo_url": "",
+    "docs_url": "https://hyperframes.heygen.com/packages/producer",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {
+    "server_url": "http://host.docker.internal:9847",
+    "background": "#0f172a",
+    "text_color": "#f8fafc",
+    "accent": "#f59e0b"
+  },
+  "inputs": {
+    "scenes": {
+      "type": "text",
+      "required": true,
+      "description": "Text der Bilder. Leerzeile trennt die Bilder, erste Zeile ist die Überschrift, bis zu sechs weitere Zeilen erscheinen nacheinander",
+      "filename": "",
+      "default": ""
+    },
+    "aspect_ratio": {
+      "type": "text",
+      "required": false,
+      "description": "9:16, 16:9, 1:1 oder 4:5",
+      "filename": "",
+      "default": "9:16"
+    },
+    "seconds_per_scene": {
+      "type": "text",
+      "required": false,
+      "description": "Sekunden je Bild, 1 bis 30. Leer richtet sich nach der Textlänge",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    },
+    "video_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Fertiges Video",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://github.com/heygen-com/hyperframes",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "lokaler HyperFrames-Server",
+    "note": "Mit dem echten Programm gerendert (Version 0.10.81)."
+  }
+}

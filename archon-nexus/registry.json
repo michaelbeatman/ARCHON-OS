@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-29T05:10:34+00:00",
+  "generated_at": "2026-12-29T05:17:12+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 49,
+  "count": 52,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -137,6 +137,52 @@
       "manifest_path": "extensions/api-finder/arcx.json",
       "readme_path": "extensions/api-finder/README.md",
       "sha256": "71734818c7875b4883fe3703ad4390a236eebc5e5988139154e8f1e60bee97a5"
+    },
+    {
+      "id": "browser-use",
+      "name": "Browser Use",
+      "version": "1.0.0",
+      "description": "Ein Agent öffnet Websites in einem Cloud-Browser, klickt sich durch und liefert das Ergebnis als Text. Mit Freigabe, Budget und fester Kostengrenze je Auftrag.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_irreversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": [
+          "fetch"
+        ]
+      },
+      "ui": {
+        "icon": "🌐",
+        "banner_color": "#fe750e",
+        "logo_url": "",
+        "docs_url": "https://docs.browser-use.com/cloud/api-v4-overview",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://browser-use.com",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "BROWSER_USE_API_KEY"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/browser-use/arcx.json",
+      "readme_path": "extensions/browser-use/README.md",
+      "sha256": "4c3aa061ce9edc33909f4155bd7781ac26efd40e0d5b74cfdd35a4294663da69"
     },
     {
       "id": "calendar-publish",
@@ -1060,6 +1106,50 @@
       "sha256": "2a01191e2482d23f98d9487f1e95c9f18efcede53d38a0bc21c24a0f6f6526da"
     },
     {
+      "id": "fish-audio",
+      "name": "Fish Audio",
+      "version": "1.0.0",
+      "description": "Sprecherstimme mit Fish Audio, auch in der eigenen dort angelegten Stimme. Mit Freigabe, Budget und Kostengrenze.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_irreversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🐟",
+        "banner_color": "#0ea5e9",
+        "logo_url": "",
+        "docs_url": "https://docs.fish.audio",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://fish.audio",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "FISH_API_KEY"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/fish-audio/arcx.json",
+      "readme_path": "extensions/fish-audio/README.md",
+      "sha256": "d73818fdbe097ae6f4ce9280f3e04bc17c2aa5efc4b77e3937acdffb2ba1567a"
+    },
+    {
       "id": "google-media",
       "name": "Google Video, Bild und Musik",
       "version": "1.1.0",
@@ -1238,6 +1328,50 @@
       "manifest_path": "extensions/higgsfield/arcx.json",
       "readme_path": "extensions/higgsfield/README.md",
       "sha256": "aa4dc99a13d8a11b273b953811a654980f3792e6280f6acb7f6d33bb364dd8e7"
+    },
+    {
+      "id": "hyperframes",
+      "name": "Animiertes Video (HyperFrames)",
+      "version": "1.0.0",
+      "description": "Macht aus kurzen Texten ein animiertes Video mit Überschriften und Stichpunkten, für Shorts, Reels oder Präsentationen. Läuft auf deinem Rechner, ohne Kosten.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "✨",
+        "banner_color": "#4f46e5",
+        "logo_url": "",
+        "docs_url": "https://hyperframes.heygen.com/packages/producer",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/heygen-com/hyperframes",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "HYPERFRAMES_TOKEN"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/hyperframes/arcx.json",
+      "readme_path": "extensions/hyperframes/README.md",
+      "sha256": "ab6d697ac09466d888c7e86bd2f939a6d253d14a1c8b5c0287b8ac4b5cc83651"
     },
     {
       "id": "image-gen",
@@ -1785,7 +1919,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/remotion-render/arcx.json",
       "readme_path": "extensions/remotion-render/README.md",
-      "sha256": "fc1f2ad1fb1a74df48a6637d04588776005fe7e2ff3f46cc16526b3f35dcf640"
+      "sha256": "f69d0d37ccb6637a6c05f96595b7ba813ab82b2d017c65678e14a7c482696da1"
     },
     {
       "id": "ros2-robot-bridge",

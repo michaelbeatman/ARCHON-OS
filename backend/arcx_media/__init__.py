@@ -76,6 +76,8 @@ class Job:
     node: Mapping[str, Any]
     deadline: float
     cost_usd: float = 0.0
+    # Setzt ein Baustein, wenn der Anbieter nach dem Auftrag den genauen Preis nennt.
+    final_usd: Optional[float] = None
     request_id: str = ""
     files: List[str] = field(default_factory=list)
 
@@ -145,7 +147,10 @@ class Job:
                     book(0.0)
                 raise
             try:
-                return await finish(sent)
+                done = await finish(sent)
+                if self.final_usd is not None:
+                    book(self.final_usd)
+                return done
             except JobFailed as exc:
                 book(exc.cost_usd)
                 raise

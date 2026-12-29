@@ -20,7 +20,8 @@ from tests.test_arcx_no_fakes import MANIFESTS
 MP4, MP3, PNG = b"\x00\x00\x00\x18ftypmp42" + b"x" * 50, b"ID3" + b"x" * 50, b"\x89PNG\r\n" + b"x" * 50
 UUID = "17f20503-6c24-4c16-946b-35dbbce2af2f"
 KEYS = {"ELEVENLABS_API_KEY": "geheim-el", "GEMINI_API_KEY": "geheim-g", "RUNWAYML_API_SECRET": "geheim-r",
-        "FAL_KEY": "geheim-f", "FIGMA_ACCESS_TOKEN": "geheim-fi", "PEXELS_API_KEY": "geheim-p", "X_BEARER_TOKEN": "geheim-x"}
+        "FAL_KEY": "geheim-f", "FIGMA_ACCESS_TOKEN": "geheim-fi", "PEXELS_API_KEY": "geheim-p", "X_BEARER_TOKEN": "geheim-x", "FISH_API_KEY": "geheim-fa",
+        "BROWSER_USE_API_KEY": "geheim-b"}
 GOOGLE = "https://generativelanguage.googleapis.com/v1beta"
 CDN = "https://cdn.example/datei"
 
@@ -294,14 +295,34 @@ async def test_x_search_costs_per_post_and_is_never_repeated(run, web):
     path = "GET https://api.x.com/2/tweets/search/recent"
     web.answers[path] = {"data": [{"id": "7", "text": "Hallo\nWelt", "created_at": "2026-12-28T10:00:00Z", "public_metrics": {"like_count": 3}}]}
     res = await run("x-search", query="KI Agenten", count="20", max_cost_eur="0.20")
-    assert res["status"] == "ok" and "- 2026-12-28, 3 Likes: Hallo Welt https://x.com/i/status/7" in res["content"] and _booked(run) == (0.1, 0)
+    assert res["status"] == "ok" and "- 2026-12-28, 3 Likes: Hallo Welt https://x.com/i/status/7" in res["content"] and _booked(run) == (0.005, 0)
     asked = parse_qs(urlsplit(web.calls[0][1]).query)
     assert asked["max_results"] == ["20"] and "expansions" not in asked and web.calls[0][2]["Authorization"] == "Bearer geheim-x"
     assert (await run("x-search", query="x", count="100"))["error_code"] == "TASK_EUR_BUDGET_EXCEEDED" and len(web.calls) == 1
     web.answers[path] = {"meta": {"result_count": 0}}
-    assert "nichts" in (await run("x-search", query="x"))["error"] and _booked(run) == (0.1, 0)
+    assert "nichts" in (await run("x-search", query="x"))["error"] and _booked(run) == (0.005, 0)
     web.answers[path] = 503
     assert (await run("x-search", query="x"))["status"] == "error" and len(web.calls) == 3
+
+
+async def test_fish_audio_names_the_model_and_costs_by_bytes(run, web):
+    web.answers["POST https://api.fish.audio/v1/tts"] = MP3
+    res = await run("fish-audio", text="ä" * 1000, voice_id="a" * 32)
+    assert res["status"] == "ok" and _read(res["audio_path"]) == MP3 and _booked(run) == (0.03, 0)
+    assert web.calls[0][2]["model"] == "s2.1-pro" and web.calls[0][3]["reference_id"] == "a" * 32
+    assert (await run("fish-audio", text="x", voice_id="Anna"))["error_code"] == "INPUT_INVALID" and len(web.calls) == 1
+
+
+async def test_browser_use_sends_its_limit_and_books_the_real_price(run, web):
+    base = "https://api.browser-use.com/api/v4/runs"
+    web.answers = {f"POST {base}": {"id": UUID, "status": "queued"}, f"GET {base}/{UUID}/status": [{"status": "running"}, {"status": "completed"}],
+                   f"GET {base}/{UUID}": {"status": "completed", "result": "19,99 €", "totalCostUsd": "0.0400"}}
+    res = await run("browser-use", task="Preis lesen")
+    assert res["status"] == "ok" and "19,99 €" in res["content"] and _booked(run) == (0.04, 0)
+    assert web.sent(base)[0]["maxCostUsd"] == 0.25
+    web.answers[f"GET {base}/{UUID}"] = {"status": "failed", "error": "blockiert", "result": None, "totalCostUsd": "0.01"}
+    assert "blockiert" in (await run("browser-use", task="x"))["error"] and _booked(run) == (0.05, 0)
+    assert (await run("browser-use", {"hitl_approved": False}, task="x"))["error_code"] == "HITL_APPROVAL_REQUIRED" and len(web.sent(base)) == 2
 
 
 OWN = {k: m for k, m in MANIFESTS.items() if re.match(r"backend\.arcx_(connectors|media|local|higgsfield)\b", m.adapter.module_path)}

@@ -31,6 +31,7 @@ async def search(job: Job) -> str:
     async def finish(answer: Any) -> Any:
         if not answer.get("data"):
             raise JobFailed("Auf X gab es dazu in den letzten sieben Tagen nichts.", 0.0)
+        job.final_usd = len(answer["data"]) * _USD_PER_POST
         return answer["data"]
 
     posts = await job.buy("x/recent-search", count * _USD_PER_POST, send, finish)

@@ -9,7 +9,7 @@ import ipaddress
 from typing import Any, Awaitable, Dict, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
 
-from backend.arcx_connectors import Api, ConnectorError
+from backend.arcx_connectors import _MAX_RESPONSE, Api, ConnectorError
 
 
 def local_url(raw: Any) -> str:
@@ -28,8 +28,8 @@ def local_url(raw: Any) -> str:
     return parts.geturl().rstrip("/")
 
 
-def server(name: str, base: str, node: Mapping[str, Any], headers: Optional[Mapping[str, str]] = None) -> Api:
-    return Api(name=name, base=base, headers=headers or {}, private=True, records=False, timeout=max(30.0, float(node.get("timeout_sec") or 0) - 5))
+def server(name: str, base: str, node: Mapping[str, Any], headers: Optional[Mapping[str, str]] = None, *, max_bytes: int = _MAX_RESPONSE) -> Api:
+    return Api(name=name, base=base, headers=headers or {}, private=True, records=False, max_bytes=max_bytes, timeout=max(30.0, float(node.get("timeout_sec") or 0) - 5))
 
 
 def split_path(url: str) -> Tuple[str, str]:

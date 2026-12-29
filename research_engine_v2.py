@@ -36,6 +36,7 @@ from typing import Any, Dict, List, Optional, Tuple  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 
 import research_engine as base  # noqa: E402
+from backend import research_progress  # noqa: E402
 from backend import research_web_search as web_search  # noqa: E402
 
 # D05-H1: zentraler, hart fail-closed Dispatch-Proof für den Reflexions-Call.
@@ -590,6 +591,7 @@ def run_research_mission_v2(
     total_out_tokens = 0
 
     for rnd in range(1, max_rounds + 1):
+        research_progress.step("search", f"Runde {rnd} von {max_rounds}")
         raw: List[Dict[str, Any]] = []
         # Folgerunden nur Websuche: Wikipedia/ArXiv liefern fuer Detailfragen wenig und drosseln (HTTP 429)
         round_engines = engines if rnd == 1 else [e for e in engines if e not in ("wikipedia", "arxiv", "openrouter_web")]
@@ -603,6 +605,7 @@ def run_research_mission_v2(
         n_pages = _enrich(fresh, eff_search_query, max_pages, scrapers)
         fresh = web_search.drop_blocked_sentences(fresh, meter)
         all_sources += fresh
+        research_progress.sources(all_sources)
         entry = {"round": rnd, "queries": list(queries), "new_sources": len(fresh), "pages_scraped": n_pages}
 
         if rnd == max_rounds:
@@ -650,6 +653,7 @@ def run_research_mission_v2(
         verdict, score = "GERING (Einzelquelle oder unbestaetigt)", 3
 
     # Quellen mit Volltext-Auszug zuerst, damit sie in den 8 Synthese-Slots landen
+    research_progress.step("write", f"{len(all_sources)} Quellen")
     ordered = sorted(all_sources, key=lambda s: 0 if s.get("scraped_with") else 1)
     if callable(llm_call):
         src_block = "\n\n".join(
@@ -851,6 +855,7 @@ def run_research_mission_reflect(
         f"- **Modus:** Reflexion ({len(res.get('rounds', []))} Runden, "
         f"{res.get('scraped_sources', 0)} Seiten gescrapt, Reflexionsmodell: {res.get('fast_model')})\n"
     )
+    research_progress.step("save")
     out = base.build_and_save_dossier(
         start_time=t0, query=query, profile=profile, model=model,
         model_actual=res.get("model", model), agent_actual=agent_role,

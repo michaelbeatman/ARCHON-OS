@@ -28,6 +28,8 @@ from urllib.parse import urlparse  # noqa: E402
 
 from fastapi import HTTPException  # noqa: E402
 
+from backend import research_progress  # noqa: E402
+
 _EMPTY_SYNTHESIS_CODE = "EMPTY_SYNTHESIS_RESPONSE"
 
 # D05-H1: zentraler, hart fail-closed Dispatch-Proof (auch ohne Gate im v1-Pfad).
@@ -640,33 +642,46 @@ def run_research_mission(
 
     raw_sources: List[Dict[str, Any]] = []
 
+    def searching(engine: str) -> None:
+        research_progress.sources(raw_sources)
+        research_progress.step("search", f"{engine} wird befragt")
+
     # 1. Parallel / Sequenziell Suchmaschinen abfragen
     if "wikipedia" in active_engines:
+        searching("Wikipedia")
         wiki_res = search_wikipedia(query, lang="de", max_results=depth)
         if not wiki_res:
             wiki_res = search_wikipedia(query, lang="en", max_results=depth)
         raw_sources.extend(wiki_res)
 
     if "grokipedia" in active_engines:
+        searching("Grokipedia")
         raw_sources.extend(search_grokipedia(query, max_results=2))
 
     if "arxiv" in active_engines:
+        searching("ArXiv")
         arxiv_res = search_arxiv(query, max_results=depth)
         raw_sources.extend(arxiv_res)
 
     if "duckduckgo" in active_engines:
+        searching("DuckDuckGo")
         ddg_res = search_duckduckgo(query, max_results=max(3, depth))
         raw_sources.extend(ddg_res)
 
     if "searxng" in active_engines:
+        searching("SearXNG")
         searx_res = search_searxng(query, searxng_url=searxng_url, max_results=depth)
         raw_sources.extend(searx_res)
 
     if "tavily" in active_engines and tavily_key:
+        searching("Tavily")
         tavily_res = search_tavily(query, api_key=tavily_key, max_results=depth)
         raw_sources.extend(tavily_res)
 
     # 2. De-Duplizierung und Sicherheits-Scan
+    research_progress.sources(raw_sources)
+    research_progress.step("search", f"{len(raw_sources)} Treffer")
+    research_progress.step("check")
     seen_urls = set()
     cleaned_sources = []
     blocked_snippets = 0
@@ -714,6 +729,8 @@ def run_research_mission(
     triangulation_score = triang_eval.get("score", 4)
 
     # 4. Synthese erstellen mit gewähltem Modell & Agent
+    research_progress.step("check", f"{len(cleaned_sources)} Quellen aus {len(unique_domains)} Domains")
+    research_progress.step("write")
     synth_res = query_omniroute_synthesis(
         query=query,
         sources=cleaned_sources,
@@ -749,6 +766,7 @@ def run_research_mission(
     # Quality Gate Check auf das Synthese-Ergebnis
     val_gate = validate_ai_output(f"Recherche: {query}", synthesis_markdown, min_score=6)
 
+    research_progress.step("save")
     return build_and_save_dossier(
         start_time=start_time, query=query, profile=profile, model=model,
         model_actual=model_actual, agent_actual=agent_actual, active_engines=active_engines,

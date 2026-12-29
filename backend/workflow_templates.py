@@ -963,6 +963,14 @@ def _slugify(text: str) -> str:
     return slug or f"wf_{uuid.uuid4().hex[:8]}"
 
 
+def _run_budget_to_keep(payload: Dict[str, Any], tpl_id: str) -> Dict[str, float]:
+    """Der Editor kennt die Kostengrenze nicht: beim Speichern bleibt die bisherige erhalten."""
+    budget = payload.get("max_budget_eur")
+    if budget is None:
+        budget = (get_workflow_template(tpl_id) or {}).get("max_budget_eur")
+    return {} if budget is None else {"max_budget_eur": float(budget)}
+
+
 def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
     if _CUSTOM_TEMPLATES_CORRUPT:
         raise RuntimeError(
@@ -1089,6 +1097,7 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
         "nodes": normalized_nodes,
         "edges": normalized_edges,
     }
+    tpl.update(_run_budget_to_keep(payload, tpl_id))
     customs = [c for c in _load_custom_templates() if c.get("id") != tpl_id]
     customs.append(tpl)
     _save_custom_templates(customs)
@@ -1357,6 +1366,10 @@ _DAG_NODE_PASSTHROUGH_KEYS = (
 )
 
 
+# Kostengrenze je Lauf fuer Vorlagen ohne eigene Angabe (Michael, 29.12.2026).
+DEFAULT_RUN_BUDGET_EUR = 1.0
+
+
 def _build_dag_def_from_template(
     tpl: Dict[str, Any],
     resolved_inputs: Dict[str, Any],
@@ -1405,8 +1418,8 @@ def _build_dag_def_from_template(
             if isinstance(i, dict) and i.get("key")
         ],
     }
-    # D13: expliziter Run-Cap aus dem Template — fehlt er, lehnt der Validator
-    # den Run ab (kein stilles Minting eines Default-Caps).
+    # D13: Run-Cap aus dem Template. launch_workflow_run setzt vorher den Standard ein,
+    # ohne Cap lehnt der Validator den Run ab.
     for key in ("max_budget_eur", "trajectory_id", "root_ticket_id"):
         if tpl.get(key) is not None:
             dag_def[key] = tpl[key]
@@ -1508,14 +1521,16 @@ def launch_workflow_run(
         cron_schedule=cron_schedule,
         n8n_webhook_url=n8n_webhook_url,
     )
-    tpl = get_workflow_template(tpl_id)
+    tpl = dict(get_workflow_template(tpl_id) or {})
+    if tpl.get("max_budget_eur") is None:
+        tpl["max_budget_eur"] = DEFAULT_RUN_BUDGET_EUR
     task_by_node = {
         str(t.get("node_id")): str(t.get("task_id") or "")
         for t in (res.get("created_tasks") or [])
         if t.get("node_id")
     }
     dag_def = _build_dag_def_from_template(
-        tpl or {},
+        tpl,
         dict(res.get("resolved_inputs") or {}),
         task_by_node,
     )
@@ -1536,8 +1551,8 @@ def launch_workflow_run(
     if budget_subtasks:
         from backend.role_budget_engine import allocate_task_budget_to_subagents
 
-        total_tokens = int((tpl or {}).get("token_budget") or 60000)
-        total_eur = float((tpl or {}).get("max_budget_eur") or 0.0)
+        total_tokens = int(tpl.get("token_budget") or 60000)
+        total_eur = float(tpl["max_budget_eur"])
         alloc = allocate_task_budget_to_subagents(
             parent_task_id=run_id,
             total_token_budget=total_tokens,

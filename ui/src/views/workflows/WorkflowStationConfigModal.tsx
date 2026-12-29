@@ -209,7 +209,7 @@ export function WorkflowStationConfigModal({
                 <select
                   value={agentId}
                   onChange={(e) => setAgentId(e.target.value)}
-                  className="os-input w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                  className="os-input w-full rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
                 >
                   {agentOptions.map((opt) => (
                     <option key={opt} value={opt}>
@@ -228,7 +228,7 @@ export function WorkflowStationConfigModal({
                 <select
                   value={toolPreset}
                   onChange={(e) => setToolPreset(e.target.value)}
-                  className="os-input w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                  className="os-input w-full rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
                 >
                   {TOOL_PRESETS.map((tp) => (
                     <option key={tp.id} value={tp.id}>
@@ -437,7 +437,7 @@ export function WorkflowStationConfigModal({
                 <select
                   value={onError}
                   onChange={(e) => setOnError(e.target.value as "stop" | "continue")}
-                  className="os-input w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                  className="os-input w-full rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
                 >
                   <option value="stop">Workflow anhalten (Fail-Closed)</option>
                   <option value="continue">Trotzdem fortfahren</option>

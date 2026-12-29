@@ -67,7 +67,7 @@ export function ProfileGrid({
   return (
     /* flex-1 statt Höhe: füllt die Spalte bis zur Leiste, auch wenn eine
        CSS-Studio-Regel hier eine feste Höhe setzt. */
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 h-full p-2">
       {/* Suche */}
       <div className="relative min-w-0">
         <Input
@@ -153,7 +153,7 @@ export function ProfileGrid({
         </button>
       </div>
       {filtersDirty && (
-        <Button size="xs" variant="ghost" onClick={onResetFilters} className="self-start">
+        <Button size="xs" variant="ghost" onClick={onResetFilters} className="hidden!">
           {t("ui.agent_profiles.reset", "Zurücksetzen")}
         </Button>
       )}
@@ -191,7 +191,7 @@ export function ProfileGrid({
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-2">
+          <div className="grid grid-cols-1">
             {visible.map((profile) => (
               <ProfileCard
                 key={profile.id}

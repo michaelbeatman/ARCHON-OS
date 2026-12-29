@@ -251,7 +251,7 @@ export function KanbanBoard({
               backgroundColor: style.bodyBg,
             }}
             className={cn(
-              "os-kanban-col flex min-h-[24rem] flex-col overflow-hidden rounded-xl border transition-colors",
+              "os-kanban-col flex min-h-[24rem] flex-col overflow-hidden rounded-xl border shadow-[var(--ds-shadow-column)] transition-colors",
               isTarget && "ring-2 ring-[var(--ds-accent)]",
             )}
           >

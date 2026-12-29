@@ -230,7 +230,7 @@ export function ProviderModelPicker({
     "uppercase",
     showMeta
       ? "font-mono text-xs font-bold tracking-wider text-[var(--ds-text-muted)]"
-      : "text-xs font-semibold tracking-wide text-[var(--text-muted)]",
+      : "text-xs font-semibold tracking-wide text-[var(--text-muted)] light:text-[var(--ds-label)]",
   );
   const customQuery = query.trim();
   const hasExact = customQuery && models.some((m) => m.id.toLowerCase() === customQuery.toLowerCase());
@@ -261,7 +261,7 @@ export function ProviderModelPicker({
             disabled={disabled}
             onChange={(e) => handleProviderChange(e.target.value)}
             className={cn(
-              "os-input w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-xs text-[var(--ds-text-primary)] outline-none focus:border-[var(--ds-accent)] focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)]",
+              "os-input w-full border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-xs text-[var(--ds-text-primary)] outline-none focus:border-[var(--ds-accent)] focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] rounded-[10px] shadow-[var(--ds-shadow-inset)]",
               compact ? "h-8" : "h-9",
             )}
           >
@@ -299,7 +299,7 @@ export function ProviderModelPicker({
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           className={cn(
-            "os-input flex w-full items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-left text-xs text-[var(--ds-text-primary)] transition hover:border-[var(--ds-border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
+            "os-input flex w-full items-center justify-between gap-2 border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-left text-xs text-[var(--ds-text-primary)] transition hover:border-[var(--ds-border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer rounded-[10px] shadow-[var(--ds-shadow-inset)]",
             compact ? "h-8" : "h-9",
           )}
         >

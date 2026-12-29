@@ -35,7 +35,7 @@ export function UsecaseCatalogView() {
   const titleScout = t("view.usecase_catalog.action_scout", "Scout jetzt");
 
   return (
-    <div className="flex flex-col h-full min-h-0 gap-3">
+    <div className="flex flex-col h-full min-h-0 gap-3 p-1 light:bg-white">
       <Card className="shrink-0 px-4 py-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -58,7 +58,7 @@ export function UsecaseCatalogView() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap ml-14">
             <Button
               size="sm"
               variant="secondary"
@@ -156,7 +156,7 @@ export function UsecaseCatalogView() {
         )}
 
         {catalog.items.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 px-4 pb-4 content-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 px-4 pb-4 content-start h-[720px] shadow-[var(--ds-shadow-raised)]">
             {catalog.items.map((entry) => (
               <UsecaseCard
                 key={entry.id}

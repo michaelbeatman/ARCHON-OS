@@ -206,10 +206,10 @@ export function FileTreePanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-2.5">
-      <div className="flex shrink-0 items-center justify-between gap-1">
+      <div className="flex shrink-0 items-center justify-between gap-1 -mt-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
-          <h2 className="truncate font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <h2 className="truncate font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)] mt-2 h-6 w-[88px] text-[18px]/[24px] light:text-[var(--ds-label)]">
             {t("view.showroom.tree_title", "Projekt-Explorer")}
           </h2>
         </div>
@@ -253,7 +253,7 @@ export function FileTreePanel({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] pt-1.5">
+      <div className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] pt-1.5 -mt-2">
         <Button
           variant="secondary"
           size="xs"

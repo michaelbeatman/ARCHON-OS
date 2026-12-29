@@ -557,7 +557,7 @@ export function AexExtensionsSection() {
                   value={manualAdapter}
                   onChange={(e) => setManualAdapter(e.target.value as "cli" | "mcp" | "http" | "python_module")}
                   data-testid="aex-manual-adapter"
-                  className="os-input w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                  className="os-input w-full rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
                 >
                   <option value="cli">CLI-Tool / Externer Agent</option>
                   <option value="mcp">MCP-Server</option>
@@ -571,7 +571,7 @@ export function AexExtensionsSection() {
                   <select
                     value={manualCategory}
                     onChange={(e) => setManualCategory(e.target.value)}
-                    className="os-input w-1/2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                    className="os-input w-1/2 rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1.5 text-xs text-[var(--ds-text-primary)]"
                   >
                     <option value="automation">automation</option>
                     <option value="coding">coding</option>
@@ -582,7 +582,7 @@ export function AexExtensionsSection() {
                   <select
                     value={manualTrustTier}
                     onChange={(e) => setManualTrustTier(e.target.value as "sandboxed" | "host_verified")}
-                    className="os-input w-1/2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                    className="os-input w-1/2 rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1.5 text-xs text-[var(--ds-text-primary)]"
                   >
                     <option value="sandboxed">sandboxed</option>
                     <option value="host_verified">host_verified</option>

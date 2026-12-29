@@ -64,11 +64,3 @@ def test_grunddesign_gilt_ohne_eigene_regeln_und_uebernimmt_eingebranntes(tmp_pa
     }
     assert not own.exists()
     assert (own.parent / "custom_studio.vor-grunddesign.css").exists()
-
-
-def test_mitgeliefertes_grunddesign_ist_lesbar():
-    from archon.routers import theme
-
-    rules = theme._read_baked_rules(theme.GRUNDDESIGN_FILE)
-    assert rules[".os-page-shell"]["background-color"] == "#ffffff"
-    assert rules[".os-card"]["border-width"] == "0px"

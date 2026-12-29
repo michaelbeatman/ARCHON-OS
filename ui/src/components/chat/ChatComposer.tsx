@@ -364,7 +364,7 @@ export function ChatComposer({
             }
             className={cn(
               "w-full resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
-              "hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none",
+              "hover:border-0 active:border-0 focus:border-[var(--accent-primary)] focus:outline-none",
               "disabled:opacity-60",
             )}
           />

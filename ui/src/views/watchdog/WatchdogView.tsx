@@ -514,7 +514,7 @@ export function WatchdogView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto gap-2 p-2 light:bg-white">
 
       {subTab === "radar" && (
         <RadarTab

@@ -188,6 +188,15 @@
   --ds-shadow-sm: var(--shadow-sm);
   --ds-shadow-md: var(--shadow-md, var(--shadow-sm));
   --ds-shadow-lg: var(--shadow-lg, var(--shadow-tile));
+  /* Grunddesign: Erhebung und Vertiefung */
+  --ds-shadow-raised: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --ds-shadow-hover: 0 6px 8px rgba(15, 23, 42, 0.12);
+  --ds-shadow-float: 0 6px 16px rgba(15, 23, 42, 0.12);
+  --ds-shadow-button: 0 4px 8px rgba(15, 23, 42, 0.24);
+  --ds-shadow-column: 0 6px 8px rgba(15, 23, 42, 0.22);
+  --ds-shadow-inset: inset 0 2px 6px rgba(15, 23, 42, 0.14);
+  /* Grau der Feldbeschriftungen (nur Hell, siehe light:-Variante in global.css) */
+  --ds-label: #636363;
   --ds-font-display: "Inter", system-ui, sans-serif;
   --ds-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ds-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

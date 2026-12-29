@@ -100,7 +100,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="fixed bottom-6 right-0 z-50 flex h-[52px] min-w-[164px] cursor-pointer items-center gap-2.5 rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] pl-3.5 pr-3 text-left shadow-2xl transition hover:border-[var(--ds-border)] hover:bg-[var(--ds-bg-subtle)] dark:hover:bg-[var(--ds-bg-subtle)]"
+        className="fixed bottom-6 right-0 z-50 flex cursor-pointer items-center gap-2.5 rounded-l-xl border-[var(--ds-border)] bg-[var(--ds-bg-surface)] pl-3.5 pr-3 text-left shadow-2xl transition hover:border-[var(--ds-border)] hover:bg-[var(--ds-bg-subtle)] dark:hover:bg-[var(--ds-bg-subtle)] -ml-24 h-20 w-[300px] border-2 outline-2 outline-solid outline-[#ef233c] light:border-black"
         title="Offene Freigaben prüfen (bleibt aktiv bis geklickt)"
         aria-label={`${items.length} offene Freigabe(n) prüfen`}
       >
@@ -148,7 +148,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
         </button>
       </div>
 
-      <div className="mt-2 space-y-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
+      <div className="mt-2 h-[104px] space-y-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5">
         <div className="flex items-center justify-between gap-2">
           <Badge tone="neutral">{top.domain}</Badge>
           {top.reference_id && (

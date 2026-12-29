@@ -204,7 +204,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                 <select
                   value={trustTier}
                   onChange={(e) => setTrustTier(e.target.value as "sandboxed" | "host_verified")}
-                  className="os-input flex-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                  className="os-input flex-1 rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
                 >
                   <option value="sandboxed">sandboxed</option>
                   <option value="host_verified">host_verified</option>
@@ -367,7 +367,7 @@ export function AexConfigDialog({ manifest, onClose, onSaved }: AexConfigDialogP
                         prev.map((r, i) => (i === idx ? { ...r, type: e.target.value as InputRow["type"] } : r)),
                       )
                     }
-                    className="os-input rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1 text-xs text-[var(--ds-text-primary)] md:col-span-2"
+                    className="os-input rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1 text-xs text-[var(--ds-text-primary)] md:col-span-2"
                   >
                     <option value="text">text</option>
                     <option value="json">json</option>

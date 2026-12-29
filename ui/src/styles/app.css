@@ -65,8 +65,10 @@ body {
   outline-offset: 2px;
 }
 
-.os-modal {
+.os-modal,
+.os-modal.archon-modal-surface {
   border-radius: var(--archon-radius-lg);
+  padding: 0;
 }
 
 /* M97: Einheitliche Modal-Schicht. */

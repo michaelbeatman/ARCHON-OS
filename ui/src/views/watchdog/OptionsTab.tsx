@@ -32,7 +32,7 @@ export function OptionsTab({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto archon-scroll pr-0.5">
-      <Card className="p-4 shrink-0 space-y-4">
+      <Card className="p-4 shrink-0 space-y-4 w-[356px]">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)]">

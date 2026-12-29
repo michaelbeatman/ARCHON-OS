@@ -382,7 +382,7 @@ export function ChatCore({
               if (m.role === "user") {
                 return (
                   <div key={m.id ?? i} className="flex justify-end">
-                    <div className="max-w-[75%] rounded-2xl rounded-br-sm bg-[var(--accent)] px-4 py-2 text-sm text-white whitespace-pre-wrap">
+                    <div className="max-w-[75%] rounded-2xl rounded-br-sm bg-[var(--accent)] px-4 py-2 text-sm text-white whitespace-pre-wrap border-2 light:border-[#787373] light:bg-white light:text-[#1c1c1c] shadow-[var(--ds-shadow-float)]">
                       {m.text}
                     </div>
                   </div>
@@ -395,7 +395,7 @@ export function ChatCore({
                     alt={displayName}
                     className="mt-0.5 h-7 w-7 shrink-0 rounded-full border border-[var(--border)] object-cover bg-[var(--secondary)]"
                   />
-                  <div className="max-w-[75%] rounded-2xl rounded-bl-sm border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm whitespace-pre-wrap">
+                  <div className="max-w-[75%] rounded-2xl rounded-bl-sm border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm whitespace-pre-wrap shadow-[var(--ds-shadow-raised)]">
                     {m.text}
                   </div>
                 </div>

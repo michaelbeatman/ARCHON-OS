@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type RefObject } from "react";
 import { Cpu, UserRound } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
@@ -181,19 +182,19 @@ export function ProfileEditorPanel({
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 pl-24 pr-3 py-2">
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 ml-16">
           {locked && (
-            <Badge tone="info" className="text-xs">
+            <Badge tone="info" className="text-[10px]!">
               {t("view.agent_profiles.system_badge", "System")}
             </Badge>
           )}
           <Badge
             tone={draft.status === "active" ? "success" : draft.status === "standby" ? "warning" : "neutral"}
-            className="text-xs"
+            className={cn("text-[10px]!", locked && "light:text-[var(--ds-label)]!")}
           >
             {statusLabel ? t(statusLabel.labelKey, statusLabel.labelFallback) : draft.status}
           </Badge>
-          <Badge tone="neutral" className="text-xs">
+          <Badge tone="neutral" className="text-[10px]! light:text-[var(--ds-label)]!">
             <Cpu className="w-2.5 h-2.5" />
             {draft.model || t("view.agent_profiles.no_model", "kein Modell")}
           </Badge>

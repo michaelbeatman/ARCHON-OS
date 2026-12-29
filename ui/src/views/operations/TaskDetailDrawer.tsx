@@ -475,7 +475,7 @@ export function TaskDetailDrawer({
             {/* Human-Feedback-Loop */}
             <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
               <div className="flex items-center justify-between">
-                <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
+                <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[#a19e3a]">
                   Human-Feedback-Loop
                 </span>
                 {feedbackSent && (
@@ -527,7 +527,7 @@ export function TaskDetailDrawer({
                   onChange={(event) => setComment(event.target.value)}
                   rows={2}
                   placeholder={t("view.operations.ph_comment", "Kommentar oder Rückmeldung schreiben…")}
-                  className="os-textarea flex-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                  className="os-textarea flex-1 rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
                 />
                 <Button type="submit" size="sm" variant="primary" disabled={busy || !comment.trim()}>
                   <Send className="h-3.5 w-3.5" />

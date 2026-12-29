@@ -383,10 +383,10 @@ export function PluginsView() {
       )}
 
       {/* 3-Spalten Master-Detail-Docs Layout (volle Seitenhöhe, wie Agentenkader) */}
-      <div className="grid h-full min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden p-3 lg:grid-cols-[300px_minmax(0,1fr)_390px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)_440px]">
+      <div className="grid h-full min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[300px_minmax(0,1fr)_390px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)_440px]">
         {/* ==================== SPALTE 1 (LINKS): THEMEN & LISTE ==================== */}
         <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)]">
-          <div className="space-y-2 border-b border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3">
+          <div className="space-y-2 bg-[var(--ds-bg-subtle)]/40 p-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ds-text-muted)]" />
               <Input
@@ -484,7 +484,7 @@ export function PluginsView() {
         </aside>
 
         {/* ==================== SPALTE 2 (MITTE): PARAMETER & ZUGANGSDATEN ==================== */}
-        <section className="flex h-full min-h-0 flex-col overflow-y-auto rounded-[var(--ds-radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4">
+        <section className="flex h-full min-h-0 flex-col overflow-y-auto rounded-[var(--ds-radius-lg)] bg-[var(--ds-bg-surface)] rounded-tl-[8px]">
           {!selected ? (
             <div className="py-12 text-center text-xs text-[var(--ds-text-muted)]">
               Wähle links eine Extension aus, um Parameter, Zugangsdaten und Adapter zu konfigurieren.
@@ -492,7 +492,7 @@ export function PluginsView() {
           ) : (
             <div className="space-y-4">
               {/* Kopfzeile mit Aktivieren-Switch & Aktionen */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--ds-radius-md)] bg-[var(--ds-bg-subtle)]/50 p-3 m-1! shadow-[var(--ds-shadow-float)]">
                 <div className="flex items-center gap-3">
                   <Switch
                     checked={selected.manifest.enabled !== false}
@@ -532,7 +532,7 @@ export function PluginsView() {
               )}
 
               {/* Safety & Governance Profil */}
-              <div className="rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
+              <div className="rounded-[var(--ds-radius-md)] p-3 m-1!">
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--ds-text-primary)]">
                   <ShieldCheck className="h-4 w-4 text-[var(--ds-success)]" />
                   Safety &amp; Governance (ARCX v1.1)
@@ -560,7 +560,7 @@ export function PluginsView() {
 
               {/* API-Keys & Zugangsdaten (.env, 0600) */}
               {(selected.credential_status?.length ?? 0) > 0 && (
-                <div className="space-y-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
+                <div className="space-y-2.5 rounded-[var(--ds-radius-md)] p-3 m-1!">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--ds-text-primary)]">
                       <KeyRound className="h-4 w-4 text-[var(--ds-accent)]" />
@@ -597,7 +597,7 @@ export function PluginsView() {
               )}
 
               {/* Einstellungen (settings) */}
-              <div className="space-y-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
+              <div className="space-y-2.5 rounded-[var(--ds-radius-md)] p-3 m-1!">
                 <div className="text-xs font-bold text-[var(--ds-text-primary)]">Einstellungen (Settings)</div>
                 {Object.keys(settingsDraft).length === 0 ? (
                   <p className="text-xs text-[var(--ds-text-muted)]">Keine Einstellungen hinterlegt.</p>
@@ -661,7 +661,7 @@ export function PluginsView() {
 
               {/* Übergabeparameter (inputs Defaults) */}
               {Object.keys(selected.manifest.inputs ?? {}).length > 0 && (
-                <div className="space-y-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
+                <div className="space-y-2 rounded-[var(--ds-radius-md)] p-3 m-1!">
                   <div className="text-xs font-bold text-[var(--ds-text-primary)]">Übergabeparameter (Defaults für Workflows &amp; Tools)</div>
                   <div className="grid grid-cols-1 gap-2">
                     {Object.entries(selected.manifest.inputs ?? {}).map(([k, port]) => (
@@ -684,7 +684,7 @@ export function PluginsView() {
               )}
 
               {/* Menüpunkt & Ansicht (ARCX UI-Surface — Opt-In) */}
-              <div className="space-y-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
+              <div className="space-y-2.5 rounded-[var(--ds-radius-md)] p-3 m-1!">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[var(--ds-text-primary)]">
                     Menüpunkt &amp; Ansicht (ARCX UI-Surface)
@@ -731,7 +731,7 @@ export function PluginsView() {
               </div>
 
               {/* Adapter & Verbindung */}
-              <div className="space-y-2.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] p-3">
+              <div className="space-y-2.5 rounded-[var(--ds-radius-md)] p-3 m-1!">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[var(--ds-text-primary)]">Adapter &amp; Laufzeit</span>
                   <Badge tone="info">
@@ -817,8 +817,8 @@ export function PluginsView() {
               </div>
 
               {/* Metadaten, Quelle & Schnittstellen */}
-              <div className="flex flex-1 flex-col space-y-3 p-4 text-xs">
-                <div className="space-y-1.5 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
+              <div className="flex flex-1 flex-col space-y-3 text-xs">
+                <div className="space-y-1.5 bg-[var(--ds-bg-surface)] rounded-[6px] p-2">
                   <div className="font-bold text-[var(--ds-text-primary)]">Quelle &amp; Schnittstellen</div>
                   {selected.manifest.source?.repo_url && (
                     <a
@@ -860,7 +860,7 @@ export function PluginsView() {
                 </div>
 
                 {/* Gerenderte README / GitHub-Dokumentation */}
-                <div className="flex flex-1 flex-col space-y-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 p-3">
+                <div className="flex flex-1 flex-col space-y-2 bg-[var(--ds-bg-subtle)]/30 rounded-[6px] p-2">
                   <div className="flex items-center justify-between gap-2 border-b border-[var(--ds-border)] pb-2">
                     <span className="flex items-center gap-1.5 font-bold text-[var(--ds-text-primary)]">
                       <BookOpen className="h-4 w-4 text-[var(--ds-accent)]" />

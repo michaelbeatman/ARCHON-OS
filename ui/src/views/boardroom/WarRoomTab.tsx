@@ -102,7 +102,7 @@ export function WarRoomTab() {
   };
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[400px_1fr]">
+    <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[400px_1fr]">
       <div className="flex min-h-0 flex-col gap-3">
         <Card className="flex flex-col gap-2.5 p-3.5">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">

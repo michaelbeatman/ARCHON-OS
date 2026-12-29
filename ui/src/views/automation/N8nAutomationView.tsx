@@ -6,7 +6,7 @@ export function N8nAutomationView() {
   const [reloadKey, setReloadKey] = useState(0);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5">
+    <div className="flex h-full min-h-0 flex-col gap-2.5 p-1 light:bg-white">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-primary)]">

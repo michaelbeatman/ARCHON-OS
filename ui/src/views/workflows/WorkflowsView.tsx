@@ -113,7 +113,7 @@ export function WorkflowsView() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-2.5">
+    <div className="flex h-full min-h-0 flex-col gap-2 p-1 light:bg-white">
       <div className="overflow-x-auto">
         <Tabs items={items} value={active} onChange={setActive} />
       </div>

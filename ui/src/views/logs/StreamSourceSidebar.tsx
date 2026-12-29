@@ -13,7 +13,7 @@ export function StreamSourceSidebar({ mode, stream }: StreamSourceSidebarProps) 
   const { t } = useI18n();
 
   return (
-    <Card className="w-64 lg:w-72 shrink-0 flex flex-col overflow-hidden">
+    <Card className="-mt-2 w-64 lg:w-72 shrink-0 flex flex-col overflow-hidden">
       <div className="p-2.5 border-b border-[var(--border-subtle)] flex items-center gap-1.5">
         {mode === "containers" ? (
           <Input

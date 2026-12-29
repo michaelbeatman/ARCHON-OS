@@ -105,7 +105,7 @@ export function VcSimulationTab({ onLaunchDebate }: VcSimulationTabProps) {
   };
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[410px_1fr]">
+    <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[410px_1fr]">
       {/* Linke Spalte: Pitch-Steckbrief & Sequoia 10-Slide-Check */}
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
         <Card className="flex flex-col gap-2.5 p-3.5">

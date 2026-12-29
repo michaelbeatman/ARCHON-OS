@@ -164,9 +164,9 @@ export function ApprovalPoliciesView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-4 archon-scroll">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto archon-scroll gap-2 p-2 light:bg-white">
         {layout === "policies" ? (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-2 items-start">
             <div className="space-y-3 min-w-0">
               <PoliciesEditorPanel t={t} onChanged={bump} />
               <DelegationCard t={t} onChanged={bump} />

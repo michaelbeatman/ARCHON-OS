@@ -97,7 +97,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
   const statusBadge = STATUS_BADGES[normalizeStatus(profile.status) === "active" ? "todo" : normalizeStatus(profile.status)];
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3 mt-8 h-[792px]">
       {/* Statuskarten */}
       <section className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" aria-label={t("view.agent_profiles.ops_status_title", "Profilstatus")}>
         {[
@@ -203,7 +203,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
       </section>
 
       {/* Gateway-Lifecycle */}
-      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label="Gateway">
+      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 -mt-10" aria-label="Gateway">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-bold text-[var(--text-primary)]">Gateway</span>
           <span className="ml-auto flex items-center gap-1.5">

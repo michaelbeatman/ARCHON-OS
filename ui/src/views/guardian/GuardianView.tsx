@@ -160,7 +160,7 @@ export function GuardianView() {
         )}
 
         {subTab === "overview" && (
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-3 items-start">
             <div className="xl:col-span-2 min-w-0">
               <GuardianOverviewPanel t={t} stats={guardian.stats} loading={guardian.loading} />
             </div>
@@ -179,7 +179,7 @@ export function GuardianView() {
         {subTab === "budgets" && <GuardianBudgetsPanel />}
 
         {subTab === "limits" && (
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-3 items-start">
             <div className="xl:col-span-2 min-w-0">
               <GuardianConfigPanel
                 t={t}

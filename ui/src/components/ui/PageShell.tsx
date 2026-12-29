@@ -8,6 +8,8 @@ export interface PageShellProps extends React.HTMLAttributes<HTMLDivElement> {
   padded?: boolean;
   /** Body nicht scrollen (Split-Views verwalten ihre Scrollbereiche selbst). */
   noScroll?: boolean;
+  /** Zusätzliche Klassen für den Body. */
+  bodyClassName?: string;
 }
 
 /**
@@ -15,10 +17,10 @@ export interface PageShellProps extends React.HTMLAttributes<HTMLDivElement> {
  * ein scrollbarer Body darunter. Ersetzt die bisher pro View handgesetzten
  * `h-full flex flex-col`-Container.
  */
-export function PageShell({ header, padded = true, noScroll = false, className, children, ...props }: PageShellProps) {
+export function PageShell({ header, padded = true, noScroll = false, className, bodyClassName, children, ...props }: PageShellProps) {
   return (
     <div
-      className={cn("os-page-shell h-full min-h-0 flex flex-col bg-[var(--ds-bg-page)] text-[var(--ds-text-primary)]", className)}
+      className={cn("os-page-shell h-full min-h-0 flex flex-col bg-[var(--ds-bg-page)] light:bg-white! text-[var(--ds-text-primary)]", className)}
       style={{ fontFamily: "var(--ds-font-sans)" }}
       {...props}
     >
@@ -28,6 +30,7 @@ export function PageShell({ header, padded = true, noScroll = false, className, 
           "flex-1 min-h-0",
           noScroll ? "overflow-hidden flex flex-col" : "overflow-y-auto",
           padded && "p-[var(--ds-page-px)]",
+          bodyClassName,
         )}
       >
         {children}

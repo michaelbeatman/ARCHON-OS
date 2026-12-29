@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/* Weiß, Grau und Schwarz des Grunddesigns gelten nur in der hellen Ansicht. */
+@custom-variant light (&:where(:root:not(.dark), :root:not(.dark) *));
+
 @theme inline {
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);

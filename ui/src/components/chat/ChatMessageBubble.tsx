@@ -33,10 +33,10 @@ import type { ChatMessage } from "./types";
  */
 
 const BUBBLE_TONES: Record<"user" | "assistant" | "system", string> = {
-  user: "bg-[var(--accent-soft)] border-[var(--accent-primary)]/30 text-[var(--text-primary)]",
+  user: "border-[var(--accent-primary)]/30 text-[var(--text-primary)]",
   assistant:
-    "bg-[var(--surface-card)] border-[var(--border-subtle)] text-[var(--text-primary)]",
-  system: "bg-[var(--surface-muted)] border-[var(--border-default)] text-[var(--text-secondary)]",
+    "border-[var(--border-subtle)] text-[var(--text-primary)]",
+  system: "border-[var(--border-default)] text-[var(--text-secondary)]",
 };
 
 const ROLE_LABEL: Record<"user" | "assistant" | "system", string> = {
@@ -209,8 +209,8 @@ export function ChatMessageBubble({
         {/* Body */}
         <div
           className={cn(
-            "os-chat-bubble rounded-[var(--radius-md)] border shadow-[var(--shadow-xs)] select-text text-[13.5px] text-[var(--ds-text-secondary)]",
-            isUser ? "os-chat-bubble-user" : role === "assistant" ? "os-chat-bubble-assistant" : "os-chat-bubble-system",
+            "os-chat-bubble rounded-[var(--radius-md)] border-2 light:border-[#050505] shadow-[var(--ds-shadow-raised)] select-text text-[var(--ds-text-secondary)]",
+            isUser ? "os-chat-bubble-user text-[12px]" : role === "assistant" ? "os-chat-bubble-assistant text-[14px]" : "os-chat-bubble-system text-[14px]",
             BUBBLE_TONES[role],
             compact ? "px-2.5 py-2" : "px-3.5 py-2.5",
           )}

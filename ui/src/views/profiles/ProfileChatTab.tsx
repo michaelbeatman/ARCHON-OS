@@ -10,7 +10,7 @@ import {
   isRegulatedProfile,
   useProfileChat,
 } from "@/views/profiles/useProfileChat";
-import { displayName, roleName, type TFn } from "@/views/profiles/shared";
+import { displayName, type TFn } from "@/views/profiles/shared";
 
 export interface ProfileChatTabProps {
   /** Currently selected profile from the cadre grid. `null` = nothing chosen. */
@@ -72,13 +72,9 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
 
   const header = (
     <div className="shrink-0 space-y-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-2">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
-            {displayName(profile)}
-          </p>
-          <p className="truncate text-xs text-[var(--text-muted)]">{roleName(profile)}</p>
-        </div>
+      <div className="flex items-start justify-between gap-2 ml-[104px] w-[1056px]">
+        {/* Name und Rolle stehen schon im Seitenkopf. */}
+        <div className="min-w-0" />
         <div className="flex shrink-0 items-center gap-1.5">
           {profile.model && (
             <Badge tone="neutral" className="text-xs">
@@ -108,7 +104,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
       </div>
 
       {/* Sitzungen + Modus */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 w-[1176px]">
         <Select
           value={chat.activeSessionId ?? ""}
           onChange={(e) => {
@@ -186,7 +182,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
       </div>
 
       {/* Provider / Modell / Reasoning (session-lokal) */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 w-[1176px]">
         <Select
           value={chat.providerOverride ?? profile.provider ?? ""}
           onChange={(e) => chat.selectProvider(e.target.value)}
@@ -264,7 +260,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col mt-8 h-[792px]">
       <ChatPanel
         compact
         lockedProfileId={profile.id}

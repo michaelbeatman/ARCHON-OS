@@ -99,7 +99,7 @@ export default function ShowroomView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto gap-2 p-2 light:bg-white">
 
       {notice && (
         <ShowroomBanner tone={notice.tone} onDismiss={controller.clearNotice}>

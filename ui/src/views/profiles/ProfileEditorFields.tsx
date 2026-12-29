@@ -37,7 +37,7 @@ export interface ProfileEditorFieldsProps {
 }
 
 const INPUT_CLASS =
-  "os-input h-8 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-2 text-xs text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none";
+  "os-input h-8 w-full rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-2 text-xs text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none";
 
 /**
  * Reines Formular des Profil-Editors — ohne eigenen State.
@@ -72,8 +72,8 @@ export function ProfileEditorFields({
   const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
 
   return (
-    <div className="flex min-h-full flex-col gap-3 p-3">
-      <SectionLabel>{t("view.agent_profiles.section_identity", "Identität")}</SectionLabel>
+    <div className="flex min-h-full flex-col gap-3 mt-2.5 h-[728px] p-1">
+      <SectionLabel className="text-[16px]/[1.3333] light:text-white">{t("view.agent_profiles.section_identity", "Identität")}</SectionLabel>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Field
           label={t("view.agent_profiles.persoenlicher_name", "Persönlicher Name")}
@@ -125,6 +125,7 @@ export function ProfileEditorFields({
       >
         <FieldSelect
           id="prof-category"
+          className="mb-1"
           value={draft.category}
           onChange={(value) => onChange({ category: value })}
         >
@@ -149,6 +150,7 @@ export function ProfileEditorFields({
             providerId="prof-provider"
             modelId="prof-model"
             compact
+            className="[&_select]:mb-1"
             showMeta={false}
             onChange={({ provider, model }) => commit({ provider, model })}
           />
@@ -158,6 +160,7 @@ export function ProfileEditorFields({
         <Field label={t("view.agent_profiles.field_reasoning", "Reasoning-Level")} htmlFor="prof-reasoning">
           <FieldSelect
             id="prof-reasoning"
+            className="mb-1"
             value={draft.reasoning_level}
             onChange={(value) => commit({ reasoning_level: value })}
           >
@@ -193,7 +196,7 @@ export function ProfileEditorFields({
       <Field
         label={t("view.agent_profiles.beschreibung", "Kurzbeschreibung")}
         htmlFor="prof-description"
-        className="flex min-h-0 flex-1 flex-col gap-0.5 space-y-0"
+        className="flex h-[252px] min-h-0 flex-1 flex-col gap-0.5 space-y-0"
       >
         {/* Die Box nimmt den Restplatz. Das Feld liegt darin und drückt die Spalte nie über den
             Rand; eine Höhe aus dem CSS-Studio gilt trotzdem (höchstens bis zur Unterkante). */}
@@ -203,7 +206,7 @@ export function ProfileEditorFields({
             value={draft.description}
             onChange={(event) => onChange({ description: event.target.value })}
             rows={4}
-            className="absolute inset-x-0 top-0 h-full max-h-full w-full resize-none rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none"
+            className="absolute inset-x-0 top-0 max-h-full w-full resize-none border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none h-[180px] rounded-none shadow-[inset_0_2px_4px_rgba(15,23,42,0.10)]"
           />
         </div>
       </Field>

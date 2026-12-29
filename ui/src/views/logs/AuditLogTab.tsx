@@ -118,7 +118,7 @@ export function AuditLogTab() {
   return (
     <>
       <Card className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 shrink-0 -mt-2">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4" />
@@ -174,7 +174,7 @@ export function AuditLogTab() {
           </div>
         </div>
 
-        <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0 -mt-2">
           <div className="flex items-center gap-1.5 flex-wrap">
             {AUDIT_CATEGORIES.map((cat) => {
               const active = auditCategory === cat.id;

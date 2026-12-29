@@ -167,7 +167,7 @@ export function HeaderAvatarOverlay({
           }}
           title={t("view.agent_profiles.avatar_library", "Avatar-Bibliothek (174 Porträts) öffnen")}
           aria-label={t("view.agent_profiles.avatar_library", "Aus Bibliothek wählen")}
-          className="absolute bottom-0 -left-1 w-6 h-6 rounded-full bg-[var(--ds-bg-surface)] border border-[var(--ds-border)] shadow-md hover:scale-110 text-[var(--ds-text-primary)] flex items-center justify-center cursor-pointer transition z-40 disabled:opacity-40"
+          className="absolute bottom-0 -left-1 w-6 h-6 rounded-full bg-[var(--ds-bg-surface)] border border-[var(--ds-border)] shadow-md hover:scale-110 text-[var(--ds-text-primary)] flex items-center justify-center cursor-pointer transition z-40 disabled:opacity-40 mt-14"
         >
           <BookOpen className="w-3.5 h-3.5" aria-hidden />
         </button>
@@ -181,7 +181,7 @@ export function HeaderAvatarOverlay({
           }}
           title={t("view.agent_profiles.avatar_dice", "Zufälligen Avatar wählen (wird mit Speichern übernommen)")}
           aria-label={t("view.agent_profiles.avatar_dice", "Zufalls-Avatar würfeln")}
-          className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[var(--ds-bg-surface)] border border-[var(--ds-border)] shadow-md hover:scale-110 text-[var(--ds-text-primary)] flex items-center justify-center cursor-pointer transition z-40 disabled:opacity-40"
+          className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[var(--ds-bg-surface)] border border-[var(--ds-border)] shadow-md hover:scale-110 text-[var(--ds-text-primary)] flex items-center justify-center cursor-pointer transition z-40 disabled:opacity-40 mt-14"
         >
           <Dices className="w-3.5 h-3.5" aria-hidden />
         </button>
@@ -195,17 +195,17 @@ export function HeaderAvatarOverlay({
           }}
           title={t("view.agent_profiles.avatar_reset", "Standard-Avatar wiederherstellen")}
           aria-label={t("view.agent_profiles.avatar_reset", "Avatar zurücksetzen")}
-          className="absolute bottom-0 -right-1 w-6 h-6 rounded-full bg-[var(--ds-bg-surface)] border border-[var(--ds-border)] shadow-md hover:scale-110 text-[var(--ds-text-primary)] flex items-center justify-center cursor-pointer transition z-40 disabled:opacity-40"
+          className="absolute bottom-0 -right-1 w-6 h-6 rounded-full bg-[var(--ds-bg-surface)] border border-[var(--ds-border)] shadow-md hover:scale-110 text-[var(--ds-text-primary)] flex items-center justify-center cursor-pointer transition z-40 disabled:opacity-40 mt-14"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden />
         </button>
       </div>
 
       <div className="kader-name min-w-0 hidden lg:block">
-        <div className="truncate text-base font-black tracking-tight text-[var(--ds-text-primary)] leading-tight">
+        <div className="truncate font-black tracking-tight text-[var(--ds-text-primary)] leading-tight text-[30px]">
           {displayName}
         </div>
-        <div className="truncate text-xs font-semibold text-[var(--ds-text-muted)] leading-tight">
+        <div className="truncate font-semibold text-[var(--ds-text-muted)] leading-tight text-[16px]">
           {roleName(profile)}
         </div>
       </div>

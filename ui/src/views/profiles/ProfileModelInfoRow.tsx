@@ -125,7 +125,7 @@ export function ProfileModelInfoRow({
             {badge.label}
           </Badge>
         )}
-        <span title="Preis für Eingabe und Ausgabe je 1 Million Tokens">
+        <span className="light:text-[var(--ds-label)]" title="Preis für Eingabe und Ausgabe je 1 Million Tokens">
           {loading && !entry ? "Preis wird geladen…" : price}
         </span>
         {context && <span>· {context}</span>}

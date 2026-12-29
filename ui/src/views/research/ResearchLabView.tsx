@@ -181,13 +181,13 @@ export function ResearchLabView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto gap-2 p-2 light:bg-white">
 
       <div className="flex-1 min-h-0 archon-scroll overflow-y-auto pb-4 space-y-3">
         {lab.error && <ResearchErrorBanner error={lab.error} t={t} />}
 
         {subTab === "labor" && (
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-12 items-start">
             <div className="xl:col-span-5 min-w-0">
               <ResearchFormPanel
                 t={t}
@@ -241,7 +241,7 @@ export function ResearchLabView() {
         )}
 
         {subTab === "dossiers" && (
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start xl:h-[calc(100vh-11rem)]">
+          <div className="grid grid-cols-1 xl:grid-cols-12 items-start">
             <div className="xl:col-span-4 min-w-0 xl:h-full flex flex-col">
               {lab.historyError && (
                 <ResearchErrorBanner

@@ -90,7 +90,7 @@ export function ProfileSoulTab({ profileId, soul, t }: { profileId: string | nul
   const saveDisabled = soul.saving || soul.loading || !soul.draft.trim();
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5 p-3">
+    <div className="flex min-h-0 flex-col gap-2.5 p-3 mt-8 h-[792px]">
       <div className="flex flex-wrap items-center gap-1.5 pl-14">
         <Badge tone="accent">{t("view.agent_profiles.soul_mode_label", "Modus")}: {MODE_LABELS[soul.mode].label}</Badge>
         {meta && (

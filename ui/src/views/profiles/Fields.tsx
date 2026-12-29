@@ -21,7 +21,7 @@ export function Field({
     <div className={cn("space-y-0.5 min-w-0", className)}>
       <label
         htmlFor={htmlFor}
-        className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+        className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)] light:text-[var(--ds-label)]"
       >
         {label}
         {required && <span className="text-[var(--status-danger)]">*</span>}
@@ -38,9 +38,11 @@ export function FieldSelect({
   value,
   onChange,
   disabled,
+  className,
   children,
 }: {
   id?: string;
+  className?: string;
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -53,9 +55,10 @@ export function FieldSelect({
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
       className={cn(
-        "h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] px-2 text-xs text-[var(--text-primary)] transition-colors cursor-pointer",
+        "h-8 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] shadow-[var(--ds-shadow-raised)] px-2 text-xs text-[var(--text-primary)] transition-colors cursor-pointer",
         "hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none",
         disabled && "opacity-60 cursor-not-allowed",
+        className,
       )}
     >
       {children}
@@ -108,9 +111,9 @@ export function ChipList({
 }
 
 /** Abschnittstrenner im Editor. */
-export function SectionLabel({ children }: { children: ReactNode }) {
+export function SectionLabel({ children, className = "text-xs" }: { children: ReactNode; className?: string }) {
   return (
-    <p className="pt-1 pb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+    <p className={cn("font-bold uppercase tracking-wider text-[var(--text-muted)]", className)}>
       {children}
     </p>
   );

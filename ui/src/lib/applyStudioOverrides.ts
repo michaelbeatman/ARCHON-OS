@@ -69,9 +69,9 @@ const LIVE_RULE_STYLES = "#archon-studio-live-rules, #archon-css-studio-element-
 
 function ensureCustomStudioLink(version?: string): void {
   let link = document.getElementById("archon-custom-studio-css") as HTMLLinkElement | null;
-  // s=3: Die Datei enthält seit dem Grunddesign beides, Grunddesign und eigene Regeln.
+  // s=4: Das Grunddesign steckt in den Bausteinen, die Datei trägt nur noch eigene Regeln.
   // Ohne neue Adresse nimmt der Browser noch die alte Fassung aus dem Zwischenspeicher.
-  const href = `/static/css/custom_studio.css?s=3${version ? `&v=${encodeURIComponent(version)}` : ""}`;
+  const href = `/static/css/custom_studio.css?s=4${version ? `&v=${encodeURIComponent(version)}` : ""}`;
   if (!link) {
     link = document.createElement("link");
     link.id = "archon-custom-studio-css";

@@ -66,7 +66,7 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
           <div
             key={kpi.id}
             title={kpi.hint}
-            className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-1.5 py-0.5"
+            className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-1.5 py-0.5 shadow-[var(--ds-shadow-raised)]"
           >
             <p className="truncate text-xs text-[var(--text-muted)]">{kpi.label}</p>
             <p

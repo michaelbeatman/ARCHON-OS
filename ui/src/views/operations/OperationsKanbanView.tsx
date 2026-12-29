@@ -130,7 +130,7 @@ export default function OperationsKanbanView() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5 p-3">
+    <div className="flex h-full min-h-0 flex-col gap-2.5 p-1 light:bg-white">
 
       {controller.bulk && (
         <UndoBanner

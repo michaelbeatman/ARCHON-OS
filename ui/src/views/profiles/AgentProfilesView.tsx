@@ -262,7 +262,7 @@ export function AgentProfilesView() {
         />
       }
     >
-      <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden gap-2 p-2 light:bg-white">
 
       {/* Fehler und Rückfragen direkt unter der Überschrift, über dem Katalog. Verschiebt nie das Layout. */}
       {(controller.loadError || (controller.modelsError && !controller.loadError) || controller.gate || controller.actionError || longNotice) && (
@@ -304,10 +304,10 @@ export function AgentProfilesView() {
       )}
 
       {/* Arbeitsbereich: 3-Spalten-Legacy-Layout (250px Katalog | Editor | Aktivitäts-Log) */}
-      <div className="flex min-h-0 flex-1 flex-row gap-3 overflow-hidden">
-        <div className="flex w-[250px] shrink-0 min-h-0 min-w-0 flex-col gap-2">
+      <div className="flex min-h-0 flex-1 flex-row overflow-hidden">
+        <div className="flex w-[250px] shrink-0 min-h-0 min-w-0 flex-col gap-2 -mt-2">
           <div className="flex items-center justify-between gap-1.5">
-            <h2 className="font-mono font-sans!  text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+            <h2 className="font-mono font-sans! font-bold uppercase tracking-wider text-[var(--ds-text-muted)] mt-2 h-6 w-[88px] text-[18px]/[24px] light:text-[var(--ds-label)]">
               {t("view.agent_profiles.catalog", "Katalog")}
             </h2>
           </div>

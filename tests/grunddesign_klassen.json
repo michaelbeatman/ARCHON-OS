@@ -1,0 +1,368 @@
+{
+ "ui/src/components/chat/ChatComposer.tsx": {
+  "active:border-0": 1,
+  "hover:border-0": 1
+ },
+ "ui/src/components/chat/ChatMessageBubble.tsx": {
+  "border-2": 1,
+  "light:border-[#050505]": 1,
+  "shadow-[var(--ds-shadow-raised)]": 1,
+  "text-[12px]": 1,
+  "text-[14px]": 2
+ },
+ "ui/src/components/ui/Badge.tsx": {
+  "border-0!": 1,
+  "light:bg-white!": 1,
+  "pl-0!": 1,
+  "pr-2": 1,
+  "rounded-[64px]": 1
+ },
+ "ui/src/components/ui/Banner.tsx": {
+  "bg-transparent!": 1,
+  "border-0!": 1,
+  "m-0!": 1,
+  "ml-4!": 1,
+  "p-px!": 1,
+  "w-[192px]!": 1
+ },
+ "ui/src/components/ui/Button.tsx": {
+  "leading-[1.3333]": 1,
+  "ml-0!": 1,
+  "mt-0!": 1,
+  "p-2.5!": 1,
+  "rounded-[12px]!": 1,
+  "shadow-[var(--ds-shadow-button)]!": 1,
+  "text-[14px]!": 1
+ },
+ "ui/src/components/ui/Card.tsx": {
+  "border-0!": 1
+ },
+ "ui/src/components/ui/Input.tsx": {
+  "rounded-[10px]!": 2,
+  "shadow-[var(--ds-shadow-inset)]": 2
+ },
+ "ui/src/components/ui/MarkdownView.tsx": {
+  "text-[14px]": 1
+ },
+ "ui/src/components/ui/PageHeader.tsx": {
+  "h-12": 1
+ },
+ "ui/src/components/ui/PageShell.tsx": {
+  "light:bg-white!": 1
+ },
+ "ui/src/components/ui/ProviderModelPicker.tsx": {
+  "light:text-[var(--ds-label)]": 1,
+  "rounded-[10px]": 2,
+  "shadow-[var(--ds-shadow-inset)]": 2
+ },
+ "ui/src/components/ui/Textarea.tsx": {
+  "rounded-[10px]!": 1,
+  "shadow-[var(--ds-shadow-inset)]": 1
+ },
+ "ui/src/shell/GlobalApprovalOverlay.tsx": {
+  "-ml-24": 1,
+  "border-2": 1,
+  "h-20": 1,
+  "h-[104px]": 1,
+  "light:border-black": 1,
+  "outline-2": 1,
+  "outline-[#ef233c]": 1,
+  "outline-solid": 1,
+  "w-[300px]": 1
+ },
+ "ui/src/views/ChatCore.tsx": {
+  "border-2": 2,
+  "light:bg-white": 1,
+  "light:border-[#787373]": 1,
+  "light:text-[#1c1c1c]": 1,
+  "shadow-[var(--ds-shadow-float)]": 1,
+  "shadow-[var(--ds-shadow-raised)]": 1
+ },
+ "ui/src/views/approvals/ApprovalPoliciesView.tsx": {
+  "gap-2": 1,
+  "light:bg-white": 1,
+  "p-2": 1
+ },
+ "ui/src/views/automation/N8nAutomationView.tsx": {
+  "light:bg-white": 1,
+  "p-1": 1
+ },
+ "ui/src/views/boardroom/BoardroomView.tsx": {
+  "gap-2": 3,
+  "light:bg-white": 1,
+  "p-2": 1
+ },
+ "ui/src/views/chat/MasterChatView.tsx": {
+  "light:bg-white": 1,
+  "p-1": 1
+ },
+ "ui/src/views/chat/SessionSidebar.tsx": {
+  "h-[7%]": 1,
+  "shadow-[var(--ds-shadow-raised)]": 1
+ },
+ "ui/src/views/dashboard/DashboardView.tsx": {
+  "-m-[2px]": 1,
+  "hidden!": 1,
+  "light:bg-white": 1
+ },
+ "ui/src/views/inbox/InboxView.tsx": {
+  "-mt-2": 2,
+  "light:bg-white": 1,
+  "shadow-[var(--ds-shadow-float)]": 2
+ },
+ "ui/src/views/library/LibraryView.tsx": {
+  "gap-2": 1,
+  "light:bg-white": 1,
+  "p-2": 1
+ },
+ "ui/src/views/library/VaultExplorerPanel.tsx": {
+  "h-6": 1,
+  "light:text-[var(--ds-label)]": 1,
+  "mt-2": 1,
+  "text-[18px]/[24px]": 1,
+  "w-[88px]": 1
+ },
+ "ui/src/views/logs/AuditLogTab.tsx": {
+  "-mt-2": 2
+ },
+ "ui/src/views/logs/CommFeedTab.tsx": {
+  "-mt-2": 1
+ },
+ "ui/src/views/logs/LogStreamView.tsx": {
+  "gap-2": 1,
+  "light:bg-white": 1,
+  "p-2": 1
+ },
+ "ui/src/views/logs/StreamSourceSidebar.tsx": {
+  "-mt-2": 1
+ },
+ "ui/src/views/operations/KanbanBoard.tsx": {
+  "shadow-[var(--ds-shadow-column)]": 1
+ },
+ "ui/src/views/operations/KanbanToolbar.tsx": {
+  "hidden": 2
+ },
+ "ui/src/views/operations/OperationsKanbanView.tsx": {
+  "light:bg-white": 1,
+  "p-1": 1
+ },
+ "ui/src/views/operations/TaskDetailDrawer.tsx": {
+  "rounded-[10px]": 1,
+  "shadow-[var(--ds-shadow-inset)]": 1,
+  "text-[#a19e3a]": 1
+ },
+ "ui/src/views/operations/WorkflowScriptReview.tsx": {
+  "light:text-black": 1
+ },
+ "ui/src/views/org/OrgOperationsView.tsx": {
+  "light:bg-white": 1,
+  "p-1": 1
+ },
+ "ui/src/views/plugins/ArcxConfigDialog.tsx": {
+  "rounded-[10px]": 2,
+  "shadow-[var(--ds-shadow-inset)]": 2
+ },
+ "ui/src/views/plugins/ArcxExtensionsSection.tsx": {
+  "rounded-[10px]": 3,
+  "shadow-[var(--ds-shadow-inset)]": 3
+ },
+ "ui/src/views/plugins/PluginsView.tsx": {
+  "m-1!": 7,
+  "p-2": 3,
+  "rounded-[6px]": 2,
+  "rounded-tl-[8px]": 1,
+  "shadow-[var(--ds-shadow-float)]": 1
+ },
+ "ui/src/views/profiles/AgentProfilesView.tsx": {
+  "-mt-2": 1,
+  "gap-2": 4,
+  "h-6": 10,
+  "light:bg-white": 1,
+  "light:text-[var(--ds-label)]": 1,
+  "mt-2": 1,
+  "p-2": 1,
+  "text-[18px]/[24px]": 1,
+  "w-[88px]": 1
+ },
+ "ui/src/views/profiles/Fields.tsx": {
+  "light:text-[var(--ds-label)]": 1,
+  "shadow-[var(--ds-shadow-raised)]": 1
+ },
+ "ui/src/views/profiles/HeaderAvatarOverlay.tsx": {
+  "mt-14": 3,
+  "text-[16px]": 1,
+  "text-[30px]": 1
+ },
+ "ui/src/views/profiles/ProfileActivityPanel.tsx": {
+  "rounded-[10px]": 1,
+  "shadow-[var(--ds-shadow-inset)]": 1,
+  "w-full": 1
+ },
+ "ui/src/views/profiles/ProfileBotScreenTab.tsx": {
+  "-mt-10": 1,
+  "h-[792px]": 1,
+  "mt-8": 1
+ },
+ "ui/src/views/profiles/ProfileCard.tsx": {
+  "active:shadow-[var(--ds-shadow-hover)]": 1,
+  "gap-3": 1,
+  "grow": 1,
+  "h-14": 1,
+  "hover:shadow-[var(--ds-shadow-hover)]": 1,
+  "light:active:bg-white": 1,
+  "light:active:border-black": 1,
+  "light:border-[#b8b8b8]": 1,
+  "light:focus-visible:border-black": 1,
+  "light:hover:border-[#b8b8b8]": 1,
+  "my-1": 1,
+  "p-1.5": 1,
+  "rounded-[12px]": 1,
+  "shadow-[var(--ds-shadow-raised)]": 1
+ },
+ "ui/src/views/profiles/ProfileChatTab.tsx": {
+  "h-[792px]": 1,
+  "ml-[104px]": 1,
+  "mt-8": 1,
+  "w-[1056px]": 1,
+  "w-[1176px]": 2
+ },
+ "ui/src/views/profiles/ProfileEditorFields.tsx": {
+  "[&_select]:mb-1": 1,
+  "h-[180px]": 1,
+  "h-[252px]": 1,
+  "h-[728px]": 1,
+  "light:text-white": 1,
+  "mb-1": 2,
+  "mt-2.5": 1,
+  "p-1": 1,
+  "rounded-[10px]": 1,
+  "rounded-none": 1,
+  "shadow-[inset_0_2px_4px_rgba(15,23,42,0.10)]": 1,
+  "shadow-[var(--ds-shadow-inset)]": 1,
+  "text-[16px]/[1.3333]": 1
+ },
+ "ui/src/views/profiles/ProfileEditorPanel.tsx": {
+  "light:text-[var(--ds-label)]!": 2,
+  "ml-16": 1,
+  "text-[10px]!": 3
+ },
+ "ui/src/views/profiles/ProfileGrid.tsx": {
+  "h-full": 1,
+  "hidden!": 1,
+  "p-2": 1
+ },
+ "ui/src/views/profiles/ProfileMarketplaceTab.tsx": {
+  "h-[792px]": 1,
+  "mt-8": 1
+ },
+ "ui/src/views/profiles/ProfileModelInfoRow.tsx": {
+  "light:text-[var(--ds-label)]": 1
+ },
+ "ui/src/views/profiles/ProfileOperationsTab.tsx": {
+  "-mt-10": 1,
+  "h-[792px]": 1,
+  "mt-8": 1
+ },
+ "ui/src/views/profiles/ProfilePersonalakteTab.tsx": {
+  "h-[792px]": 1,
+  "mt-8": 1,
+  "text-[16px]/[1.3333]": 1
+ },
+ "ui/src/views/profiles/ProfileScorecardStrip.tsx": {
+  "shadow-[var(--ds-shadow-raised)]": 1
+ },
+ "ui/src/views/profiles/ProfileSkillsTab.tsx": {
+  "-mt-10": 1,
+  "h-[472px]": 1,
+  "h-[792px]": 1,
+  "mt-8": 1,
+  "text-[16px]/[1.3333]": 1
+ },
+ "ui/src/views/profiles/ProfileSoulTab.tsx": {
+  "h-[792px]": 1,
+  "mt-8": 1
+ },
+ "ui/src/views/research/ResearchLabView.tsx": {
+  "gap-2": 1,
+  "light:bg-white": 1,
+  "p-2": 1
+ },
+ "ui/src/views/showroom/AppsGalleryPanel.tsx": {
+  "h-6": 1,
+  "light:text-[var(--ds-label)]": 1,
+  "mt-2": 1,
+  "text-[18px]/[24px]": 1,
+  "w-[88px]": 1
+ },
+ "ui/src/views/showroom/FileTreePanel.tsx": {
+  "-mt-2": 2,
+  "h-6": 2,
+  "light:text-[var(--ds-label)]": 1,
+  "mt-2": 1,
+  "text-[18px]/[24px]": 1,
+  "w-[88px]": 1
+ },
+ "ui/src/views/showroom/ReportsPanel.tsx": {
+  "h-6": 1,
+  "light:text-[var(--ds-label)]": 1,
+  "mt-2": 1,
+  "text-[18px]/[24px]": 1,
+  "w-[88px]": 1
+ },
+ "ui/src/views/showroom/ShowroomView.tsx": {
+  "gap-2": 4,
+  "light:bg-white": 1,
+  "p-2": 1
+ },
+ "ui/src/views/usecases/UsecaseCatalogView.tsx": {
+  "h-[720px]": 1,
+  "light:bg-white": 1,
+  "ml-14": 1,
+  "p-1": 1,
+  "shadow-[var(--ds-shadow-raised)]": 1
+ },
+ "ui/src/views/watchdog/BasketTab.tsx": {
+  "-mt-2": 1,
+  "w-[356px]": 1,
+  "w-[996px]": 1
+ },
+ "ui/src/views/watchdog/FreeTierTab.tsx": {
+  "-mt-2": 2,
+  "w-[356px]": 1,
+  "w-[996px]": 1
+ },
+ "ui/src/views/watchdog/MarketRadarTab.tsx": {
+  "w-[356px]": 1,
+  "w-[996px]": 1
+ },
+ "ui/src/views/watchdog/OptionsTab.tsx": {
+  "w-[356px]": 1
+ },
+ "ui/src/views/watchdog/RadarTab.tsx": {
+  "-mt-2": 2,
+  "w-[356px]": 1,
+  "w-[484px]": 1,
+  "w-[996px]": 1
+ },
+ "ui/src/views/watchdog/SourcesTab.tsx": {
+  "-mt-2": 1,
+  "w-[356px]": 1,
+  "w-[996px]": 1
+ },
+ "ui/src/views/watchdog/WatchdogView.tsx": {
+  "gap-2": 1,
+  "light:bg-white": 1,
+  "p-2": 1
+ },
+ "ui/src/views/watchdog/YouTubeRadarTab.tsx": {
+  "w-[996px]": 1
+ },
+ "ui/src/views/workflows/WorkflowStationConfigModal.tsx": {
+  "rounded-[10px]": 3,
+  "shadow-[var(--ds-shadow-inset)]": 3
+ },
+ "ui/src/views/workflows/WorkflowsView.tsx": {
+  "light:bg-white": 1,
+  "p-1": 1
+ }
+}

@@ -20,7 +20,7 @@ export function Card({ className, padding = "none", ...props }: CardProps) {
     <div
       data-testid="ui.card"
       className={cn(
-        "os-card bg-[var(--ds-card-bg,var(--ds-bg-surface))] border border-[var(--ds-card-border,var(--ds-border))] rounded-[var(--ds-card-radius,var(--ds-radius-lg))] shadow-[var(--ds-card-shadow,var(--ds-shadow-xs))]",
+        "os-card bg-[var(--ds-card-bg,var(--ds-bg-surface))] border-0! rounded-[var(--ds-card-radius,var(--ds-radius-lg))] shadow-[var(--ds-card-shadow,var(--ds-shadow-xs))]",
         PADDING_CLASSES[padding],
         className,
       )}

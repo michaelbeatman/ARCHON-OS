@@ -62,7 +62,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "os-page-header box-border w-full shrink-0 border-b border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)]",
+        "os-page-header box-border w-full shrink-0 bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)]",
         className,
       )}
       style={{
@@ -79,7 +79,7 @@ export function PageHeader({
               <span aria-hidden className={cn("mt-[11px] h-2.5 w-2.5 shrink-0 rounded-full", dotClass)} />
             ) : null}
             <h1
-              className="min-w-0 truncate text-[var(--ds-text-primary)]"
+              className={cn("min-w-0 truncate text-[var(--ds-text-primary)]", compactTitle && "h-12")}
               style={{
                 fontFamily: "var(--ds-font-sans)",
                 fontSize: 28,

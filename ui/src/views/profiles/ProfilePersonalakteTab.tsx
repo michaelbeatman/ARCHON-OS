@@ -35,7 +35,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
   const kpis = scorecardKpis(sc, t);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3 mt-8 h-[792px]">
       {/* Akte-Kopf */}
       <div className="flex flex-wrap items-center gap-1.5">
         {ctrl.notFound ? (
@@ -122,7 +122,7 @@ export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | n
 
       {/* Scorecard */}
       <section className="space-y-2" aria-label={t("view.agent_profiles.sc_title", "Scorecard")}>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+        <h3 className="font-bold uppercase tracking-wide text-[var(--text-muted)] text-[16px]/[1.3333]">
           {t("view.agent_profiles.sc_title", "Scorecard")}
         </h3>
         {ctrl.scorecardError && (

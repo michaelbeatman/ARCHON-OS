@@ -50,7 +50,7 @@ export function AppsGalleryPanel({
         <div className="flex shrink-0 items-center justify-between gap-1">
           <div className="flex items-center gap-1.5">
             <AppWindow className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-            <h2 className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h2 className="font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)] mt-2 h-6 w-[88px] text-[18px]/[24px] light:text-[var(--ds-label)]">
               {t("view.showroom.tab_apps", "Micro-Apps")}
             </h2>
             <Badge tone="neutral" className="font-mono font-sans! text-xs">

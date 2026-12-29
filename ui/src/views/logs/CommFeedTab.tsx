@@ -204,7 +204,7 @@ export function CommFeedTab({ onCountChange }: CommFeedTabProps) {
 
   return (
     <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
-      <Card className="w-64 lg:w-72 shrink-0 flex flex-col overflow-hidden">
+      <Card className="-mt-2 w-64 lg:w-72 shrink-0 flex flex-col overflow-hidden">
         <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
           <span className="text-xs font-mono font-sans! font-bold uppercase text-[var(--text-muted)]">
             {t("view.operations.comm_channels_title", "Kommunikations-Kanäle")}

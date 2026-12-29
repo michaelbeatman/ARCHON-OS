@@ -142,7 +142,7 @@ export default function OrgOperationsView() {
   }, [controller]);
 
   return (
-    <div className="flex flex-col gap-2.5 p-3 h-full min-h-0 overflow-y-auto">
+    <div className="flex flex-col gap-2.5 h-full min-h-0 overflow-y-auto p-1 light:bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Tabs items={tabs} value={tab} onChange={setTab} className="self-start" />
         <div className="flex items-center gap-1.5">

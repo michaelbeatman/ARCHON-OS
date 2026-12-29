@@ -54,7 +54,7 @@ const css = `
     font-size:17px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
   .iconbtn:hover{background:var(--sand)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .shell-inner{display:flex;gap:16px;padding:16px 24px 24px;max-width:1440px;margin:0 auto;align-items:stretch;width:100%;flex:1;min-height:0}
+  .shell-inner{display:flex;gap:16px;padding:0;max-width:1440px;margin:0;align-items:stretch;width:100%;flex:1;min-height:0}
   .katalog{width:215px;min-width:215px;background:var(--karte);border-radius:16px;padding:16px 12px 12px;
     display:flex;flex-direction:column;gap:8px;transition:width .18s ease,min-width .18s ease}
   .eingeklappt .katalog{width:64px;min-width:64px}
@@ -75,7 +75,7 @@ const css = `
   .watchdog .ok{color:var(--tinte);display:flex;align-items:center;gap:6px}
   .puls{width:8px;height:8px;border-radius:50%;background:var(--moos);animation:puls 2s infinite}
   @keyframes puls{0%,100%{opacity:1}50%{opacity:.35}}
-  .inhalt{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px}
+  .inhalt{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:0}
   .karte{background:var(--karte);border-radius:var(--radius);padding:16px;min-width:0}
   .zone1-kopf{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .zone1-kopf h2{margin:0;font-size:14px}
@@ -118,7 +118,7 @@ const css = `
   .band{width:100%;height:48px;display:block}
   .token-hinweis{margin:6px 0 0;color:var(--muted);font-size:12px}
   .grid12{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;flex:1;min-height:280px;align-items:stretch}
-  .kanban{grid-column:span 8;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
+  .kanban{grid-column:span 8;min-width:100%;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
   .audit{grid-column:span 4;background:var(--karte);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;min-height:280px}
   .kanban h2,.audit h2{margin:0 0 2px;font-size:13px}
   .sub{font-size:12px;color:var(--muted);margin:0 0 12px}
@@ -480,6 +480,7 @@ export function DashboardView() {
       id="view-mission-control"
       noScroll
       padded={false}
+      bodyClassName="-m-[2px]"
       className={eingeklappt ? "eingeklappt" : undefined}
       header={
         <PageHeader
@@ -508,6 +509,7 @@ export function DashboardView() {
                 variant="ghost"
                 size="icon"
                 id="btn-settings"
+                className="hidden!"
                 title={t("dashboard.settings_title", "Einstellungen")}
                 aria-label={t("dashboard.settings_label", "Einstellungen")}
                 onClick={() =>
@@ -525,7 +527,7 @@ export function DashboardView() {
     >
       <style>{"@scope (#view-mission-control) {" + css + "}"}</style>
 
-      <div className="shell-inner">
+      <div className="shell-inner light:bg-white">
         <aside className="katalog" aria-label={t("dashboard.catalog_label", "Katalog")}>
           <div className="katalog-kopf">
             <strong className="nur-offen">{t("dashboard.catalog", "Katalog")}</strong>
@@ -711,7 +713,7 @@ export function DashboardView() {
           )}
 
           {(showKanban || showAudit) && (
-            <div className="grid12">
+            <div className="grid12" style={showZones ? { gap: 0 } : undefined}>
               {showKanban && (
                 <div className="kanban" id="zone-kanban">
                   <h2>{t("dashboard.kanban_title", "Workflow-Vorschau")}</h2>

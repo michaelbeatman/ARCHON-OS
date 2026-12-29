@@ -767,9 +767,9 @@ export function InboxView() {
         />
       )}
 
-      <div className="flex min-h-0 w-full flex-1 gap-2 overflow-hidden p-2">
+      <div className="flex min-h-0 w-full flex-1 gap-2 overflow-hidden p-2 light:bg-white">
         {!catalogCollapsed ? (
-          <div className="flex h-full w-[260px] min-w-[260px] max-w-[260px] shrink-0 flex-col gap-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-xs">
+          <div className="flex h-full w-[260px] min-w-[260px] max-w-[260px] shrink-0 flex-col gap-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-[var(--ds-shadow-float)]">
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden pb-1.5">
               <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -883,7 +883,7 @@ export function InboxView() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {category === "approvals" ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
-              <div className="mb-3 flex shrink-0 flex-col justify-between gap-2 border-b border-[var(--border)] pb-3 sm:flex-row sm:items-center">
+              <div className="flex shrink-0 flex-col justify-between gap-2 border-b border-[var(--border)] pb-3 sm:flex-row sm:items-center -mt-2">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]">
                     🛡️
@@ -982,7 +982,7 @@ export function InboxView() {
               {CHANNELS.map((ch) => {
                 const rows = rowsFor(ch.id);
                 return (
-                  <div key={ch.id} className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-xs">
+                  <div key={ch.id} className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-[var(--ds-shadow-float)]">
                     <div className="mb-2 flex shrink-0 items-center justify-between border-b border-[var(--border)] pb-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <LineIcon src={ch.icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
@@ -1007,7 +1007,7 @@ export function InboxView() {
             </div>
           ) : (
             <div className="flex h-full min-h-0 w-full gap-2.5 overflow-hidden">
-              <div className="flex h-full w-[340px] max-w-[340px] min-w-[340px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-xs">
+              <div className="flex h-full w-[340px] max-w-[340px] min-w-[340px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-xs -mt-2">
                 <div className="mb-2 flex shrink-0 items-center justify-between border-b border-[var(--border)] pb-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <LineIcon src={CHANNELS.find((c) => c.id === singleChannel)?.icon ?? ""} alt="" className="h-5 w-5 shrink-0 object-contain" />

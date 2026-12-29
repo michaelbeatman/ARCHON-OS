@@ -164,7 +164,7 @@ export function SessionSidebar({
               <div
                 key={session.id}
                 className={cn(
-                  "group rounded-[var(--radius-md)] px-2 py-1.5 mb-0.5 transition-colors",
+                  "group rounded-[var(--radius-md)] px-2 py-1.5 mb-0.5 transition-colors h-[7%] shadow-[var(--ds-shadow-raised)]",
                   isActive
                     ? "bg-[var(--accent-soft)] border border-[var(--accent-primary)]/25"
                     : "border border-transparent hover:bg-[var(--surface-muted)]",

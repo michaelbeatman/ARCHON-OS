@@ -79,10 +79,10 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
   const detail = catalog.detail;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden p-3">
+    <div className="flex min-h-0 flex-col gap-3 overflow-hidden p-3 mt-8 h-[792px]">
       {/* Zugewiesene Skills */}
       <section className="shrink-0 max-h-[88px] space-y-1.5 overflow-y-auto pr-1" aria-label={t("view.agent_profiles.skills_assigned", "Zugewiesene Skills")}>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+        <h3 className="font-bold uppercase tracking-wide text-[var(--text-muted)] text-[16px]/[1.3333]">
           {t("view.agent_profiles.skills_assigned", "Zugewiesene Skills")} ({assignedSkills.length})
         </h3>
         {assignedSkills.length === 0 ? (
@@ -172,7 +172,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
           </div>
         </div>
 
-        <div className="h-full min-h-0 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+        <div className="min-h-0 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 h-[472px]">
           {catalog.detailLoading ? (
             <Skeleton className="h-32 w-full" />
           ) : catalog.detailNotWired ? (
@@ -235,7 +235,7 @@ export function ProfileSkillsTab({ profile, busy, t, onAssignSkill, onPatchTools
       </section>
 
       {/* Tools */}
-      <section className="flex min-h-[175px] max-h-[36%] shrink-0 flex-col gap-2 overflow-hidden border-t border-[var(--border-subtle)] pt-3" aria-label={t("view.agent_profiles.tools_title", "Tools")}>
+      <section className="flex min-h-[175px] max-h-[36%] shrink-0 flex-col gap-2 overflow-hidden border-t border-[var(--border-subtle)] pt-3 -mt-10" aria-label={t("view.agent_profiles.tools_title", "Tools")}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
             <Wrench className="h-3 w-3" />

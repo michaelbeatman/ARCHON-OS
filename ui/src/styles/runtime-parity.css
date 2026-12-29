@@ -105,21 +105,9 @@
 #view-watchdog #watchdog-main-title { font-size: 28px !important; font-weight: 500 !important; line-height: 1.05 !important; margin: 0px !important; }
 #view-watchdog #watchdog-global-header > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > button:nth-of-type(2) { margin-top: -2px !important; }
 
-/* ---------------------------------------------------------------------------
-   Shell-Rahmen wie die klassische UI: der Body hat dort 4px Innenabstand
-   (oben/rechts/unten, links 0, weil die Sidebar bündig sitzt). OhneDiese 4px
-   sitzt die gesamte React-Ansicht 8px zu hoch und 8px zu breit — gemessen
-   über alle 17 Views (Offset Δ(0,8)).
-   --------------------------------------------------------------------------- */
-body {
-  padding: 4px 4px 4px 0;
-}
-
-/* Klassische UI hat um den Hauptbereich einen 4px-Innenrahmen
-   (#main-viewport-scroll padding: 4px 4px 4px 0), die Sidebar füllt den
-   Body-Inhaltsbereich (992px). Ohne diesen Rahmen sitzt jede View 4px
-   zu hoch/zu breit. */
-#root > div > main { padding: 4px 4px 4px 0 !important; }
+/* Grunddesign: Seitenmenü und Hauptbereich ohne Rahmen und ohne Zwischenräume bis zum Rand. */
+body { padding: 0; }
+#root > div > main { padding: 0 !important; }
 #root > div > aside { height: calc(100vh - 8px) !important; }
 
 /* Die klassische UI läuft nach dem Tab-Wechsel auf html{font-size:16px}.

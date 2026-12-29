@@ -62,11 +62,11 @@ export function ProfileCard({ profile, active, busy, t, onSelect, onActivate }: 
       }}
       title={`${name} · ${profile.id}`}
       className={cn(
-        "agent-card group relative flex w-full items-center gap-2 rounded-[var(--radius-md)] border p-2 text-left transition-colors cursor-pointer",
+        "agent-card group relative flex w-full items-center border text-left transition-colors cursor-pointer my-1 h-14 grow gap-3 rounded-[12px] p-1.5 shadow-[var(--ds-shadow-raised)] hover:shadow-[var(--ds-shadow-hover)] active:shadow-[var(--ds-shadow-hover)] light:active:border-black light:active:bg-white light:focus-visible:border-black",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-color)]",
         active
           ? "border-[var(--nav-active-line)] bg-[var(--nav-active-bg)]"
-          : "border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]",
+          : "border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-[var(--border-strong)] light:border-[#b8b8b8] light:hover:border-[#b8b8b8]",
       )}
     >
       <ProfileAvatar profile={profile} size="sm" className="shrink-0" />

@@ -85,7 +85,7 @@ export function VaultExplorerPanel({
         <div className="flex shrink-0 items-center justify-between gap-1 border-b border-[var(--border-subtle)] pb-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--status-warning)]" />
-            <h2 className="truncate font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h2 className="truncate font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)] mt-2 h-6 w-[88px] text-[18px]/[24px] light:text-[var(--ds-label)]">
               {t("view.library.tree_title", "Dateien & Notizen")}
             </h2>
           </div>

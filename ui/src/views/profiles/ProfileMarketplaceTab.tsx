@@ -125,7 +125,7 @@ export function ProfileMarketplaceTab({
   const setSource = mode === "templates" ? setTemplateSource : setSkillSource;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3 mt-8 h-[792px]">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1" role="group" aria-label={t("view.agent_profiles.mp_mode", "Marktplatz-Modus")}>
           {(["templates", "skills"] as const).map((m) => (

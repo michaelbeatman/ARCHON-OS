@@ -301,7 +301,7 @@ export function WorkflowScriptReview({
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ds-warning)]" />
           <div className="min-w-0 space-y-1">
             {warnings.map((w, idx) => (
-              <p key={idx} className="break-words font-medium">
+              <p key={idx} className="break-words font-medium light:text-black">
                 {w}
               </p>
             ))}

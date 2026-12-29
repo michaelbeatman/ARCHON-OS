@@ -81,7 +81,7 @@ export function KanbanToolbar({
         <button
           type="button"
           onClick={onNewTask}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700"
+          className="h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 hidden"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{t("view.operations.action_new_task", "Neue Aufgabe")}</span>
@@ -90,7 +90,7 @@ export function KanbanToolbar({
         <button
           type="button"
           onClick={() => setStudioOpen(true)}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] dark:text-[var(--ds-danger)]"
+          className="h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] dark:text-[var(--ds-danger)] hidden"
           title="Persistentes 3-Spur VoiceOver-Studio (Mini-DAW) öffnen"
         >
           <Mic className="w-3.5 h-3.5" />

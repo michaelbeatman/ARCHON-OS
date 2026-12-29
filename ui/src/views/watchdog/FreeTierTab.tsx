@@ -86,7 +86,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
 
   return (
     <div className="flex-1 min-h-0 flex gap-3 overflow-hidden select-text">
-      <Card className="w-[260px] shrink-0 flex flex-col overflow-hidden">
+      <Card className="shrink-0 flex flex-col overflow-hidden -mt-2 w-[356px]">
         <div className="flex-1 min-h-0 overflow-y-auto archon-scroll p-2.5 space-y-3">
           <div className="space-y-1.5">
             <SectionHeading
@@ -258,7 +258,7 @@ export function FreeTierTab(props: FreeTierTabProps) {
       </Card>
 
       <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3 overflow-hidden">
-        <Card className="px-2.5 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <Card className="px-2.5 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2 -mt-2 w-[996px]">
           <div className="flex items-center gap-1.5 flex-wrap">
             <Badge tone="danger">
               {leadingCount(t("view.watchdog.ft_kpi_fresh", "0 Frisch (≤14T)"), counts.fresh_drop ?? 0)}

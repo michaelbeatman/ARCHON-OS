@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
@@ -53,6 +54,22 @@ def _issue_execution_receipt(**kwargs: Any) -> None:
         logger.error("[AgentRouter] Audit-Logging (execution receipt) fehlgeschlagen: %s", exc)
         if _audit_strict():
             raise RuntimeError("audit_write_failed") from exc
+
+# Gesetzt von Hintergrundarbeit, die nichts kosten darf: dann fallen alle
+# bezahlten Kandidaten weg, auch die aus Ausweich- und Eskalationsketten.
+FREE_ONLY: ContextVar[bool] = ContextVar("archon_llm_free_only", default=False)
+_FREE_PROVIDERS = ("local", "ollama", "lmstudio", "lm_studio", "vllm")
+
+
+def free_candidates(provider: str, models: list) -> list:
+    """Ohne „nur gratis“ unverändert, sonst nur lokale und „:free“-Modelle."""
+    if not FREE_ONLY.get() or str(provider or "").strip().lower() in _FREE_PROVIDERS:
+        return models
+    free = [m for m in models if str(m).endswith(":free")]
+    if not free:
+        raise RuntimeError("Kein Gratis-Modell verfügbar; ein bezahltes wird dafür nicht benutzt.")
+    return free
+
 
 OPENROUTER_FALLBACK_CHAIN = [
     "deepseek/deepseek-chat",

@@ -32,6 +32,7 @@ from backend.router_steps import (
     _response_body_text,
     _split_incomplete_tag,
     _sse_piece,
+    free_candidates,
 )
 from backend.router_steps import _issue_execution_receipt as _issue_execution_receipt
 from backend.router_token_guard import TokenGuardMixin
@@ -893,6 +894,7 @@ class AgentRouter(TokenGuardMixin):
             explicit_category=category,
         )
         provider, candidate_models = _resolve_gate_and_candidates(gate, provider, model)
+        candidate_models = free_candidates(provider, candidate_models)
         request = _DispatchRequest(
             messages, provider, api_keys, agent_id, role, category, flightlog_run_id
         )

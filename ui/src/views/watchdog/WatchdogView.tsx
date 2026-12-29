@@ -1,8 +1,7 @@
 import { menuTitle } from "@/nav/navigation";
-import { LineIcon } from "@/components/ui/LineIcon";
+import { BarChart3, Database, Gift, Radar, Settings2, ShoppingBasket, Tv } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { ShoppingBag } from "lucide-react";
 import {
   ApiError,
   apiFetch,
@@ -14,18 +13,17 @@ import {
   type WatchdogDispatchResponse,
   type WatchdogFinding,
   type WatchdogRunNowResponse,
-  type WatchdogTarget,
 } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { Badge, PageHeader, SyncHeaderButton, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { PageHeader, SyncHeaderButton, PageShell, Tabs, type TabItem } from "@/components/ui";
 import { BasketTab } from "@/views/watchdog/BasketTab";
 import { FreeTierTab } from "@/views/watchdog/FreeTierTab";
 import { MarketRadarTab } from "@/views/watchdog/MarketRadarTab";
-import { RadarTab, type NewTargetDraft } from "@/views/watchdog/RadarTab";
+import { RadarTab } from "@/views/watchdog/RadarTab";
 import { SourcesTab } from "@/views/watchdog/SourcesTab";
 import { OptionsTab } from "@/views/watchdog/OptionsTab";
 import { YouTubeRadarTab } from "@/views/watchdog/YouTubeRadarTab";
-import { FINDING_SORTS, by, useSorted, type SortOption } from "@/views/watchdog/sorting";
+import { by, useSorted, type SortOption } from "@/views/watchdog/sorting";
 import {
   FREE_TIER_BASE,
   WATCHDOG_BASE,
@@ -54,17 +52,6 @@ export function WatchdogView() {
   const [configError, setConfigError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
   const [scanning, setScanning] = useState<boolean>(false);
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [findingSearch, setFindingSearch] = useState<string>("");
-  const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
-  const [sourcesCollapsed, setSourcesCollapsed] = useState<boolean>(false);
-  const [addFormOpen, setAddFormOpen] = useState<boolean>(false);
-  const [newTarget, setNewTarget] = useState<NewTargetDraft>({
-    name: "",
-    category: "Markt & Bau",
-    type: "search_feed",
-    query: "",
-  });
   const [keywordDraft, setKeywordDraft] = useState<string>("");
   const [thresholdDraft, setThresholdDraft] = useState<number>(3);
   const [dispatched, setDispatched] = useState<WatchdogDispatchResponse | null>(null);
@@ -153,31 +140,10 @@ export function WatchdogView() {
   );
 
   const targets = config?.targets ?? [];
-  const findings = config?.recent_findings ?? [];
+  const dismissed = (config?.dismissed_findings as string[] | undefined) ?? [];
+  const findings = (config?.recent_findings ?? []).filter((f) => !dismissed.includes(f.id ?? ""));
   const basket = config?.basket ?? [];
   const threshold = Number(config?.basket_threshold ?? 3);
-
-  const filteredSources = useMemo(() => {
-    if (categoryFilter === "all") return targets;
-    return targets.filter((tgt) => (tgt.category ?? "").toLowerCase() === categoryFilter.toLowerCase());
-  }, [targets, categoryFilter]);
-
-  const matchingFindings = useMemo(() => {
-    const q = findingSearch.trim().toLowerCase();
-    return findings.filter((f) => {
-      if (categoryFilter !== "all" && (f.category ?? "").toLowerCase() !== categoryFilter.toLowerCase()) {
-        return false;
-      }
-      if (!q) return true;
-      return `${f.title ?? ""} ${f.target_name ?? ""} ${f.snippet ?? ""}`.toLowerCase().includes(q);
-    });
-  }, [findings, categoryFilter, findingSearch]);
-  const { sorted: filteredFindings, control: findingSort } = useSorted("findings", matchingFindings, FINDING_SORTS);
-
-  const selectedFinding = useMemo(
-    () => findings.find((f) => f.id === selectedFindingId) ?? null,
-    [findings, selectedFindingId],
-  );
 
   const basketIds = useMemo(() => new Set(basket.map((b) => b.id)), [basket]);
   const counts = freeTier?.counts ?? {};
@@ -214,8 +180,6 @@ export function WatchdogView() {
     [freeTier, selectedModelKey],
   );
 
-  const activeSourceCount = targets.filter((tgt) => tgt.active).length;
-
   const handleRunNow = useCallback(async () => {
     if (subTab === "freetier") {
       if (freeTierScanning) return;
@@ -247,42 +211,13 @@ export function WatchdogView() {
     }
   }, [subTab, scanning, freeTierScanning, applyConfig, fetchConfig]);
 
-  const handleToggleTarget = useCallback(
-    (targetId?: string) => {
-      if (!targetId) return;
-      void persistConfig({
-        targets: targets.map((tgt) => (tgt.id === targetId ? { ...tgt, active: !tgt.active } : tgt)),
-      });
+  const handleDismissFindings = useCallback(
+    (ids: string[]) => {
+      const before = (config?.dismissed_findings as string[] | undefined) ?? [];
+      void persistConfig({ dismissed_findings: [...before, ...ids] });
     },
-    [targets, persistConfig],
+    [config, persistConfig],
   );
-
-  const handleDeleteTarget = useCallback(
-    (targetId?: string) => {
-      if (!targetId) return;
-      void persistConfig({ targets: targets.filter((tgt) => tgt.id !== targetId) });
-    },
-    [targets, persistConfig],
-  );
-
-  const handleAddTarget = useCallback(() => {
-    const name = newTarget.name.trim();
-    const query = newTarget.query.trim();
-    if (!name || !query) return;
-    const created: WatchdogTarget = {
-      id: `target-${Date.now().toString(36)}`,
-      name,
-      category: newTarget.category.trim() || "Markt & Bau",
-      type: newTarget.type,
-      query_or_url: query,
-      active: true,
-      last_check: null,
-      last_status: "Neu angelegt",
-    };
-    void persistConfig({ targets: [...targets, created] });
-    setNewTarget({ name: "", category: "Markt & Bau", type: "search_feed", query: "" });
-    setAddFormOpen(false);
-  }, [newTarget, targets, persistConfig]);
 
   const handleToggleBasket = useCallback(
     (finding: WatchdogFinding) => {
@@ -394,14 +329,13 @@ export function WatchdogView() {
         id: "radar",
         label: t("view.watchdog.tab_radar", "Radar"),
         title: t("view.watchdog.title_tab_radar", "Web-Radar & Funde-Triage"),
-        icon: <LineIcon src="/static/img/cadre_icons/watchdog_radar.png" alt="" className="h-10 w-10 object-contain" />,
-        badge: findings.length || undefined,
+        icon: <Radar className="h-6 w-6" />,
       },
       {
         id: "freetier",
         label: t("view.watchdog.ft_tab_label", "Free-Tier"),
         title: t("view.watchdog.ft_title_tab", "Free-Tier-Radar (Stealth-Promos & 0-$-Modelle)"),
-        icon: <LineIcon src="/static/img/cadre_icons/live.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <Gift className="h-6 w-6" />,
         badge:
           (counts.fresh_drop ?? 0) +
             (counts.curated_promo ?? 0) +
@@ -412,37 +346,45 @@ export function WatchdogView() {
         id: "youtube",
         label: t("view.watchdog.tab_youtube", "YouTube"),
         title: t("view.watchdog.title_tab_youtube", "YouTube-Trend-Radar & Kanal-Watchlist"),
-        icon: <LineIcon src="/static/img/cadre_icons/endprodukte.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <Tv className="h-6 w-6" />,
       },
       {
         id: "market",
-        label: t("view.watchdog.tab_market", "Markt (M143)"),
+        label: "Markt",
         title: t("view.watchdog.title_tab_market", "Read-Only Markt-Radar & Trading-Desk-Feed"),
-        icon: <LineIcon src="/static/img/cadre_icons/finance_analytics.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <BarChart3 className="h-6 w-6" />,
       },
       {
         id: "basket",
         label: t("view.watchdog.tab_basket", "Korb"),
         title: t("view.watchdog.title_tab_basket", "Sammelkorb & Content-Synthese"),
-        icon: <LineIcon src="/static/img/cadre_icons/watchdog_basket.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <ShoppingBasket className="h-6 w-6" />,
         badge: basket.length || undefined,
       },
       {
         id: "sources",
         label: t("view.watchdog.tab_sources", "Quellen"),
         title: t("view.watchdog.title_tab_sources", "Radar-Quellen & RSS-Feeds"),
-        icon: <LineIcon src="/static/img/cadre_icons/watchdog_sources.png" alt="" className="h-10 w-10 object-contain" />,
-        badge: targets.length || undefined,
+        icon: <Database className="h-6 w-6" />,
       },
       {
         id: "options",
         label: t("view.watchdog.tab_options", "Optionen"),
         title: t("view.watchdog.title_tab_options", "Taktung, Alarm-Keywords & Kanäle"),
-        icon: <LineIcon src="/static/img/cadre_icons/watchdog_settings.png" alt="" className="h-10 w-10 object-contain" />,
+        icon: <Settings2 className="h-6 w-6" />,
       },
     ],
-    [t, findings.length, counts, basket.length, targets.length],
+    [t, counts, basket.length],
   );
+
+  const lastRun = formatClock(config?.last_run, lang);
+  const failed = targets.filter((tgt) => tgt.active && /fehler|nicht erreichbar/i.test(tgt.last_status ?? "")).length;
+  const subtitle =
+    subTab === "freetier"
+      ? "Neue Gratis-Modelle und Aktionen"
+      : subTab === "sources"
+        ? `${targets.length} Quellen, ${failed ? `${failed} nicht erreichbar` : "alle erreichbar"}`
+        : `${findings.length} Funde${lastRun ? `, zuletzt geprüft um ${lastRun} Uhr` : ", noch nicht geprüft"}`;
 
   return (
     <PageShell
@@ -451,36 +393,9 @@ export function WatchdogView() {
       header={
         <PageHeader
           title={menuTitle("/internet-watchdog")}
-          subtitle={
-            subTab === "freetier"
-              ? t("view.watchdog.ft_subtitle", "Live-Radar für frische Drops, Codename-Tests & Aktions-Deals (OpenCode Zen, Vercel, Kilo, AIPromoNow, OpenRouter)")
-              : t("view.watchdog.subtitle", "Token-freie, autonome Dauerüberwachung für Markt, Bau, KI und Wettbewerbs-Quellen")
-          }
+          subtitle={subtitle}
           onHelp={() => openContextHelp("watchdog")}
           helpTitle={t("view.watchdog.title_help", "Hilfe zum Internet-Watchdog")}
-          badge={
-            <span className="flex flex-nowrap items-center gap-1">
-              <Badge tone="neutral" className="px-1.5 text-xs">
-                {t("ui.watchdog_controller.findings_total", "{count} Funde", { count: findings.length })}
-              </Badge>
-              <span className="hidden whitespace-nowrap px-1 text-xs text-[var(--ds-text-muted)] xl:inline">
-                {config?.last_run
-                  ? t("ui.watchdog_controller.last_scan_at", "Letzter Scan: {time} Uhr", {
-                      time: formatClock(config.last_run, lang),
-                    })
-                  : t("ui.watchdog_controller.last_scan_never", "Letzter Scan: --:--")}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSubTab("basket")}
-                title={t("view.watchdog.title_basket_widget", "Sammelkorb öffnen")}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-mono font-sans! font-bold bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)] hover:opacity-80 transition cursor-pointer"
-              >
-                <ShoppingBag className="h-2.5 w-2.5" />
-                {t("view.watchdog.basket_label", "Korb:")} {basket.length}/{threshold}
-              </button>
-            </span>
-          }
           actions={
             <SyncHeaderButton
               onClick={() => {
@@ -504,46 +419,25 @@ export function WatchdogView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto gap-2 p-2 light:bg-white">
-
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-[var(--ds-bg-surface)]">
       {subTab === "radar" && (
         <RadarTab
-          config={config}
-          configLoading={configLoading}
-          configError={configError}
-          targets={targets}
-          filteredSources={filteredSources}
-          activeSourceCount={activeSourceCount}
           findings={findings}
-          filteredFindings={filteredFindings}
-          selectedFinding={selectedFinding}
-          selectedFindingId={selectedFindingId}
-          basket={basket}
+          keywords={[...(config?.priority_keywords ?? []), ...targets.flatMap((tgt) => tgt.keywords ?? [])]}
+          loading={configLoading}
+          error={configError}
           basketIds={basketIds}
-          threshold={threshold}
-          categoryFilter={categoryFilter}
-          findingSearch={findingSearch}
-          sourcesCollapsed={sourcesCollapsed}
-          addFormOpen={addFormOpen}
-          newTarget={newTarget}
+          interval={Number(config?.interval_minutes ?? 30)}
+          autoScan={config?.enabled !== false}
+          scanning={scanning}
           dispatched={dispatched}
-          onCategoryFilterChange={setCategoryFilter}
-          onFindingSearchChange={setFindingSearch}
-          onSelectFinding={setSelectedFindingId}
-          onToggleSourcesCollapsed={setSourcesCollapsed}
-          onToggleAddForm={setAddFormOpen}
-          onNewTargetChange={setNewTarget}
-          onAddTarget={handleAddTarget}
-          onToggleTarget={handleToggleTarget}
-          onDeleteTarget={handleDeleteTarget}
+          onToggleAutoScan={(enabled) => void persistConfig({ enabled })}
+          onRunNow={() => void handleRunNow()}
+          onReload={() => void fetchConfig()}
           onToggleBasket={handleToggleBasket}
+          onDismiss={handleDismissFindings}
           onDispatch={handleDispatch}
           onClearDispatched={handleClearDispatched}
-          onRunNow={handleRunNow}
-          scanning={scanning}
-          sortControl={findingSort}
-          onToggleAutoScan={(enabled) => void persistConfig({ enabled })}
-          onReloadConfig={fetchConfig}
         />
       )}
 
@@ -595,15 +489,7 @@ export function WatchdogView() {
       )}
 
       {subTab === "sources" && (
-        <SourcesTab
-          targets={targets}
-          onOpenAddSource={() => {
-            setSubTab("radar");
-            setAddFormOpen(true);
-          }}
-          onToggleTarget={handleToggleTarget}
-          onDeleteTarget={handleDeleteTarget}
-        />
+        <SourcesTab targets={targets} saving={saving} onSaveTargets={(next) => void persistConfig({ targets: next })} />
       )}
 
       {subTab === "options" && (

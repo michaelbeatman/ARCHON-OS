@@ -41,6 +41,7 @@ class WatchdogConfigSave(BaseModel):
     basket: Optional[List[Any]] = None
     channels: Optional[Dict[str, Any]] = None
     targets: Optional[List[Any]] = None
+    dismissed_findings: Optional[List[str]] = Field(default=None, max_length=1000)
 
 
 class WatchdogDispatchRequest(BaseModel):
@@ -125,6 +126,8 @@ def api_save_watchdog_config(request: Request, payload: WatchdogConfigSave):
         cfg.setdefault("channels", {}).update(data["channels"])
     if "targets" in data and isinstance(data["targets"], list):
         cfg["targets"] = data["targets"]
+    if data.get("dismissed_findings") is not None:
+        cfg["dismissed_findings"] = [str(x) for x in data["dismissed_findings"]][-500:]
     save_watchdog_config(cfg)
     return {"ok": True, "config": cfg}
 
@@ -275,6 +278,60 @@ async def api_watchdog_dispatch_action(
         "assignee": assignee,
         "status": "ready",
     }
+
+
+class DigestItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(..., min_length=1, max_length=200)
+    title: str = Field(default="", max_length=600)
+    link: str = Field(default="", max_length=2000)
+
+
+class DigestTitles(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    findings: List[DigestItem] = Field(default_factory=list, max_length=60)
+
+
+class ProbeRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    type: str = Field(default="search_feed", max_length=40)
+    query: str = Field(..., min_length=1, max_length=2000)
+
+
+@router.post("/summary")
+async def api_watchdog_summary(request: Request, payload: DigestItem):
+    _require_admin(request)
+    from backend import watchdog_digest
+
+    try:
+        return {"ok": True, **await watchdog_digest.summarize(payload.id, payload.title, payload.link)}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:300]}
+
+
+@router.post("/titles")
+async def api_watchdog_titles(request: Request, payload: DigestTitles):
+    _require_admin(request)
+    from backend import watchdog_digest
+
+    try:
+        items = await watchdog_digest.translate_titles([f.model_dump() for f in payload.findings])
+        return {"ok": True, "items": items}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:300], "items": watchdog_digest.load_cache()}
+
+
+@router.post("/probe")
+async def api_watchdog_probe(request: Request, payload: ProbeRequest):
+    """Probiert eine Quelle aus, bevor sie gespeichert wird."""
+    _require_admin(request)
+    from backend.internet_watchdog import feed_url_for, preview_feed
+
+    try:
+        items = await asyncio.to_thread(preview_feed, feed_url_for(payload.type, payload.query.strip()))
+        return {"ok": True, "items": [{"title": i["title"], "link": i["link"]} for i in items]}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:200], "items": []}
 
 
 @router.post("/run_now")

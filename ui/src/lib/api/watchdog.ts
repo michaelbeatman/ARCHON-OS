@@ -15,6 +15,7 @@ export interface WatchdogTarget {
   active?: boolean;
   last_check?: string | null;
   last_status?: string | null;
+  keywords?: string[];
 }
 
 

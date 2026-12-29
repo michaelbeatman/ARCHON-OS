@@ -218,6 +218,17 @@ def _fetch_rss_items(url: str, max_items: int = 10) -> List[Dict[str, str]]:
     return items
 
 
+def feed_url_for(target_type: str, query_or_url: str) -> str:
+    """„search_feed“ ist eine Nachrichtensuche, alles andere schon eine Adresse."""
+    if target_type == "search_feed":
+        return f"https://news.google.com/rss/search?q={urllib.parse.quote(query_or_url)}&hl=de&gl=DE&ceid=DE:de"
+    return query_or_url
+
+
+def preview_feed(url: str) -> List[Dict[str, str]]:
+    return _fetch_rss_items(url, max_items=5)
+
+
 def _ceo_briefing_payload(text: str, priority: str, source: str) -> Dict[str, Any]:
     """Einheitliches Briefing-Format für den CEO-Posteingang (P0 zuerst)."""
     return {
@@ -315,11 +326,7 @@ def run_watchdog_scan(force: bool = False) -> Dict[str, Any]:
         if not query_or_url:
             continue
 
-        feed_url = ""
-        if target_type == "search_feed":
-            feed_url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query_or_url)}&hl=de&gl=DE&ceid=DE:de"
-        else:
-            feed_url = query_or_url
+        feed_url = feed_url_for(target_type, query_or_url)
 
         try:
             items = _fetch_rss_items(feed_url, max_items=8)
@@ -396,12 +403,17 @@ def run_watchdog_scan(force: bool = False) -> Dict[str, Any]:
 
     # 2. Priority-Keywords Sofort-Alarm (Sonder-Ping für gesuchte Schlagworte)
     prio_keywords = [k.strip().lower() for k in cfg.get("priority_keywords", []) if k.strip()]
-    if new_findings and prio_keywords:
+    source_keywords = {
+        t.get("id"): [str(k).strip().lower() for k in t.get("keywords") or [] if str(k).strip()]
+        for t in targets
+    }
+    if new_findings and (prio_keywords or any(source_keywords.values())):
         for f in new_findings:
             title_text = f.get('title') or ''
             snippet_text = f.get('snippet') or f.get('summary') or f.get('diff') or ''
             haystack = f"{title_text} {snippet_text}".lower()
-            matched_kws = [kw for kw in prio_keywords if kw in haystack]
+            wanted = dict.fromkeys(prio_keywords + source_keywords.get(f.get("target_id"), []))
+            matched_kws = [kw for kw in wanted if kw in haystack]
             if matched_kws:
                 f["is_priority"] = True
                 f["matched_keywords"] = matched_kws

@@ -56,7 +56,7 @@ export function TokenActivityChart({ buckets, sinceLabel }: { buckets: readonly 
         ))}
       </dl>
 
-      <div className="min-w-0 flex-1" aria-hidden="true">
+      <div className="@container min-w-0 flex-1" aria-hidden="true">
         <div className="relative ml-14 h-36">
           {(max > 0 ? [1, 0.5, 0] : [0]).map((part) => (
             <div
@@ -122,7 +122,9 @@ export function TokenActivityChart({ buckets, sinceLabel }: { buckets: readonly 
         <div className="ml-14 mt-1 flex">
           {buckets.map((b, index) => (
             <span key={b.key} className="flex h-4 min-w-0 flex-1 justify-center whitespace-nowrap text-xs text-[var(--ds-text-muted)]">
-              {(buckets.length - 1 - index) % labelEvery === 0 ? b.label : ""}
+              {(buckets.length - 1 - index) % labelEvery === 0 && (
+                <span className={cn((buckets.length - 1 - index) % (labelEvery * 2) !== 0 && buckets.length > 6 && "hidden @[660px]:inline")}>{b.label}</span>
+              )}
             </span>
           ))}
         </div>

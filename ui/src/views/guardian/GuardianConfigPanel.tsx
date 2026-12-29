@@ -96,7 +96,7 @@ export function GuardianConfigPanel({ t, config, loading, onSaved }: GuardianCon
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
           <ShieldCheck className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
           <CardTitle>{t("view.guardian.limits_title", "Schutz-Schranken & Budgets")}</CardTitle>

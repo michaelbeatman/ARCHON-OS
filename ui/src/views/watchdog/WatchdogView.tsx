@@ -1,3 +1,4 @@
+import { menuTitle } from "@/nav/navigation";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
@@ -443,24 +444,13 @@ export function WatchdogView() {
     [t, findings.length, counts, basket.length, targets.length],
   );
 
-  const headerTitleSuffix =
-    subTab === "freetier"
-      ? t("view.watchdog.tab_freetier", "Free-Tier")
-      : subTab === "basket"
-        ? t("view.watchdog.title_suffix_basket", "Sammelkorb")
-        : subTab === "sources"
-          ? t("view.watchdog.title_suffix_sources", "Radar-Quellen")
-          : subTab === "options"
-            ? t("view.watchdog.title_suffix_options", "Optionen")
-            : t("view.watchdog.tab_radar", "Radar");
-
   return (
     <PageShell
       noScroll
       padded={false}
       header={
         <PageHeader
-          title={t("nav.watchdog", "Internet-Watchdog") + " — " + headerTitleSuffix}
+          title={menuTitle("/internet-watchdog")}
           subtitle={
             subTab === "freetier"
               ? t("view.watchdog.ft_subtitle", "Live-Radar für frische Drops, Codename-Tests & Aktions-Deals (OpenCode Zen, Vercel, Kilo, AIPromoNow, OpenRouter)")

@@ -207,6 +207,11 @@ export function findNavItemByPath(pathname: string): NavItem | undefined {
   return NAV_ITEMS.find((item) => item.path === normalized);
 }
 
+/** Seitentitel wie im Menü, damit Menüpunkt und Seitenkopf immer gleich heißen. */
+export function menuTitle(path: string): string {
+  return findNavItemByPath(path)?.title ?? "";
+}
+
 export function stripTrailingSlash(p: string): string {
   if (p.length > 1 && p.endsWith("/")) return p.replace(/\/+$/, "");
   return p;

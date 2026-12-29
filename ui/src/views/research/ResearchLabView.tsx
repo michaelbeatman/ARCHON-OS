@@ -1,3 +1,4 @@
+import { menuTitle } from "@/nav/navigation";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useMemo, useState } from "react";
 import { Microscope } from "lucide-react";
@@ -133,7 +134,7 @@ export function ResearchLabView() {
       padded={false}
       header={
         <PageHeader
-          title={t("nav.research", "Forschungslabor")}
+          title={menuTitle("/research-lab")}
           subtitle={t(activeMeta.subtitleKey, activeMeta.subtitleFallback)}
           badge={
             <span className="flex flex-wrap items-center gap-1.5">

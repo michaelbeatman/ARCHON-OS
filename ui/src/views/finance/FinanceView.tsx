@@ -19,6 +19,7 @@
  * per alert (lokale Fehleranzeige).
  */
 
+import { menuTitle } from "@/nav/navigation";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
@@ -442,7 +443,7 @@ export function FinanceView() {
       className="bg-[var(--ds-bg-page)] text-[var(--ds-text-primary)]"
       header={
         <PageHeader
-          title={t("view.finance.title", "Rechnungswesen & Belege")}
+          title={menuTitle("/rechnungswesen")}
           subtitle={t("view.finance.subtitle", "Vision-OCR-Belegextraktion, Telegram-Postfach, Kostenkategorien & Buchhaltungs-Freigabe")}
           onHelp={() => openContextHelp("finance")}
           helpTitle={t("view.finance.title_help", "Hilfe zu Finanzen & Belegen")}

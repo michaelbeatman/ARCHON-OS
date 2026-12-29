@@ -19,6 +19,7 @@
  * bisher in localStorage (archon:inbox-pins/-trusted-senders, neu: -colors).
  */
 
+import { menuTitle } from "@/nav/navigation";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
@@ -625,7 +626,7 @@ export function InboxView() {
       className="bg-[var(--ds-bg-page)] text-[var(--ds-text-primary)]"
       header={
         <PageHeader
-          title={t("view.inbox.title", "Posteingang & Übersicht")}
+          title={menuTitle("/eingang")}
           subtitle={t("view.inbox.subtitle", "Operative Triage: Webhooks, Interne Aufgaben, E-Mail & Messenger")}
           onHelp={() => openContextHelp("inbox")}
           helpTitle={t("view.inbox.title_help", "Hilfe zum Posteingang & Triage")}

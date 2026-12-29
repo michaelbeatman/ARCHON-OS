@@ -232,7 +232,7 @@ export function NewTaskModal({
   if (!open) return null;
 
   const fieldCls =
-    "w-full px-3 py-2 text-xs rounded-lg border border-[var(--border-default)] bg-[var(--surface-base)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--ds-accent)]";
+    "w-full h-9 px-3 text-xs rounded-lg border border-[var(--border-default)] bg-[var(--surface-base)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--ds-accent)]";
 
   return (
     <div
@@ -364,7 +364,7 @@ export function NewTaskModal({
                 onChange={(e) => patchDraft({ team_id: e.target.value })}
                 className={fieldCls}
               >
-                <option value="">(Alle Teams / Kein spezifisches Team)</option>
+                <option value="">Alle Teams</option>
                 {TASK_TEAMS.map((team) => (
                   <option key={team.id} value={team.id}>
                     {team.label}
@@ -382,7 +382,7 @@ export function NewTaskModal({
                 onChange={(e) => handleAssigneeChange(e.target.value)}
                 className={fieldCls}
               >
-                <option value="">(Nicht zugewiesen / Auto-Dispatch an Lead)</option>
+                <option value="">Auto-Dispatch (Lead)</option>
                 {visibleProfiles.map((profile) => {
                   const person = profile.person_name || profile.name || profile.id;
                   const role = profile.name && profile.name !== person ? ` — ${profile.name}` : "";
@@ -445,17 +445,17 @@ export function NewTaskModal({
               <label className="block text-xs font-mono font-bold uppercase text-[var(--text-muted)] mb-1">
                 Fällig &amp; Zeitplan
               </label>
-              <div className="flex items-center gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 <input
                   type="date"
                   value={draft.due_date}
                   onChange={(e) => patchDraft({ due_date: e.target.value })}
-                  className={`${fieldCls} font-mono w-1/2`}
+                  className={`${fieldCls} font-mono px-2 min-w-0`}
                 />
                 <select
                   value={draft.cron_schedule}
                   onChange={(e) => patchDraft({ cron_schedule: e.target.value })}
-                  className={`${fieldCls} font-mono w-1/2`}
+                  className={`${fieldCls} font-mono pl-2 pr-6 min-w-0`}
                 >
                   {TASK_CRON_OPTIONS.map((c) => (
                     <option key={c.id} value={c.id}>

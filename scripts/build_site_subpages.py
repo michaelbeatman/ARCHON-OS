@@ -23,10 +23,6 @@ from pathlib import Path
 from typing import Any
 
 from site_svg_assets import (
-    build_davinci_overlay_svg,
-    build_davinci_underlayer_svg,
-    build_davinci_vertical_overlay_svg,
-    build_davinci_vertical_underlayer_svg,
     build_zero_egress_diagram_svg,
 )
 

@@ -88,7 +88,7 @@ const HOME_TITLES = Object.fromEntries(
     return [lang, JSON.parse(fs.readFileSync(file, "utf8"))["hero.h1"]];
   }),
 );
-const facesB64 = fs.readFileSync(path.join(IMG_DIR, "home", "faces.webp")).toString("base64");
+const facesB64 = fs.readFileSync(path.join(IMG_DIR, "og-faces.webp")).toString("base64");
 
 function buildHomeHtml(lang) {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>

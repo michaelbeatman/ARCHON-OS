@@ -1,4 +1,4 @@
-/* Startseite (DE/EN). Weiß als Grundlage, Farbe kommt aus den Porträts und dem Archon-Rot. */
+/* Startseite (DE/EN). Weiß als Grundlage, dazu Schwarz und als einzige Farbe das Archon-Rot. */
 @font-face { font-family: "Geist"; src: url("./fonts/geist-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url("./fonts/geist-mono-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
@@ -75,9 +75,6 @@ a:hover { color: var(--red); }
 /* Team */
 .team { padding-top: 0; }
 .hero + .team { padding-top: clamp(4rem, 8vw, 7rem); }
-.faces { overflow: hidden; height: clamp(7rem, 13vw, 11.5rem); margin-bottom: clamp(3rem, 6vw, 5rem); }
-.faces-track { height: 100%; width: calc(48 * clamp(7rem, 13vw, 11.5rem)); background: url("./img/home/faces.webp") left / 50% 100% repeat-x; animation: faces 150s linear infinite; }
-@keyframes faces { to { transform: translateX(-50%); } }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 6vw, 6rem); align-items: start; }
 .domains { list-style: none; padding: 0; }
 .domains li { display: flex; justify-content: space-between; gap: 1rem; padding: .78rem 0; border-top: 1px solid var(--line); }
@@ -104,7 +101,7 @@ a:hover { color: var(--red); }
 .modes .zero { grid-column: 1 / -1; background: #f6f6f8; color: #0c0c0e; --muted: #4c4c55; }
 .zero h3 { display: flex; align-items: center; gap: .8rem; font-size: 1.45rem; }
 .zero p { max-width: 46em; }
-.switch { width: 3rem; height: 1.7rem; border-radius: 1rem; background: #0f8a5f; position: relative; flex: none; }
+.switch { width: 3rem; height: 1.7rem; border-radius: 1rem; background: #0c0c0e; position: relative; flex: none; }
 .switch::after { content: ""; position: absolute; inset: .2rem .2rem .2rem auto; width: 1.3rem; border-radius: 50%; background: #fff; }
 
 /* Start */
@@ -162,11 +159,9 @@ footer p + p { margin-top: .8rem; }
   .hands { width: 40rem; right: -17rem; top: -3rem; opacity: calc(var(--hands) * .42); }
   .features { grid-template-columns: 1fr; }
   .features > div { padding: 1.1rem 0 1.7rem; }
-  .pair > .framed { object-fit: cover; height: 12.5rem; object-position: 40% 60%; }
 }
 @media (max-width: 420px) { .links { columns: 1; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .faces-track { animation: none; }
   .btn { transition: none; }
 }

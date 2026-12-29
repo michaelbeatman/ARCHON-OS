@@ -37,6 +37,8 @@ export interface KanbanTask {
   last_event_at?: string | null;
   /** Angereichert serverseitig: */
   assignee_name?: string;
+  /** Name der Person hinter dem Agenten, z. B. „Leonie Kramer“. */
+  assignee_person?: string | null;
   assignee_role?: string;
   assignee_avatar?: string;
   due_date?: string;
@@ -58,6 +60,8 @@ export interface KanbanTask {
   block_kind?: string;
   decision?: KanbanDecision | null;
   subtasks?: unknown[];
+  subtask_count?: number;
+  subtask_done_count?: number;
   [key: string]: unknown;
 }
 

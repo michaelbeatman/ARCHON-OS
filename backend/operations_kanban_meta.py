@@ -426,7 +426,15 @@ def fetch_task_details(task_id: str, deps: KanbanMetaDeps) -> Dict[str, Any]:
         task["assignee_name"] = prof.get("name") or assignee_id or "Nicht zugewiesen"
         task["assignee_avatar"] = prof.get("avatar") or deps.get_fallback_avatar(assignee_id)
 
+        task["assignee_person"] = prof.get("person_name") or None
+
         _meta_all = deps.load_kanban_meta()
+        tmeta = (_meta_all.get("tasks") or {}).get(task_id) or {}
+        task["due_date"] = tmeta.get("due") or None
+        task["tags"] = tmeta.get("tags") or []
+        task["cost"] = tmeta.get("cost") or None
+        task["reasoning_effort"] = tmeta.get("reasoning_effort") or None
+        task["quality_review"] = tmeta.get("quality_review") or None
         task["obsidian"] = deps.resolve_task_obsidian_rel(task_id, _meta_all)
         task["decision"] = ((_meta_all.get("tasks") or {}).get(task_id) or {}).get("decision") or None
 
@@ -438,7 +446,7 @@ def fetch_task_details(task_id: str, deps: KanbanMetaDeps) -> Dict[str, Any]:
 
         cursor.execute(
             """
-            SELECT l.parent_id, l.child_id, t.title
+            SELECT l.parent_id, l.child_id, t.title, t.status
             FROM task_links l
             JOIN tasks t ON l.child_id = t.id
             WHERE l.parent_id = ?

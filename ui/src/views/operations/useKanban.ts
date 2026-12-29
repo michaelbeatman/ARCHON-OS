@@ -80,6 +80,10 @@ export interface KanbanController {
   undoBulk: () => Promise<boolean>;
   dismissBulk: () => void;
   saveWip: (limits: Record<string, number>) => Promise<boolean>;
+  editTask: (taskId: string, changes: Record<string, unknown>) => Promise<boolean>;
+  saveTaskMeta: (taskId: string, meta: { due?: string; clear_due?: boolean; tags?: string[] }) => Promise<boolean>;
+  sendRework: (task: KanbanTask, text: string) => Promise<boolean>;
+  rateResult: (task: KanbanTask, good: boolean, correction: string) => Promise<boolean>;
   toggleArchive: () => void;
   dismissError: () => void;
   dismissNotice: () => void;
@@ -215,13 +219,17 @@ export function useKanban(): KanbanController {
       if (!document.hidden) void reload({ silent: true });
     }, 15000);
     const onRefresh = () => void reload({ silent: true });
+    const onSync = () => void reload();
     const onFocus = () => void reload({ silent: true });
     window.addEventListener("archon:kanban-refresh", onRefresh);
     window.addEventListener("focus", onFocus);
+    // Der Sync-Knopf im Kopf ist das einzige Aktualisieren.
+    window.addEventListener("archon:sync", onSync);
     return () => {
       window.clearInterval(iv);
       window.removeEventListener("archon:kanban-refresh", onRefresh);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("archon:sync", onSync);
     };
   }, [reload]);
 
@@ -390,6 +398,10 @@ export function useKanban(): KanbanController {
       undoBulk,
       dismissBulk,
       saveWip: actions.saveWip,
+      editTask: actions.editTask,
+      saveTaskMeta: actions.saveTaskMeta,
+      sendRework: actions.sendRework,
+      rateResult: actions.rateResult,
       toggleArchive,
       dismissError,
       dismissNotice,

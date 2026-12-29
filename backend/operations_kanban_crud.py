@@ -174,6 +174,9 @@ def list_kanban_tasks(archived: Any = False) -> Dict[str, Any]:
                    (SELECT count(*) FROM task_comments c WHERE c.task_id = tasks.id) AS comment_count,
                    (SELECT max(e.created_at) FROM task_events e WHERE e.task_id = tasks.id) AS last_event_at,
                    (SELECT count(*) FROM task_links l WHERE l.parent_id = tasks.id AND COALESCE(l.kind, 'subtask') = 'subtask') AS subtask_count,
+                   (SELECT count(*) FROM task_links l JOIN tasks c ON c.id = l.child_id
+                     WHERE l.parent_id = tasks.id AND COALESCE(l.kind, 'subtask') = 'subtask'
+                       AND c.status IN ('done', 'archived')) AS subtask_done_count,
                    (SELECT count(*) FROM task_links l WHERE l.child_id = tasks.id AND COALESCE(l.kind, 'subtask') = 'subtask') AS parent_count
             FROM tasks
     """

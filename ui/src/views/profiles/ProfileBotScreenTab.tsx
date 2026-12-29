@@ -238,7 +238,7 @@ export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null
             <Select value={priority} onChange={(e) => setPriority(e.target.value)} disabled={bot.busy} className="w-36">
               {PRIORITY_OPTIONS.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.fallback}
+                  {o.label}
                 </option>
               ))}
             </Select>

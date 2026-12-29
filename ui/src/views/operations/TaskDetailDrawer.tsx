@@ -1,44 +1,43 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  Check,
-  Clock,
-  ExternalLink,
-  Folder,
-  Mic,
-  Play,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  Send,
-  ThumbsDown,
-  ThumbsUp,
-  Trash2,
-  Workflow,
-  X,
-} from "lucide-react";
-import { Button, Modal, Skeleton } from "@/components/ui";
+/**
+ * Aufgabenfenster, gleicher Aufbau wie „Neue Aufgabe“: links Auftrag, Ergebnis und Verlauf,
+ * rechts die Eigenschaften, unten immer ein Feld zum Schreiben.
+ */
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CheckCircle2, Circle, Copy, ExternalLink, Pencil, ThumbsDown, ThumbsUp, Workflow, X } from "lucide-react";
+import { Button, ConfirmDialog, Skeleton } from "@/components/ui";
 import { MarkdownView } from "@/components/ui/MarkdownView";
-import type { KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
-import { AssigneeAvatar } from "@/views/operations/Feedback";
-import { CommentList, EventList } from "@/views/operations/TaskDetailParts";
+import type { AgentProfile, KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
+import { euro } from "@/views/dashboard/format";
+import { assigneeLabel, formatMoment, taskTitle } from "@/views/operations/format";
+import { type TFn } from "@/views/operations/shared";
+import { TaskComposer } from "@/views/operations/TaskComposer";
+import { TaskHistory } from "@/views/operations/TaskHistory";
+import { QualityReviewBlock } from "@/views/operations/TaskDetailParts";
+import { statusLabel, TaskProperties } from "@/views/operations/TaskProperties";
 import { VoiceOverStudioModal } from "@/views/operations/VoiceOverStudioModal";
 import { WorkflowScriptReview } from "@/views/operations/WorkflowScriptReview";
 import {
   extractWorkflowTemplateFromText,
   saveExtractedWorkflowTemplate,
 } from "@/views/operations/workflowDeliverable";
-import { type TFn } from "@/views/operations/shared";
-import { assigneeLabel, taskTitle } from "@/views/operations/format";
 
 export interface TaskDetailDrawerProps {
   taskId: string | null;
   detail: KanbanTaskDetailResponse | null;
+  profiles: readonly AgentProfile[];
   loading: boolean;
   busy: boolean;
+  error?: string | null;
   t: TFn;
   onClose: () => void;
   onStatusChange: (status: string) => void;
-  onComment: (body: string) => void;
+  onComment: (body: string) => Promise<boolean>;
+  onRework: (task: KanbanTask, text: string) => Promise<boolean>;
+  onRate: (task: KanbanTask, good: boolean, correction: string) => Promise<boolean>;
+  onEdit: (changes: Record<string, unknown>) => Promise<boolean>;
+  onMeta: (meta: { due?: string; clear_due?: boolean; tags?: string[] }) => void;
+  onCopy: (task: KanbanTask) => void;
   onQualityReview: () => void;
   onApprove: (taskId: string) => void;
   onDecide?: (taskId: string, decision: "approve" | "reject") => void;
@@ -46,522 +45,398 @@ export interface TaskDetailDrawerProps {
   onArchive: (taskId: string) => void;
 }
 
-const STATUS_OPTIONS = [
-  { value: "todo", label: "To-Do" },
-  { value: "in_progress", label: "In Bearbeitung" },
-  { value: "review", label: "Review & QA" },
-  { value: "blocked", label: "Blockiert / Eskalation" },
-  { value: "done", label: "Abgeschlossen" },
-];
-
-function formatFullDate(raw: unknown): string {
-  if (!raw) return "";
-  const num = Number(raw);
-  const d = Number.isFinite(num) && num > 1_000_000_000 ? new Date(num < 1e12 ? num * 1000 : num) : new Date(String(raw));
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }) + " Uhr";
+export function TaskDetailDrawer({ taskId, ...props }: TaskDetailDrawerProps) {
+  // Je Aufgabe neu einhängen, damit angefangene Eingaben nicht in die nächste rutschen.
+  return taskId ? <TaskWindow key={taskId} taskId={taskId} {...props} /> : null;
 }
 
-export function TaskDetailDrawer({
-  taskId,
-  detail,
-  loading,
-  busy,
-  t,
-  onClose,
-  onStatusChange,
-  onComment,
-  onQualityReview,
-  onApprove,
-  onDecide,
-  onHitl,
-  onArchive,
-}: TaskDetailDrawerProps) {
-  const [comment, setComment] = useState("");
-  const [feedbackSent, setFeedbackSent] = useState<"good" | "bad" | null>(null);
+function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
+  const { taskId, detail, loading, busy, error, t, onClose } = props;
+  const cardRef = useRef<HTMLDivElement>(null);
   const [voOpen, setVoOpen] = useState(false);
-  const [wfSaving, setWfSaving] = useState(false);
-  const [wfSavedTitle, setWfSavedTitle] = useState<string | null>(null);
-  const [wfSaveError, setWfSaveError] = useState<string | null>(null);
   const [confirmReject, setConfirmReject] = useState(false);
+  const [composerFocus, setComposerFocus] = useState(0);
+  const task = detail?.task;
 
   useEffect(() => {
-    if (!taskId) {
-      setComment("");
-      setFeedbackSent(null);
-      setVoOpen(false);
-      setWfSaving(false);
-      setWfSavedTitle(null);
-      setWfSaveError(null);
-      setConfirmReject(false);
-    } else {
-      setConfirmReject(false);
-    }
-  }, [taskId]);
+    const onKey = (event: KeyboardEvent) => {
+      const card = cardRef.current;
+      if (event.key !== "Escape" || !card) return;
+      const box = card.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + 20);
+      if (card.contains(top)) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
-  const deliverableRaw = String(
-    ((detail?.task ?? {}) as Record<string, unknown>).result ??
-      ((detail?.task ?? {}) as Record<string, unknown>).output ??
-      ((detail?.task ?? {}) as Record<string, unknown>).deliverable ??
-      "",
-  ).trim();
-  const extractedWorkflow = useMemo(
-    () => extractWorkflowTemplateFromText(deliverableRaw),
-    [deliverableRaw],
-  );
-
-  const handleImportWorkflowAndAccept = async () => {
-    if (!extractedWorkflow || wfSaving) return;
-    setWfSaving(true);
-    setWfSaveError(null);
-    try {
-      const res = await saveExtractedWorkflowTemplate(extractedWorkflow);
-      setWfSavedTitle(res?.template?.title || extractedWorkflow.title);
-      onStatusChange("done");
-    } catch (err) {
-      setWfSaveError(err instanceof Error ? err.message : "Workflow-Import fehlgeschlagen");
-    } finally {
-      setWfSaving(false);
-    }
-  };
-
-  if (!taskId) return null;
-
-  const task: KanbanTask | undefined = detail?.task;
   const rec = (task ?? {}) as Record<string, unknown>;
   const status = String(task?.status ?? "todo").trim().toLowerCase();
-  const comments = Array.isArray(detail?.comments) ? detail.comments : [];
-  const events = Array.isArray(detail?.events) ? detail.events : [];
-  const description = String(rec.description ?? rec.body ?? rec.prompt ?? "").trim();
   const deliverable = String(rec.result ?? rec.output ?? rec.deliverable ?? rec.last_error ?? "").trim();
-  const projectLabel = String(rec.project_folder ?? rec.project_id ?? "").trim();
-  const modelLabel = String(rec.model ?? rec.model_override ?? "OmniRoute Auto").trim();
-  const createdStr = formatFullDate(task?.created_at);
-  const decisionObj = (rec.decision && typeof rec.decision === "object"
-    ? (rec.decision as Record<string, unknown>)
-    : null);
-  const isWorkflowGate = String(decisionObj?.typ ?? "") === "workflow_hitl_gate";
-  const decisionStatus = String(decisionObj?.status ?? "offen").trim().toLowerCase();
-  const isOpenWorkflowGate = isWorkflowGate && decisionStatus === "offen";
-  const gateContext = detail?.workflow_gate_context;
+  const isWorkflowGate = String(task?.decision?.typ ?? "") === "workflow_hitl_gate";
+  const decisionStatus = String(task?.decision?.status ?? "offen").trim().toLowerCase();
+  const openGate = isWorkflowGate && decisionStatus === "offen";
+  const canDecide = isWorkflowGate ? openGate : status !== "done" && status !== "archived";
+  const name = task ? assigneeLabel(task, t) : "";
+  const cost = Number(task?.cost ?? 0);
 
-  const sendFeedback = (kind: "good" | "bad") => {
-    setFeedbackSent(kind);
-    onComment(
-      kind === "good"
-        ? "[HUMAN-FEEDBACK] Positiv bewertet (Gut / Akzeptiert)"
-        : "[HUMAN-FEEDBACK] Mangelhaft — Nachbesserung / Regressionstest angefordert",
-    );
-  };
+  const summary = [
+    isWorkflowGate && !openGate ? `Entschieden: ${decisionStatus}` : statusLabel(status),
+    task?.created_at ? `angelegt ${formatMoment(task.created_at)}` : "",
+    cost > 0 ? `bisher ${euro(cost)}` : "",
+  ].filter(Boolean);
 
   return (
-    <Modal
-      open={Boolean(taskId)}
-      onClose={onClose}
-      size="lg"
-      title={
-        <div className="flex flex-wrap items-center gap-2 pr-6">
-          <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono font-sans! text-xs font-semibold text-[var(--ds-accent)]">
-            {taskId}
-          </span>
-          {createdStr && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
-              <Clock className="h-3 w-3" />
-              {createdStr}
-            </span>
-          )}
-          <span className="text-sm font-bold text-[var(--ds-text-primary)]">
-            {task ? taskTitle(task) : taskId}
-          </span>
-        </div>
-      }
-    >
-      <div className="space-y-4" data-testid="kanban-task-detail-modal">
-        {loading && !task ? (
-          <div className="space-y-2.5">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-28 w-full" />
-          </div>
-        ) : !task ? (
-          <p className="text-xs text-[var(--ds-text-muted)]">
-            {t("ui.operations_kanban.task_load_failed", "Task konnte nicht geladen werden.")}
-          </p>
-        ) : (
-          <>
-            {/* 3-Spalten-Steuerung: Status | Verantwortlicher Agent | Modell/Route */}
-            <div className="grid gap-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3 md:grid-cols-3">
-              <label className="space-y-1">
-                <span className="block font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                  Status
-                </span>
-                {isWorkflowGate ? (
-                  <div className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ds-text-primary)]">
-                    {STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status}
-                    {decisionStatus ? ` (${decisionStatus})` : ""}
-                  </div>
-                ) : (
-                  <select
-                    value={STATUS_OPTIONS.some((o) => o.value === status) ? status : "todo"}
-                    disabled={busy}
-                    onChange={(e) => onStatusChange(e.target.value)}
-                    className="os-select w-full rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ds-text-primary)]"
-                  >
-                    {STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </label>
-
-              <div className="space-y-1">
-                <span className="block font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                  Verantwortlicher Agent
-                </span>
-                <div className="flex items-center gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ds-text-primary)]">
-                  <AssigneeAvatar name={assigneeLabel(task, t)} avatar={task.assignee_avatar} />
-                  <span className="truncate">{assigneeLabel(task, t)}</span>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <span className="block font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                  Modell / Route
-                </span>
-                <div className="truncate rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--ds-text-secondary)]">
-                  {modelLabel}
-                </div>
-              </div>
+    <>
+      <div
+        className="archon-modal-shade fixed inset-0 z-50 flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ops-task-heading"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <div
+          ref={cardRef}
+          data-testid="kanban-task-detail-modal"
+          className="flex max-h-[94vh] w-full max-w-[1120px] flex-col overflow-hidden rounded-[16px] bg-[var(--ds-bg-surface)] text-[14px] text-[var(--ds-text-primary)] shadow-[0_20px_40px_rgba(15,23,42,.24)]"
+        >
+          <header className="flex shrink-0 items-start gap-2 px-7 pt-5 pb-1.5">
+            <div className="min-w-0 flex-1">
+              <h2 id="ops-task-heading" className="truncate text-[22px]! leading-tight font-medium! tracking-[-0.5px]">
+                {task ? taskTitle(task) : taskId}
+              </h2>
+              <p className="mt-0.5 text-[13px] text-[var(--ds-text-muted)]" title={taskId}>
+                {summary.join(" · ")}
+              </p>
             </div>
+            {task && !isWorkflowGate ? (
+              <Button size="sm" onClick={() => props.onCopy(task)} title="Neue Aufgabe mit denselben Angaben">
+                <Copy className="h-3.5 w-3.5" />
+                Kopieren
+              </Button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("view.operations.action_close", "Schließen")}
+              className="cursor-pointer rounded-[8px] p-2 text-[var(--ds-text-secondary)] hover:bg-[var(--ds-bg-subtle)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </header>
 
-            {/* Schnellaktionen-Leiste — bei workflow_hitl_gate unpassende Aktionen ausblenden */}
-            {!isWorkflowGate && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2">
-                <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                  Schnellaktionen:
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onStatusChange("in_progress")}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    <Play className="h-3 w-3 fill-current" />
-                    Jetzt starten
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onHitl(taskId, "retry")}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-warning)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
-                  >
-                    <RefreshCw className="h-3 w-3" />
-                    Wiederholen
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onStatusChange("review")}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-text-secondary)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    Nachbesserung
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setVoOpen(true)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
-                  >
-                    <Mic className="h-3 w-3" />
-                    VoiceOver-Studio
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onArchive(taskId)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    Archivieren
-                  </button>
+          <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-7">
+            {!task ? (
+              loading ? (
+                <div className="space-y-2.5 py-5">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-28 w-full" />
                 </div>
-              </div>
-            )}
-
-            {/* Workflow-Freigabe-Kontext (Skript, Quellen, Paket) */}
-            {isWorkflowGate && gateContext && (
-              <WorkflowScriptReview gateContext={gateContext} />
-            )}
-
-            {/* Aufgabenstellung & Ziel */}
-            <div className="space-y-1">
-              <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                Aufgabenstellung &amp; Ziel
-              </div>
-              <div className="min-w-0 break-words rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 text-xs leading-relaxed text-[var(--ds-text-primary)] whitespace-pre-wrap">
-                {description || "Keine Beschreibung hinterlegt."}
-              </div>
-            </div>
-
-            {/* 1-Klick-Workflow-Übernahme, wenn Agent ein Workflow-Template geliefert hat */}
-            {extractedWorkflow && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
-                <div className="min-w-0 flex-1">
-                  <div className="inline-flex items-center gap-1.5 font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-success)] dark:text-[var(--ds-success)]">
-                    <Workflow className="h-3.5 w-3.5" />
-                    Workflow-Vorlage erkannt ({extractedWorkflow.nodes.length} Stationen)
-                  </div>
-                  <div className="truncate text-xs font-semibold text-[var(--ds-text-primary)]">
-                    {extractedWorkflow.title}
-                  </div>
-                  {wfSaveError && (
-                    <div className="mt-1 text-xs font-medium text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
-                      {wfSaveError}
-                    </div>
-                  )}
-                </div>
-                {wfSavedTitle ? (
-                  <a
-                    href="/app/operations?tab=workflows"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    Im Workflow-Studio öffnen
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy || wfSaving}
-                    onClick={() => void handleImportWorkflowAndAccept()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    <Workflow className="h-3.5 w-3.5" />
-                    {wfSaving ? "Übernehme…" : "In Workflows übernehmen & abnehmen"}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Ergebnis / Deliverable */}
-            {(!isWorkflowGate || Boolean(deliverable)) && (
-              <div className="space-y-1">
-                <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-success)] dark:text-[var(--ds-success)]">
-                  Ergebnis / Deliverable
-                </div>
-                <div className="min-h-[60px] min-w-0 break-words rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-xs leading-relaxed text-[var(--ds-text-primary)]">
+              ) : (
+                <p className="py-6 text-[var(--ds-text-muted)]">{t("ui.operations_kanban.task_load_failed", "Task konnte nicht geladen werden.")}</p>
+              )
+            ) : (
+              <div className="grid grid-cols-1 gap-7 pt-3 pb-4 md:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="flex min-w-0 flex-col gap-4">
+                  {isWorkflowGate && detail?.workflow_gate_context ? <WorkflowScriptReview gateContext={detail.workflow_gate_context} /> : null}
+                  <Brief task={task} locked={isWorkflowGate || status === "in_progress"} busy={busy} onEdit={props.onEdit} />
+                  <Subtasks items={(detail?.subtasks ?? []) as Array<Record<string, unknown>>} />
+                  <WorkflowOffer deliverable={deliverable} busy={busy} onAccepted={() => props.onStatusChange("done")} />
                   {deliverable ? (
-                    <MarkdownView text={deliverable} className="text-xs text-[var(--ds-text-primary)]" />
-                  ) : (
-                    "Noch kein Ergebnis / Deliverable protokolliert."
-                  )}
+                    <Result
+                      text={deliverable}
+                      busy={busy}
+                      ratable={!isWorkflowGate}
+                      onGood={() => props.onRate(task, true, "")}
+                      onBad={(correction) => props.onRate(task, false, correction)}
+                      onRework={() => setComposerFocus((n) => n + 1)}
+                    />
+                  ) : null}
+                  {task.quality_review ? (
+                    <section>
+                      <h3 className="mb-1.5 text-[13px] font-semibold">Zweitprüfung</h3>
+                      <QualityReviewBlock review={task.quality_review} t={t} />
+                    </section>
+                  ) : null}
+                  <TaskHistory comments={detail?.comments ?? []} events={detail?.events ?? []} agentName={name} />
                 </div>
-              </div>
-            )}
-
-            {/* Projekt-Ordner */}
-            {projectLabel && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/30 px-3 py-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-mono font-sans! text-xs font-semibold text-[var(--ds-text-primary)]">
-                  <Folder className="h-3.5 w-3.5 text-[var(--ds-warning)]" />
-                  PROJEKT: {projectLabel}
-                </span>
-              </div>
-            )}
-
-            {/* Freigabe-Gate / 4-Augen Qualitäts-Gate */}
-            <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-primary)]">
-                    {isWorkflowGate ? "Workflow-Freigabe" : "4-Augen Qualitäts-Gate"}
-                  </div>
-                  <div className="text-xs text-[var(--ds-text-muted)]">
-                    {isWorkflowGate
-                      ? isOpenWorkflowGate
-                        ? "Freigeben setzt den Workflow fort. Ablehnen beendet den gesamten Lauf."
-                        : `Entscheidung bereits abgeschlossen (${decisionStatus}).`
-                      : "Unabhängiges Peer-Review vor dem Verschieben auf „Abgeschlossen“"}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {!isWorkflowGate && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={onQualityReview}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-                    >
-                      <Search className="h-3 w-3" />
-                      Review starten
-                    </button>
-                  )}
-                  {(!isWorkflowGate || isOpenWorkflowGate) && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          if (isOpenWorkflowGate && onDecide) {
-                            onDecide(taskId, "approve");
-                          } else {
-                            onApprove(taskId);
-                          }
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        Freigeben
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          if (isOpenWorkflowGate) {
-                            setConfirmReject(true);
-                          } else {
-                            onHitl(taskId, "abort");
-                          }
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)] disabled:opacity-50"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                        Ablehnen
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-              {isOpenWorkflowGate && confirmReject && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-2.5 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
-                  <span className="min-w-0 flex-1 font-medium">
-                    Ablehnen beendet den gesamten Workflow-Lauf. Wirklich ablehnen?
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        setConfirmReject(false);
-                        onDecide?.(taskId, "reject");
-                      }}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                    >
-                      Ja, Lauf beenden
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setConfirmReject(false)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ds-text-primary)] hover:bg-[var(--ds-bg-subtle)]"
-                    >
-                      Abbrechen
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Human-Feedback-Loop */}
-            <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
-              <div className="flex items-center justify-between">
-                <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[#a19e3a]">
-                  Human-Feedback-Loop
-                </span>
-                {feedbackSent && (
-                  <span className="text-xs font-semibold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
-                    {feedbackSent === "good" ? "Positiv bewertet" : "Nachbesserung gemeldet"}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => sendFeedback("good")}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] py-2 text-xs font-semibold text-[var(--ds-success)] transition hover:bg-[var(--ds-bg-subtle)]"
-                >
-                  <ThumbsUp className="h-3.5 w-3.5" />
-                  Gut (Akzeptiert)
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => sendFeedback("bad")}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] py-2 text-xs font-semibold text-[var(--ds-danger)] transition hover:bg-[var(--ds-bg-subtle)]"
-                >
-                  <ThumbsDown className="h-3.5 w-3.5" />
-                  Mangelhaft (Regressionstest)
-                </button>
-              </div>
-            </div>
-
-            {/* Kommentare & Verlauf */}
-            <div className="space-y-2 border-t border-[var(--ds-border)] pt-3">
-              <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
-                Kommentare ({comments.length})
-              </div>
-              <CommentList comments={comments} t={t} />
-              <form
-                className="flex items-end gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const body = comment.trim();
-                  if (!body) return;
-                  onComment(body);
-                  setComment("");
-                }}
-              >
-                <textarea
-                  value={comment}
-                  onChange={(event) => setComment(event.target.value)}
-                  rows={2}
-                  placeholder={t("view.operations.ph_comment", "Kommentar oder Rückmeldung schreiben…")}
-                  className="os-textarea flex-1 rounded-[10px] shadow-[var(--ds-shadow-inset)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ds-text-primary)]"
+                <TaskProperties
+                  task={task}
+                  status={status}
+                  profiles={props.profiles}
+                  busy={busy}
+                  locked={isWorkflowGate}
+                  t={t}
+                  onEdit={(changes) => void props.onEdit(changes)}
+                  onMeta={props.onMeta}
+                  onStatusChange={props.onStatusChange}
+                  onRetry={() => props.onHitl(taskId, "retry")}
+                  onReview={props.onQualityReview}
+                  onVoiceOver={() => setVoOpen(true)}
                 />
-                <Button type="submit" size="sm" variant="primary" disabled={busy || !comment.trim()}>
-                  <Send className="h-3.5 w-3.5" />
-                  Senden
-                </Button>
-              </form>
-            </div>
-
-            {events.length > 0 && (
-              <details className="rounded-lg border border-[var(--ds-border)] px-3 py-2 text-xs">
-                <summary className="cursor-pointer font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-muted)]">
-                  Audit-Events ({events.length})
-                </summary>
-                <div className="mt-2">
-                  <EventList events={events} t={t} />
-                </div>
-              </details>
+              </div>
             )}
-          </>
-        )}
+          </div>
+
+          {task ? (
+            <div className="shrink-0 px-7 pb-3">
+              {error ? (
+                <p role="alert" className="pb-2 text-[13px] font-medium text-[var(--ds-danger)]">
+                  {error}
+                </p>
+              ) : null}
+              <TaskComposer
+                name={name}
+                busy={busy}
+                canRework={!isWorkflowGate && !task.decision && status !== "in_progress"}
+                focusSignal={composerFocus}
+                onComment={props.onComment}
+                onRework={(text) => props.onRework(task, text)}
+              />
+              <footer className="flex flex-wrap items-center gap-2 pt-3">
+                {isWorkflowGate ? null : (
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => props.onArchive(taskId)}>
+                    Archivieren
+                  </Button>
+                )}
+                {openGate ? <span className="text-xs text-[var(--ds-text-muted)]">Freigeben setzt den Workflow fort, Ablehnen beendet den ganzen Lauf.</span> : null}
+                {canDecide ? (
+                  <div className="ml-auto flex gap-2">
+                    <Button disabled={busy} onClick={() => (openGate ? setConfirmReject(true) : props.onHitl(taskId, "abort"))}>
+                      Ablehnen
+                    </Button>
+                    <Button
+                      variant="primary"
+                      disabled={busy}
+                      onClick={() => (openGate && props.onDecide ? props.onDecide(taskId, "approve") : props.onApprove(taskId))}
+                    >
+                      Freigeben
+                    </Button>
+                  </div>
+                ) : null}
+              </footer>
+            </div>
+          ) : null}
+        </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmReject}
+        onClose={() => setConfirmReject(false)}
+        onConfirm={() => {
+          setConfirmReject(false);
+          props.onDecide?.(taskId, "reject");
+        }}
+        title="Wirklich ablehnen?"
+        description="Ablehnen beendet den gesamten Workflow-Lauf."
+        confirmLabel="Ja, Lauf beenden"
+        cancelLabel="Abbrechen"
+      />
       <VoiceOverStudioModal
         open={voOpen}
         sessionId={taskId}
         taskId={taskId}
         title={task ? taskTitle(task) : taskId}
-        initialScript={deliverable || description}
+        initialScript={deliverable || String(task?.body ?? "")}
         onClose={() => setVoOpen(false)}
         onExported={(inboxDir) =>
-          onComment(
-            `[VOICEOVER-EXPORT] Audio exportiert nach ${inboxDir} (voice_master.wav, full_mix.wav, timeline.json)`,
-          )
+          void props.onComment(`[VOICEOVER-EXPORT] Audio exportiert nach ${inboxDir} (voice_master.wav, full_mix.wav, timeline.json)`)
         }
       />
-    </Modal>
+    </>
+  );
+}
+
+/** Auftragstext: lesen, und mit einem Klick ändern. */
+function Brief({ task, locked, busy, onEdit }: { task: KanbanTask; locked: boolean; busy: boolean; onEdit: (changes: Record<string, unknown>) => Promise<boolean> }) {
+  const body = String(task.body ?? "").trim();
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const save = async () => {
+    if (draft !== null && (await onEdit({ body: draft }))) setDraft(null);
+  };
+
+  return (
+    <section>
+      <div className="mb-1.5 flex items-center justify-between">
+        <h3 className="text-[13px] font-semibold">Auftrag</h3>
+        {!locked && draft === null ? (
+          <button
+            type="button"
+            onClick={() => setDraft(body)}
+            className="inline-flex cursor-pointer items-center gap-1 text-xs text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]"
+          >
+            <Pencil className="h-3 w-3" />
+            Ändern
+          </button>
+        ) : null}
+      </div>
+      {draft === null ? (
+        <div className="max-h-[220px] overflow-y-auto rounded-[10px] border border-[var(--ds-border)] px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
+          {body || <span className="text-[var(--ds-text-muted)]">Keine Beschreibung hinterlegt.</span>}
+        </div>
+      ) : (
+        <>
+          <textarea
+            autoFocus
+            rows={8}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            aria-label="Auftrag"
+            className="os-input w-full resize-y rounded-[10px]! border border-[var(--ds-border-strong)] bg-[var(--ds-bg-surface)] px-3.5 py-2.5 text-[13.5px]! leading-relaxed"
+          />
+          <div className="mt-1.5 flex justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
+              Verwerfen
+            </Button>
+            <Button size="sm" variant="primary" disabled={busy || draft.trim() === body} onClick={() => void save()}>
+              Speichern
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Subtasks({ items }: { items: Array<Record<string, unknown>> }) {
+  if (!items.length) return null;
+  const isDone = (item: Record<string, unknown>) => ["done", "archived"].includes(String(item.status ?? "").toLowerCase());
+  return (
+    <section className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px]">
+      <h3 className="font-semibold">
+        Unteraufgaben {items.filter(isDone).length} von {items.length}
+      </h3>
+      {items.map((item) => (
+        <span key={String(item.child_id ?? item.id)} className="inline-flex items-center gap-1.5">
+          {isDone(item) ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5 text-[var(--ds-text-muted)]" />}
+          {String(item.title ?? item.child_id ?? "")}
+        </span>
+      ))}
+    </section>
+  );
+}
+
+function Result({
+  text,
+  busy,
+  ratable,
+  onGood,
+  onBad,
+  onRework,
+}: {
+  text: string;
+  busy: boolean;
+  ratable: boolean;
+  onGood: () => Promise<boolean>;
+  onBad: (correction: string) => Promise<boolean>;
+  onRework: () => void;
+}) {
+  const [rated, setRated] = useState<"good" | "bad" | null>(null);
+  const [correction, setCorrection] = useState<string | null>(null);
+
+  return (
+    <section className="rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]">
+      <div className="max-h-[340px] overflow-y-auto px-4 pt-3 pb-2">
+        <h3 className="mb-1.5 text-[13px] font-semibold">Ergebnis</h3>
+        <MarkdownView text={text} className="text-[13px] text-[var(--ds-text-primary)]" />
+      </div>
+      {ratable ? (
+        <div className="border-t border-[var(--ds-border)] px-4 py-2.5">
+          {rated ? (
+            <p className="flex items-center gap-2 text-[13px] text-[var(--ds-text-muted)]">
+              {rated === "good" ? "Danke, der Agent merkt sich das als gutes Beispiel." : "Die Korrektur liegt im Lernspeicher."}
+              {rated === "bad" ? (
+                <button type="button" onClick={onRework} className="cursor-pointer font-semibold text-[var(--ds-text-primary)] hover:underline">
+                  Jetzt nachbessern lassen
+                </button>
+              ) : null}
+            </p>
+          ) : correction === null ? (
+            <div className="flex items-center gap-2">
+              <span className="flex-1 text-[13px] text-[var(--ds-text-muted)]">War das Ergebnis gut?</span>
+              <Button size="sm" disabled={busy} onClick={() => void onGood().then((ok) => ok && setRated("good"))}>
+                <ThumbsUp className="h-3.5 w-3.5" />
+                Ja
+              </Button>
+              <Button size="sm" disabled={busy} onClick={() => setCorrection("")}>
+                <ThumbsDown className="h-3.5 w-3.5" />
+                Nein, korrigieren
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <textarea
+                autoFocus
+                rows={2}
+                value={correction}
+                onChange={(e) => setCorrection(e.target.value)}
+                placeholder="Was war falsch, und wie wäre es richtig?"
+                className="os-input w-full rounded-[10px]! border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-3 py-2 text-[13px]!"
+              />
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="ghost" onClick={() => setCorrection(null)}>
+                  Abbrechen
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={busy || !correction.trim()}
+                  onClick={() => void onBad(correction.trim()).then((ok) => ok && setRated("bad"))}
+                >
+                  Merken
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Hat der Agent eine Workflow-Vorlage geliefert, lässt sie sich direkt übernehmen. */
+function WorkflowOffer({ deliverable, busy, onAccepted }: { deliverable: string; busy: boolean; onAccepted: () => void }) {
+  const template = useMemo(() => extractWorkflowTemplateFromText(deliverable), [deliverable]);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  if (!template) return null;
+
+  const accept = async () => {
+    setSaving(true);
+    setFailure(null);
+    try {
+      await saveExtractedWorkflowTemplate(template);
+      setSaved(true);
+      onAccepted();
+    } catch (err) {
+      setFailure(err instanceof Error ? err.message : "Die Vorlage konnte nicht übernommen werden.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="flex flex-wrap items-center gap-3 rounded-[12px] border border-[var(--ds-border)] px-4 py-3">
+      <Workflow className="h-4 w-4 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[13px] font-semibold">{template.title}</div>
+        <div className="text-xs text-[var(--ds-text-muted)]">Workflow-Vorlage mit {template.nodes.length} Stationen</div>
+        {failure ? <div className="text-xs text-[var(--ds-danger)]">{failure}</div> : null}
+      </div>
+      {saved ? (
+        <a href="/app/operations?tab=workflows" className="inline-flex items-center gap-1.5 text-[13px] font-semibold hover:underline">
+          In Workflows öffnen
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      ) : (
+        <Button size="sm" variant="primary" disabled={busy || saving} onClick={() => void accept()}>
+          {saving ? "Wird übernommen …" : "Übernehmen und abnehmen"}
+        </Button>
+      )}
+    </section>
   );
 }

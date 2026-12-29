@@ -145,6 +145,8 @@ from backend.operations_kanban_crud import (
 from backend.operations_kanban_crud import (
     update_task_status_impl as _update_task_status_impl,
 )
+from backend.operations_kanban_edit import TaskEditRequest
+from backend.operations_kanban_edit import update_task_fields as _update_task_fields
 from backend.operations_kanban_meta import (
     KanbanMetaDeps as _KanbanMetaDeps,
 )
@@ -1034,6 +1036,20 @@ def get_output_economics(
 def get_task_details(task_id: str):
     """Gibt Detailinformationen, Kommentare und Event-Logs eines Tasks zurück."""
     return _fetch_task_details(task_id, _build_kanban_meta_deps())
+
+
+@router.patch("/kanban/tasks/{task_id}")
+def edit_task(request: Request, task_id: str, req: TaskEditRequest):
+    """Ändert Auftragstext, Agent, Priorität oder Modell einer Aufgabe, die gerade nicht läuft."""
+    require_admin_or_503(request)
+    return _update_task_fields(
+        task_id,
+        req,
+        _task_creator_actor(request),
+        get_connection=_get_kanban_connection,
+        load_meta=_load_kanban_meta,
+        load_profiles_map=_load_profiles_map,
+    )
 
 
 @router.post("/kanban/tasks/{task_id}/comments")

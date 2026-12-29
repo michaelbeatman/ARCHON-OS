@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { KanbanSquare } from "lucide-react";
-import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState } from "@/components/ui";
+import { Button, EmptyState } from "@/components/ui";
+import type { KanbanTask } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { ArchivePanel } from "@/views/operations/ArchivePanel";
 import { BulkActionBar, UndoBanner } from "@/views/operations/BulkActionBar";
 import { ErrorBanner, Banner } from "@/views/operations/Feedback";
 import { GanttPanel, GraphPanel } from "@/views/operations/GanttGraphPanel";
 import { KanbanBoard } from "@/views/operations/KanbanBoard";
-import { KanbanToolbar } from "@/views/operations/KanbanToolbar";
+import { KanbanToolbar, type ProjectOption } from "@/views/operations/KanbanToolbar";
 import { NewTaskModal } from "@/views/operations/NewTaskModal";
 import { ScrumPanel } from "@/views/operations/ScrumPanel";
 import { TaskDetailDrawer } from "@/views/operations/TaskDetailDrawer";
@@ -15,12 +16,33 @@ import { taskFromUrl } from "@/views/foryou/ForYouContext";
 import {
   COLUMNS,
   EMPTY_FILTERS,
+  isWorkflowStep,
+  taskProject,
   type KanbanFilters,
 } from "@/views/operations/shared";
 import {
   taskTitle,
 } from "@/views/operations/format";
 import { useKanban } from "@/views/operations/useKanban";
+
+/** Projekte mit ihrem Stand, für das Filtermenü. */
+function projectOptions(tasks: readonly KanbanTask[]): ProjectOption[] {
+  const map = new Map<string, { total: number; done: number; waiting: number }>();
+  for (const task of tasks) {
+    const id = taskProject(task);
+    if (!id) continue;
+    const entry = map.get(id) ?? { total: 0, done: 0, waiting: 0 };
+    const status = String(task.status ?? "").toLowerCase();
+    entry.total += 1;
+    if (status === "done") entry.done += 1;
+    if (status === "blocked" || status === "failed" || task.block_kind === "approval") entry.waiting += 1;
+    map.set(id, entry);
+  }
+  return [...map].map(([id, { total, done, waiting }]) => ({
+    id,
+    state: `${done} von ${total}${waiting ? `, ${waiting} wartet` : ""}`,
+  }));
+}
 
 /**
  * Operations-Kanban: Board / Gantt / Graph mit Detail-Drawer, Mehrfachauswahl,
@@ -89,6 +111,9 @@ export default function OperationsKanbanView() {
 
   const { tasks, archived, wip, stats, profiles, gantt, graph } = controller.data;
 
+  const projects = useMemo(() => projectOptions(tasks), [tasks]);
+  const stepCount = useMemo(() => tasks.filter(isWorkflowStep).length, [tasks]);
+
   // Esc hebt die Mehrfachauswahl auf (Legacy-Verhalten).
   useEffect(() => {
     if (controller.selection.size === 0) return;
@@ -114,6 +139,20 @@ export default function OperationsKanbanView() {
     [controller],
   );
 
+  // Kopieren öffnet „Neue Aufgabe“ mit denselben Angaben, gestartet wird nichts von selbst.
+  const handleCopy = useCallback(
+    (task: KanbanTask) => {
+      controller.closeDetail();
+      setNewTaskPrefill({
+        title: `${taskTitle(task)} (Kopie)`,
+        body: String(task.body ?? ""),
+        assignee: String(task.assignee ?? ""),
+      });
+      setNewTaskOpen(true);
+    },
+    [controller],
+  );
+
   const handleArchive = useCallback(
     (taskId: string) => {
       const label = t("ui.operations_kanban.task_archived", "Task {id} archiviert.", { id: taskId });
@@ -127,7 +166,7 @@ export default function OperationsKanbanView() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5 p-1 light:bg-white">
+    <div className="flex h-full min-h-0 flex-col gap-3 px-5 pb-1">
 
       {controller.bulk && (
         <UndoBanner
@@ -146,14 +185,14 @@ export default function OperationsKanbanView() {
         mode={controller.mode}
         onModeChange={controller.setMode}
         profiles={profiles}
+        projects={projects}
+        stepCount={stepCount}
         wip={wip}
         onSaveWip={(limits) => void controller.saveWip(limits)}
         stats={stats}
-        loading={controller.loading}
         archiveOpen={controller.archiveOpen}
         onToggleArchive={controller.toggleArchive}
         onNewTask={() => openCreate()}
-        onReload={() => void controller.reload()}
         t={t}
       />
 
@@ -170,31 +209,27 @@ export default function OperationsKanbanView() {
       <div className="min-h-0 flex-1 overflow-y-auto pb-16">
         {controller.mode === "board" && (
           tasks.length === 0 && !controller.loading && !controller.loadError ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("ui.operations_kanban.no_tasks", "Keine Aufgaben")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <EmptyState
-                  icon={<KanbanSquare className="w-5 h-5" />}
-                  title={t("view.operations.board_empty", "Board ist leer")}
-                  description={t(
-                    "view.operations.board_empty_hint",
-                    "Lege die erste Aufgabe an oder setze die Filter zurück.",
-                  )}
-                  action={
-                    <div className="flex items-center gap-1.5">
-                      <Button variant="primary" size="sm" onClick={() => openCreate()}>
-                        {t("view.operations.action_new_task", "Neue Aufgabe")}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
-                        {t("view.operations.action_reset_filters", "Filter zurücksetzen")}
-                      </Button>
-                    </div>
-                  }
-                />
-              </CardContent>
-            </Card>
+            <EmptyState
+              icon={<KanbanSquare className="w-5 h-5" />}
+              title="Gerade ist nichts zu tun"
+              description={
+                stats?.archived_total
+                  ? `Lege eine Aufgabe an, oder schau ins Archiv: Dort liegen ${stats.archived_total} abgeschlossene Aufgaben.`
+                  : "Lege die erste Aufgabe an."
+              }
+              action={
+                <div className="flex items-center gap-2">
+                  <Button variant="primary" size="sm" onClick={() => openCreate()}>
+                    {t("view.operations.action_new_task", "Neue Aufgabe")}
+                  </Button>
+                  {stats?.archived_total && !controller.archiveOpen ? (
+                    <Button size="sm" onClick={controller.toggleArchive}>
+                      Archiv öffnen
+                    </Button>
+                  ) : null}
+                </div>
+              }
+            />
           ) : (
             <KanbanBoard
               tasks={tasks}
@@ -315,8 +350,10 @@ export default function OperationsKanbanView() {
       <TaskDetailDrawer
         taskId={controller.detailId}
         detail={controller.detail}
+        profiles={profiles}
         loading={controller.detailLoading}
         busy={controller.busy}
+        error={controller.actionError?.message}
         t={t}
         onClose={controller.closeDetail}
         onStatusChange={(status) => {
@@ -325,7 +362,14 @@ export default function OperationsKanbanView() {
           const column = COLUMNS.find((entry) => entry.writeStatus === status)?.id ?? "todo";
           void controller.moveTask(id, column, status);
         }}
-        onComment={(body) => void controller.addComment(body)}
+        onComment={controller.addComment}
+        onRework={controller.sendRework}
+        onRate={controller.rateResult}
+        onEdit={(changes) => (controller.detailId ? controller.editTask(controller.detailId, changes) : Promise.resolve(false))}
+        onMeta={(meta) => {
+          if (controller.detailId) void controller.saveTaskMeta(controller.detailId, meta);
+        }}
+        onCopy={handleCopy}
         onQualityReview={() => void controller.runQualityReview()}
         onApprove={(taskId) => void controller.approveTask(taskId)}
         onDecide={(taskId, decision) => void controller.decideTask(taskId, decision)}

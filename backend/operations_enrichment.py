@@ -378,6 +378,7 @@ def _enrich_task(
     assignee_id = task_dict.get("assignee")
     prof = profiles.get(assignee_id, {})
     task_dict["assignee_name"] = prof.get("name") or assignee_id or "Nicht zugewiesen"
+    task_dict["assignee_person"] = prof.get("person_name") or None
     task_dict["assignee_role"] = prof.get("category") or prof.get("role") or "Spezialist"
     task_dict["assignee_avatar"] = prof.get("avatar") or d.get_fallback_avatar(assignee_id or "")
     tmeta = (meta.get("tasks") or {}).get(task_dict.get("id")) or {}

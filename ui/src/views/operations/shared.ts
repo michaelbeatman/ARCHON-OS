@@ -1,4 +1,5 @@
 import type { KanbanTask } from "@/lib/api";
+import { parseTimestamp } from "@/views/operations/format";
 
 /** Uebersetzer-Signatur von `useI18n().t`. */
 export type TFn = (key: string, fallback?: string, params?: Record<string, string | number>) => string;
@@ -90,7 +91,7 @@ export const COLUMNS: readonly ColumnMeta[] = [
   {
     id: "todo",
     labelKey: "view.operations.opt_col_todo",
-    labelFallback: "To-Do",
+    labelFallback: "Zu erledigen",
     emptyKey: "view.operations.empty_col_todo",
     emptyFallback: "Nichts zu tun",
     tone: "info",
@@ -117,7 +118,7 @@ export const COLUMNS: readonly ColumnMeta[] = [
   {
     id: "review",
     labelKey: "view.operations.opt_col_review",
-    labelFallback: "Review & QA",
+    labelFallback: "Prüfung",
     emptyKey: "view.operations.empty_col_review",
     emptyFallback: "Kein Review offen",
     tone: "warning",
@@ -126,7 +127,7 @@ export const COLUMNS: readonly ColumnMeta[] = [
   {
     id: "done",
     labelKey: "view.operations.opt_col_done",
-    labelFallback: "Erledigt",
+    labelFallback: "Fertig",
     emptyKey: "view.operations.empty_col_done",
     emptyFallback: "Noch nichts erledigt",
     tone: "success",
@@ -200,45 +201,26 @@ export const STATUS_BADGES: Record<string, StatusBadgeMeta> = {
   backlog: { key: "view.operations.opt_col_backlog", fallback: "Backlog", tone: "neutral" },
 };
 
-/** Prioritaet 0-3; alles andere wird auf `2` (Mittel) normalisiert. */
+/** Priorität wie in „Neue Aufgabe“: 0 normal, 1 hoch, 2 und mehr dringend. */
 export function normalizePriority(value: unknown): number {
   const n = typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
-  if (!Number.isFinite(n)) return 2;
-  return Math.min(3, Math.max(0, Math.trunc(n)));
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(2, Math.max(0, Math.trunc(n)));
 }
 
-export const PRIORITY_OPTIONS: readonly { id: string; labelKey: string; fallback: string }[] = [
-  { id: "0", labelKey: "view.operations.opt_p0", fallback: "P0 (Kritisch)" },
-  { id: "1", labelKey: "view.operations.opt_p1", fallback: "P1 (Hoch)" },
-  { id: "2", labelKey: "view.operations.opt_p2", fallback: "P2 (Mittel)" },
-  { id: "3", labelKey: "view.operations.opt_p3", fallback: "P3 (Normal)" },
-] as const;
+const PRIORITY_NAMES = ["Normal", "Hoch", "Dringend"] as const;
 
-const PRIORITY_LABEL: Record<number, { key: string; fallback: string }> = {
-  0: { key: "view.operations.opt_p0", fallback: "P0 (Kritisch)" },
-  1: { key: "view.operations.opt_p1", fallback: "P1 (Hoch)" },
-  2: { key: "view.operations.opt_p2", fallback: "P2 (Mittel)" },
-  3: { key: "view.operations.opt_p3", fallback: "P3 (Normal)" },
-};
-
-export function priorityLabel(priority: number): { key: string; fallback: string } {
-  return PRIORITY_LABEL[priority] ?? PRIORITY_LABEL[2]!;
-}
-
-const PRIORITY_TONE: Record<number, StatusBadgeMeta["tone"]> = {
-  0: "danger",
-  1: "warning",
-  2: "info",
-  3: "neutral",
-};
+export const PRIORITY_OPTIONS: readonly { id: string; label: string }[] = PRIORITY_NAMES.map((label, id) => ({
+  id: String(id),
+  label,
+}));
 
 export function priorityTone(priority: number): StatusBadgeMeta["tone"] {
-  return PRIORITY_TONE[priority] ?? "neutral";
+  return priority >= 2 ? "danger" : priority === 1 ? "warning" : "neutral";
 }
 
-/** Kurzform `P0`..`P3` fuer kompakte Karten. */
 export function priorityShort(priority: number): string {
-  return `P${priority}`;
+  return PRIORITY_NAMES[priority] ?? PRIORITY_NAMES[0];
 }
 
 /* ------------------------------------------------------------------ *
@@ -258,6 +240,10 @@ export interface KanbanFilters {
   assignee: string;
   priority: string;
   sort: SortMode;
+  /** Nur Aufgaben dieses Projekts oder Laufs. */
+  project: string;
+  /** Technische Schritte eines Workflows mitzeigen. */
+  steps: boolean;
 }
 
 export const EMPTY_FILTERS: KanbanFilters = {
@@ -265,6 +251,8 @@ export const EMPTY_FILTERS: KanbanFilters = {
   assignee: "",
   priority: "",
   sort: "prio",
+  project: "",
+  steps: false,
 };
 
 /** Sucht in Titel, Body, ID und Tags — dieselben Felder wie das Legacy-Panel. */
@@ -284,10 +272,15 @@ export function matchesQuery(task: KanbanTask, query: string): boolean {
   return haystack.includes(q);
 }
 
+export function taskProject(task: KanbanTask): string {
+  return String(task.project_id ?? "").trim();
+}
+
 export function filterTasks(tasks: readonly KanbanTask[], filters: KanbanFilters): KanbanTask[] {
   const assignee = filters.assignee.trim();
   const priority = filters.priority.trim();
   return tasks.filter((task) => {
+    if (filters.project ? taskProject(task) !== filters.project : !filters.steps && isWorkflowStep(task)) return false;
     if (!matchesQuery(task, filters.query)) return false;
     if (assignee) {
       const id = String(task.assignee ?? "").trim();
@@ -301,10 +294,7 @@ export function filterTasks(tasks: readonly KanbanTask[], filters: KanbanFilters
 }
 
 function createdAtMs(task: KanbanTask): number {
-  const raw = String(task.created_at ?? "").trim();
-  if (!raw) return 0;
-  const parsed = Date.parse(raw.includes("T") ? raw : raw.replace(" ", "T"));
-  return Number.isFinite(parsed) ? parsed : 0;
+  return parseTimestamp(task.created_at) ?? 0;
 }
 
 export function sortTasks(tasks: readonly KanbanTask[], mode: SortMode): KanbanTask[] {
@@ -324,7 +314,7 @@ export function sortTasks(tasks: readonly KanbanTask[], mode: SortMode): KanbanT
   copy.sort((a, b) => {
     const pa = normalizePriority(a.priority);
     const pb = normalizePriority(b.priority);
-    if (pa !== pb) return pa - pb;
+    if (pa !== pb) return pb - pa;
     return createdAtMs(b) - createdAtMs(a);
   });
   return copy;

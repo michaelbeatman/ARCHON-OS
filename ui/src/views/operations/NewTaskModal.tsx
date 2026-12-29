@@ -47,7 +47,7 @@ export function NewTaskModal({ open, ...props }: NewTaskModalProps) {
   return open ? <NewTaskForm {...props} /> : null;
 }
 
-async function uploadAttachment(file: File): Promise<string> {
+export async function uploadAttachment(file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
   const res = await fetch("/api/chat/upload", { method: "POST", body: form });

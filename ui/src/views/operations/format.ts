@@ -58,7 +58,7 @@ export function truncate(value: string, max: number): string {
 
 /** Anzeigename des Agenten; faellt auf "Nicht zugewiesen" zurueck. */
 export function assigneeLabel(task: KanbanTask, t: TFn): string {
-  const name = String(task.assignee_name ?? "").trim();
+  const name = String(task.assignee_person || task.assignee_name || "").trim();
   if (name) return name;
   const id = String(task.assignee ?? "").trim();
   if (id) return id;
@@ -84,6 +84,10 @@ export function taskTags(task: KanbanTask): string[] {
 export function parseTimestamp(value: unknown): number | null {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
+  if (/^\d+(\.\d+)?$/.test(raw)) {
+    const n = Number(raw);
+    return n < 1e12 ? n * 1000 : n;
+  }
   const ms = Date.parse(raw.includes("T") ? raw : raw.replace(" ", "T"));
   return Number.isFinite(ms) ? ms : null;
 }
@@ -110,7 +114,7 @@ export function formatDue(value: unknown, done: boolean): { text: string; overdu
   if (!raw) return { text: "", overdue: false };
   const ms = parseTimestamp(raw);
   if (ms === null) return { text: raw, overdue: false };
-  const text = new Date(ms).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  const text = new Date(ms).toLocaleDateString("de-DE", { day: "numeric", month: "short" });
   return { text, overdue: !done && ms < Date.now() };
 }
 
@@ -143,4 +147,14 @@ export function toggleId(selection: ReadonlySet<string>, id: string): Set<string
   if (next.has(id)) next.delete(id);
   else next.add(id);
   return next;
+}
+
+/** Zeitpunkt in Worten: `11:52` heute, sonst `22. Dez., 11:52`. */
+export function formatMoment(value: unknown, now = new Date()): string {
+  const ms = parseTimestamp(value);
+  if (!ms) return "";
+  const date = new Date(ms);
+  const time = date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  if (date.toDateString() === now.toDateString()) return time;
+  return `${date.toLocaleDateString("de-DE", { day: "numeric", month: "short" })}, ${time}`;
 }

@@ -20,6 +20,7 @@ interface TaskLite {
   id: string;
   title?: string;
   assignee_name?: string;
+  assignee_person?: string | null;
   status?: string;
 }
 
@@ -50,8 +51,8 @@ export function QuickSearch({ onClose, onOpenSettings }: { onClose: () => void; 
     fetch("/api/operations/kanban/tasks", { headers: { Accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        const list = Array.isArray(d) ? d : (d?.tasks ?? []);
-        if (alive && Array.isArray(list)) setTasks(list as TaskLite[]);
+        const columns = (d?.columns ?? {}) as Record<string, TaskLite[]>;
+        if (alive) setTasks(Object.values(columns).flat());
       })
       .catch(() => undefined);
     return () => {
@@ -98,13 +99,13 @@ export function QuickSearch({ onClose, onOpenSettings }: { onClose: () => void; 
         run: () => goTo(`${appHref("/agenten-kader")}?agent=${encodeURIComponent(a.id)}`),
       }));
     const work: Hit[] = tasks
-      .filter((task) => match(task.title, task.id, task.assignee_name))
+      .filter((task) => match(task.title, task.id, task.assignee_person || task.assignee_name))
       .slice(0, MAX_PER_GROUP)
       .map((task) => ({
         key: `k:${task.id}`,
         group: "Aufgaben",
         title: task.title || task.id,
-        sub: task.assignee_name,
+        sub: task.assignee_person || task.assignee_name,
         lead: <SquareKanban size={16} />,
         run: () => goTo(`${appHref("/operations")}?tab=kanban&task=${encodeURIComponent(task.id)}`),
       }));

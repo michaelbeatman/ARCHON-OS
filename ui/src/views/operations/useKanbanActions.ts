@@ -301,6 +301,79 @@ export function useKanbanActions(host: KanbanActionsHost) {
     [run, setBulk],
   );
 
+  /** Auftragstext, Agent, Priorität oder Modell nachträglich ändern. */
+  const editTask = useCallback(
+    (taskId: string, changes: Record<string, unknown>) =>
+      run(
+        () => apiFetch(`${TASKS_API}/${encodeURIComponent(taskId)}`, { method: "PATCH", body: changes, timeoutMs: ACTION_TIMEOUT_MS }),
+        { refreshDetail: true },
+      ),
+    [run],
+  );
+
+  /** Fälligkeit und Schlagworte liegen im Beiblatt der Aufgabe. */
+  const saveTaskMeta = useCallback(
+    (taskId: string, meta: { due?: string; clear_due?: boolean; tags?: string[] }) =>
+      run(
+        () => apiFetch(META_API, { method: "POST", body: { kind: "task", task_id: taskId, ...meta }, timeoutMs: ACTION_TIMEOUT_MS }),
+        { refreshDetail: true },
+      ),
+    [run],
+  );
+
+  /** Kommentar, dieselbe Anweisung in den Auftrag und neu starten: Agenten lesen nur den Auftrag. */
+  const sendRework = useCallback(
+    (task: KanbanTask, text: string) =>
+      run(
+        async () => {
+          const path = `${TASKS_API}/${encodeURIComponent(task.id)}`;
+          const body = `${String(task.body ?? "").trim()}\n\nNachbesserung vom ${new Date().toLocaleDateString("de-DE")}: ${text}`.trim();
+          await apiFetch(path, { method: "PATCH", body: { body }, timeoutMs: ACTION_TIMEOUT_MS });
+          await apiFetch(`${path}/comments`, {
+            method: "POST",
+            body: { author: "Master Architect", body: text },
+            timeoutMs: ACTION_TIMEOUT_MS,
+          });
+          await apiFetch(`${path}/status`, {
+            method: "PATCH",
+            body: { status: "in_progress", source: "kanban-ui" },
+            timeoutMs: ACTION_TIMEOUT_MS,
+          });
+        },
+        { refreshDetail: true, message: "Nachbesserung läuft." },
+      ),
+    [run],
+  );
+
+  /** Bewertung in den Lernspeicher, sichtbar auch im Verlauf. */
+  const rateResult = useCallback(
+    (task: KanbanTask, good: boolean, correction: string) =>
+      run(
+        async () => {
+          await apiFetch("/api/operations/feedback", {
+            method: "POST",
+            body: {
+              agent_id: String(task.assignee ?? "default"),
+              task_id: task.id,
+              score: good ? 1 : -1,
+              comment: correction || undefined,
+              corrected_text: correction || undefined,
+              task_prompt: String(task.body ?? task.title ?? ""),
+              source: "kanban_card",
+            },
+            timeoutMs: ACTION_TIMEOUT_MS,
+          });
+          await apiFetch(`${TASKS_API}/${encodeURIComponent(task.id)}/comments`, {
+            method: "POST",
+            body: { author: "Master Architect", body: good ? "Ergebnis ist gut." : `Ergebnis braucht Korrektur: ${correction}` },
+            timeoutMs: ACTION_TIMEOUT_MS,
+          });
+        },
+        { reloadBoard: false, refreshDetail: true, message: "Bewertung im Lernspeicher abgelegt." },
+      ),
+    [run],
+  );
+
   const saveWip = useCallback(
     (limits: Record<string, number>) =>
       run(
@@ -310,10 +383,10 @@ export function useKanbanActions(host: KanbanActionsHost) {
             body: { kind: "task", limits: sanitizeLimits(limits) },
             timeoutMs: ACTION_TIMEOUT_MS,
           }),
-        { message: "WIP-Limits gespeichert." },
+        { message: "Höchstzahl je Spalte gespeichert." },
       ),
     [run],
   );
 
-  return { moveTask, createTask, addComment, runQualityReview, approveTask, decideTask, resolveHitl, bulkAction, undoBulk, saveWip };
+  return { moveTask, createTask, addComment, runQualityReview, approveTask, decideTask, resolveHitl, bulkAction, undoBulk, saveWip, editTask, saveTaskMeta, sendRework, rateResult };
 }

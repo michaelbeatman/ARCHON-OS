@@ -18,7 +18,7 @@ import { describeError, type ProfileError } from "@/views/profiles/errors";
 import { normalizeStatus, type TFn } from "@/views/profiles/shared";
 import { useGateway } from "@/views/profiles/useGateway";
 import type { KanbanTask } from "@/lib/api";
-import { TASKS_API, STATUS_BADGES, priorityLabel } from "@/views/operations/shared";
+import { TASKS_API, STATUS_BADGES, normalizePriority, priorityShort } from "@/views/operations/shared";
 import { parseScorecard, successLabel, type ScorecardData } from "@/views/profiles/scorecard";
 import { scorecardApi } from "@/views/profiles/shared";
 
@@ -174,7 +174,7 @@ export function ProfileOperationsTab({ profile, t }: { profile: AgentProfile | n
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">{task.title || task.id}</span>
                     <span className="font-mono font-sans! block truncate text-xs text-[var(--text-muted)]">
-                      {priorityLabel(Number(task.priority ?? 2)).fallback}
+                      {priorityShort(normalizePriority(task.priority))}
                       {task.due_date ? ` · ${String(task.due_date)}` : ""}
                     </span>
                   </span>

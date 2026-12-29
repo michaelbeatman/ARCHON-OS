@@ -385,7 +385,7 @@ class MainActivity : Activity() {
     private fun showServerUrlDialog(isFirstSetup: Boolean) {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            hint = "https://keller-notebook.tail5aeffb.ts.net"
+            hint = "https://archon.tailnet.ts.net"
             setText(ArchonPrefs.getServerUrl(this@MainActivity) ?: "")
             setSingleLine(true)
         }

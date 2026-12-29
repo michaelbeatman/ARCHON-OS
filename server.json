@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.michaelbeatman/archon-os",
+  "title": "Archon OS MCP Server",
+  "description": "MCP bridge for self-hosted Archon OS: Kanban tasks, CRM search, inbox triage, AI Boardroom debates, system metrics, and DAG workflow templates.",
+  "version": "0.7.4",
+  "websiteUrl": "https://michaelbeatman.github.io/ARCHON-OS/",
+  "repository": {
+    "url": "https://github.com/michaelbeatman/ARCHON-OS",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "archon-operating-system",
+      "version": "0.7.4",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCHON_MCP_API_KEY",
+          "description": "Scoped API key created in Archon OS (API keys & access).",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCHON_MCP_URL",
+          "description": "Archon OS MCP gateway URL (default: http://127.0.0.1:8501/mcp; HTTPS required for remote hosts).",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

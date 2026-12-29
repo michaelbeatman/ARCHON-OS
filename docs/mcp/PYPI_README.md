@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.michaelbeatman/archon-os -->
+
 # archon-operating-system
 
 MCP server for [Archon OS](https://github.com/michaelbeatman/ARCHON-OS) — exposes Archon's core operations as

@@ -95,6 +95,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
   }, [forYouItems, setTab]);
 
   const [projectSummary, setProjectSummary] = useState("Lade …");
+  const [orgSummary, setOrgSummary] = useState("Lade …");
   const openChat = useCallback(() => setTab("chat"), [setTab]);
 
   const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
@@ -182,13 +183,13 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
       projects: { title: t("ui.ops.tab_operations", "Projekte"), subtitle: projectSummary },
       chat: { title: t("ui.ops.tab_chat", "Master Chat"), subtitle: "Direktkommunikation mit Orchestrator & Spezialisten" },
       kanban: { title: t("ui.ops.tab_kanban", "Kanban"), subtitle: "Aufgaben-Board, Delegation & Qualitäts-Gates" },
-      org: { title: t("ui.ops.tab_organisation", "Organisation"), subtitle: "Ablaufdiagramm, Hierarchien & Kader-Struktur" },
+      org: { title: t("ui.ops.tab_organisation", "Organisation"), subtitle: orgSummary },
       workflows: { title: t("ui.ops.tab_workflows", "Workflows"), subtitle: "Visueller Multi-Agent Prozessablaufplan & DAG-Vorlagen" },
       automation: { title: t("ui.ops.tab_n8n", "n8n-Automation"), subtitle: "Webhook-Brücke & lokale Automations-Flows" },
       calendar: { title: t("ui.ops.tab_calendar", "Kalender"), subtitle: "Redaktions-, Projekt- & Operations-Termine" },
     };
     return map[tab] ?? map.projects!;
-  }, [tab, t, customOpsSurfaces, projectSummary]);
+  }, [tab, t, customOpsSurfaces, projectSummary, orgSummary]);
 
   const paneClass = (id: OpsShellTab) => (tab === id ? "absolute inset-0 overflow-y-auto" : "hidden");
 
@@ -247,7 +248,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
 
         <section className={paneClass("org")} aria-label={t("ui.ops.tab_organisation", "Organisation")}>
           <Suspense fallback={<PanelFallback />}>
-            <OrgOperationsView />
+            <OrgOperationsView onSummary={setOrgSummary} />
           </Suspense>
         </section>
 

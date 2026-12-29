@@ -6,9 +6,8 @@ import { goTo, openDialog } from "@/lib/navigate";
 import { readableName } from "@/lib/readableName";
 import { useForYou } from "@/views/foryou/ForYouContext";
 import { formatEur } from "@/views/org/format";
-import { parseLimit } from "@/views/org/ProjectBudgetPanel";
 import { projectBudgetApi, projectDirRank, projectFilesApi } from "@/views/org/shared";
-import { STATUS_LABEL, type ProjectStatus } from "./projectModel";
+import { parseLimit, STATUS_LABEL, type ProjectStatus } from "./projectModel";
 
 const FIRST_FILES = 5;
 const DIR_LABEL: Record<string, string> = {

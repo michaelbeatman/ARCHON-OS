@@ -1,42 +1,27 @@
 /**
- * Sub-Tab „Budgets & Concurrency".
+ * Budgets je Person und die Zahl gleichzeitiger Aufgaben.
  *
- * Links die Rollen-Budgets (`GET /api/operations/org/budgets`), rechts der
- * Concurrency-Throttle (`GET /api/operations/governance/concurrency`).
- *
- * Schreibpfade (beide admin-gated → 503 ohne Admin-Rolle, 403 im Betrachter):
- *  - `POST /org/budgets` mit `RoleBudgetPolicyUpdateRequest` — **genau** die
- *    fünf Felder des Modells, kein geratenes Feld. Der Server clampt selbst
- *    (`max(1000, …)`, `max(0.01, …)`, `max(0.10, …)`), die UI clampt identisch.
- *  - `POST /governance/concurrency` mit `{max_tasks}`, geklemmt auf 1–20.
- *
- * `hard_cap_enabled=false` beantwortet der Server mit **409**
- * `HARD_CAP_OPT_OUT_REQUIRES_TEST_FLAG`, solange `ARCHON_ALLOW_HARD_CAP_OFF`
- * nicht gesetzt ist — die Checkbox wird deshalb gar nicht angeboten.
+ * Gestoppte Rollen stehen oben mit Grund. Limits lassen sich einzeln oder für
+ * mehrere Personen auf einmal setzen. Der harte Stopp selbst ist nicht
+ * abschaltbar, deshalb steht dazu kein Schalter hier.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Gauge, PauseCircle, Save, Search, Wallet } from "lucide-react";
-import { Badge, Button, Card, CardContent, EmptyState, Input, Skeleton } from "@/components/ui";
-import type {
-  ConcurrencySettings,
-  RoleBudgetEntry,
-  RoleBudgetPolicyPayload,
-  RoleBudgetsResponse,
-} from "@/lib/api";
-import { BudgetRow, DraftField, MiniStat, StatCard } from "./BudgetRows";
-import { buildBudgetPayload, draftFromEntry, type BudgetDraft } from "./budgetPayloads";
+import { useMemo, useState } from "react";
+import { ListChecks, Pencil, Search, Wallet } from "lucide-react";
+import { Avatar, Button, Chip, EmptyState, Input, Meter, Pane, Select, Skeleton } from "@/components/ui";
+import type { ConcurrencySettings, RoleBudgetEntry, RoleBudgetPolicyPayload, RoleBudgetsResponse } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { BudgetLimitModal } from "./BudgetLimitModal";
+import { isPaused, pauseReason, sortRoles, type BudgetSort } from "./budgetReason";
+import { ConcurrencyPane } from "./ConcurrencyPane";
 import { ErrorBanner } from "./Feedback";
 import type { OrgError } from "./errors";
-import { clampInt, formatEur, formatInt, formatTokens } from "./format";
-import {
-  CONCURRENCY_MAX,
-  CONCURRENCY_MIN,
-  DAILY_COST_LIMIT_MIN_EUR,
-  DAILY_TOKEN_BUDGET_MIN,
-  MONTHLY_COST_LIMIT_MIN_EUR,
-  type TFn,
-} from "./shared";
+import { formatEur, formatTokens } from "./format";
+import { avatarOf } from "./people";
+import type { TFn } from "./shared";
+
+const BANNERS = 2;
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.1fr)_minmax(0,0.9fr)_auto]";
 
 export interface BudgetsPanelProps {
   t: TFn;
@@ -47,11 +32,15 @@ export interface BudgetsPanelProps {
   loadingConcurrency: boolean;
   budgetsError?: OrgError;
   concurrencyError?: OrgError;
-  savingBudget: boolean;
   savingConcurrency: boolean;
   onSaveBudget: (payload: RoleBudgetPolicyPayload) => Promise<boolean>;
   onSaveConcurrency: (maxTasks: number) => Promise<boolean>;
-  onReloadConcurrency: () => void;
+  /** Bilder aus dem Kader; ohne Angabe gilt das Bild mit der Kennung der Rolle. */
+  avatars?: ReadonlyMap<string, string | null | undefined>;
+}
+
+function nameOf(role: RoleBudgetEntry): string {
+  return role.person_name?.trim() || role.role_name?.trim() || role.agent_id;
 }
 
 export function BudgetsPanel({
@@ -63,303 +52,186 @@ export function BudgetsPanel({
   loadingConcurrency,
   budgetsError,
   concurrencyError,
-  savingBudget,
   savingConcurrency,
   onSaveBudget,
   onSaveConcurrency,
-  onReloadConcurrency,
+  avatars,
 }: BudgetsPanelProps) {
   const [query, setQuery] = useState("");
-  const [draft, setDraft] = useState<BudgetDraft | null>(null);
-  const [maxTasks, setMaxTasks] = useState<number>(CONCURRENCY_MIN);
-  const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
-
-  useEffect(() => {
-    if (concurrency) setMaxTasks(clampInt(concurrency.max_tasks, CONCURRENCY_MIN, CONCURRENCY_MAX));
-  }, [concurrency]);
+  const [sort, setSort] = useState<BudgetSort>("usage");
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
+  const [editing, setEditing] = useState<RoleBudgetEntry[]>([]);
 
   const roles = useMemo(() => budgets?.roles ?? [], [budgets]);
-
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const list = needle
-      ? roles.filter((role) =>
-          [role.agent_id, role.person_name, role.role_name, role.category]
-            .map((value) => String(value ?? "").toLowerCase())
-            .some((value) => value.includes(needle)),
-        )
-      : roles;
-    // Pausierte Rollen zuerst — das sind die handlungsrelevanten Zeilen.
-    return [...list].sort((a, b) => {
-      const rank = (role: RoleBudgetEntry) => (role.budget_status === "paused_budget" ? 0 : 1);
-      return rank(a) - rank(b);
+  const needle = query.trim().toLowerCase();
+  const visible = useMemo(
+    () =>
+      sortRoles(
+        roles.filter((r) => `${nameOf(r)} ${r.agent_id} ${r.role_name ?? ""} ${r.category ?? ""}`.toLowerCase().includes(needle)),
+        sort,
+      ),
+    [roles, needle, sort],
+  );
+  const paused = useMemo(() => sortRoles(roles.filter(isPaused), "usage"), [roles]);
+  const src = (role: RoleBudgetEntry) => avatarOf({ id: role.agent_id, avatar: avatars?.get(role.agent_id) });
+  const toggle = (id: string) =>
+    setPicked((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      return next;
     });
-  }, [roles, query]);
-
-  const handleSaveBudget = useCallback(async () => {
-    if (!draft) return;
-    const payload = buildBudgetPayload(draft);
-    const ok = await onSaveBudget(payload);
-    setNotice(
-      ok
-        ? {
-            tone: "success",
-            text: t("ui.org.budget_saved", "Budget-Grenzen für {role} gespeichert.", {
-              role: payload.agent_id,
-            }),
-          }
-        : {
-            tone: "danger",
-            text: t("ui.org.budget_save_failed", "Budget konnte nicht gespeichert werden."),
-          },
-    );
-    if (ok) setDraft(null);
-  }, [draft, onSaveBudget, t]);
-
-  const handleSaveConcurrency = useCallback(async () => {
-    const value = clampInt(maxTasks, CONCURRENCY_MIN, CONCURRENCY_MAX);
-    const ok = await onSaveConcurrency(value);
-    setNotice(
-      ok
-        ? {
-            tone: "success",
-            text: t("ui.org.concurrency_saved", "Concurrency-Limit auf {count} Tasks gesetzt.", {
-              count: value,
-            }),
-          }
-        : {
-            tone: "danger",
-            text: t(
-              "ui.org.concurrency_save_failed",
-              "Concurrency-Drosselung konnte nicht gespeichert werden.",
-            ),
-          },
-    );
-  }, [maxTasks, onSaveConcurrency, t]);
-
-  const pausedCount = budgets?.paused_roles_count ?? 0;
+  const allPicked = picked !== null && visible.length > 0 && visible.every((r) => picked.has(r.agent_id));
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        <StatCard
-          label={t("ui.org.budget_roles", "Rollen im Organigramm")}
-          value={formatInt(budgets?.total_roles ?? 0, lang)}
-        />
-        <StatCard
-          label={t("ui.org.budget_tokens_today", "Tokens heute")}
-          value={formatTokens(budgets?.total_tokens_today ?? 0, lang)}
-        />
-        <StatCard
-          label={t("ui.org.budget_cost_today", "Kosten heute")}
-          value={formatEur(budgets?.total_cost_eur_today ?? 0, lang)}
-        />
-        <StatCard
-          label={t("ui.org.budget_paused", "Pausierte Rollen")}
-          value={formatInt(pausedCount, lang)}
-          tone={pausedCount > 0 ? "danger" : "neutral"}
-          icon={<PauseCircle className="w-3.5 h-3.5" />}
-        />
-      </div>
-
-      {notice && (
-        <div
-          className={
-            notice.tone === "success"
-              ? "rounded-[var(--radius-md)] border px-3 py-2 text-xs bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success)]"
-              : "rounded-[var(--radius-md)] border px-3 py-2 text-xs bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger)]"
-          }
-        >
-          {notice.text}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-        <Card className="xl:col-span-2">
-          <CardContent className="p-3 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5">
-                <Wallet className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  {t("ui.org.budget_title", "Budget-Grenzen pro Rolle")}
-                </p>
-              </div>
-              <div className="w-56">
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t("ui.org.budget_search", "Rolle oder Person suchen…")}
-                  leadingIcon={<Search className="w-3.5 h-3.5" />}
-                  aria-label={t("ui.org.budget_search", "Rolle oder Person suchen…")}
-                />
-              </div>
+    <div className="grid h-full min-h-0 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
+        {paused.slice(0, BANNERS).map((role) => (
+          <div key={role.agent_id} className="flex flex-wrap items-center gap-3 rounded-[12px] bg-red-50 px-3.5 py-2.5 text-red-700 dark:bg-red-950/40 dark:text-red-300">
+            <Avatar src={src(role)} name={nameOf(role)} size={30} />
+            <div className="min-w-0 flex-1 text-[13px]">
+              <p className="font-semibold">{nameOf(role)} ist gestoppt</p>
+              <p>{pauseReason(role, lang)}</p>
             </div>
+            <Button variant="secondary" size="sm" onClick={() => setEditing([role])}>
+              <Pencil className="h-3.5 w-3.5" />
+              Limit ändern
+            </Button>
+          </div>
+        ))}
+        {paused.length > BANNERS ? (
+          <p className="text-xs text-[var(--ds-text-muted)]">Weitere {paused.length - BANNERS} gestoppte Rollen stehen oben in der Liste.</p>
+        ) : null}
 
-            <ErrorBanner error={budgetsError} t={t} />
-
-            {loadingBudgets && roles.length === 0 ? (
-              <div className="flex flex-col gap-1.5">
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <Skeleton key={index} className="h-9 rounded-[var(--radius-md)]" />
-                ))}
-              </div>
-            ) : filtered.length === 0 ? (
-              <EmptyState
-                icon={<Wallet className="w-4 h-4" />}
-                title={t("ui.org.budget_empty", "Keine Rollen gefunden")}
-                description={t(
-                  "ui.org.budget_empty_hint",
-                  "Der Endpunkt /api/operations/org/budgets hat keine passenden Rollen geliefert.",
-                )}
-              />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-[230px]">
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rolle oder Person suchen"
+              aria-label="Rolle oder Person suchen"
+              leadingIcon={<Search className="h-3.5 w-3.5" />}
+            />
+          </span>
+          <Select aria-label="Sortierung" value={sort} onChange={(e) => setSort(e.target.value as BudgetSort)}>
+            <option value="usage">Sortiert nach Verbrauch</option>
+            <option value="name">Sortiert nach Name</option>
+            <option value="limit">Sortiert nach Limit</option>
+          </Select>
+          <span className="ml-auto flex items-center gap-2">
+            {picked ? (
+              <>
+                <Button variant="ghost" onClick={() => setPicked(null)}>
+                  Abbrechen
+                </Button>
+                <Button variant="primary" disabled={!picked.size} onClick={() => setEditing(roles.filter((r) => picked.has(r.agent_id)))}>
+                  Limit für {picked.size} setzen
+                </Button>
+              </>
             ) : (
-              <div className="flex flex-col divide-y divide-[var(--border-subtle)] max-h-[26rem] overflow-y-auto">
-                {filtered.map((role) => (
-                  <BudgetRow
-                    key={role.agent_id}
-                    role={role}
-                    t={t}
-                    lang={lang}
-                    active={draft?.agent_id === role.agent_id}
-                    onEdit={() => setDraft(draftFromEntry(role))}
-                  />
-                ))}
-              </div>
+              <Button variant="secondary" disabled={!roles.length} onClick={() => setPicked(new Set())}>
+                <ListChecks className="h-4 w-4" />
+                Limit für mehrere setzen
+              </Button>
             )}
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-col gap-3">
-          {draft && (
-            <Card className="border-[var(--accent-primary)]/40">
-              <CardContent className="p-3 flex flex-col gap-2">
-                <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  {t("ui.org.budget_edit_title", "Grenzen anpassen: {role}", {
-                    role: draft.agent_id,
-                  })}
-                </p>
-                <DraftField
-                  label={t("ui.org.field_daily_tokens", "Tages-Token-Budget")}
-                  hint={t("ui.org.hint_daily_tokens", "Minimum {min}", {
-                    min: formatInt(DAILY_TOKEN_BUDGET_MIN, lang),
-                  })}
-                  value={draft.daily_token_budget}
-                  onChange={(value) => setDraft({ ...draft, daily_token_budget: value })}
-                />
-                <DraftField
-                  label={t("ui.org.field_daily_cost", "Tages-Kostenlimit (€)")}
-                  hint={t("ui.org.hint_daily_cost", "Minimum {min} €", {
-                    min: DAILY_COST_LIMIT_MIN_EUR,
-                  })}
-                  value={draft.daily_cost_limit_eur}
-                  onChange={(value) => setDraft({ ...draft, daily_cost_limit_eur: value })}
-                />
-                <DraftField
-                  label={t("ui.org.field_monthly_cost", "Monats-Kostenlimit (€)")}
-                  hint={t("ui.org.hint_monthly_cost", "Minimum {min} €", {
-                    min: MONTHLY_COST_LIMIT_MIN_EUR,
-                  })}
-                  value={draft.monthly_cost_limit_eur}
-                  onChange={(value) => setDraft({ ...draft, monthly_cost_limit_eur: value })}
-                />
-                <p className="text-xs leading-snug text-[var(--text-muted)]">
-                  {t(
-                    "ui.org.hard_cap_hint",
-                    "Der harte Cap bleibt aktiv. Ein Abschalten ist nur über ARCHON_ALLOW_HARD_CAP_OFF=1 (Test-ENV) möglich und wird hier nicht angeboten.",
-                  )}
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleSaveBudget}
-                    disabled={savingBudget}
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    {savingBudget ? t("common.loading", "Lädt...") : t("common.save", "Speichern")}
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
-                    {t("common.cancel", "Abbrechen")}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card>
-            <CardContent className="p-3 flex flex-col gap-2">
-              <div className="flex items-center gap-1.5">
-                <Gauge className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  {t("ui.org.concurrency_title", "Concurrency-Throttle")}
-                </p>
-              </div>
-
-              <ErrorBanner error={concurrencyError} t={t} />
-
-              {loadingConcurrency && !concurrency ? (
-                <Skeleton className="h-16 rounded-[var(--radius-md)]" />
-              ) : (
-                <>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <MiniStat
-                      label={t("ui.org.concurrency_max", "Maximum")}
-                      value={formatInt(concurrency?.max_tasks ?? 0, lang)}
-                    />
-                    <MiniStat
-                      label={t("ui.org.concurrency_active", "Belegt")}
-                      value={formatInt(concurrency?.active_semaphore_slots ?? 0, lang)}
-                    />
-                    <MiniStat
-                      label={t("ui.org.concurrency_available", "Frei")}
-                      value={formatInt(concurrency?.available_slots ?? 0, lang)}
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="range"
-                      min={CONCURRENCY_MIN}
-                      max={CONCURRENCY_MAX}
-                      step={1}
-                      value={maxTasks}
-                      onChange={(event) => setMaxTasks(Number(event.target.value))}
-                      aria-label={t("ui.org.concurrency_slider", "Maximal gleichzeitige Tasks")}
-                      className="flex-1 accent-[var(--accent-primary)] cursor-pointer"
-                    />
-                    <Badge tone="accent">{maxTasks}</Badge>
-                  </div>
-
-                  <p className="text-xs leading-snug text-[var(--text-muted)]">
-                    {t(
-                      "ui.org.concurrency_hint",
-                      "Erlaubt sind {min}–{max} gleichzeitige LLM-Tasks. Laufende Tasks behalten ihren Slot; eine Reduktion greift beim nächsten Start.",
-                      { min: CONCURRENCY_MIN, max: CONCURRENCY_MAX },
-                    )}
-                  </p>
-
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={handleSaveConcurrency}
-                      disabled={savingConcurrency}
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      {savingConcurrency
-                        ? t("common.loading", "Lädt...")
-                        : t("common.save", "Speichern")}
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={onReloadConcurrency}>
-                      {t("common.refresh", "Aktualisieren")}
-                    </Button>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+          </span>
         </div>
+
+        <ErrorBanner error={budgetsError} t={t} />
+
+        <Pane className="min-h-0 flex-initial overflow-y-auto">
+          {loadingBudgets && !roles.length ? (
+            <div className="space-y-2 p-4">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-9 rounded-[10px]" />
+              ))}
+            </div>
+          ) : !visible.length ? (
+            <EmptyState icon={<Wallet className="h-4 w-4" />} title="Niemand gefunden" description={needle ? "Versuche einen anderen Namen." : "Es sind noch keine Budgets geladen."} />
+          ) : (
+            <>
+              <div className={cn(COLUMNS, "sticky top-0 z-10 border-b border-[var(--ds-border)] bg-[var(--ds-bg-surface)] py-2.5 text-xs text-[var(--ds-text-muted)]")}>
+                <span className="flex items-center gap-3">
+                  {picked ? (
+                    <input
+                      type="checkbox"
+                      aria-label="Alle sichtbaren auswählen"
+                      checked={allPicked}
+                      onChange={() => setPicked(allPicked ? new Set() : new Set(visible.map((r) => r.agent_id)))}
+                      className="h-4 w-4 cursor-pointer accent-[var(--ds-text-primary)]"
+                    />
+                  ) : null}
+                  Person
+                </span>
+                <span className="hidden md:block">Kosten heute</span>
+                <span className="hidden md:block">Tokens heute</span>
+                <span className="w-[52px]" />
+              </div>
+              {visible.map((role) => {
+                const stopped = isPaused(role);
+                const usage = Math.max(role.cost_utilization_pct, 0);
+                const costs = `${formatEur(role.cost_eur_today, lang)} von ${formatEur(role.daily_cost_limit_eur, lang)}`;
+                const tokens = `${formatTokens(role.tokens_used_today, lang)} von ${formatTokens(role.daily_token_budget, lang)}`;
+                return (
+                  <div key={role.agent_id} className={cn(COLUMNS, "border-b border-[var(--ds-border)] py-2 last:border-b-0")}>
+                    <span className="flex min-w-0 items-center gap-3">
+                      {picked ? (
+                        <input
+                          type="checkbox"
+                          aria-label={`${nameOf(role)} auswählen`}
+                          checked={picked.has(role.agent_id)}
+                          onChange={() => toggle(role.agent_id)}
+                          className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--ds-text-primary)]"
+                        />
+                      ) : null}
+                      <Avatar src={src(role)} name={nameOf(role)} size={30} />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2 text-[13px] font-semibold">
+                          <span className="truncate" title={role.agent_id}>
+                            {nameOf(role)}
+                          </span>
+                          {stopped ? <Chip tone="bad">Gestoppt</Chip> : role.budget_status === "warning" ? <Chip tone="warn">Fast erreicht</Chip> : null}
+                          {role.ephemeral ? <Chip title="Von einem Agenten für eine Aufgabe eingestellt">auf Zeit</Chip> : null}
+                        </span>
+                        <span className="block truncate text-[11.5px] text-[var(--ds-text-muted)]">{(role.category || role.role_name || "").replace(/^\d+\.\s*/, "")}</span>
+                        <span className="block text-[11.5px] text-[var(--ds-text-muted)] md:hidden">
+                          {costs}, {tokens} Tokens
+                        </span>
+                      </span>
+                    </span>
+                    <span className="hidden items-center gap-3 text-[13px] md:flex">
+                      <Meter percent={usage} tone={stopped ? "bad" : usage >= 80 ? "warn" : undefined} className="w-14 shrink-0" />
+                      <span className="whitespace-nowrap">{costs}</span>
+                    </span>
+                    <span className="hidden text-[13px] whitespace-nowrap text-[var(--ds-text-muted)] md:block">{tokens}</span>
+                    <button
+                      type="button"
+                      onClick={() => setEditing([role])}
+                      aria-label={`Limit von ${nameOf(role)} ändern`}
+                      className="w-[52px] cursor-pointer text-right text-[13px] font-medium text-[var(--ds-text-secondary)] hover:text-[var(--ds-text-primary)] hover:underline"
+                    >
+                      Ändern
+                    </button>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </Pane>
       </div>
+
+      <ConcurrencyPane t={t} concurrency={concurrency} loading={loadingConcurrency} error={concurrencyError} saving={savingConcurrency} onSave={onSaveConcurrency} />
+
+      {editing.length ? (
+        <BudgetLimitModal
+          roles={editing}
+          nameOf={nameOf}
+          onClose={() => {
+            setEditing([]);
+            setPicked(null);
+          }}
+          onSave={onSaveBudget}
+        />
+      ) : null}
     </div>
   );
 }

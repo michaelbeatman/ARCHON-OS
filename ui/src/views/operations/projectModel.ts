@@ -26,3 +26,12 @@ export function projectSummary(data: ProjectsOverviewResponse | null): string {
   const archived = projectsIn(data, "archived").length;
   return `${active} ${active === 1 ? "Projekt" : "Projekte"}${archived ? `, ${archived} im Archiv` : ""}`;
 }
+
+/** `null` = kein Limit, `undefined` = ungültige Eingabe. */
+export function parseLimit(input: string): number | null | undefined {
+  const text = input.trim();
+  if (!text) return null;
+  if (!/^\d+([.,]\d{1,2})?$/.test(text)) return undefined;
+  const value = Number(text.replace(",", "."));
+  return value > 0 ? value : undefined;
+}

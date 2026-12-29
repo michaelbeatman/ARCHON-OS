@@ -1,287 +1,269 @@
 /**
- * Sub-Tab „Organigramm & Teams".
+ * Reiter „Organigramm“: Baum oder Karten links, die gewählte Person rechts.
  *
- * Kopfleiste mit Modus-Umschalter und Aktionen; die beiden Ansichten selbst
- * liegen in `TeamCards.tsx` (`/org-chart`) und `HierarchyTree.tsx`
- * (`/org-hierarchy`), damit jede Datei unter der Zeilenobergrenze bleibt.
- *
- * Schreibzugriffe: „Hierarchie speichern" (`POST`, admin-gated → 503) und
- * „Reset (6 Teams)" (`DELETE`, admin-gated → 503) mit **Zwei-Stufen-Confirm** —
- * `DELETE /org-hierarchy` löscht `config/org_hierarchy.json`, ein einzelner
- * Klick wäre dafür zu billig.
+ * Änderungen bleiben ein Entwurf, bis „Speichern“ gedrückt wird. „Rückgängig“
+ * nimmt sie Schritt für Schritt zurück.
  */
 
-import React, { useCallback, useEffect, useState } from "react";
-import { Building2, LayoutGrid, Network, RefreshCw, Save } from "lucide-react";
-import { Badge, Button, Skeleton } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, FolderOpen, RotateCcw, Save, Search, Undo2 } from "lucide-react";
+import { ActionMenu, Button, ConfirmDialog, Input, Skeleton, Tabs } from "@/components/ui";
 import type {
   OrgChartFullResponse,
   OrgHierarchyData,
+  OrgHierarchyLink,
   OrgHierarchyNode,
   OrgHierarchySavePayload,
+  RoleBudgetEntry,
 } from "@/lib/api";
-import { Banner, ConfirmReset, ErrorBanner } from "./Feedback";
-import { alignNodesToGrid, HierarchyTree, sanitizeLinks, type OrgHierarchyLink } from "./HierarchyTree";
+import { Banner, ErrorBanner } from "./Feedback";
+import { HierarchyTree, matchesPerson } from "./HierarchyTree";
+import { addHierarchyLink, removeHierarchyLink, sanitizeLinks } from "./orgHierarchyLinks";
+import {
+  alignToGrid,
+  ensurePositions,
+  savedHierarchies,
+  separateOverlaps,
+  storeHierarchies,
+  withPositions,
+  type SavedHierarchy,
+} from "./orgLayout";
+import { PersonPane } from "./PersonPane";
+import { SavedHierarchies } from "./SavedHierarchies";
 import { TeamCards } from "./TeamCards";
 import type { OrgError } from "./errors";
 import type { TFn } from "./shared";
 
-export type HierarchyMode = "teams" | "tree";
+type Mode = "tree" | "teams";
+type Draft = { nodes: OrgHierarchyNode[]; links: OrgHierarchyLink[] };
+
+const UNDO_LIMIT = 50;
+const EMPTY: Draft = { nodes: [], links: [] };
+
+function draftFrom(data: OrgHierarchyData | null): Draft {
+  if (!data) return EMPTY;
+  const links = sanitizeLinks(data.links);
+  return { nodes: separateOverlaps(ensurePositions(data.nodes), links), links };
+}
 
 export interface OrgHierarchyPanelProps {
   t: TFn;
   lang: string;
+  /** Umschalter Organigramm/Budgets, sitzt in derselben Zeile wie die Knöpfe. */
+  head: React.ReactNode;
   chart: OrgChartFullResponse | null;
   hierarchyData: OrgHierarchyData | null;
   hierarchyCustom: boolean;
+  budgets: RoleBudgetEntry[];
   loading: boolean;
   chartError?: OrgError;
   hierarchyError?: OrgError;
   saving: boolean;
-  resetting: boolean;
-  onReload: () => void;
-  onSave: (payload: OrgHierarchySavePayload) => Promise<boolean>;
+  onSave: (payload: Pick<OrgHierarchySavePayload, "nodes" | "links">) => Promise<boolean>;
   onReset: () => Promise<OrgHierarchyData | null>;
 }
 
-export function OrgHierarchyPanel({
-  t,
-  lang,
-  chart,
-  hierarchyData,
-  hierarchyCustom,
-  loading,
-  chartError,
-  hierarchyError,
-  saving,
-  resetting,
-  onReload,
-  onSave,
-  onReset,
-}: OrgHierarchyPanelProps) {
-  const [mode, setMode] = useState<HierarchyMode>("tree");
+export function OrgHierarchyPanel(props: OrgHierarchyPanelProps) {
+  const { t, lang, head, chart, hierarchyData, hierarchyCustom, budgets, loading, saving, onSave, onReset } = props;
+  const [mode, setMode] = useState<Mode>("tree");
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [past, setPast] = useState<Draft[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [draftNodes, setDraftNodes] = useState<OrgHierarchyNode[] | null>(null);
-  const [draftLinks, setDraftLinks] = useState<OrgHierarchyLink[] | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const [confirmStep, setConfirmStep] = useState<"idle" | "armed">("idle");
+  const [query, setQuery] = useState("");
+  const [reveal, setReveal] = useState(0);
+  const [linkFrom, setLinkFrom] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedHierarchy[]>(savedHierarchies);
+  const [managing, setManaging] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [loadedName, setLoadedName] = useState("");
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
+  const dirty = past.length > 0;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
 
+  // Ein Sync im Hintergrund darf eine angefangene Änderung nicht verwerfen.
   useEffect(() => {
-    setDraftNodes(hierarchyData?.nodes ?? null);
-    setDraftLinks(hierarchyData?.links ?? null);
-    setDirty(false);
+    if (!hierarchyData || dirtyRef.current) return;
+    const next = draftFrom(hierarchyData);
+    setDraft(next);
+    setSelectedId((cur) => cur ?? next.nodes[0]?.id ?? null);
   }, [hierarchyData]);
 
-  const handleNodesChange = useCallback((next: OrgHierarchyNode[]) => {
-    setDraftNodes(next);
-    setDirty(true);
-  }, []);
+  const { nodes, links } = draft;
+  const remember = useCallback(() => setPast((list) => [...list.slice(1 - UNDO_LIMIT), draft]), [draft]);
+  const change = (next: Partial<Draft>) => {
+    remember();
+    setDraft((cur) => ({ ...cur, ...next }));
+  };
+  const undo = () => {
+    const last = past[past.length - 1];
+    if (!last) return;
+    setDraft(last);
+    setPast((list) => list.slice(0, -1));
+  };
+  const select = (id: string) => {
+    setSelectedId(id);
+    setReveal((n) => n + 1);
+  };
 
-  const handleLinksChange = useCallback((next: OrgHierarchyLink[]) => {
-    setDraftLinks(next);
-    setDirty(true);
-  }, []);
-
-  /** Speichert den aktuellen (ggf. per Drag-&-Drop oder Modal geänderten) Stand. */
-  const handleSave = useCallback(async () => {
-    if (!hierarchyData) return;
-    const payload: OrgHierarchySavePayload = {
-      nodes: draftNodes ?? hierarchyData.nodes,
-      links: sanitizeLinks(draftLinks ?? hierarchyData.links),
-      canvas_width: hierarchyData.canvas_width,
-      canvas_height: hierarchyData.canvas_height,
-    };
-    const ok = await onSave(payload);
-    if (ok) setDirty(false);
+  const save = async () => {
+    const ok = await onSave({ nodes, links: sanitizeLinks(links) });
+    if (ok) setPast([]);
     setNotice(
       ok
-        ? {
-            tone: "success",
-            text: t(
-              "ui.operations_kanban.hierarchy_saved",
-              "Organigramm & Hierarchie erfolgreich gespeichert.",
-            ),
-          }
-        : {
-            tone: "danger",
-            text: t(
-              "ui.operations_kanban.hierarchy_save_error",
-              "Fehler beim Speichern der Hierarchie.",
-            ),
-          },
+        ? { tone: "success", text: "Organigramm gespeichert." }
+        : { tone: "danger", text: "Das Organigramm konnte nicht gespeichert werden." },
     );
-  }, [draftLinks, draftNodes, hierarchyData, onSave, t]);
+  };
 
-  const handleConfirmReset = useCallback(async () => {
+  const reset = async () => {
     const next = await onReset();
-    setConfirmStep("idle");
-    setNotice(
-      next
-        ? {
-            tone: "success",
-            text: t(
-              "ui.operations_kanban.org_reset_done",
-              "Organigramm auf 6 Standard-Teams zurückgesetzt.",
-            ),
-          }
-        : { tone: "danger", text: t("ui.org.reset_failed", "Reset fehlgeschlagen.") },
-    );
-  }, [onReset, t]);
+    setResetting(false);
+    if (!next) {
+      setNotice({ tone: "danger", text: "Zurücksetzen hat nicht geklappt." });
+      return;
+    }
+    setDraft(draftFrom(next));
+    setPast([]);
+    setLoadedName("");
+    setNotice({ tone: "success", text: "Die sechs Standard-Teams sind wieder da." });
+  };
+
+  const load = (entry: SavedHierarchy) => {
+    const known = new Set(nodes.map((n) => n.id));
+    const nextLinks = sanitizeLinks(entry.data.links ?? []).filter((l) => known.has(l.from) && known.has(l.to));
+    change({ nodes: separateOverlaps(withPositions(nodes, entry.data.nodes), nextLinks), links: nextLinks });
+    setLoadedName(entry.name);
+    setManaging(false);
+  };
+  const keep = (list: SavedHierarchy[]) => {
+    storeHierarchies(list);
+    setSaved(list);
+  };
+  const store = (name: string) => {
+    keep([{ name, saved_at: new Date().toISOString(), data: { nodes, links } }, ...saved.filter((s) => s.name !== name)]);
+    setLoadedName(name);
+  };
+
+  const paused = useMemo(
+    () => new Set(budgets.filter((b) => b.budget_status === "paused_budget").map((b) => b.agent_id)),
+    [budgets],
+  );
+  const findFirst = () => {
+    const hit = nodes.find((n) => matchesPerson(n, query));
+    if (hit) select(hit.id);
+  };
+
+  const person = nodes.find((n) => n.id === selectedId) ?? null;
+  const title = loadedName || (hierarchyCustom ? "Meine Hierarchie" : "Standard-Teams");
 
   return (
-    <div className="flex flex-col gap-3 min-h-0">
+    <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div
-          role="group"
-          aria-label={t("view.operations.org_title", "Ablaufdiagramm & Organigramm")}
-          className="inline-flex items-center gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)]"
-        >
-          <ModeButton
-            active={mode === "tree"}
-            onClick={() => setMode("tree")}
-            icon={<Network className="w-3.5 h-3.5" />}
-            label={t("view.operations.org_mode_flow", "Interaktiver Flowchart-Baum")}
+        {head}
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          <span className="w-[170px]">
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && findFirst()}
+              placeholder="Person finden"
+              aria-label="Person finden"
+              leadingIcon={<Search className="h-3.5 w-3.5" />}
+            />
+          </span>
+          <Tabs
+            aria-label="Darstellung"
+            items={[
+              { id: "tree" as const, label: "Baum" },
+              { id: "teams" as const, label: "Karten" },
+            ]}
+            value={mode}
+            onChange={setMode}
           />
-          <ModeButton
-            active={mode === "teams"}
-            onClick={() => setMode("teams")}
-            icon={<Building2 className="w-3.5 h-3.5" />}
-            label={t("view.operations.org_mode_grid", "Kompakte Team-Karten")}
+          <ActionMenu
+            trigger={
+              <Button variant="secondary">
+                <span className="max-w-[150px] truncate">{title}</span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </Button>
+            }
+            items={[
+              ...saved.map((entry) => ({ label: entry.name, onClick: () => load(entry) })),
+              ...(saved.length ? [{ label: "", divider: true }] : []),
+              { label: "Eigene Hierarchien …", icon: <FolderOpen className="h-3.5 w-3.5" />, onClick: () => setManaging(true) },
+              { label: "Auf 6 Standard-Teams zurücksetzen", icon: <RotateCcw className="h-3.5 w-3.5" />, onClick: () => setResetting(true) },
+            ]}
           />
-        </div>
-
-        <Badge tone={hierarchyCustom ? "accent" : "neutral"}>
-          {hierarchyCustom
-            ? t("ui.org.hierarchy_custom", "Eigene Hierarchie")
-            : t("ui.org.hierarchy_default", "Standard-Hierarchie")}
-        </Badge>
-
-        {dirty && <Badge tone="warning">Ungespeichert</Badge>}
-
-        <div className="flex-1" />
-
-        {mode === "tree" && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setDraftNodes((prev) => alignNodesToGrid(prev ?? hierarchyData?.nodes ?? []));
-              setDirty(true);
-            }}
-            disabled={!hierarchyData}
-            title="Alle Knoten sauber am 20px-Raster ausrichten"
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            Am Raster ausrichten
+          <Button variant="secondary" disabled={!dirty} onClick={undo}>
+            <Undo2 className="h-4 w-4" />
+            Rückgängig
           </Button>
-        )}
-
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onReload}
-          disabled={loading}
-          title={t("view.operations.title_refresh", "Aktualisieren")}
-        >
-          <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
-          {t("ui.dashboard.sync", "Sync")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setConfirmStep("armed")}
-          disabled={resetting}
-          title={t("view.operations.title_org_reset", "Setzt auf die 6 Standard-Teams zurück")}
-        >
-          {t("view.operations.action_org_reset", "Reset (6 Teams)")}
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={handleSave}
-          disabled={saving || !hierarchyData}
-          title={t("view.operations.action_org_save", "Hierarchie speichern")}
-        >
-          <Save className="w-3.5 h-3.5" />
-          {saving
-            ? t("common.loading", "Lädt...")
-            : t("view.operations.action_org_save", "Hierarchie speichern")}
-        </Button>
+          <Button variant="primary" disabled={!dirty || saving} onClick={() => void save()}>
+            <Save className="h-4 w-4" />
+            Speichern
+          </Button>
+        </span>
       </div>
 
-      {confirmStep !== "idle" && (
-        <ConfirmReset
-          t={t}
-          step={confirmStep}
-          busy={resetting}
-          onArm={() => setConfirmStep("armed")}
-          onCancel={() => setConfirmStep("idle")}
-          onConfirm={handleConfirmReset}
-        />
-      )}
+      {notice ? <Banner tone={notice.tone} title={notice.text} onDismiss={() => setNotice(null)} dismissLabel="Schließen" /> : null}
+      <ErrorBanner error={props.chartError} t={t} />
+      <ErrorBanner error={props.hierarchyError} t={t} />
 
-      {notice && (
-        <Banner
-          tone={notice.tone}
-          title={notice.text}
-          onDismiss={() => setNotice(null)}
-          dismissLabel={t("common.close", "Schließen")}
-        />
-      )}
-
-      <ErrorBanner error={chartError} t={t} />
-      <ErrorBanner error={hierarchyError} t={t} />
-
-      {loading && !chart ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-40 rounded-[var(--radius-lg)]" />
-          ))}
-        </div>
-      ) : mode === "teams" ? (
-        <TeamCards t={t} lang={lang} chart={chart} selectedId={selectedId} onSelect={setSelectedId} />
-      ) : (
-        <HierarchyTree
-          t={t}
+      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_264px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        {loading && !hierarchyData ? (
+          <Skeleton className="h-full min-h-[420px] rounded-[12px]" />
+        ) : mode === "teams" ? (
+          <TeamCards chart={chart} nodes={nodes} query={query} selectedId={selectedId} onSelect={setSelectedId} />
+        ) : (
+          <HierarchyTree
+            nodes={nodes}
+            links={links}
+            selectedId={selectedId}
+            query={query}
+            revealTick={reveal}
+            pausedIds={paused}
+            linkFrom={linkFrom}
+            onLinkFromDone={() => setLinkFrom(null)}
+            onSelect={setSelectedId}
+            onBeforeChange={remember}
+            onNodesChange={(next) => setDraft((cur) => ({ ...cur, nodes: next }))}
+            onLinksChange={(next) => setDraft((cur) => ({ ...cur, links: next }))}
+            onArrange={() => change({ nodes: alignToGrid(nodes, links) })}
+          />
+        )}
+        <PersonPane
+          key={selectedId ?? ""}
+          person={person}
+          nodes={nodes}
+          links={links}
+          budget={budgets.find((b) => b.agent_id === selectedId)}
           lang={lang}
-          hierarchyData={hierarchyData}
-          nodesOverride={draftNodes}
-          linksOverride={draftLinks}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onNodesChange={handleNodesChange}
-          onLinksChange={handleLinksChange}
+          onSelect={select}
+          onAddLink={(from, to) => change({ links: addHierarchyLink(links, from, to).links })}
+          onRemoveLink={(from, to) => change({ links: removeHierarchyLink(links, from, to) })}
+          onDrawLink={mode === "tree" ? setLinkFrom : undefined}
         />
-      )}
+      </div>
+
+      {managing ? (
+        <SavedHierarchies
+          saved={saved}
+          onClose={() => setManaging(false)}
+          onStore={store}
+          onLoad={load}
+          onRemove={(name) => keep(saved.filter((s) => s.name !== name))}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={resetting}
+        onClose={() => setResetting(false)}
+        onConfirm={reset}
+        title="Auf die 6 Standard-Teams zurücksetzen?"
+        description="Deine jetzige Anordnung und alle Verbindungen gehen verloren. Sichere sie vorher unter „Eigene Hierarchien“, wenn du sie behalten willst."
+        confirmLabel="Zurücksetzen"
+        tone="danger"
+      />
     </div>
-  );
-}
-
-interface ModeButtonProps {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-}
-
-function ModeButton({ active, onClick, icon, label }: ModeButtonProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      title={label}
-      className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-xs font-medium transition-colors cursor-pointer",
-        active
-          ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-subtle)] font-semibold"
-          : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",
-      )}
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
   );
 }

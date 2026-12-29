@@ -45,7 +45,7 @@ export const DAILY_TOKEN_BUDGET_MIN = 1_000;
 export const DAILY_COST_LIMIT_MIN_EUR = 0.01;
 export const MONTHLY_COST_LIMIT_MIN_EUR = 0.1;
 
-export type OrgTab = "org" | "budgets" | "projects";
+export type OrgTab = "org" | "budgets";
 
 export type ProjectStatusFilter = "all" | "in_progress" | "completed" | "planned" | "archived";
 

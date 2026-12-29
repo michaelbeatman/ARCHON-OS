@@ -105,11 +105,9 @@ export function GuardianBudgetsPanel() {
       loadingConcurrency={loadingConcurrency}
       budgetsError={budgetsError}
       concurrencyError={concurrencyError}
-      savingBudget={actions.savingBudget}
       savingConcurrency={actions.savingConcurrency}
       onSaveBudget={handleSaveBudget}
       onSaveConcurrency={handleSaveConcurrency}
-      onReloadConcurrency={() => void loadConcurrency()}
     />
   );
 }

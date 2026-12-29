@@ -1,233 +1,166 @@
-/**
- * Operations-Übersicht: Organigramm & Teams, Budgets & Concurrency,
- * Projekt-Zentrale & Output-Economics.
- *
- * Route: `/org` (registriert in `ui/src/views/registry.tsx` via `lazy()`).
- *
- * Konsumierte Endpunkte (read-only bzw. admin-gated, **nicht verändert**):
- *  - `GET  /api/operations/org-chart`
- *  - `GET  /api/operations/org-hierarchy`
- *  - `POST /api/operations/org-hierarchy`      (admin → 503)
- *  - `DELETE /api/operations/org-hierarchy`    (admin → 503, 2-Stufen-Confirm)
- *  - `GET  /api/operations/org/budgets`
- *  - `POST /api/operations/org/budgets`        (admin → 503, 409 bei Cap-Opt-out)
- *  - `GET  /api/operations/governance/concurrency`
- *  - `POST /api/operations/governance/concurrency` (admin → 503)
- *  - `GET  /api/operations/projects/overview`
- *  - `GET  /api/operations/projects/{id}/files`
- *  - `GET  /api/operations/kpi/output-economics`
- *
- * Design: ausschließlich Tokens aus `tokens.css` und Primitives aus
- * `@/components/ui`. Kein `dangerouslySetInnerHTML`, kein `style={{…}}` —
- * Fortschritts- und Anteilsbalken setzen ihre Breite imperativ per
- * `node.style.setProperty("width", …)`, weil die Primitives kein `style`-Prop
- * anbieten.
- */
+/** Reiter „Organisation“: Organigramm und Budgets. */
 
-import React, { useCallback, useMemo } from "react";
-import { Coins, Network, Wallet } from "lucide-react";
-import { Badge, Button, Tabs, type TabItem } from "@/components/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { BarChart3 } from "lucide-react";
+import { Button, Chip, Modal, Tabs } from "@/components/ui";
+import { apiFetch, type OrgHierarchyResponse, type OrgHierarchySavePayload, type RoleBudgetPolicyPayload } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import type { OrgHierarchyData, RoleBudgetPolicyPayload } from "@/lib/api";
 import { BudgetsPanel } from "./BudgetsPanel";
+import { EconomicsKpiBar } from "./EconomicsKpiBar";
 import { GateBanner } from "./Feedback";
-import { OrgHierarchyPanel } from "./OrgHierarchyPanel";
-import { ProjectsOverviewPanel } from "./ProjectsOverviewPanel";
 import { isAdminGated } from "./errors";
+import { formatEur, formatTokens } from "./format";
+import { withPositions } from "./orgLayout";
+import { OrgHierarchyPanel } from "./OrgHierarchyPanel";
+import { ORG_HIERARCHY_API, ORG_READ_TIMEOUT_MS, type OrgTab, type TFn } from "./shared";
 import { concurrencyFromResponse, useOrgActions } from "./useOrgActions";
 import { useOrgOperations } from "./useOrgOperations";
-import { type OrgTab, type TFn } from "./shared";
 
-export default function OrgOperationsView() {
+export default function OrgOperationsView({ onSummary }: { onSummary?: (text: string) => void }) {
   const { t, lang } = useI18n();
   const typedT = t as unknown as TFn;
-
   const controller = useOrgOperations();
   const actions = useOrgActions(controller.applyBudgets);
+  const [tab, setTab] = useState<OrgTab>("org");
+  const [costs, setCosts] = useState(false);
+  const { data, reload, applyHierarchy, applyConcurrency } = controller;
+  const { saveHierarchy, resetHierarchy, saveBudget, saveConcurrency } = actions;
 
-  const [tab, setTab] = React.useState<OrgTab>("org");
+  useEffect(() => {
+    const onSync = () => void reload();
+    window.addEventListener("archon:sync", onSync);
+    return () => window.removeEventListener("archon:sync", onSync);
+  }, [reload]);
 
-  const chartCount = controller.data.chart?.teams?.length ?? 0;
-  const pausedCount = controller.data.budgets?.paused_roles_count ?? 0;
-  const projectCount = controller.data.projects?.total ?? 0;
+  const budgets = data.budgets;
+  const teams = data.chart?.teams.length ?? 0;
+  useEffect(() => {
+    if (!budgets) return;
+    const extra = budgets.paused_roles_count ? `${budgets.paused_roles_count} gestoppt` : `${teams} Teams`;
+    onSummary?.(`${budgets.total_roles} Rollen, ${extra}`);
+  }, [budgets, teams, onSummary]);
 
-  /** Ein Berechtigungsfehler auf irgendeinem Schreibpfad blendet den Hinweis ein. */
-  const showGate = useMemo(
-    () =>
-      isAdminGated(controller.data.errors.chart) ||
-      isAdminGated(controller.data.errors.hierarchy) ||
-      isAdminGated(controller.data.errors.budgets),
-    [controller.data.errors],
-  );
+  /** Ein Berechtigungsfehler beim Laden blendet den Hinweis ein. */
+  const showGate = isAdminGated(data.errors.chart) || isAdminGated(data.errors.hierarchy) || isAdminGated(data.errors.budgets);
 
   const handleSaveHierarchy = useCallback(
-    async (payload: Parameters<typeof actions.saveHierarchy>[0]) => {
-      const result = await actions.saveHierarchy(payload);
-      return result.ok;
+    async ({ nodes, links }: Pick<OrgHierarchySavePayload, "nodes" | "links">) => {
+      try {
+        // Frisch laden: sonst schreibt eine lang offene Seite alte Namen und Avatare in die Profile zurück.
+        const now = await apiFetch<OrgHierarchyResponse>(ORG_HIERARCHY_API, { timeoutMs: ORG_READ_TIMEOUT_MS });
+        const next = { ...now.data, nodes: withPositions(now.data.nodes, nodes), links };
+        const result = await saveHierarchy({
+          nodes: next.nodes,
+          links,
+          canvas_width: next.canvas_width,
+          canvas_height: next.canvas_height,
+        });
+        if (result.ok) applyHierarchy(next, true);
+        return result.ok;
+      } catch {
+        return false;
+      }
     },
-    [actions],
+    [saveHierarchy, applyHierarchy],
   );
 
-  const handleResetHierarchy = useCallback(async (): Promise<OrgHierarchyData | null> => {
-    const result = await actions.resetHierarchy();
-    if (result.ok && result.data) {
-      controller.applyHierarchy(result.data, false);
-      return result.data;
-    }
-    return null;
-  }, [actions, controller]);
+  const handleReset = useCallback(async () => {
+    const result = await resetHierarchy();
+    if (!result.ok || !result.data) return null;
+    applyHierarchy(result.data, false);
+    return result.data;
+  }, [resetHierarchy, applyHierarchy]);
 
-  const handleSaveBudget = useCallback(
-    async (payload: RoleBudgetPolicyPayload) => {
-      const result = await actions.saveBudget(payload);
-      return result.ok;
-    },
-    [actions],
-  );
+  const handleSaveBudget = useCallback(async (payload: RoleBudgetPolicyPayload) => (await saveBudget(payload)).ok, [saveBudget]);
 
   const handleSaveConcurrency = useCallback(
     async (maxTasks: number) => {
-      const result = await actions.saveConcurrency({ max_tasks: maxTasks });
-      if (!result.ok) return false;
-      const next = concurrencyFromResponse(result.data, controller.data.concurrency);
-      if (next) controller.applyConcurrency(next);
-      return true;
+      const result = await saveConcurrency({ max_tasks: maxTasks });
+      const next = result.ok ? concurrencyFromResponse(result.data, data.concurrency) : null;
+      if (next) applyConcurrency(next);
+      return result.ok;
     },
-    [actions, controller],
+    [saveConcurrency, applyConcurrency, data.concurrency],
   );
 
-  const tabs = useMemo<ReadonlyArray<TabItem<OrgTab>>>(
-    () => [
-      {
-        id: "org",
-        label: typedT("view.operations.org_title", "Organigramm & Teams"),
-        title: typedT(
-          "ui.org.tab_org_title",
-          "Organigramm, Teams und Hierarchie lesen und speichern",
-        ),
-        icon: <Network className="w-3.5 h-3.5" />,
-        badge: chartCount > 0 ? chartCount : undefined,
-      },
-      {
-        id: "budgets",
-        label: typedT("ui.org.tab_budgets", "Budgets & Concurrency"),
-        title: typedT(
-          "ui.org.tab_budgets_title",
-          "Budget-Grenzen pro Rolle und Concurrency-Throttle",
-        ),
-        icon: <Wallet className="w-3.5 h-3.5" />,
-        badge: pausedCount > 0 ? pausedCount : undefined,
-      },
-      {
-        id: "projects",
-        label: typedT("ui.ops.badge", "Projekt-Zentrale"),
-        title: typedT(
-          "ui.ops.tab_title_operations",
-          "Projekt-Karten, Dateien und Output-Economics",
-        ),
-        icon: <Coins className="w-3.5 h-3.5" />,
-        badge: projectCount > 0 ? projectCount : undefined,
-      },
-    ],
-    [typedT, chartCount, pausedCount, projectCount],
+  const avatars = useMemo(() => new Map(data.hierarchy?.data.nodes.map((n) => [n.id, n.avatar])), [data.hierarchy]);
+
+  const head = (
+    <Tabs
+      aria-label="Bereich"
+      items={[
+        { id: "org" as const, label: "Organigramm" },
+        { id: "budgets" as const, label: "Budgets", badge: budgets?.paused_roles_count || undefined },
+      ]}
+      value={tab}
+      onChange={setTab}
+    />
   );
-
-  const isLoading = controller.isInitialLoading;
-  const reloadAll = useCallback(() => {
-    void controller.reload();
-  }, [controller]);
-
-  const reloadConcurrency = useCallback(() => {
-    void controller.reload();
-  }, [controller]);
 
   return (
-    <div className="flex flex-col gap-2.5 h-full min-h-0 overflow-y-auto p-1 light:bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs items={tabs} value={tab} onChange={setTab} className="self-start" />
-        <div className="flex items-center gap-1.5">
-          {controller.data.budgets && (
-            <Badge tone={pausedCount > 0 ? "danger" : "success"}>
-              {typedT("ui.org.header_budget_state", "{count} Rollen gestoppt", {
-                count: pausedCount,
-              })}
-            </Badge>
-          )}
-          {controller.data.concurrency && (
-            <Badge tone="info">
-              {typedT("ui.org.header_concurrency", "{count} Max-Tasks", {
-                count: controller.data.concurrency.max_tasks,
-              })}
-            </Badge>
-          )}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={reloadAll}
-            disabled={isLoading}
-            title={typedT("view.operations.title_refresh", "Aktualisieren")}
-          >
-            {isLoading
-              ? typedT("common.loading", "Lädt...")
-              : typedT("common.refresh", "Aktualisieren")}
-          </Button>
-        </div>
+    <div className="flex h-full min-h-0 flex-col gap-3 px-5 pt-1 pb-3">
+      {showGate ? <GateBanner t={typedT} /> : null}
+      <div className={tab === "org" ? "min-h-0 flex-1" : "hidden"}>
+        <OrgHierarchyPanel
+          t={typedT}
+          lang={lang}
+          head={head}
+          chart={data.chart}
+          hierarchyData={data.hierarchy?.data ?? null}
+          hierarchyCustom={data.hierarchy?.custom ?? false}
+          budgets={budgets?.roles ?? []}
+          loading={Boolean(controller.loading.reload)}
+          chartError={data.errors.chart}
+          hierarchyError={data.errors.hierarchy}
+          saving={actions.savingHierarchy}
+          onSave={handleSaveHierarchy}
+          onReset={handleReset}
+        />
       </div>
-
-      {showGate && <GateBanner t={typedT} />}
-
-      <div className="flex-1 min-h-0">
-        {tab === "org" && (
-          <OrgHierarchyPanel
+      {tab === "budgets" ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            {head}
+            <span className="ml-auto flex items-center gap-2">
+              <Chip>Heute {formatEur(budgets?.total_cost_eur_today, lang)}</Chip>
+              <Chip>{formatTokens(budgets?.total_tokens_today, lang)} Tokens</Chip>
+              <Button variant="secondary" onClick={() => setCosts(true)}>
+                <BarChart3 className="h-4 w-4" />
+                Kosten je Ergebnis
+              </Button>
+            </span>
+          </div>
+          <div className="min-h-0 flex-1">
+            <BudgetsPanel
+              t={typedT}
+              lang={lang}
+              budgets={budgets}
+              concurrency={data.concurrency}
+              loadingBudgets={Boolean(controller.loading.reload)}
+              loadingConcurrency={Boolean(controller.loading.reload)}
+              budgetsError={data.errors.budgets}
+              concurrencyError={data.errors.concurrency}
+              savingConcurrency={actions.savingConcurrency}
+              onSaveBudget={handleSaveBudget}
+              onSaveConcurrency={handleSaveConcurrency}
+              avatars={avatars}
+            />
+          </div>
+        </>
+      ) : null}
+      {costs ? (
+        <Modal open onClose={() => setCosts(false)} size="lg" title="Kosten je Ergebnis" subtitle="Was fertige Aufgaben gekostet haben, geschätzt und tatsächlich">
+          <EconomicsKpiBar
             t={typedT}
             lang={lang}
-            chart={controller.data.chart}
-            hierarchyData={controller.data.hierarchy?.data ?? null}
-            hierarchyCustom={controller.data.hierarchy?.custom ?? false}
-            loading={Boolean(controller.loading.reload)}
-            chartError={controller.data.errors.chart}
-            hierarchyError={controller.data.errors.hierarchy}
-            saving={actions.savingHierarchy}
-            resetting={actions.resettingHierarchy}
-            onReload={reloadAll}
-            onSave={handleSaveHierarchy}
-            onReset={handleResetHierarchy}
+            economics={data.economics}
+            loading={Boolean(controller.loading.economics)}
+            error={data.errors.economics}
+            onReload={controller.reloadEconomics}
+            nameOf={(id) => data.projects?.all?.find((p) => p.id === id)?.title ?? id}
           />
-        )}
-
-        {tab === "budgets" && (
-          <BudgetsPanel
-            t={typedT}
-            lang={lang}
-            budgets={controller.data.budgets}
-            concurrency={controller.data.concurrency}
-            loadingBudgets={Boolean(controller.loading.reload)}
-            loadingConcurrency={Boolean(controller.loading.concurrency)}
-            budgetsError={controller.data.errors.budgets}
-            concurrencyError={controller.data.errors.concurrency}
-            savingBudget={actions.savingBudget}
-            savingConcurrency={actions.savingConcurrency}
-            onSaveBudget={handleSaveBudget}
-            onSaveConcurrency={handleSaveConcurrency}
-            onReloadConcurrency={reloadConcurrency}
-          />
-        )}
-
-        {tab === "projects" && (
-          <ProjectsOverviewPanel
-            t={typedT}
-            lang={lang}
-            projects={controller.data.projects}
-            economics={controller.data.economics}
-            loadingProjects={Boolean(controller.loading.projects || controller.loading.reload)}
-            loadingEconomics={Boolean(controller.loading.economics)}
-            projectsError={controller.data.errors.projects}
-            economicsError={controller.data.errors.economics}
-            onReloadProjects={() => void controller.reloadProjects()}
-            onReloadEconomics={controller.reloadEconomics}
-          />
-        )}
-      </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

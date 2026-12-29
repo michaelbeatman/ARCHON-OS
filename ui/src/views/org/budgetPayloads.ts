@@ -36,24 +36,21 @@ export function draftFromEntry(entry: RoleBudgetEntry): BudgetDraft {
   };
 }
 
+/** Leer heißt „unverändert“; Komma und Punkt sind erlaubt. */
+function limit(input: string, min: number, max: number, scale = 1): number | undefined {
+  const text = input.trim().replace(",", ".");
+  if (!text) return undefined;
+  return clampInt(Number(text) * scale, min * scale, max * scale) / scale;
+}
+
 /** Baut den Request-Body mit den **exakten** Feldnamen des Pydantic-Modells. */
 export function buildBudgetPayload(draft: BudgetDraft): RoleBudgetPolicyPayload {
-  const tokens = Number(draft.daily_token_budget);
-  const dailyEur = Number(draft.daily_cost_limit_eur);
-  const monthlyEur = Number(draft.monthly_cost_limit_eur);
   return {
     agent_id: draft.agent_id,
-    daily_token_budget: clampInt(tokens, DAILY_TOKEN_BUDGET_MIN, DAILY_TOKEN_BUDGET_MAX),
-    daily_cost_limit_eur:
-      clampInt(dailyEur * 100, DAILY_COST_LIMIT_MIN_EUR * 100, DAILY_COST_LIMIT_MAX_EUR * 100) / 100,
-    monthly_cost_limit_eur:
-      clampInt(
-        monthlyEur * 100,
-        MONTHLY_COST_LIMIT_MIN_EUR * 100,
-        MONTHLY_COST_LIMIT_MAX_EUR * 100,
-      ) / 100,
+    daily_token_budget: limit(draft.daily_token_budget, DAILY_TOKEN_BUDGET_MIN, DAILY_TOKEN_BUDGET_MAX),
+    daily_cost_limit_eur: limit(draft.daily_cost_limit_eur, DAILY_COST_LIMIT_MIN_EUR, DAILY_COST_LIMIT_MAX_EUR, 100),
+    monthly_cost_limit_eur: limit(draft.monthly_cost_limit_eur, MONTHLY_COST_LIMIT_MIN_EUR, MONTHLY_COST_LIMIT_MAX_EUR, 100),
     // M05: Ein Opt-out senden wir nie — der Server würde es mit 409 beantworten.
     hard_cap_enabled: true,
   };
 }
-

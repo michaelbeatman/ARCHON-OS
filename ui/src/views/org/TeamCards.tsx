@@ -1,137 +1,80 @@
-/**
- * Team-Karten-Ansicht auf Basis von `GET /api/operations/org-chart`.
- *
- * Zeigt Tier 1 (Chairman + Orchestrator) als eigene Karte und darunter jedes
- * Team mit Lead und Mitgliedern. Status, Modell und Person stammen 1:1 aus
- * `_enrich()` im Router; fehlende Werte werden nicht erfunden.
- */
+/** Karten-Ansicht des Organigramms: Führung oben, darunter jedes Team mit Leitung und Mitgliedern. */
 
 import { Building2 } from "lucide-react";
-import { Badge, Card, CardContent, EmptyState } from "@/components/ui";
-import type { OrgChartFullResponse } from "@/lib/api";
-import { AgentCard, TeamCardHeader, toAgentCard } from "./AgentCard";
-import type { TFn } from "./shared";
+import { Avatar, Chip, Dot, EmptyState, ListRow, Pane, PaneHead } from "@/components/ui";
+import type { OrgChartAgent, OrgChartFullResponse, OrgHierarchyNode } from "@/lib/api";
+import { avatarOf, nameOf, roleOf } from "./people";
 
 export interface TeamCardsProps {
-  t: TFn;
-  lang: string;
   chart: OrgChartFullResponse | null;
+  /** Anzeigenamen und Bilder kommen aus der Hierarchie, damit beide Ansichten gleich aussehen. */
+  nodes: OrgHierarchyNode[];
+  query: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
-export function TeamCards({ t, lang, chart, selectedId, onSelect }: TeamCardsProps) {
-  const teams = chart?.teams ?? [];
-  const tier1 = chart?.tier1_executive;
-
+export function TeamCards({ chart, nodes, query, selectedId, onSelect }: TeamCardsProps) {
   if (!chart) {
     return (
       <EmptyState
         icon={<Building2 className="w-4 h-4" />}
-        title={t("ui.org.teams_empty", "Keine Teams geliefert")}
-        description={t(
-          "ui.org.teams_empty_hint",
-          "Der Endpunkt /api/operations/org-chart hat keine Team-Struktur zurückgegeben.",
-        )}
+        title="Keine Teams geladen"
+        description="Oben rechts auf Sync klicken, um es noch einmal zu versuchen."
       />
     );
   }
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const person = (agent: OrgChartAgent): OrgChartAgent => ({ ...agent, ...byId.get(agent.id) });
+  const needle = query.trim().toLowerCase();
+  const visible = (agents: OrgChartAgent[]) =>
+    agents.map(person).filter((p) => !needle || `${nameOf(p)} ${roleOf(p)} ${p.id}`.toLowerCase().includes(needle));
+
+  const row = (agent: OrgChartAgent, lead = false) => {
+    const paused = agent.status === "paused" || agent.budget_status === "paused_budget";
+    return (
+      <ListRow
+        key={agent.id}
+        bordered={false}
+        selected={selectedId === agent.id}
+        onClick={() => onSelect(agent.id)}
+        lead={<Avatar src={avatarOf(agent)} name={nameOf(agent)} size={32} />}
+        title={nameOf(agent)}
+        sub={roleOf(agent)}
+        trail={
+          <>
+            {lead ? <Chip>Leitung</Chip> : null}
+            {agent.active_tasks ? <Chip>{agent.active_tasks} offen</Chip> : null}
+            <Dot tone={paused ? "bad" : "ok"} title={paused ? "Gestoppt" : "Bereit"} />
+          </>
+        }
+      />
+    );
+  };
+
+  const top = visible([chart.tier1_executive.chairman, chart.tier1_executive.orchestrator]);
+  const teams = chart.teams.map((team) => {
+    const lead = visible([team.lead]);
+    return { ...team, lead, members: visible(team.members.filter((m) => m.id !== team.lead.id)) };
+  });
 
   return (
-    <div className="flex flex-col gap-3">
-      {tier1 && (
-        <Card>
-          <CardContent className="p-3 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
-                {t(
-                  "ui.operations_kanban.tier1_board",
-                  "Tier 1: Executive Board & Architektur-Apex",
-                )}
-              </p>
-              <Badge tone="accent">
-                {t("ui.org.total_agents", "{count} Agenten", { count: chart.total_agents })}
-              </Badge>
-            </div>
-            <p className="text-xs text-[var(--text-muted)]">{tier1.title}</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <AgentCard
-                agent={toAgentCard(tier1.chairman, { tier: 1, teamColor: "indigo" })}
-                t={t}
-                lang={lang}
-                selected={selectedId === tier1.chairman.id}
-                onSelect={onSelect}
-              />
-              <AgentCard
-                agent={toAgentCard(tier1.orchestrator, { tier: 2, teamColor: "blue" })}
-                t={t}
-                lang={lang}
-                selected={selectedId === tier1.orchestrator.id}
-                onSelect={onSelect}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {teams.length === 0 ? (
-        <EmptyState
-          icon={<Building2 className="w-4 h-4" />}
-          title={t("ui.org.teams_none", "Keine Fachteams vorhanden")}
-          description={t(
-            "ui.org.teams_none_hint",
-            "Die Team-Definition (TEAMS_DEFINITION) hat keine Teams geliefert, die Mitglieder im Profil-File haben.",
-          )}
-        />
-      ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-          {teams.map((team) => (
-            <Card key={team.id}>
-              <CardContent className="p-3 flex flex-col gap-2">
-                <TeamCardHeader
-                  name={team.name || team.id}
-                  color={team.color}
-                  memberCount={team.member_count}
-                  t={t}
-                  leadName={team.lead?.person_name || team.lead?.name || team.lead?.id}
-                />
-                <AgentCard
-                  agent={toAgentCard(team.lead, {
-                    tier: 2,
-                    is_lead: true,
-                    teamColor: team.color,
-                    teamName: team.name,
-                  })}
-                  t={t}
-                  lang={lang}
-                  compact
-                  selected={selectedId === team.lead.id}
-                  onSelect={onSelect}
-                />
-                {team.members.length > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
-                    {team.members.map((member) => (
-                      <AgentCard
-                        key={member.id}
-                        agent={toAgentCard(member, {
-                          tier: 3,
-                          teamColor: team.color,
-                          teamName: team.name,
-                        })}
-                        t={t}
-                        lang={lang}
-                        compact
-                        selected={selectedId === member.id}
-                        onSelect={onSelect}
-                      />
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+    <div className="min-h-0 gap-3 overflow-y-auto md:columns-2 2xl:columns-3">
+      {top.length ? (
+        <Pane className="mb-3 break-inside-avoid p-3">
+          <PaneHead title="Führung" className="mb-1 px-1.5" />
+          {top.map((p) => row(p))}
+        </Pane>
+      ) : null}
+      {teams
+        .filter((team) => team.lead.length || team.members.length)
+        .map((team) => (
+          <Pane key={team.id} className="mb-3 break-inside-avoid p-3">
+            <PaneHead title={<span className="block truncate">{team.name || team.id}</span>} hint={`${team.member_count} Personen`} className="mb-1 px-1.5" />
+            {team.lead.map((p) => row(p, true))}
+            {team.members.map((p) => row(p))}
+          </Pane>
+        ))}
     </div>
   );
 }

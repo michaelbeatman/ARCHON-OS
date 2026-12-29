@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from archon.core.runtime import broadcast_event, subscribe_events, unsubscribe_events
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
+from archon.services.org_layout import keep_foreign_keys, read_org_file, standard_layout
 from backend.operations_constants import TEAMS_DEFINITION, _get_org_hierarchy_file
 from backend.role_budget_engine import (
     TASK_BUDGET_COST_CEILING_EUR,
@@ -717,7 +718,7 @@ def get_org_hierarchy():
                 ]
                 data["canvas_width"] = max(data.get("canvas_width", 3200), 3200)
                 data["canvas_height"] = max(data.get("canvas_height", 3600), 3600)
-                return {"status": "success", "custom": True, "data": data}
+                return {"status": "success", "custom": not data.get("standard"), "data": data}
         except Exception as e:
             print(f"[OperationsAPI] Error loading org_hierarchy: {e}", file=sys.stderr)
 
@@ -732,13 +733,13 @@ def save_org_hierarchy(request: Request, req: OrgHierarchySaveRequest):
     deps = _get_ops_deps()
     try:
         os.makedirs(os.path.dirname(org_file), exist_ok=True)
-        payload = {
+        payload = keep_foreign_keys(read_org_file(org_file), {
             "updated_at": datetime.datetime.now().isoformat(),
             "nodes": req.nodes,
             "links": req.links,
             "canvas_width": max(req.canvas_width or 3200, 3200),
             "canvas_height": max(req.canvas_height or 3600, 3600),
-        }
+        })
         from archon.core.profiles_ssot import mutate_agent_profiles_ssot
         from archon.core.runtime import atomic_write_json
 
@@ -772,13 +773,17 @@ def save_org_hierarchy(request: Request, req: OrgHierarchySaveRequest):
 def reset_org_hierarchy(request: Request):
     """Setzt die Hierarchie auf die 6 Standard-Teams zurück."""
     require_admin_or_503(request)  # RBAC: Admin-Sache
+    from archon.core.runtime import atomic_write_json
+
     org_file = _get_org_hierarchy_file()
-    if os.path.exists(org_file):
-        try:
-            os.remove(org_file)
-        except Exception as exc:
-            print(f"[OperationsAPI] Hierarchie-Datei konnte nicht entfernt werden: {exc}", file=sys.stderr)
-    return {"status": "success", "message": "Auf Standard-Teams zurückgesetzt.", "data": _generate_default_hierarchy()}
+    try:
+        data = standard_layout(read_org_file(org_file), _generate_default_hierarchy())
+        data["updated_at"] = datetime.datetime.now().isoformat()
+        os.makedirs(os.path.dirname(org_file), exist_ok=True)
+        atomic_write_json(org_file, data)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail={"code": "org_reset_failed", "params": {"error": str(exc)}})
+    return {"status": "success", "message": "Auf Standard-Teams zurückgesetzt.", "data": data}
 
 
 # =========================================================================

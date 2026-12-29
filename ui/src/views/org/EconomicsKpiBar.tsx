@@ -10,7 +10,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Coins, FileCheck2, Layers3, TrendingDown, TrendingUp } from "lucide-react";
+import { FileCheck2, Layers3, TrendingDown, TrendingUp } from "lucide-react";
 import { Badge, Card, CardContent, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { OutputEconomicsQuery, OutputEconomicsResponse } from "@/lib/api";
@@ -26,6 +26,8 @@ export interface EconomicsKpiBarProps {
   loading: boolean;
   error?: OrgError;
   onReload: (query: OutputEconomicsQuery) => Promise<void>;
+  /** Lesbarer Name zu einer Projektkennung. */
+  nameOf?: (id: string) => string;
 }
 
 /** Gruppenzeile mit ihrem Schlüssel — je `group_by` steckt er in einem anderen Feld. */
@@ -50,6 +52,7 @@ export function EconomicsKpiBar({
   loading,
   error,
   onReload,
+  nameOf = (id) => id,
 }: EconomicsKpiBarProps) {
   const [groupBy, setGroupBy] = useState<OutputEconomicsQuery["group_by"]>("project");
   const [period, setPeriod] = useState<OutputEconomicsQuery["period"]>("day");
@@ -101,11 +104,6 @@ export function EconomicsKpiBar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone="accent" title={t("ui.org.economics_title", "Output-Economics")}>
-          <Coins className="w-2.5 h-2.5" />
-          {t("ui.org.economics_title", "Output-Economics")}
-        </Badge>
-
         <label className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
           {t("ui.org.economics_group_by", "Gruppieren nach")}
           <select
@@ -166,8 +164,8 @@ export function EconomicsKpiBar({
         </button>
 
         {economics?.meta && (
-          <span className="text-xs font-mono font-sans! text-[var(--text-muted)]">
-            {t("ui.org.economics_scanned", "{count} Tasks gescannt", {
+          <span className="text-xs text-[var(--text-muted)]">
+            {t("ui.org.economics_scanned", "{count} Aufgaben ausgewertet", {
               count: economics.meta.task_count_scanned,
             })}
           </span>
@@ -179,17 +177,17 @@ export function EconomicsKpiBar({
       {economics && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
           <Badge tone="success">
-            {t("ui.org.kpi_deliverables", "{count} mit Deliverable", {
+            {t("ui.org.kpi_deliverables", "{count} mit Ergebnis", {
               count: summary?.deliverable_count ?? 0,
             })}
           </Badge>
           <Badge tone="neutral">
-            {t("ui.org.kpi_general", "{count} ohne Deliverable", {
+            {t("ui.org.kpi_general", "{count} ohne Ergebnis", {
               count: summary?.general_count ?? 0,
             })}
           </Badge>
           {summary && summary.models.length > 0 && (
-            <span className="font-mono font-sans! truncate" title={summary.models.join(", ")}>
+            <span className="truncate" title={summary.models.join(", ")}>
               {summary.models.slice(0, 4).join(" · ")}
               {summary.models.length > 4 ? ` +${summary.models.length - 4}` : ""}
             </span>
@@ -206,7 +204,7 @@ export function EconomicsKpiBar({
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
           <KpiCell
-            label={t("ui.org.kpi_tasks", "Abgeschlossene Tasks")}
+            label={t("ui.org.kpi_tasks", "Fertige Aufgaben")}
             value={formatInt(summary?.task_count ?? 0, lang)}
             icon={<FileCheck2 className="w-3 h-3" />}
           />
@@ -242,8 +240,8 @@ export function EconomicsKpiBar({
       {topGroups.length > 0 && (
         <Card>
           <CardContent className="p-2.5">
-            <p className="mb-1.5 text-xs uppercase tracking-wide text-[var(--text-muted)]">
-              {t("ui.org.kpi_top_groups", "Top-Gruppen nach Ist-Kosten")}
+            <p className="mb-1.5 text-xs text-[var(--text-muted)]">
+              {t("ui.org.kpi_top_groups", "Am teuersten")}
             </p>
             <div className="flex flex-col gap-1">
               {topGroups.map(({ label, row }) => {
@@ -253,18 +251,18 @@ export function EconomicsKpiBar({
                 return (
                   <div key={`${label}`} className="flex items-center gap-2 min-w-0">
                     <span className="w-40 shrink-0 truncate text-xs text-[var(--text-secondary)]" title={label}>
-                      {label}
+                      {groupBy === "project" ? nameOf(label) : label}
                     </span>
                     <span className="flex-1 h-1.5 rounded-[var(--radius-full)] bg-[var(--surface-muted)] overflow-hidden">
                       <span
-                        className="block h-full rounded-[var(--radius-full)] bg-[var(--accent-primary)]"
+                        className="block h-full rounded-[var(--radius-full)] bg-[var(--ds-text-primary)]"
                         data-share={Math.round(share)}
                         ref={(node) => {
                           if (node) node.style.setProperty("width", `${share}%`);
                         }}
                       />
                     </span>
-                    <span className="w-28 shrink-0 text-right text-xs font-mono font-sans! text-[var(--text-muted)]">
+                    <span className="w-28 shrink-0 text-right text-xs text-[var(--text-muted)]">
                       {formatEur(value, lang)} · {formatInt(row.task_count, lang)}
                     </span>
                   </div>
@@ -295,7 +293,7 @@ function KpiCell({ label, value, tone = "neutral", icon }: KpiCellProps) {
   return (
     <Card>
       <CardContent className="p-2.5">
-        <p className="text-xs uppercase tracking-wide text-[var(--text-muted)] truncate">
+        <p className="text-xs text-[var(--text-muted)] truncate">
           {label}
         </p>
         <p

@@ -253,6 +253,7 @@ from backend.operations_review import (
     task_status as _task_status_impl,
 )
 from backend.platform_paths import HERMES_HOME
+from backend.project_create import ProjectCreateRequest, create_project
 from backend.rbac_guards import forbid_viewer_writes, require_admin_or_503, require_session_actor
 
 logger = logging.getLogger("archon_os.operations_api")
@@ -885,7 +886,23 @@ def get_project_meta(project_id: str):
 @router.put("/projects/{project_id}/meta")
 def put_project_meta(project_id: str, upd: ProjectMetaUpdate, request: Request):
     require_admin_or_503(request)
-    return _update_project_meta_entry(project_id, upd, _PROJECTS_META_FILE)
+    result = _update_project_meta_entry(project_id, upd, _PROJECTS_META_FILE)
+    invalidate_projects_overview_cache()
+    return result
+
+
+@router.post("/projects")
+def post_project(req: ProjectCreateRequest, request: Request):
+    """Legt ein leeres Projekt an; Aufgaben kommen danach dazu."""
+    require_admin_or_503(request)
+    project = create_project(req, require_session_actor(request))
+    _update_project_meta_entry(
+        project["id"],
+        ProjectMetaUpdate(goal=project["goal"] or None, lead_agent=project["lead_agent"] or None),
+        _PROJECTS_META_FILE,
+    )
+    invalidate_projects_overview_cache()
+    return {"status": "success", "project": project}
 
 
 class ProjectBudgetUpdate(BaseModel):

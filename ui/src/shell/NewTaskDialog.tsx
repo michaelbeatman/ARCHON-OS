@@ -6,7 +6,7 @@ import { describeError } from "@/views/operations/errors";
 import { COLUMNS, PROFILES_API, TASKS_API } from "@/views/operations/shared";
 
 export interface NewTaskDialogProps {
-  detail?: { args?: unknown[]; assignee?: string } | null;
+  detail?: { args?: unknown[]; assignee?: string; project?: { id: string; title: string } } | null;
   onClose: () => void;
 }
 
@@ -47,7 +47,7 @@ export function NewTaskDialog({ detail, onClose }: NewTaskDialogProps) {
   const handleCreate = async (payload: Record<string, unknown>) => {
     setError(null);
     try {
-      await apiFetch<{ task_id?: string }>(TASKS_API, { method: "POST", body: payload });
+      await apiFetch<{ task_id?: string }>(TASKS_API, { method: "POST", body: detail?.project ? { ...payload, project_id: detail.project.id } : payload });
     } catch (err) {
       setError(describeError(err)?.message ?? null);
       return false;
@@ -63,6 +63,7 @@ export function NewTaskDialog({ detail, onClose }: NewTaskDialogProps) {
       initialTitle={initialTitle}
       initialBody={initialBody}
       initialAssignee={assignee}
+      projectTitle={detail?.project?.title}
       profiles={profiles}
       busy={false}
       error={error}

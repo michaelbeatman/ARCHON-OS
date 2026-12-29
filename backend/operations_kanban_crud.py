@@ -94,6 +94,7 @@ class TaskCreateRequest(BaseModel):
     cron_schedule: Optional[str] = None
     depends_on: Optional[str] = None
     trusted_input: Optional[bool] = False
+    project_id: Optional[str] = None
 
 
 class TaskStatusUpdateRequest(BaseModel):
@@ -329,8 +330,8 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
 
         cursor.execute(
             """
-            INSERT INTO tasks (id, title, body, assignee, status, priority, created_by, created_at, model_override, provider_override, block_kind)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO tasks (id, title, body, assignee, status, priority, created_by, created_at, model_override, provider_override, block_kind, project_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
             (
                 task_id,
@@ -344,6 +345,7 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
                 req.model_override,
                 req.provider_override,
                 "hitl_gate" if req.require_hitl else None,
+                str(req.project_id or "").strip() or None,
             ),
         )
 

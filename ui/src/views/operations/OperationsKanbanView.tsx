@@ -105,8 +105,21 @@ export default function OperationsKanbanView() {
       window.history.replaceState(null, "", `${window.location.pathname}?tab=kanban`);
       void openDetail(linked);
     }
+    // „Im Kanban“ aus einem Projekt: nur dessen Aufgaben zeigen, ebenfalls nur einmal.
+    const showProject = () => {
+      const params = new URLSearchParams(window.location.search);
+      const project = params.get("tab") === "kanban" ? params.get("project") : null;
+      if (!project) return;
+      window.history.replaceState(null, "", `${window.location.pathname}?tab=kanban`);
+      setFilters({ ...EMPTY_FILTERS, project });
+    };
+    showProject();
+    window.addEventListener("popstate", showProject);
     window.addEventListener("archon:ops-open-task", onOpenCard);
-    return () => window.removeEventListener("archon:ops-open-task", onOpenCard);
+    return () => {
+      window.removeEventListener("popstate", showProject);
+      window.removeEventListener("archon:ops-open-task", onOpenCard);
+    };
   }, [openDetail]);
 
   const { tasks, archived, wip, stats, profiles, gantt, graph } = controller.data;

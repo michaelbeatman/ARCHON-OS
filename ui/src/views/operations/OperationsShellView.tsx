@@ -94,6 +94,9 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
     if (forYouItems.length > 0) setTab("foryou");
   }, [forYouItems, setTab]);
 
+  const [projectSummary, setProjectSummary] = useState("Lade …");
+  const openChat = useCallback(() => setTab("chat"), [setTab]);
+
   const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
 
   useEffect(() => {
@@ -145,7 +148,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(() => {
     const base: Array<TabItem<OpsShellTab>> = [
       { id: "foryou", label: t("ui.ops.tab_human", "Human Interaction"), icon: <UserRound aria-hidden /> },
-      { id: "projects", label: t("ui.ops.tab_operations", "Operations"), icon: <LineIcon src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
+      { id: "projects", label: t("ui.ops.tab_operations", "Projekte"), icon: <LineIcon src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "chat", label: t("ui.ops.tab_chat", "Master Chat"), icon: <LineIcon src="/static/img/cadre_icons/chat.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "kanban", label: t("ui.ops.tab_kanban", "KANBAN"), icon: <LineIcon src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
       { id: "org", label: t("ui.ops.tab_organisation", "Organisation"), icon: <LineIcon src="/static/img/cadre_icons/organisation.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
@@ -176,7 +179,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
     }
     const map: Record<string, { title: string; subtitle: string }> = {
       foryou: { title: t("ui.ops.tab_human", "Human Interaction"), subtitle: "Alles, was auf dich wartet" },
-      projects: { title: t("nav.operations", "Operations"), subtitle: t("view.operations.shell_subtitle", "Projekte, Aufgaben & operative Steuerung") },
+      projects: { title: t("ui.ops.tab_operations", "Projekte"), subtitle: projectSummary },
       chat: { title: t("ui.ops.tab_chat", "Master Chat"), subtitle: "Direktkommunikation mit Orchestrator & Spezialisten" },
       kanban: { title: t("ui.ops.tab_kanban", "Kanban"), subtitle: "Aufgaben-Board, Delegation & Qualitäts-Gates" },
       org: { title: t("ui.ops.tab_organisation", "Organisation"), subtitle: "Ablaufdiagramm, Hierarchien & Kader-Struktur" },
@@ -185,7 +188,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
       calendar: { title: t("ui.ops.tab_calendar", "Kalender"), subtitle: "Redaktions-, Projekt- & Operations-Termine" },
     };
     return map[tab] ?? map.projects!;
-  }, [tab, t, customOpsSurfaces]);
+  }, [tab, t, customOpsSurfaces, projectSummary]);
 
   const paneClass = (id: OpsShellTab) => (tab === id ? "absolute inset-0 overflow-y-auto" : "hidden");
 
@@ -227,7 +230,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
         </section>
 
         <section className={paneClass("projects")} aria-label={t("ui.ops.tab_operations", "Projekte")}>
-          <ProjectsPanel onOpenChat={() => setTab("chat")} />
+          <ProjectsPanel onOpenChat={openChat} onSummary={setProjectSummary} />
         </section>
 
         <section className={tab === "chat" ? "absolute inset-0 flex flex-col min-h-0" : "hidden"} aria-label={t("ui.ops.tab_chat", "Master-Chat")}>

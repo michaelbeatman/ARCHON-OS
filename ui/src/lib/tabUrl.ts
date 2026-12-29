@@ -16,6 +16,7 @@ export function useTabInUrl(tab: string | null): void {
     else url.searchParams.delete("tab");
     // Der Direktlink auf eine Aufgabe gehört zum vorherigen Reiter.
     url.searchParams.delete("task");
+    url.searchParams.delete("project");
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }, [tab]);
 }

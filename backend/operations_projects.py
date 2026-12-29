@@ -28,7 +28,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 _PROJECTS_META_LOCK = threading.Lock()
-_PROJECTS_META_ALLOWED = ("description", "goal", "status", "lead_agent", "archived")
+_PROJECTS_META_ALLOWED = ("title", "description", "goal", "status", "lead_agent", "archived")
 
 
 class ProjectsDeps(NamedTuple):
@@ -41,6 +41,7 @@ class ProjectsDeps(NamedTuple):
 
 
 class ProjectMetaUpdate(BaseModel):
+    title: Optional[str] = None
     description: Optional[str] = None
     goal: Optional[str] = None
     status: Optional[str] = None
@@ -481,10 +482,19 @@ def _parse_ts_and_num(val: Any, fallback_ts: float) -> Tuple[float, str, str]:
     return ts, dt_obj.strftime("%Y%m%d%H%M%S"), dt_obj.isoformat()
 
 
+def _status_from_tasks(tasks: List[Dict[str, Any]], done: int) -> str:
+    if done == len(tasks):
+        return "completed"
+    # Auch ohne fertige Aufgabe ist ein Projekt nicht mehr nur geplant, sobald jemand daran sitzt.
+    started = done or any(t.get("status") in ("in_progress", "blocked") for t in tasks)
+    return "in_progress" if started else "planned"
+
+
 def build_projects_overview(deps: ProjectsDeps) -> Dict[str, Any]:
     """Liefert die konsolidierte Projekt-Zentrale fuer Operations."""
     from backend.post_task_pipeline import get_vault_dir
     from backend.project_budget import pid_matches_folder
+    from backend.project_create import workflow_project_title
 
     vault = Path(get_vault_dir()).resolve()
     p_root = vault / "01_PROJEKTE"
@@ -600,6 +610,8 @@ def build_projects_overview(deps: ProjectsDeps) -> Dict[str, Any]:
             progress = int((t_done / t_total) * 100) if t_total > 0 else (100 if status == "completed" else 0)
             if t_total > 0 and t_done == t_total:
                 status = "completed"
+            elif status == "planned" and t_total > 0:
+                status = _status_from_tasks(subtasks, t_done)
 
             z_count = (
                 len(list((p_dir / "01_Zwischenberichte").iterdir()))
@@ -613,6 +625,8 @@ def build_projects_overview(deps: ProjectsDeps) -> Dict[str, Any]:
             )
             e_count = len(list(end_dir.iterdir())) if end_dir.is_dir() else 0
 
+            if proj_title == folder_name:
+                proj_title = workflow_project_title(subtasks) or folder_name
             if proj_title == folder_name:
                 clean_parts = [
                     p
@@ -758,8 +772,8 @@ def build_projects_overview(deps: ProjectsDeps) -> Dict[str, Any]:
 
             projects.append({
                 "id": pid,
-                "title": pid.replace("projekt-", "").replace("-", " ").title(),
-                "status": "planned" if progress == 0 else ("completed" if t_done == t_total else "in_progress"),
+                "title": workflow_project_title(t_list) or pid.replace("projekt-", "").replace("-", " ").title(),
+                "status": _status_from_tasks(t_list, t_done),
                 "folder": f"01_PROJEKTE/{pid}",
                 "created_at": proj_created,
                 "created_ts": created_ts,
@@ -788,6 +802,8 @@ def build_projects_overview(deps: ProjectsDeps) -> Dict[str, Any]:
         m = _projects_meta.get(p["id"])
         if not m:
             continue
+        if str(m.get("title") or "").strip():
+            p["title"] = str(m["title"]).strip()
         if m.get("description") is not None:
             p["description"] = m["description"]
         if m.get("goal") is not None:

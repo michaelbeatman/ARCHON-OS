@@ -30,6 +30,8 @@ export interface NewTaskModalProps {
   initialTitle?: string;
   initialBody?: string;
   initialAssignee?: string;
+  /** Gesetzt, wenn die Aufgabe zu einem Projekt gehören soll. */
+  projectTitle?: string;
   profiles: readonly AgentProfile[];
   busy: boolean;
   /** Letzter Fehler des Aufrufers; erscheint nach einem misslungenen Anlegen. */
@@ -102,6 +104,7 @@ function NewTaskForm({
   initialTitle = "",
   initialBody = "",
   initialAssignee = "",
+  projectTitle,
   profiles,
   busy,
   error,
@@ -190,6 +193,7 @@ function NewTaskForm({
                 {t("ui.new_task.title", "Neue Aufgabe")}
               </h2>
               <p className="mt-0.5 text-[13px] text-[var(--ds-text-muted)]">
+                {projectTitle ? `Für das Projekt „${projectTitle}“. ` : ""}
                 {t("ui.new_task.subtitle", "Beschreib das Ziel. Alles Weitere stellt Archon selbst ein.")}
               </p>
             </div>

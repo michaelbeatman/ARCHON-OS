@@ -133,6 +133,17 @@ function createAbortSignal(
 }
 
 
+/**
+ * Many callers pass `JSON.stringify(...)`. Without a header the browser labels
+ * that text/plain, and the server rejects it with "Input should be a valid dictionary".
+ */
+function markJsonText(body: unknown, headers: Headers): void {
+  if (typeof body === "string" && /^\s*[[{]/.test(body) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+}
+
+
 export async function apiFetch<T>(url: string, options: ApiRequestOptions = {}): Promise<T> {
   const { body, headers, signal: externalSignal, timeoutMs, ...rest } = options;
   const { signal, cleanup } = createAbortSignal(externalSignal, timeoutMs);
@@ -143,6 +154,7 @@ export async function apiFetch<T>(url: string, options: ApiRequestOptions = {}):
   if (body !== undefined && body !== null) {
     if (body instanceof FormData || body instanceof Blob || typeof body === "string") {
       finalBody = body;
+      markJsonText(body, finalHeaders);
     } else {
       if (!finalHeaders.has("Content-Type")) {
         finalHeaders.set("Content-Type", "application/json");
@@ -188,6 +200,7 @@ export async function apiFetchBlob(url: string, options: ApiRequestOptions = {})
   if (body !== undefined && body !== null) {
     if (body instanceof FormData || body instanceof Blob || typeof body === "string") {
       finalBody = body;
+      markJsonText(body, finalHeaders);
     } else {
       if (!finalHeaders.has("Content-Type")) {
         finalHeaders.set("Content-Type", "application/json");

@@ -51,16 +51,15 @@
   --status-info-bg: rgba(14, 165, 233, 0.12);
   --status-info-border: rgba(14, 165, 233, 0.3);
 
-  /* Focus Ring (E4: einheitlich Schwarz in Hell, Weiss in Dunkel) */
-  --ring-color: #18181b;
-  --focus-ring: #18181b;
+  /* Focus Ring */
+  --ring-color: rgba(239, 35, 60, 0.35);
   --ring-offset: #ffffff;
 
-  /* Radien (B5: 8 px Bedienelemente, 12 px Karten/Fenster, rund fuer Avatare/Abzeichen) */
-  --radius-xs: 0.5rem;
+  /* Radii */
+  --radius-xs: 0.375rem;
   --radius-sm: 0.5rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
   --radius-full: 9999px;
 
   /* Shadows */
@@ -118,9 +117,8 @@
   --status-info-bg: rgba(14, 165, 233, 0.16);
   --status-info-border: rgba(56, 189, 248, 0.35);
 
-  /* Focus Ring (E4: einheitlich Weiss in Dunkel) */
-  --ring-color: #fafafa;
-  --focus-ring: #fafafa;
+  /* Focus Ring */
+  --ring-color: rgba(244, 63, 94, 0.45);
   --ring-offset: #09090b;
 
   /* Shadows */
@@ -197,11 +195,11 @@
   /* ========================================================================
    * Modulare Baustein-Tokens (alle 25 Bausteine in 5 Gruppen — SSOT)
    * ====================================================================== */
-  /* G1: Cards & Kacheln (B4: Flaechen ohne Schatten, nur feine Linie) */
+  /* G1: Cards & Kacheln */
   --ds-card-bg: var(--ds-bg-surface);
   --ds-card-border: var(--ds-border);
   --ds-card-radius: var(--ds-radius-lg);
-  --ds-card-shadow: none;
+  --ds-card-shadow: var(--ds-shadow-xs);
 
   /* G2: Navigation (Tabs, Filter, Toolbar) */
   --ds-tab-bg: var(--ds-bg-subtle);

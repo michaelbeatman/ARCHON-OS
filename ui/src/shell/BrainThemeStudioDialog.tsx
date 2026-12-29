@@ -39,10 +39,10 @@ interface GalaxySettings {
 }
 
 const CATEGORY_META: Record<UiCategoryKey, { label: string; min: number; max: number; accent: string; text: string; border: string }> = {
-  vault_note: { label: "Wiki / Vault Docs Sphären", min: 0.5, max: 15, accent: "accent-sky-400", text: "text-[var(--ds-text-secondary)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
-  agent: { label: "Agenten-Sphären", min: 1, max: 20, accent: "accent-emerald-400", text: "text-[var(--ds-success)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
-  skill: { label: "Skill-Sphären", min: 0.5, max: 15, accent: "accent-[var(--ds-accent)]", text: "text-[var(--ds-accent)]", border: "border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)] bg-[var(--ds-accent)]/5" },
-  personalakte: { label: "Personalakten-Sphären", min: 0.5, max: 15, accent: "accent-amber-400", text: "text-[var(--ds-warning)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
+  vault_note: { label: "📄 Wiki / Vault Docs Sphären", min: 0.5, max: 15, accent: "accent-sky-400", text: "text-[var(--ds-text-secondary)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
+  agent: { label: "🤖 Agenten-Sphären", min: 1, max: 20, accent: "accent-emerald-400", text: "text-[var(--ds-success)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
+  skill: { label: "⚡ Skill-Sphären", min: 0.5, max: 15, accent: "accent-[var(--ds-accent)]", text: "text-[var(--ds-accent)]", border: "border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)] bg-[var(--ds-accent)]/5" },
+  personalakte: { label: "📋 Personalakten-Sphären", min: 0.5, max: 15, accent: "accent-amber-400", text: "text-[var(--ds-warning)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
 };
 const UI_CATEGORIES = Object.keys(CATEGORY_META) as UiCategoryKey[];
 
@@ -349,7 +349,7 @@ export function BrainThemeStudioDialog() {
 
   async function saveQuartz(): Promise<void> {
     setQuartzSaving(true);
-    setQuartzStatus("Speichere Farbschema & baue Quartz neu …");
+    setQuartzStatus("⚙️ Speichere Farbschema & baue Quartz neu …");
     try {
       const base = rawQuartzRef.current && typeof rawQuartzRef.current === "object" ? rawQuartzRef.current : {};
       const raw = JSON.parse(JSON.stringify(base)) as Record<string, unknown>;
@@ -732,13 +732,13 @@ export function BrainThemeStudioDialog() {
                 <Palette className="w-4 h-4 text-[var(--ds-success)]" aria-hidden /> Quartz Farbpalette &amp; Textfarben
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                {colorPair("Fließtext-Farbe (darkgray)", colors.text, (v) => setColors((c) => ({ ...c, text: v })), "text-[var(--ds-success)]")}
-                {colorPair("Titel & Headings (dark)", colors.dark, (v) => setColors((c) => ({ ...c, dark: v })), "text-[var(--ds-success)]")}
-                {colorPair("Subtext & Datum (gray)", colors.gray, (v) => setColors((c) => ({ ...c, gray: v })), "text-[var(--ds-success)]")}
-                {colorPair("Text-Marker Highlight", colors.highlight, (v) => setColors((c) => ({ ...c, highlight: v })), "text-[var(--ds-warning)]")}
+                {colorPair("✍️ Fließtext-Farbe (darkgray)", colors.text, (v) => setColors((c) => ({ ...c, text: v })), "text-[var(--ds-success)]")}
+                {colorPair("🏷️ Titel & Headings (dark)", colors.dark, (v) => setColors((c) => ({ ...c, dark: v })), "text-[var(--ds-success)]")}
+                {colorPair("📅 Subtext & Datum (gray)", colors.gray, (v) => setColors((c) => ({ ...c, gray: v })), "text-[var(--ds-success)]")}
+                {colorPair("✨ Text-Marker Highlight", colors.highlight, (v) => setColors((c) => ({ ...c, highlight: v })), "text-[var(--ds-warning)]")}
                 {colorPair("Hintergrund (light)", colors.bg, (v) => setColors((c) => ({ ...c, bg: v })))}
                 {colorPair("Rahmen / Border (lightgray)", colors.border, (v) => setColors((c) => ({ ...c, border: v })))}
-                {colorPair("Links & Akzente (secondary)", colors.accent, (v) => setColors((c) => ({ ...c, accent: v })), "text-[var(--ds-text-secondary)]")}
+                {colorPair("🔗 Links & Akzente (secondary)", colors.accent, (v) => setColors((c) => ({ ...c, accent: v })), "text-[var(--ds-text-secondary)]")}
                 {colorPair("Hover & Tags (tertiary)", colors.tertiary, (v) => setColors((c) => ({ ...c, tertiary: v })), "text-[var(--ds-text-secondary)]")}
               </div>
             </div>

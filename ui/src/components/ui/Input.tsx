@@ -12,8 +12,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={cn(
-            "os-input h-9 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-surface))] px-3 text-sm text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] shadow-none transition-colors",
-            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-text-primary)] focus:outline-none",
+            "os-input h-8 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-3 text-xs text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] transition-colors",
+            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none",
             className,
           )}
           {...props}
@@ -29,8 +29,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={cn(
-            "os-input h-9 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-surface))] pl-8 pr-3 text-sm text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] shadow-none transition-colors",
-            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-text-primary)] focus:outline-none",
+            "os-input h-8 w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] pl-8 pr-3 text-xs text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] transition-colors",
+            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none",
             className,
           )}
           {...props}

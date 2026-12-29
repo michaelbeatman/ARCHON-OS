@@ -20,7 +20,7 @@ export function Card({ className, padding = "none", ...props }: CardProps) {
     <div
       data-testid="ui.card"
       className={cn(
-        "os-card bg-[var(--ds-card-bg,var(--ds-bg-surface))] border border-[var(--ds-card-border,var(--ds-border))] rounded-[var(--ds-card-radius,var(--ds-radius-lg))]",
+        "os-card bg-[var(--ds-card-bg,var(--ds-bg-surface))] border border-[var(--ds-card-border,var(--ds-border))] rounded-[var(--ds-card-radius,var(--ds-radius-lg))] shadow-[var(--ds-card-shadow,var(--ds-shadow-xs))]",
         PADDING_CLASSES[padding],
         className,
       )}
@@ -44,7 +44,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("os-card-title text-base font-semibold tracking-tight text-[var(--ds-text-primary)]", className)}
+      className={cn("os-card-title text-sm font-semibold tracking-tight text-[var(--ds-text-primary)]", className)}
       {...props}
     />
   );

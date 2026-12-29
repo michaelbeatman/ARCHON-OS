@@ -66,11 +66,11 @@ export function Modal({
       >
         <div className="archon-modal-header px-5 py-3.5 border-b border-[var(--ds-border)] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h3 id={headingId} className="archon-modal-title text-base font-semibold tracking-tight break-words">
+            <h3 id={headingId} className="archon-modal-title text-sm font-bold tracking-tight break-words">
               {title}
             </h3>
             {subtitle ? (
-              <div className="text-xs text-[var(--ds-text-muted)] mt-0.5 truncate">{subtitle}</div>
+              <div className="font-mono font-sans! text-xs text-[var(--ds-text-muted)] mt-0.5 truncate">{subtitle}</div>
             ) : null}
           </div>
           <button

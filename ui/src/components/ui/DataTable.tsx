@@ -33,11 +33,11 @@ export function DataTable<T>({
         className,
       )}
     >
-      <table className="os-table w-full text-left border-collapse text-sm tabular-nums">
-        <thead className="bg-[var(--ds-bg-subtle)]/70 border-b border-[var(--ds-list-border,var(--ds-border))] text-xs text-[var(--ds-text-muted)]">
+      <table className="os-table w-full text-left border-collapse text-xs">
+        <thead className="font-mono font-sans! bg-[var(--ds-bg-subtle)]/70 border-b border-[var(--ds-list-border,var(--ds-border))] text-xs uppercase tracking-wider text-[var(--ds-text-muted)]">
           <tr>
             {columns.map((c) => (
-              <th key={c.key} className={cn("py-2.5 px-3 font-medium whitespace-nowrap", c.className)}>
+              <th key={c.key} className={cn("py-2.5 px-3 font-semibold whitespace-nowrap", c.className)}>
                 {c.header}
               </th>
             ))}
@@ -46,7 +46,7 @@ export function DataTable<T>({
         <tbody className="divide-y divide-[var(--ds-list-border,var(--ds-border))]">
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="py-10 text-center text-sm text-[var(--ds-text-muted)]">
+              <td colSpan={columns.length} className="font-mono font-sans! py-10 text-center text-xs text-[var(--ds-text-muted)]">
                 {emptyText}
               </td>
             </tr>

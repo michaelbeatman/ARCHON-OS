@@ -31,11 +31,16 @@ export function NewTaskDialog({ detail, onClose }: NewTaskDialogProps) {
   }, []);
 
   const args = detail?.args ?? [];
-  const assignee = typeof detail?.assignee === "string" ? detail.assignee : "";
   const first = typeof args[0] === "string" ? args[0] : "";
   const second = typeof args[1] === "string" ? args[1] : "";
   const isColumn = COLUMNS.some((c) => c.id === first);
   const initialColumn: ColumnId = isColumn ? (first as ColumnId) : "todo";
+  const assignee =
+    typeof detail?.assignee === "string" && detail.assignee
+      ? detail.assignee
+      : isColumn && second
+        ? second
+        : "";
   const initialTitle = isColumn ? "" : first;
   const initialBody = isColumn ? "" : second;
 

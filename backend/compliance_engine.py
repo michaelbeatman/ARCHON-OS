@@ -590,10 +590,17 @@ class ComplianceEngine:
         if os.path.isfile(vfile):
             try:
                 with open(vfile, "r", encoding="utf-8") as fh:
-                    return fh.read().strip() or "v0.5.7"
+                    text = fh.read().strip()
+                if text:
+                    return text
             except Exception as exc:
-                print(f"[Compliance] VERSION-Datei nicht lesbar, Fallback-Version v0.5.7: {exc}", file=sys.stderr)
-        return "v0.5.7"
+                print(f"[Compliance] VERSION-Datei nicht lesbar: {exc}", file=sys.stderr)
+        try:
+            with open(os.path.join(WORKSPACE_DIR, "config", "version.json"), "r", encoding="utf-8") as fh:
+                return str(json.load(fh).get("version") or "unbekannt")
+        except (OSError, ValueError, AttributeError) as exc:
+            print(f"[Compliance] config/version.json nicht lesbar: {exc}", file=sys.stderr)
+        return "unbekannt"
 
     def collect_verfahrensdokumentation_snapshot(self, company_id: Optional[str] = None) -> Dict[str, Any]:
         tenant_mgr = self._get_tenant_mgr()

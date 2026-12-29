@@ -25,6 +25,8 @@ import threading
 import time
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
 
+from backend.price_tolerance import SURCHARGE_POLICIES, normalize_limit
+
 logger = logging.getLogger("archon.approval_policy_engine")
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1247,7 +1249,20 @@ class ApprovalPolicyEngine:
                 rows = cur.execute("SELECT * FROM approval_policies WHERE domain = ? ORDER BY id ASC", (domain,)).fetchall()
             else:
                 rows = cur.execute("SELECT * FROM approval_policies ORDER BY domain ASC, id ASC").fetchall()
-            return [dict(r) for r in rows]
+        policies = [dict(r) for r in rows]
+        if domain in (None, "", "finance"):
+            # Bestehende Datenbanken kennen die Preiszuschlag-Grenzen erst nach der ersten Aenderung.
+            known = {p["policy_key"] for p in policies}
+            policies += [
+                {"domain": "finance", "policy_key": key, "updated_at": "", "updated_by": "", **spec}
+                for key, spec in SURCHARGE_POLICIES.items() if key not in known
+            ]
+        return policies
+
+    def get_surcharge_limits(self) -> Dict[str, str]:
+        """Aktuelle Grenzen der Preiszuschlag-Regel (Prozent und Euro)."""
+        values = {p["policy_key"]: str(p["policy_value"]) for p in self.get_policies("finance")}
+        return {key: values[key] for key in SURCHARGE_POLICIES}
 
     @staticmethod
     def _parse_finance_threshold(value: Any, policy_key: str) -> float:
@@ -1308,6 +1323,16 @@ class ApprovalPolicyEngine:
     def update_policy(self, policy_key: str, new_value: str, user_id: str) -> Dict[str, Any]:
         with self._get_conn() as conn:
             cur = conn.cursor()
+            if policy_key in SURCHARGE_POLICIES:
+                new_value = normalize_limit(policy_key, new_value)
+                spec = SURCHARGE_POLICIES[policy_key]
+                cur.execute(
+                    "INSERT OR IGNORE INTO approval_policies "
+                    "(domain, policy_key, policy_value, label, description, updated_at, updated_by) "
+                    "VALUES ('finance', ?, ?, ?, ?, ?, 'system')",
+                    (policy_key, spec["policy_value"], spec["label"], spec["description"],
+                     datetime.datetime.now(datetime.timezone.utc).isoformat()),
+                )
             row = cur.execute("SELECT * FROM approval_policies WHERE policy_key = ?", (policy_key,)).fetchone()
             if not row:
                 raise ValueError(f"Policy-Key {policy_key} nicht gefunden.")

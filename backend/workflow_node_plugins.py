@@ -35,6 +35,11 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional
 from backend.budget_guard import BudgetStop, paid_call
 from backend.media_cut import cut_clips, input_args, tempo_and_mark, usable_codecs
 from backend.node_plugin_params import merged_plugin_params, resolve_upstream_templates
+from backend.workflow_nodes.business_nodes import (
+    BUSINESS_NODE_PLUGINS,
+    run_email_draft,
+    run_price_check,
+)
 
 logger = logging.getLogger("archon.workflow_node_plugins")
 
@@ -126,6 +131,7 @@ def _safe_media_input_path(raw_path: str) -> str:
 # =====================================================================
 
 CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
+    **BUSINESS_NODE_PLUGINS,
     "ffmpeg": {
         "plugin_id": "ffmpeg",
         "label": "FFmpeg Video/Audio",
@@ -828,6 +834,8 @@ _BUILTIN_PATH_ARGS: Dict[str, tuple[str, ...]] = {
     "suno": (),
     "image_gen": (),
     "calendar_publish": ("asset_path",),
+    "price_check": (),
+    "email_draft": (),
     "n8n_webhook": (),
     "aex:core-obsidian-vault": (),
     "aex:opencode-agent": ("workspace_dir",),
@@ -840,6 +848,8 @@ _CORE_HANDLERS: Dict[str, PluginHandler] = {
     "suno": _run_suno_plugin,
     "image_gen": _run_image_gen_plugin,
     "calendar_publish": _run_calendar_publish_plugin,
+    "price_check": run_price_check,
+    "email_draft": run_email_draft,
 }
 
 

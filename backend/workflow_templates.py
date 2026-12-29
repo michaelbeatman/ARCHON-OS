@@ -940,9 +940,10 @@ def _save_custom_templates(items: List[Dict[str, Any]]) -> None:
 
 
 def list_workflow_templates() -> List[Dict[str, Any]]:
+    from backend.smb_workflow_templates import get_small_business_templates
     from backend.workflow_monetization_catalog import get_monetization_templates
 
-    builtins = _builtin_templates() + get_monetization_templates()
+    builtins = _builtin_templates() + get_small_business_templates() + get_monetization_templates()
     customs = _load_custom_templates()
     by_id = {tpl["id"]: tpl for tpl in builtins}
     for custom in customs:

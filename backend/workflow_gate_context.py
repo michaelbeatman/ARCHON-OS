@@ -307,6 +307,16 @@ def load_workflow_gate_context(
         cap = f"{float(dag['max_budget_eur']):.2f}".replace(".", ",")
         base["facts"].append({"label": "Kostengrenze", "value": f"{cap} EUR"})
     base["workflow_title"] = str(dag.get("title") or base["workflow_id"])
+    # Ein Preisvergleich haelt nur bei Bedarf an. Seine Zahlen gehoeren zu dem, was freigegeben wird.
+    try:
+        verdict = json.loads((node_rows.get(nid) or {}).get("output_json") or "{}").get("price_check")
+    except (ValueError, AttributeError):
+        verdict = None
+    if isinstance(verdict, dict):
+        base["facts"].append({"label": "Preisvergleich", "value": str(verdict.get("text") or "")})
+        warnings_own = [str(verdict.get("text") or "")]
+    else:
+        warnings_own = []
     deps: List[str] = []
     for node_def in (dag.get("nodes") or []):
         if isinstance(node_def, dict) and str(node_def.get("id") or "") == nid:
@@ -321,7 +331,7 @@ def load_workflow_gate_context(
     base["depends_on"] = deps
     upstream_out: Dict[str, Any] = {}
     missing: List[str] = []
-    warnings: List[str] = []
+    warnings: List[str] = warnings_own
 
     for dep_id in deps:
         nrow = node_rows.get(dep_id)

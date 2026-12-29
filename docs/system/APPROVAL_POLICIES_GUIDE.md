@@ -48,3 +48,18 @@ Dadurch ist jede nachträgliche Manipulation eines Schwellenwerts oder einer Fre
 | `POST` | `/api/operations/approvals/delegation` | Urlaubsmodus aktivieren/deaktivieren |
 | `GET` | `/api/operations/approvals/audit-chain` | Die letzten Kettenglieder des Audit-Logs abrufen |
 | `GET` | `/api/operations/approvals/audit-verify` | Vollständige mathematische Kettenprüfung ausführen |
+
+## Preiszuschlag-Regel (Bereich Finanzen)
+
+Ändert sich ein Preis nach der Freigabe, gilt die alte Freigabe nur weiter, wenn der Aufschlag **höchstens 2 Prozent
+und höchstens 100 Euro** der freigegebenen Gesamtsumme beträgt. Der niedrigere Wert gewinnt. Genau auf der Grenze
+läuft es weiter, darüber hält der Ablauf an und fragt über den normalen Haltepunkt (Handy, Telegram, „Für dich“).
+
+- Einstellbar unter Freigaberegeln, Finanzen: `finance_surcharge_percent` und `finance_surcharge_max_eur`. Der Wert 0
+  heißt: bei jedem Aufschlag fragen. Jede Änderung steht im Prüfpfad.
+- Verglichen wird immer mit der Summe, die ein Mensch freigegeben hat, nicht mit einem schon erhöhten Preis.
+- Die Regel gilt auch für kleine Beträge. Die feste Freigabe bis 50 Euro hebt sie nicht auf.
+- Archon fragt außerdem nach, wenn ein Betrag fehlt oder nicht eindeutig lesbar ist, nicht im Beleg steht, nicht auf
+  Euro lautet oder eine der vorgeschalteten Prüfungen nicht sauber ist.
+- Gerechnet wird in `backend/price_tolerance.py` ohne Sprachmodell. Im Workflow-Studio heißt der Baustein
+  „Preis mit Freigabe vergleichen“ (`price_check`). Er ersetzt kein Gate vor Bausteinen mit Außenwirkung.

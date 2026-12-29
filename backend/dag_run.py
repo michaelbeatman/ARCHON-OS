@@ -66,7 +66,11 @@ from backend.dag_validation import (
     _extract_edge_map,
     compute_node_fingerprint,
 )
-from backend.node_plugin_params import describe_node_plugin_run, node_plugin_requires_hitl
+from backend.node_plugin_params import (
+    describe_node_plugin_run,
+    merged_plugin_params,
+    node_plugin_requires_hitl,
+)
 
 logger = logging.getLogger("archon.workflow_dag")
 
@@ -307,8 +311,8 @@ async def _claim_node_budget(run: _DagRun, nid: str, node: Dict[str, Any]) -> tu
     _run_cap = float(dag_def.get("max_budget_eur") or 0.0)
     if _run_cap <= 0.0:
         return True, None
-    # Ein reiner Haltepunkt kostet nichts und darf nie am Budget scheitern.
-    if str(node.get("type") or "").lower() == "gate":
+    # Haltepunkte, Preisvergleich und Entwurf kosten nichts und duerfen nie am Budget scheitern.
+    if str(node.get("type") or "").lower() in ("gate", "price_check", "email_draft"):
         return True, _run_cap
     _spent = sum(
         float((v or {}).get("cost_usd") or 0.0)
@@ -493,6 +497,25 @@ async def _run_fanout_node(run: _DagRun, call: _DagNodeCall) -> tuple[Dict[str, 
     return {"status": "error", "quorum_met": False, "ok_count": len(ok_results), "required": quorum}, "failed"
 
 
+async def _run_price_check_node(run: _DagRun, call: _DagNodeCall) -> tuple[Dict[str, Any], str]:
+    """Preiszuschlag-Regel: innerhalb der Grenzen weiter, sonst normaler Haltepunkt."""
+    from backend.workflow_nodes.business_nodes import BUSINESS_NODE_PLUGINS, check_price
+
+    params = merged_plugin_params(BUSINESS_NODE_PLUGINS["price_check"], call.node, call.upstream)
+    verdict = await asyncio.to_thread(check_price, params)
+    text = verdict["text"]
+    if verdict["needs_human"] and run.approvals.get(call.nid) is not True:
+        call.node = {**call.node, "prompt": text}
+        out, st = await _hold_or_reject_at_gate(
+            run, call, "Neuer Preis abgelehnt.", f"Wartet auf deine Freigabe.\n{text}"
+        )
+        return {**out, "price_check": verdict}, st
+    if verdict["needs_human"]:
+        text = f"{text}\nEin Mensch hat den neuen Preis freigegeben."
+    await asyncio.to_thread(_update_kanban_task_status, call.node.get("kanban_task_id"), "done", result=text)
+    return {"status": "success", "content": text, "price_check": verdict}, "completed"
+
+
 async def _dispatch_node(run: _DagRun, call: _DagNodeCall) -> tuple[Dict[str, Any], str]:
     """Führt den Node nach Typ aus; liefert (Ausgabe, Node-Status)."""
     approved = run.approvals.get(call.nid) is True
@@ -517,6 +540,8 @@ async def _dispatch_node(run: _DagRun, call: _DagNodeCall) -> tuple[Dict[str, An
         }, "awaiting_gate"
     if call.ntype == "quality_gate":
         return await _run_quality_gate_node(call)
+    if call.ntype == "price_check":
+        return await _run_price_check_node(run, call)
     if call.ntype in ("map", "dynamic_fanout"):
         return await _run_map_node(run, call)
     if call.ntype == "fanout":

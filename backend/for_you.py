@@ -231,7 +231,7 @@ def _gate_definition(workflow_id: str, node_id: str) -> Dict[str, Any]:
     from backend.workflow_templates import get_workflow_template
 
     nodes = (get_workflow_template(workflow_id) or {}).get("nodes") or []
-    gates = [n for n in nodes if n.get("type") == "gate" or n.get("require_hitl")]
+    gates = [n for n in nodes if n.get("type") in ("gate", "price_check") or n.get("require_hitl")]
     node: Dict[str, Any] = next((n for n in gates if n.get("id") == node_id), {})
     actions = [a for a in (node.get("user_actions") or []) if a in _DEFAULT_INSTRUCTION] or ["freigeben"]
     return {
@@ -371,6 +371,9 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
         "content_hash": resolve_decision_content_hash(task["id"], decision, gate_context=context),
         **gate,
     }
+    price_text = next((str(f.get("value") or "") for f in facts if f.get("label") == "Preisvergleich"), "")
+    if price_text:
+        item["exact_text"] = price_text
     topic = script["titel"] or _topic_from_title(task["title"])
     item["topic"] = topic
     return item, context, {"script": script, "session": session}

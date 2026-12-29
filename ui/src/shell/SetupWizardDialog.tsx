@@ -12,7 +12,8 @@
  * `archon:open-dialog {name: "openArchonSetupWizard"}` (DialogHost).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge, Button, FormField, Input, Modal, Select } from "@/components/ui";
+import { Check } from "lucide-react";
+import { Badge, Button, Fold, FormField, Hint, Input, Modal, PillFilter, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { SetupCompanionServicesCard } from "./SetupCompanionServicesCard";
 import { MobileAccessCard } from "@/views/settings/MobileAccessCard";
@@ -37,7 +38,7 @@ const WIZARD_STRINGS = {
     "brand_preset_compact": "Kompakt-Emblem",
     "brand_preset_badge": "Classic Badge",
     "apikey_keep_placeholder": "•••••••• (gespeichert — leer lassen zum Behalten)",
-    "step1_title": "Unternehmens- & Mandanten-Stammdaten",
+    "step1_title": "Wie heißt deine Firma?",
     "step1_desc": "Basis für Briefbögen, Angebote, Rechnungen, Verträge und Boardroom-Dossiers. Wird ausschließlich lokal gespeichert.",
     "brand_section": "CI-Brand & Ecken-Logo (Sidebar oben links)",
     "brand_desc": "Wählen Sie das Logo für die Ecke oben links aus oder laden Sie Ihr eigenes Firmenlogo hoch.",
@@ -64,8 +65,8 @@ const WIZARD_STRINGS = {
     "language": "System- & Direktiven-Sprache",
     "lang_en": "English (International)",
     "lang_de": "Deutsch (DACH)",
-    "step2_title": "KI-Provider & Zero-Egress Datenschutz-Routing",
-    "step2_desc": "Verbinden Sie Cloud-APIs, lokale Modelle (Ollama / LM Studio) oder OmniRoute. API-Keys werden gehärtet (chmod 0600) abgelegt.",
+    "step2_title": "Womit sollen deine Agenten denken?",
+    "step2_desc": "Ein Anbieter reicht. Weitere gehen später in den Einstellungen. Schlüssel bleiben auf diesem Rechner.",
     "zero_egress_title": "Zero-Egress Datenschutz-Routing erzwingen (DSGVO / Lokal)",
     "zero_egress_desc": "Sensible Finanz-, Vertrags-, Personal- und CRM-Daten verbleiben strikt auf lokalen LLMs (Ollama / LM Studio) und verlassen Ihr System nie.",
     "local_badge": "Lokal / Self-Hosted",
@@ -76,8 +77,8 @@ const WIZARD_STRINGS = {
     "base_url_label": "Endpunkt-URL",
     "testing_btn": "Prüfe...",
     "test_btn": "Verbindung testen",
-    "step3_title": "Kommunikationskanäle & Obsidian Second Brain",
-    "step3_desc": "Optionale Anbindungen für E-Mail-Postfach, Telegram-Steuerung und Ihren lokalen Obsidian-Wissensspeicher.",
+    "step3_title": "Wie sollen sie dich erreichen?",
+    "step3_desc": "Alles freiwillig. Du kannst es auch später einrichten.",
     "vault_section": "Obsidian Second Brain Vault",
     "vault_path": "Pfad zum Obsidian-Vault",
     "vault_placeholder": "./obsidian_vault",
@@ -92,8 +93,8 @@ const WIZARD_STRINGS = {
     "tg_token": "Telegram Bot-Token (@BotFather)",
     "tg_chat_id": "Autorisierte Chat-ID",
     "tg_verify": "Telegram-Bot beim Abschließen live via getMe prüfen",
-    "step_int_title": "n8n Agent Harness & Externe Zugangsdaten (Credential Vault)",
-    "step_int_desc": "Verbinden Sie Ihre deterministische n8n-Workflow-Engine, das ARCHON CRM (PocketBase) sowie externe API-Schlüssel (gehärtet mit chmod 0600 in .env gespeichert).",
+    "step_int_title": "Welche Dienste sollen sie nutzen?",
+    "step_int_desc": "Alles freiwillig. Zugangsdaten bleiben auf diesem Rechner.",
     "n8n_section": "n8n Workflow-Engine & Deterministischer Agent Harness",
     "n8n_url": "n8n Instanz-URL",
     "n8n_webhook_path": "Ausführungs-Webhook-Pfad",
@@ -109,37 +110,57 @@ const WIZARD_STRINGS = {
     "dms_desc": "Archon meldet sich alle zwei Minuten bei einem Dienst auf einem anderen Rechner, z. B. Healthchecks.io oder Uptime Kuma. Bleibt die Meldung aus, schlägt dieser Dienst Alarm. Auf einem Laptop kann es aus bleiben. Später änderbar unter Einstellungen > Container, dort steht auch der Alertmanager.",
     "dms_enable": "Lebenszeichen senden",
     "dms_url": "Adresse des Empfängers",
-    "step4_title": "Spezialisten-Domänen aktivieren (70 Spezialisten)",
+    "step4_title": "Welche Agenten brauchst du?",
     "step4_desc": "Wählen Sie die aktiven Fachbereiche für Mission Control und den AI Boardroom. Die kompakten SOUL-Direktiven werden automatisch synchronisiert.",
     "select_all": "Alle auswählen (8)",
     "select_core": "Nur Kern-Domänen",
     "specialists_count": "{count} Spezialisten",
     "no_domains_hint": "Keine Domänen vom Server geladen — die aktive Auswahl wird beim Abschließen übernommen.",
-    "title": "Willkommen bei Archon Agentic OS",
+    "progress": "Schritt {n} von 5, du kannst jederzeit aufhören",
+    "existing_banner_desc": "Archon ist schon eingerichtet. Deine Daten, Einstellungen und Schlüssel bleiben, wie sie sind.",
+    "step1_hint": "Name, Logo, Adresse",
+    "step2_hint": "Anbieter und Datenschutz",
+    "step3_hint": "E-Mail, Telegram, Obsidian",
+    "step4int_hint": "n8n und weitere Dienste",
+    "step5_hint": "Welche Agenten du brauchst",
+    "logo_fold": "Logo oben links",
+    "bank_fold": "Steuer und Bankdaten",
+    "selected_summary": "{domains} von {totalDomains} Bereichen, {specialists} von {totalSpecialists} Spezialisten",
+    "mobile_fold": "Zugang vom Handy",
+    "title": "Archon einrichten",
     "skipping_btn": "Wird übersprungen...",
-    "skip_btn": "Einrichtung überspringen",
+    "skip_btn": "Später",
     "back_btn": "Zurück",
     "next_btn": "Weiter",
     "saving_btn": "Speichere Konfiguration...",
     "finish_btn": "Einrichtung abschließen",
     "existing_banner_title": "Bestehende Archon-OS-Daten erkannt",
-    "step1": "1. Unternehmen & Mandant",
-    "step2": "2. KI-Provider & Zero-Egress",
-    "step3": "3. Kanäle & Vault",
-    "step4int": "4. n8n & Externe Zugänge",
-    "step5": "5. Spezialisten-Domänen",
+    "step1": "Firma",
+    "step2": "KI-Modelle",
+    "step3": "Kanäle und Notizen",
+    "step4int": "Abläufe",
+    "step5": "Team",
     "badge": "Ersteinrichtung"
   },
   "en": {
     "badge": "First-Run Setup",
-    "title": "Welcome to Archon Agentic OS",
+    "progress": "Step {n} of 5, you can stop at any time",
+    "step1_hint": "Name, logo, address",
+    "step2_hint": "Providers and privacy",
+    "step3_hint": "Email, Telegram, Obsidian",
+    "step4int_hint": "n8n and other services",
+    "step5_hint": "Which agents you need",
+    "logo_fold": "Top-left logo",
+    "bank_fold": "Tax and bank details",
+    "mobile_fold": "Access from your phone",
+    "title": "Set up Archon",
     "subtitle": "Configure your tenant, AI engines, communication channels, and specialist cadre in 5 quick steps.",
-    "step1": "1. Company & Tenant",
-    "step2": "2. AI Providers & Zero-Egress",
-    "step3": "3. Channels & Vault",
-    "step4int": "4. n8n & External Access",
-    "step5": "5. Specialist Domains",
-    "step1_title": "Company & Primary Tenant Profile",
+    "step1": "Company",
+    "step2": "AI models",
+    "step3": "Channels and notes",
+    "step4int": "Automation",
+    "step5": "Team",
+    "step1_title": "What is your company called?",
     "step1_desc": "Used for corporate letterheads, invoices, contracts, and executive syntheses. Stored locally on your instance.",
     "brand_section": "CI Brand & Corner Logo (Top-Left Sidebar)",
     "brand_desc": "Choose which logo appears in the top-left corner of your workspace or upload a custom company mark.",
@@ -182,9 +203,9 @@ const WIZARD_STRINGS = {
     "art4_operator_role_placeholder": "Managing Director / Operator",
     "art4_confirm": "I confirm AI literacy per EU AI Act Art. 4 & HITL approval protocol (unlocks all tiers incl. HIGH_RISK).",
     "existing_banner_title": "Existing Archon OS Data Detected",
-    "existing_banner_desc": "Skipping keeps all existing databases, settings, and API keys untouched. You can reopen this assistant anytime in Settings.",
-    "step2_title": "AI Providers & Zero-Egress Privacy Routing",
-    "step2_desc": "Connect cloud APIs, local engines (Ollama / LM Studio), or OmniRoute. Secret keys are saved with strict 0600 permissions.",
+    "existing_banner_desc": "Archon is already set up. Your data, settings and keys stay as they are.",
+    "step2_title": "What should your agents think with?",
+    "step2_desc": "One provider is enough. You can add more in Settings. Keys stay on this computer.",
     "zero_egress_title": "Enforce Zero-Egress Privacy Routing (GDPR / Strict Local)",
     "zero_egress_desc": "Sensitive finance, legal, HR, and CRM payloads stay strictly on local LLMs (Ollama / LM Studio) and never leave your machine.",
     "configured_badge": "Configured",
@@ -196,8 +217,8 @@ const WIZARD_STRINGS = {
     "test_btn": "Test Connection",
     "testing_btn": "Probing...",
     "models_unit": "models",
-    "step3_title": "Communication Channels & Second Brain Vault",
-    "step3_desc": "Optional integrations for email inbox/dispatch, Telegram mobile command, and Obsidian Markdown sync.",
+    "step3_title": "How should they reach you?",
+    "step3_desc": "All optional. You can set this up later.",
     "vault_section": "Obsidian Second Brain Vault",
     "vault_path": "Vault Directory Path",
     "vault_placeholder": "./obsidian_vault",
@@ -212,8 +233,8 @@ const WIZARD_STRINGS = {
     "tg_token": "Telegram Bot Token (@BotFather)",
     "tg_chat_id": "Authorized Chat ID",
     "tg_verify": "Verify Telegram Bot via getMe upon completion",
-    "step_int_title": "n8n Automation Harness & External Credentials Vault",
-    "step_int_desc": "Connect your deterministic n8n workflow engine, ARCHON CRM PocketBase bridge, and external API credentials (stored encrypted/0600 in .env).",
+    "step_int_title": "Which services should they use?",
+    "step_int_desc": "All optional. Credentials stay on this computer.",
     "n8n_section": "n8n Workflow Engine & Agent Harness",
     "n8n_url": "n8n Instance URL",
     "n8n_webhook_path": "Execution Webhook Path",
@@ -229,7 +250,7 @@ const WIZARD_STRINGS = {
     "dms_desc": "Archon reports every two minutes to a service on another machine, e.g. Healthchecks.io or Uptime Kuma. If the report stops, that service raises the alarm. You can leave this off on a laptop. Change it later under Settings > Container, where you also find the Alertmanager.",
     "dms_enable": "Send heartbeat",
     "dms_url": "Receiver address",
-    "step4_title": "Activate Specialist Domains (70 Specialists)",
+    "step4_title": "Which agents do you need?",
     "step4_desc": "Select which specialist departments should be active in Mission Control and the AI Boardroom. Compact SOUL directives will be synchronized automatically.",
     "select_all": "Select All (8)",
     "select_core": "Core Business Only",
@@ -237,7 +258,7 @@ const WIZARD_STRINGS = {
     "specialists_count": "{count} Specialists",
     "err_domain_required": "Please keep at least one specialist domain enabled.",
     "no_domains_hint": "No domains loaded from server — the active selection will be applied on completion.",
-    "skip_btn": "Skip Setup",
+    "skip_btn": "Later",
     "skipping_btn": "Skipping...",
     "back_btn": "Back",
     "next_btn": "Continue",
@@ -862,10 +883,39 @@ export function SetupWizardDialog() {
           {wt("step1_desc")}
         </p>
       </div>
-      <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-        <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-          {wt("brand_section")}
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <FormField label={wt("company_name")}>
+          <Input
+            value={form.company_name}
+            placeholder={wt("company_name_placeholder")}
+            onChange={(e) => patch({ company_name: e.target.value })}
+          />
+        </FormField>
+        <FormField label={wt("legal_form")}>
+          <Input
+            value={form.legal_form}
+            placeholder={wt("legal_form_placeholder")}
+            onChange={(e) => patch({ legal_form: e.target.value })}
+          />
+        </FormField>
+        <div className="sm:col-span-2">
+          <FormField label={wt("address")}>
+            <Input
+              value={form.address}
+              placeholder={wt("address_placeholder")}
+              onChange={(e) => patch({ address: e.target.value })}
+            />
+          </FormField>
         </div>
+        <FormField label={wt("language")}>
+          <Select value={form.language} onChange={(e) => applyLanguageField(e.target.value)} aria-label={wt("language")}>
+            <option value="en">{wt("lang_en")}</option>
+            <option value="de">{wt("lang_de")}</option>
+          </Select>
+        </FormField>
+      </div>
+      <Fold label={wt("logo_fold")}>
+        <div className="space-y-2.5 pt-2">
         <p className="text-xs text-[var(--text-muted)]">
           {wt("brand_desc")}
         </p>
@@ -882,7 +932,7 @@ export function SetupWizardDialog() {
               className={cn(
                 "flex w-32 cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-lg)] border bg-[var(--surface-card)] p-2.5 transition",
                 form.logo_url === preset.url
-                  ? "border-[var(--ds-accent)] ring-2 ring-[var(--ds-accent)]/30"
+                  ? "border-[var(--ds-text-primary)] "
                   : "border-[var(--border-subtle)] hover:border-[var(--border-default)]",
               )}
             >
@@ -936,50 +986,29 @@ export function SetupWizardDialog() {
             <strong className="block text-[var(--text-primary)]">
               {wt("brand_corner_preview")}
             </strong>
-            <span className="break-all font-mono font-sans! text-xs">
+            <span className="break-all text-xs">
               {form.logo_url.startsWith("data:") ? "Custom Uploaded Image (Base64)" : form.logo_url}
             </span>
           </div>
         </div>
-      </section>
-      <div className="grid gap-2.5 sm:grid-cols-2">
-        <FormField label={wt("company_name")}>
-          <Input
-            value={form.company_name}
-            placeholder={wt("company_name_placeholder")}
-            onChange={(e) => patch({ company_name: e.target.value })}
-          />
-        </FormField>
-        <FormField label={wt("legal_form")}>
-          <Input
-            value={form.legal_form}
-            placeholder={wt("legal_form_placeholder")}
-            onChange={(e) => patch({ legal_form: e.target.value })}
-          />
-        </FormField>
-        <div className="sm:col-span-2">
-          <FormField label={wt("address")}>
-            <Input
-              value={form.address}
-              placeholder={wt("address_placeholder")}
-              onChange={(e) => patch({ address: e.target.value })}
-            />
-          </FormField>
         </div>
+      </Fold>
+      <Fold label={wt("bank_fold")}>
+        <div className="grid gap-2.5 pt-2 sm:grid-cols-2">
         <FormField label={wt("tax_id")}>
-          <Input className="font-mono font-sans!"  value={form.tax_id} placeholder={wt("tax_id_placeholder")} onChange={(e) => patch({ tax_id: e.target.value })} />
+          <Input value={form.tax_id} placeholder={wt("tax_id_placeholder")} onChange={(e) => patch({ tax_id: e.target.value })} />
         </FormField>
         <FormField label={wt("vat_id")}>
-          <Input className="font-mono font-sans!"  value={form.vat_id} placeholder={wt("vat_id_placeholder")} onChange={(e) => patch({ vat_id: e.target.value })} />
+          <Input value={form.vat_id} placeholder={wt("vat_id_placeholder")} onChange={(e) => patch({ vat_id: e.target.value })} />
         </FormField>
         <FormField label={wt("iban")}>
-          <Input className="font-mono font-sans!"  value={form.iban} placeholder={wt("iban_placeholder")} onChange={(e) => patch({ iban: e.target.value })} />
+          <Input value={form.iban} placeholder={wt("iban_placeholder")} onChange={(e) => patch({ iban: e.target.value })} />
         </FormField>
         <FormField label={wt("bic")}>
-          <Input className="font-mono font-sans!"  value={form.bic} placeholder={wt("bic_placeholder")} onChange={(e) => patch({ bic: e.target.value })} />
+          <Input value={form.bic} placeholder={wt("bic_placeholder")} onChange={(e) => patch({ bic: e.target.value })} />
         </FormField>
         <FormField label={wt("currency")}>
-          <Select value={form.currency} onChange={(e) => patch({ currency: e.target.value })} className="font-mono font-sans!" aria-label={wt("currency")}>
+          <Select value={form.currency} onChange={(e) => patch({ currency: e.target.value })} aria-label={wt("currency")}>
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -987,13 +1016,8 @@ export function SetupWizardDialog() {
             ))}
           </Select>
         </FormField>
-        <FormField label={wt("language")}>
-          <Select value={form.language} onChange={(e) => applyLanguageField(e.target.value)} aria-label={wt("language")}>
-            <option value="en">{wt("lang_en")}</option>
-            <option value="de">{wt("lang_de")}</option>
-          </Select>
-        </FormField>
-      </div>
+        </div>
+      </Fold>
       <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-[12.5px] font-bold text-[var(--text-primary)]">{wt("art4_section")}</div>
@@ -1025,7 +1049,7 @@ export function SetupWizardDialog() {
             type="checkbox"
             checked={form.art4_confirmed}
             onChange={(e) => patch({ art4_confirmed: e.target.checked })}
-            className="mt-0.5 accent-[var(--ds-accent)]"
+            className="mt-0.5 accent-[var(--ds-text-primary)]"
           />
           <span>{wt("art4_confirm")}</span>
         </label>
@@ -1047,7 +1071,7 @@ export function SetupWizardDialog() {
           type="checkbox"
           checked={form.zero_egress}
           onChange={(e) => patch({ zero_egress: e.target.checked })}
-          className="mt-0.5 accent-[var(--ds-accent)]"
+          className="mt-0.5 accent-[var(--ds-text-primary)]"
         />
         <span>
           <span className="block text-sm font-bold text-[var(--text-primary)]">
@@ -1093,7 +1117,7 @@ export function SetupWizardDialog() {
                   <Input
                     type="password"
                     autoComplete="off"
-                    className="min-w-[220px] flex-1 font-mono font-sans!"
+                    className="min-w-[220px] flex-1"
                     value={form.providerKeys[p.id] || ""}
                     placeholder={p.configured ? keepPh : wt("apikey_placeholder")}
                     onChange={(e) => patchProviderKey(p.id, e.target.value)}
@@ -1102,7 +1126,7 @@ export function SetupWizardDialog() {
                 ) : null}
                 {p.is_local ? (
                   <Input
-                    className="min-w-[220px] flex-1 font-mono font-sans!"
+                    className="min-w-[220px] flex-1"
                     value={form.providerUrls[p.id] ?? p.default_base_url ?? ""}
                     placeholder={p.default_base_url || ""}
                     onChange={(e) => patchProviderUrl(p.id, e.target.value)}
@@ -1131,57 +1155,58 @@ export function SetupWizardDialog() {
             {wt("step3_desc")}
           </p>
         </div>
-        <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {wt("vault_section")}
-          </div>
+        <Fold label={wt("vault_section")}>
+          <div className="space-y-2.5 pt-2">
           <FormField label={wt("vault_path")}>
-            <Input className="font-mono font-sans!"  value={form.obsidian_vault_path} placeholder={wt("vault_placeholder")} onChange={(e) => patch({ obsidian_vault_path: e.target.value })} />
+            <Input value={form.obsidian_vault_path} placeholder={wt("vault_placeholder")} onChange={(e) => patch({ obsidian_vault_path: e.target.value })} />
           </FormField>
-        </section>
-        <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {wt("email_section")}
-          </div>
+                  </div>
+        </Fold>
+        <Fold label={wt("email_section")}>
+          <div className="space-y-2.5 pt-2">
           <div className="grid gap-2.5 sm:grid-cols-2">
             <FormField label={wt("imap_host")}>
-              <Input className="font-mono font-sans!"  value={form.imap_host} placeholder="imap.example.com" onChange={(e) => patch({ imap_host: e.target.value })} />
+              <Input value={form.imap_host} placeholder="imap.example.com" onChange={(e) => patch({ imap_host: e.target.value })} />
             </FormField>
             <FormField label={wt("imap_port")}>
-              <Input className="font-mono font-sans!"  type="number" min={1} max={65535} value={form.imap_port} onChange={(e) => patch({ imap_port: Number(e.target.value) || 993 })} />
+              <Input type="number" min={1} max={65535} value={form.imap_port} onChange={(e) => patch({ imap_port: Number(e.target.value) || 993 })} />
             </FormField>
             <FormField label={wt("smtp_host")}>
-              <Input className="font-mono font-sans!"  value={form.smtp_host} placeholder="smtp.example.com" onChange={(e) => patch({ smtp_host: e.target.value })} />
+              <Input value={form.smtp_host} placeholder="smtp.example.com" onChange={(e) => patch({ smtp_host: e.target.value })} />
             </FormField>
             <FormField label={wt("smtp_port")}>
-              <Input className="font-mono font-sans!"  type="number" min={1} max={65535} value={form.smtp_port} onChange={(e) => patch({ smtp_port: Number(e.target.value) || 587 })} />
+              <Input type="number" min={1} max={65535} value={form.smtp_port} onChange={(e) => patch({ smtp_port: Number(e.target.value) || 587 })} />
             </FormField>
             <FormField label={wt("email_user")}>
-              <Input className="font-mono font-sans!"  value={form.email_user} placeholder="ops@example.com" onChange={(e) => patch({ email_user: e.target.value })} />
+              <Input value={form.email_user} placeholder="ops@example.com" onChange={(e) => patch({ email_user: e.target.value })} />
             </FormField>
             <FormField label={wt("email_pass")}>
-              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.email_password} placeholder={emailPassPh} onChange={(e) => patch({ email_password: e.target.value })} />
+              <Input type="password" autoComplete="off" value={form.email_password} placeholder={emailPassPh} onChange={(e) => patch({ email_password: e.target.value })} />
             </FormField>
           </div>
-        </section>
-        <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {wt("telegram_section")}
-          </div>
+                  </div>
+        </Fold>
+        <Fold label={wt("telegram_section")}>
+          <div className="space-y-2.5 pt-2">
           <div className="grid gap-2.5 sm:grid-cols-2">
             <FormField label={wt("tg_token")}>
-              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.bot_token} placeholder={tgPh} onChange={(e) => patch({ bot_token: e.target.value })} />
+              <Input type="password" autoComplete="off" value={form.bot_token} placeholder={tgPh} onChange={(e) => patch({ bot_token: e.target.value })} />
             </FormField>
             <FormField label={wt("tg_chat_id")}>
-              <Input className="font-mono font-sans!"  value={form.chat_id} placeholder="e.g. 123456789" onChange={(e) => patch({ chat_id: e.target.value })} />
+              <Input value={form.chat_id} placeholder="e.g. 123456789" onChange={(e) => patch({ chat_id: e.target.value })} />
             </FormField>
             <label className="flex cursor-pointer items-center gap-2 sm:col-span-2">
-              <input type="checkbox" checked={form.verify_telegram} onChange={(e) => patch({ verify_telegram: e.target.checked })} className="accent-[var(--ds-accent)]" />
+              <input type="checkbox" checked={form.verify_telegram} onChange={(e) => patch({ verify_telegram: e.target.checked })} className="accent-[var(--ds-text-primary)]" />
               <span className="text-xs text-[var(--text-primary)]">{wt("tg_verify")}</span>
             </label>
           </div>
-        </section>
-        <MobileAccessCard compact />
+                  </div>
+        </Fold>
+        <Fold label={wt("mobile_fold")}>
+          <div className="pt-2">
+            <MobileAccessCard compact />
+          </div>
+        </Fold>
       </div>
     );
   };
@@ -1203,12 +1228,9 @@ export function SetupWizardDialog() {
             {wt("step_int_desc")}
           </p>
         </div>
-        <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {wt("n8n_section")}
-            </div>
-            <div className="flex items-center gap-2">
+        <Fold label={wt("n8n_section")}>
+          <div className="space-y-2.5 pt-2">
+            <div className="flex items-center justify-end gap-2">
               {n8nProbe ? (
                 <Badge tone={n8nProbe.ok ? "success" : "danger"} className="text-xs">
                   {n8nProbe.detail || ""}
@@ -1218,28 +1240,25 @@ export function SetupWizardDialog() {
                 {probing.int_n8n ? wt("testing_btn") : wt("test_btn")}
               </Button>
             </div>
-          </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <FormField label={wt("n8n_url")}>
-              <Input className="font-mono font-sans!"  value={form.n8n_url} placeholder="http://localhost:5678" onChange={(e) => patch({ n8n_url: e.target.value })} />
+              <Input value={form.n8n_url} placeholder="http://localhost:5678" onChange={(e) => patch({ n8n_url: e.target.value })} />
             </FormField>
             <FormField label={wt("n8n_webhook_path")}>
-              <Input className="font-mono font-sans!"  value={form.n8n_webhook_path} placeholder="/webhook/archon-execution" onChange={(e) => patch({ n8n_webhook_path: e.target.value })} />
+              <Input value={form.n8n_webhook_path} placeholder="/webhook/archon-execution" onChange={(e) => patch({ n8n_webhook_path: e.target.value })} />
             </FormField>
             <FormField label={wt("n8n_api_key")}>
-              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.n8n_api_key} placeholder={n8nKeyPh} onChange={(e) => patch({ n8n_api_key: e.target.value })} />
+              <Input type="password" autoComplete="off" value={form.n8n_api_key} placeholder={n8nKeyPh} onChange={(e) => patch({ n8n_api_key: e.target.value })} />
             </FormField>
             <FormField label={wt("n8n_webhook_secret")}>
-              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.n8n_webhook_secret} placeholder={n8nSecPh} onChange={(e) => patch({ n8n_webhook_secret: e.target.value })} />
+              <Input type="password" autoComplete="off" value={form.n8n_webhook_secret} placeholder={n8nSecPh} onChange={(e) => patch({ n8n_webhook_secret: e.target.value })} />
             </FormField>
           </div>
-        </section>
-        <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {wt("ext_vault_section")}
-            </div>
-            <div className="flex items-center gap-2">
+                  </div>
+        </Fold>
+        <Fold label={wt("ext_vault_section")}>
+          <div className="space-y-2.5 pt-2">
+            <div className="flex items-center justify-end gap-2">
               {pbProbe ? (
                 <Badge tone={pbProbe.ok ? "success" : "danger"} className="text-xs">
                   {pbProbe.detail || ""}
@@ -1249,42 +1268,41 @@ export function SetupWizardDialog() {
                 {probing.int_pocketbase ? wt("testing_btn") : "CRM Test"}
               </Button>
             </div>
-          </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <FormField label={wt("pb_url")}>
-              <Input className="font-mono font-sans!"  value={form.pocketbase_url} placeholder="http://127.0.0.1:8090" onChange={(e) => patch({ pocketbase_url: e.target.value })} />
+              <Input value={form.pocketbase_url} placeholder="http://127.0.0.1:8090" onChange={(e) => patch({ pocketbase_url: e.target.value })} />
             </FormField>
             <FormField label={wt("firecrawl_key")}>
-              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.firecrawl_api_key} placeholder={fcPh} onChange={(e) => patch({ firecrawl_api_key: e.target.value })} />
+              <Input type="password" autoComplete="off" value={form.firecrawl_api_key} placeholder={fcPh} onChange={(e) => patch({ firecrawl_api_key: e.target.value })} />
             </FormField>
             <FormField label={wt("linkedin_token")}>
-              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.linkedin_access_token} placeholder={liPh} onChange={(e) => patch({ linkedin_access_token: e.target.value })} />
+              <Input type="password" autoComplete="off" value={form.linkedin_access_token} placeholder={liPh} onChange={(e) => patch({ linkedin_access_token: e.target.value })} />
             </FormField>
             <FormField label={wt("github_token")}>
-              <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.github_token} placeholder={ghPh} onChange={(e) => patch({ github_token: e.target.value })} />
+              <Input type="password" autoComplete="off" value={form.github_token} placeholder={ghPh} onChange={(e) => patch({ github_token: e.target.value })} />
             </FormField>
             <div className="sm:col-span-2">
               <FormField label={wt("brave_key")}>
-                <Input className="font-mono font-sans!"  type="password" autoComplete="off" value={form.brave_api_key} placeholder={brPh} onChange={(e) => patch({ brave_api_key: e.target.value })} />
+                <Input type="password" autoComplete="off" value={form.brave_api_key} placeholder={brPh} onChange={(e) => patch({ brave_api_key: e.target.value })} />
               </FormField>
             </div>
           </div>
-        </section>
-        <section className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {wt("dms_section")}
-          </div>
+                  </div>
+        </Fold>
+        <Fold label={wt("dms_section")}>
+          <div className="space-y-2.5 pt-2">
           <p className="text-xs leading-snug text-[var(--text-muted)]">{wt("dms_desc")}</p>
           <div className="grid gap-2.5">
             <label className="flex cursor-pointer items-center gap-2">
-              <input type="checkbox" checked={form.dead_man_switch_enabled} onChange={(e) => patch({ dead_man_switch_enabled: e.target.checked })} className="accent-[var(--ds-accent)]" />
+              <input type="checkbox" checked={form.dead_man_switch_enabled} onChange={(e) => patch({ dead_man_switch_enabled: e.target.checked })} className="accent-[var(--ds-text-primary)]" />
               <span className="text-xs text-[var(--text-primary)]">{wt("dms_enable")}</span>
             </label>
             <FormField label={wt("dms_url")}>
-              <Input className="font-mono font-sans!" disabled={!form.dead_man_switch_enabled} value={form.heartbeat_webhook_url} placeholder={asString(heartbeat.url_hint) || "https://hc-ping.com/…"} onChange={(e) => patch({ heartbeat_webhook_url: e.target.value })} />
+              <Input disabled={!form.dead_man_switch_enabled} value={form.heartbeat_webhook_url} placeholder={asString(heartbeat.url_hint) || "https://hc-ping.com/…"} onChange={(e) => patch({ heartbeat_webhook_url: e.target.value })} />
             </FormField>
           </div>
-        </section>
+                  </div>
+        </Fold>
       </div>
     );
   };
@@ -1349,7 +1367,7 @@ export function SetupWizardDialog() {
                 className={cn(
                   "flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-lg)] border p-3 transition",
                   checked
-                    ? "border-[var(--ds-accent)] bg-[var(--surface-subtle)]"
+                    ? "border-[var(--ds-text-primary)] bg-[var(--surface-subtle)]"
                     : "border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-[var(--border-default)]",
                 )}
               >
@@ -1357,7 +1375,7 @@ export function SetupWizardDialog() {
                   type="checkbox"
                   checked={checked}
                   onChange={(e) => toggleDomain(d.id, e.target.checked)}
-                  className="mt-0.5 accent-[var(--ds-accent)]"
+                  className="mt-0.5 accent-[var(--ds-text-primary)]"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
@@ -1443,7 +1461,7 @@ export function SetupWizardDialog() {
                       className={cn(
                         "flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-xs transition",
                         checked
-                          ? "border-[var(--ds-accent)] bg-[var(--surface-subtle)]"
+                          ? "border-[var(--ds-text-primary)] bg-[var(--surface-subtle)]"
                           : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] opacity-75",
                       )}
                     >
@@ -1460,14 +1478,14 @@ export function SetupWizardDialog() {
                             return next;
                           });
                         }}
-                        className="accent-[var(--ds-accent)]"
+                        className="accent-[var(--ds-text-primary)]"
                       />
                       <span className="min-w-0 flex-1 truncate">
                         <strong className="text-[var(--text-primary)]">{p.person_name || p.name}</strong>
                         <span className="ml-1 text-xs text-[var(--text-muted)]">({p.name})</span>
                       </span>
                       {!checked && (
-                        <span className="shrink-0 font-mono font-sans! text-xs font-bold text-[var(--text-muted)]">Zzz</span>
+                        <span className="shrink-0 text-xs font-bold text-[var(--text-muted)]">Zzz</span>
                       )}
                     </label>
                   );
@@ -1485,7 +1503,7 @@ export function SetupWizardDialog() {
       onClose={close}
       size="3xl"
       title={wt("title")}
-      subtitle={wt(STEP_KEYS[step] ?? "step1")}
+      subtitle={wt("progress", { n: step + 1 })}
       footer={
         <>
           <Button variant="ghost" size="sm" className="mr-auto" disabled={busy} onClick={() => void handleSkip()}>
@@ -1524,69 +1542,48 @@ export function SetupWizardDialog() {
         </>
       }
     >
-      <div className="space-y-4">
-        <div className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-0.5 font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {wt("badge")}
-            </span>
-            <div className="inline-flex overflow-hidden rounded-full border border-[var(--border-subtle)]" role="group" aria-label="Wizard language">
-              {(["en", "de"] as const).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => switchWizardLang(l)}
-                  aria-pressed={wizardLang === l}
+      <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="space-y-3 self-start sm:sticky sm:top-0">
+          <div className="space-y-1" role="tablist" aria-label="Einrichtungsschritte">
+            {STEP_KEYS.map((key, idx) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={idx === step}
+                onClick={() => gotoStep(idx)}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-3 rounded-[10px] border p-2 text-left",
+                  idx === step ? "border-[var(--ds-text-primary)]" : "border-transparent hover:border-[var(--ds-border)]",
+                )}
+              >
+                <span
                   className={cn(
-                    "cursor-pointer px-2.5 py-1 text-xs font-bold uppercase transition",
-                    wizardLang === l
-                      ? "bg-[var(--ds-text-primary)] text-[var(--ds-bg-page)]"
-                      : "bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                    idx < step ? "bg-[var(--ds-text-primary)] text-[var(--ds-bg-surface)]" : "bg-[var(--ds-bg-subtle)]",
                   )}
                 >
-                  {l}
-                </button>
-              ))}
-            </div>
+                  {idx < step ? <Check className="h-3.5 w-3.5" aria-label="erledigt" /> : idx + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px] font-semibold">{wt(key)}</span>
+                  <span className="block truncate text-xs text-[var(--ds-text-muted)]">{wt(`${key}_hint`)}</span>
+                </span>
+              </button>
+            ))}
           </div>
-          <img src="/static/archon_os_logo.png" alt="Archon OS" className="mx-auto mt-2 h-12 w-auto object-contain" />
-          <p className="mx-auto mt-2 max-w-xl text-center text-xs leading-snug text-[var(--text-muted)]">
-            {wt("subtitle")}
-          </p>
+          <PillFilter<"de" | "en">
+            items={[
+              { id: "de", label: "Deutsch" },
+              { id: "en", label: "English" },
+            ]}
+            value={wizardLang}
+            onChange={switchWizardLang}
+            aria-label="Wizard language"
+          />
         </div>
-
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Einrichtungsschritte">
-          {STEP_KEYS.map((key, idx) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={idx === step}
-              onClick={() => gotoStep(idx)}
-              className={cn(
-                "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition",
-                idx === step
-                  ? "border-[var(--ds-accent)] bg-[var(--ds-accent)] text-white"
-                  : idx < step
-                    ? "border-[var(--ds-success)] bg-[var(--ds-success-soft)] text-[var(--ds-success)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-              )}
-            >
-              {wt(key)}
-            </button>
-          ))}
-        </div>
-
-        {existingDetected && (
-          <div className="rounded-[var(--radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-xs text-[var(--text-secondary)]">
-            <strong className="mb-0.5 block text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]">
-              {wt("existing_banner_title")}
-            </strong>
-            <span>
-              {wt("existing_banner_desc")}
-            </span>
-          </div>
-        )}
+        <div className="min-w-0 space-y-4">
+        {existingDetected ? <Hint tone="neutral">{wt("existing_banner_desc")}</Hint> : null}
 
         {step === 0 && renderStep1()}
         {step === 1 && renderStep2()}
@@ -1599,6 +1596,7 @@ export function SetupWizardDialog() {
             {errorMsg}
           </div>
         )}
+        </div>
       </div>
     </Modal>
   );

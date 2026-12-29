@@ -166,6 +166,19 @@ def test_omnivoice_speaks_and_clones_only_with_consent(server, folder):
     assert b'name="ref_audio"' in server.body("/v1/audio/speech/clone")
 
 
+def test_ace_step_waits_and_fetches_the_song(server, folder):
+    done = {"task_id": "t1", "status": 1, "result": json.dumps([{"file": "/v1/audio?path=%2Ftmp%2Fa.mp3", "status": 1}])}
+    server.answers = {"/release_task": (200, {"data": {"task_id": "t1", "status": "queued"}, "code": 200}),
+                      "/query_result": (200, {"data": [done]}), "/v1/audio": (200, b"ID3lied")}
+    result = _run("acestep", {"prompt": "ruhig", "duration_sec": "30"}, {"server_url": server.url}, folder)
+    assert result["status"] == "ok" and Path(result["audio_path"]).read_bytes() == b"ID3lied"
+    sent = json.loads(server.body("/release_task"))
+    assert (sent["audio_duration"], sent["lyrics"], sent["batch_size"]) == (30.0, "[Instrumental]", 1)
+    server.answers["/query_result"] = (200, {"data": [{"task_id": "t1", "status": 2, "result": "Speicher voll"}]})
+    result = _run("acestep", {"prompt": "ruhig"}, {"server_url": server.url}, folder)
+    assert result["error_code"] == "ACESTEP_FAILED" and "Speicher voll" in result["error"]
+
+
 def test_ocr_and_its_failure(server, folder):
     source = {"file_path": _recording(folder)}
     server.answers = {"/parse": (200, "Rechnung für Öl".encode())}

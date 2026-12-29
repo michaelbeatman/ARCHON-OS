@@ -1,0 +1,154 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "runway",
+  "name": "Runway",
+  "version": "1.0.0",
+  "description": "Videos aus Text oder einem Startbild mit Runway Gen-4.5. Runway nennt vorher den Preis.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_media.runway",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_irreversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": [
+      "fetch"
+    ]
+  },
+  "credentials": [
+    {
+      "env_key": "RUNWAYML_API_SECRET",
+      "label": "API-Schlüssel",
+      "required": true,
+      "description": "dev.runwayml.com: Organisation, API Keys",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "🎞️",
+    "banner_color": "#0f172a",
+    "logo_url": "",
+    "docs_url": "https://docs.dev.runwayml.com",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {},
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "video oder fetch (schon bezahltes Video abholen)",
+      "filename": "",
+      "default": "video"
+    },
+    "prompt": {
+      "type": "text",
+      "required": false,
+      "description": "Was soll das Video zeigen? Höchstens 1.000 Zeichen",
+      "filename": "",
+      "default": ""
+    },
+    "file_path": {
+      "type": "text",
+      "required": false,
+      "description": "Startbild oder Vorlage aus dem Arbeitsordner, optional",
+      "filename": "",
+      "default": ""
+    },
+    "model": {
+      "type": "text",
+      "required": false,
+      "description": "gen4.5 oder gen4_turbo (günstiger, nur mit Startbild)",
+      "filename": "",
+      "default": "gen4.5"
+    },
+    "duration_sec": {
+      "type": "text",
+      "required": false,
+      "description": "Länge in Sekunden, 2 bis 10",
+      "filename": "",
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "text",
+      "required": false,
+      "description": "16:9 oder 9:16, mit Startbild auch 1:1, 4:3, 3:4, 21:9",
+      "filename": "",
+      "default": "16:9"
+    },
+    "max_cost_eur": {
+      "type": "text",
+      "required": false,
+      "description": "Kostengrenze in Euro",
+      "filename": "",
+      "default": "1.00"
+    },
+    "request_id": {
+      "type": "text",
+      "required": false,
+      "description": "Nur zum Abholen: Auftragsnummer eines schon bezahlten Ergebnisses",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    },
+    "file_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Erste fertige Datei",
+      "filename": "",
+      "default": null
+    },
+    "video_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Fertiges Video",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://runwayml.com",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Runway-Entwicklerkonto mit Guthaben",
+    "note": "Mit nachgestellten Antworten geprüft, noch ohne Konto."
+  }
+}

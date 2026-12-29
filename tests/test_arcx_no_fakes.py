@@ -70,7 +70,7 @@ def test_settings_are_read_by_the_code(aex_id):
     if adapter.type == "python_module":
         files = [Path(inspect.getfile(importlib.import_module(adapter.module_path)))]
         package = adapter.module_path.split(".")[1]
-        if package in ("arcx_connectors", "arcx_local"):
+        if package in ("arcx_connectors", "arcx_local", "arcx_media"):
             files += (ROOT / "backend" / package).glob("*.py")
     elif adapter.type == "core_hook":
         files = [*(ROOT / "plugins").glob("*/plugin.py")]

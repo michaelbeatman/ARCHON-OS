@@ -32,9 +32,9 @@ _HINTS = {
 class ConnectorError(Exception):
     """Abbruch mit einer Meldung, die der Mensch im Workflow liest."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, status: int = 0) -> None:
         super().__init__(message)
-        self.code = code
+        self.code, self.status = code, status
 
 
 @dataclass
@@ -61,6 +61,7 @@ class Api:
     timeout: float = 30
     # False fuer lokale Rechenprogramme: Dort entsteht kein Beleg, den man nach einem Abbruch suchen muesste.
     records: bool = True
+    max_bytes: int = _MAX_RESPONSE
 
     async def get(self, path: str, query: Optional[Mapping[str, Any]] = None, *, accept: str = "application/json") -> bytes:
         clean = {k: v for k, v in (query or {}).items() if v not in (None, "")}
@@ -127,7 +128,7 @@ class Api:
 
         target: Dict[str, Any] = {"allowed": [urlsplit(self.base).hostname or ""]} if self.private else {"public_only": True}
         return safe_http_request(
-            f"{self.base}/{path}", method=method, data=data, timeout=self.timeout, max_bytes=_MAX_RESPONSE,
+            f"{self.base}/{path}", method=method, data=data, timeout=self.timeout, max_bytes=self.max_bytes,
             headers={"User-Agent": "Archon-OS", **headers}, **target)[2]
 
     def _refused(self, method: str, exc: urllib.error.HTTPError) -> ConnectorError:
@@ -140,7 +141,7 @@ class Api:
         hint = _HINTS.get(exc.code, "").format(name=self.name)
         unclear = " Ob der Auftrag ausgeführt wurde, ist unklar. Bitte dort nachsehen." if self.records and method != "GET" and exc.code >= 500 else ""
         text = f"{self.name} meldet Fehler {exc.code}. {hint}{unclear}".strip()
-        return ConnectorError("CONNECTOR_REFUSED", f"{text} Antwort: {detail[:500]}" if detail else text)
+        return ConnectorError("CONNECTOR_REFUSED", f"{text} Antwort: {detail[:500]}" if detail else text, exc.code)
 
 
 def _readable(answer: str) -> str:

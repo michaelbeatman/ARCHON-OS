@@ -831,6 +831,11 @@ _BUILTIN_PATH_ARGS: Dict[str, tuple[str, ...]] = {
     "n8n_webhook": (),
     "aex:core-obsidian-vault": (),
     "aex:opencode-agent": ("workspace_dir",),
+    # Eigene Module, die Dateien nur ueber file_path annehmen. Alles andere ist Text, auch mit Schraegstrich.
+    **{f"aex:{aex_id}": ("file_path",) for aex_id in (
+        "ace-step", "comfyui", "commerce-shopify", "elevenlabs", "erp-jtl", "erp-lexoffice", "erp-odoo", "erp-sevdesk",
+        "erp-weclapp", "fal", "figma", "google-media", "handy-stt", "higgsfield", "linkedin-publish", "meeting-transcribe",
+        "okria-ocr", "omnivoice", "pexels", "runway", "yue2-music")},
 }
 
 _CORE_HANDLERS: Dict[str, PluginHandler] = {

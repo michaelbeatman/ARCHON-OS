@@ -1,0 +1,173 @@
+{
+  "aex_version": "1.1",
+  "id": "google-media",
+  "name": "Google Video und Bild",
+  "version": "1.0.0",
+  "description": "Videos mit Gemini Omni und Bilder mit Nano Banana über die Gemini API. Mit Freigabe, Budget und Kostengrenze.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": true,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_media.google",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_irreversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": [
+      "fetch"
+    ]
+  },
+  "credentials": [
+    {
+      "env_key": "GEMINI_API_KEY",
+      "label": "Gemini API-Schlüssel",
+      "required": true,
+      "description": "aistudio.google.com: Get API key, mit eingerichteter Abrechnung",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "🎬",
+    "banner_color": "#1a73e8",
+    "logo_url": "",
+    "docs_url": "https://ai.google.dev/gemini-api/docs",
+    "tags": []
+  },
+  "settings": {},
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "video, image oder fetch (schon bezahltes Ergebnis abholen)",
+      "filename": "",
+      "default": "video"
+    },
+    "prompt": {
+      "type": "text",
+      "required": false,
+      "description": "Was soll zu sehen sein?",
+      "filename": "",
+      "default": ""
+    },
+    "file_path": {
+      "type": "text",
+      "required": false,
+      "description": "Startbild oder Vorlage aus dem Arbeitsordner, optional",
+      "filename": "",
+      "default": ""
+    },
+    "duration_sec": {
+      "type": "text",
+      "required": false,
+      "description": "Länge des Videos in Sekunden, 3 bis 15",
+      "filename": "",
+      "default": "8"
+    },
+    "resolution": {
+      "type": "text",
+      "required": false,
+      "description": "Video: 720p, 360p oder 1080p",
+      "filename": "",
+      "default": "720p"
+    },
+    "image_size": {
+      "type": "text",
+      "required": false,
+      "description": "Bild: 1K, 2K oder 4K",
+      "filename": "",
+      "default": "1K"
+    },
+    "aspect_ratio": {
+      "type": "text",
+      "required": false,
+      "description": "16:9 oder 9:16, bei Bildern auch 1:1, 4:5, 5:4, 3:4, 4:3, 2:3, 3:2, 21:9",
+      "filename": "",
+      "default": "16:9"
+    },
+    "max_cost_eur": {
+      "type": "text",
+      "required": false,
+      "description": "Kostengrenze in Euro",
+      "filename": "",
+      "default": "1.00"
+    },
+    "request_id": {
+      "type": "text",
+      "required": false,
+      "description": "Nur zum Abholen: Auftragsnummer eines schon bezahlten Ergebnisses",
+      "filename": "",
+      "default": ""
+    },
+    "kind": {
+      "type": "text",
+      "required": false,
+      "description": "Nur zum Abholen: video oder image",
+      "filename": "",
+      "default": "video"
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    },
+    "file_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Erste fertige Datei",
+      "filename": "",
+      "default": null
+    },
+    "video_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Fertiges Video",
+      "filename": "",
+      "default": null
+    },
+    "image_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Fertiges Bild",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://aistudio.google.com",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Gemini API-Schlüssel mit Abrechnung",
+    "note": "Mit nachgestellten Antworten geprüft, noch ohne Konto."
+  }
+}

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, Plus, RefreshCw, ShieldCheck, Trash2, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Select } from "@/components/ui";
-import { AutoScanSwitch, by, useSorted, type SortOption } from "@/views/watchdog/sorting";
+import { Button, EmptyState, Switch } from "@/components/ui";
+import { Chip, Hint, TextLink, type Tone } from "@/components/ui/Flat";
+import { by, useSorted, type SortOption } from "@/views/watchdog/sorting";
 
 interface MarketSnapshot {
   symbol: string;
@@ -24,10 +25,13 @@ interface MarketSnapshot {
   fetched_at: string;
 }
 
-function signalTone(sig: string): "success" | "danger" | "warning" | "neutral" {
-  if (sig === "bullish") return "success";
-  if (sig === "bearish") return "danger";
-  if (sig === "overbought" || sig === "oversold") return "warning";
+const FIELD = "h-10 rounded-[10px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-3 text-sm";
+const SIGNALS: Record<string, string> = { bullish: "steigend", bearish: "fallend", neutral: "neutral", overbought: "überkauft", oversold: "überverkauft" };
+
+function signalTone(sig: string): Tone {
+  if (sig === "bullish") return "ok";
+  if (sig === "bearish") return "bad";
+  if (sig === "overbought" || sig === "oversold") return "warn";
   return "neutral";
 }
 
@@ -162,157 +166,80 @@ export function MarketRadarTab() {
     }
   };
 
+  const price = (value: number | null) => (value === null ? "—" : value.toLocaleString("de-DE", { maximumFractionDigits: 2 }));
+  const change = (value: number | null) => (value === null ? "—" : `${value >= 0 ? "+" : ""}${price(value)} %`);
+
   return (
-    <div className="flex flex-col gap-3">
-      {/* Read-Only Governance-Hinweis */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-success)]">
-        <span className="flex items-center gap-1.5 font-semibold">
-          <ShieldCheck className="h-4 w-4 text-[var(--ds-success)]" />
-          M143 Markt-Radar — Strikt Read-Only (0 Broker-/Wallet-Keys, Zitationspflicht pro Datenpunkt)
-        </span>
-        <Badge tone="success">Paper-Only Kontext</Badge>
-      </div>
-
-      {error && (
-        <div className="rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)]">
-          {error}
-        </div>
-      )}
-      {notice && (
-        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-1.5 text-xs text-[var(--ds-success)]">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold underline cursor-pointer">
-            OK
-          </button>
-        </div>
-      )}
-
-      {/* Watchlist hinzufügen + Scan */}
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 py-2.5">
-          <CardTitle className="flex items-center gap-1.5 text-xs">
-            <TrendingUp className="h-4 w-4 text-[var(--ds-accent)]" />
-            Read-Only Watchlist (Yahoo Finance / CoinGecko — ohne API-Key)
-          </CardTitle>
-          <div className="flex flex-wrap items-center gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-3 px-5 pt-1 pb-3">
+      <form
+        className="flex shrink-0 flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleAddSymbol();
+        }}
+      >
+        <input value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="Symbol, z. B. NVDA" aria-label="Symbol" className={`${FIELD} w-40`} />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Bezeichnung (optional)" aria-label="Bezeichnung" className={`${FIELD} w-48`} />
+        <select value={assetClass} onChange={(e) => setAssetClass(e.target.value)} className={FIELD} aria-label="Art">
+          <option value="equity">Aktie</option>
+          <option value="etf">ETF</option>
+          <option value="crypto">Krypto</option>
+          <option value="index">Index</option>
+        </select>
+        <select value={provider} onChange={(e) => setProvider(e.target.value)} className={FIELD} aria-label="Datenquelle">
+          <option value="yahoo">Yahoo Finance</option>
+          <option value="coingecko">CoinGecko</option>
+        </select>
+        <Button type="submit" disabled={!symbol.trim()}>
+          <Plus className="h-4 w-4" /> Hinzufügen
+        </Button>
+        <div className="ml-auto flex items-center gap-3">
           {sortControl}
-          <AutoScanSwitch
-            checked={autoScan ?? false}
-            disabled={autoScan === null}
-            hint="Holt die Kurse deiner Watchlist einmal pro Stunde."
-            onChange={(next) => void handleAutoScan(next)}
-          />
-          <Button variant="primary" size="xs" onClick={() => void handleScan()} disabled={scanning || snapshots.length === 0}>
-            <RefreshCw className={`h-3.5 w-3.5 ${scanning ? "animate-spin" : ""}`} />
-            {scanning ? "Scanne…" : "Kurse & Indikatoren scannen"}
+          <Switch checked={autoScan ?? false} disabled={autoScan === null} onCheckedChange={(next) => void handleAutoScan(next)} label="Stündlich" aria-label="Kurse stündlich holen" />
+          <Button variant="primary" onClick={() => void handleScan()} disabled={scanning || snapshots.length === 0}>
+            <RefreshCw className={scanning ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+            {scanning ? "Wird geholt" : "Kurse holen"}
           </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-2">
-          <Input
-            value={symbol}
-            onChange={(e) => setSymbol(e.target.value)}
-            placeholder="Symbol (z. B. NVDA, AAPL, BTC)"
-            className="h-8 w-44 text-xs"
-          />
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Bezeichnung (optional)"
-            className="h-8 w-44 text-xs"
-          />
-          <Select value={assetClass} onChange={(e) => setAssetClass(e.target.value)} className="h-8 w-32 text-xs" aria-label="Asset-Klasse">
-            <option value="equity">Aktie</option>
-            <option value="etf">ETF</option>
-            <option value="crypto">Krypto</option>
-            <option value="index">Index</option>
-          </Select>
-          <Select value={provider} onChange={(e) => setProvider(e.target.value)} className="h-8 w-36 text-xs" aria-label="Datenquelle">
-            <option value="yahoo">Yahoo Finance</option>
-            <option value="coingecko">CoinGecko</option>
-          </Select>
-          <Button variant="secondary" size="xs" onClick={() => void handleAddSymbol()} disabled={!symbol.trim()}>
-            <Plus className="h-3.5 w-3.5" />
-            Hinzufügen
-          </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </form>
 
-      {/* Snapshot-Tabelle */}
-      <Card>
-        <CardContent className="overflow-x-auto p-0">
-          {!loading && snapshots.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[var(--text-muted)]">
-              Noch keine Symbole auf der Markt-Watchlist. Füge z. B. <code>NVDA</code> (Yahoo) oder <code>BTC</code> (CoinGecko) hinzu.
-            </p>
-          ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-muted)] text-xs uppercase text-[var(--text-muted)]">
-                <tr>
-                  <th className="px-3 py-2">Symbol</th>
-                  <th className="px-3 py-2">Kurs</th>
-                  <th className="px-3 py-2">Δ %</th>
-                  <th className="px-3 py-2">SMA 20 / 50</th>
-                  <th className="px-3 py-2">RSI-14</th>
-                  <th className="px-3 py-2">Signal</th>
-                  <th className="px-3 py-2">Quelle &amp; Zeitstempel</th>
-                  <th className="px-3 py-2 text-right">Aktionen</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)]">
-                {sorted.map((s) => (
-                  <tr key={s.symbol} className="hover:bg-[var(--surface-muted)]/40">
-                    <td className="px-3 py-2 font-mono font-sans! font-bold text-[var(--text-primary)]">
-                      {s.symbol}
-                      <div className="font-sans text-xs font-normal text-[var(--text-muted)]">
-                        {s.name} · {s.asset_class}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 font-mono font-sans!">
-                      {s.price !== null ? `${s.price} ${s.currency}` : "—"}
-                    </td>
-                    <td className={`px-3 py-2 font-mono font-sans! font-semibold ${(s.change_pct ?? 0) >= 0 ? "text-[var(--ds-success)]" : "text-[var(--ds-danger)]"}`}>
-                      {s.change_pct !== null ? `${s.change_pct >= 0 ? "+" : ""}${s.change_pct}%` : "—"}
-                    </td>
-                    <td className="px-3 py-2 font-mono font-sans! text-xs text-[var(--text-secondary)]">
-                      {s.sma20 ?? "—"} / {s.sma50 ?? "—"}
-                    </td>
-                    <td className="px-3 py-2 font-mono font-sans!">{s.rsi14 ?? "—"}</td>
-                    <td className="px-3 py-2">
-                      <Badge tone={signalTone(s.signal)}>{s.signal}</Badge>
-                    </td>
-                    <td className="px-3 py-2 text-xs text-[var(--text-muted)]">
-                      <div>{s.source || s.provider}</div>
-                      <div className="font-mono font-sans!">{s.fetched_at ? s.fetched_at.replace("T", " ").slice(0, 19) : "Noch nicht gescannt"}</div>
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <Button
-                          variant="secondary"
-                          size="xs"
-                          onClick={() => void handleSendToDesk(s)}
-                          disabled={s.price === null}
-                          title="Verifizierten Markt-Kontext an Boardroom Trading Desk übergeben"
-                        >
-                          Trading Desk <ArrowUpRight className="h-3 w-3" />
-                        </Button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(s.symbol)}
-                          className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--ds-danger)] cursor-pointer"
-                          title="Entfernen"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
+      <Hint>Nur lesen: Archon hat keine Zugänge zu Depots oder Wallets und handelt nicht. Jeder Wert nennt Quelle und Zeitpunkt.</Hint>
+      {error ? <Hint tone="bad">{error}</Hint> : null}
+      {notice ? (
+        <Hint tone="ok">
+          {notice} <TextLink onClick={() => setNotice(null)}>OK</TextLink>
+        </Hint>
+      ) : null}
+
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+        {!loading && snapshots.length === 0 ? <EmptyState title="Noch keine Werte auf der Liste" description="Füge oben z. B. NVDA (Yahoo) oder BTC (CoinGecko) hinzu." /> : null}
+        {sorted.map((s) => (
+          <div key={s.symbol} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] border-[1.5px] border-[var(--ds-border)] px-3 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold">
+                {s.symbol} <span className="font-normal text-[var(--ds-text-muted)]">{s.name}</span>
+              </p>
+              <p className="truncate text-[11.5px] text-[var(--ds-text-muted)]">
+                {s.source || s.provider} · {s.fetched_at ? s.fetched_at.replace("T", " ").slice(0, 16) : "noch nicht geholt"}
+              </p>
+            </div>
+            <span className="text-xs text-[var(--ds-text-muted)]">
+              Ø 20/50 Tage: {price(s.sma20)} / {price(s.sma50)} · RSI {price(s.rsi14)}
+            </span>
+            {s.signal ? <Chip tone={signalTone(s.signal)}>{SIGNALS[s.signal] ?? s.signal}</Chip> : null}
+            <span className="w-32 text-right text-sm font-semibold">
+              {s.price === null ? "—" : `${price(s.price)} ${s.currency}`}
+              <span className={`block text-xs font-normal ${(s.change_pct ?? 0) >= 0 ? "text-emerald-700 dark:text-emerald-300" : "text-[var(--ds-danger)]"}`}>{change(s.change_pct)}</span>
+            </span>
+            <Button onClick={() => void handleSendToDesk(s)} disabled={s.price === null} title="Stand kopieren und für den Trading Desk im Boardroom vormerken">
+              Ans Desk <ArrowUpRight className="h-3.5 w-3.5" />
+            </Button>
+            <Button variant="ghost" aria-label={`${s.symbol} entfernen`} onClick={() => void handleDelete(s.symbol)}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

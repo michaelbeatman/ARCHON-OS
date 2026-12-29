@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import type { WatchdogFinding } from "@/lib/api";
-import { Select, Switch } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { Select } from "@/components/ui";
 
 export interface SortOption<T> {
   id: string;
@@ -73,33 +72,6 @@ function SortSelect({
         ))}
       </Select>
     </label>
-  );
-}
-
-/** Schalter für die automatische Suche, auf jeder Radar-Seite gleich. */
-export function AutoScanSwitch({
-  checked,
-  disabled,
-  hint,
-  className,
-  onChange,
-}: {
-  checked: boolean;
-  disabled?: boolean;
-  hint: string;
-  className?: string;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <Switch
-      checked={checked}
-      disabled={disabled}
-      onCheckedChange={onChange}
-      aria-label="Automatische Suche"
-      title={hint}
-      label="Automatisch suchen"
-      className={cn("shrink-0", className)}
-    />
   );
 }
 

@@ -361,7 +361,7 @@ export function WatchdogView() {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-[var(--ds-bg-surface)]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ds-bg-surface)]">
       {subTab === "radar" && (
         <RadarTab
           findings={findings}

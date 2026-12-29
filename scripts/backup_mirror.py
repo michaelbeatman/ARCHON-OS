@@ -18,6 +18,8 @@ Wiederherstellen in einen leeren Ordner (nie in die echten Daten):
   python scripts/backup_mirror.py --target "<Ordner auf dem NAS>" --restore neueste --out "<leerer Ordner>"
 
 Kopiert werden nur vollstaendige Laeufe (mit Manifest), jede Datei versiegelt.
+Dazu kommt die .env des Projekts: Der Container sieht sie nicht und kann sie
+deshalb nicht selbst sichern.
 Aufbewahrung am Ziel: 7 Tage alles, 30 Tage taeglich, 365 Tage monatlich.
 """
 from __future__ import annotations
@@ -51,6 +53,8 @@ from backend.backup_crypto import (  # noqa: E402
     unseal_file,
 )
 
+ENV_FILE = os.path.join(PROJECT_DIR, ".env")
+ENV_NAME = "env.secret"
 DEFAULT_SOURCE = os.path.join(PROJECT_DIR, ".hermes", "backups", "db")
 TARGET_MARKER = ".archon_sicherungsziel"
 SET_OK = "SET_OK.json"
@@ -142,6 +146,11 @@ def _copy_set(source: str, target: str, stamp: str, public_key: str) -> int:
         dst = os.path.join(set_dir, name + SEALED_SUFFIX)
         seal_file(src, dst, public_key)
         sealed.append({"name": name, "sha256": entry["sha256"], "sealed_sha256": _sha256(dst)})
+    if os.path.isfile(ENV_FILE):
+        # Ohne Pruefsumme des Klartexts; die Versiegelung erkennt Aenderungen selbst.
+        dst = os.path.join(set_dir, ENV_NAME + SEALED_SUFFIX)
+        seal_file(ENV_FILE, dst, public_key)
+        sealed.append({"name": ENV_NAME, "sealed_sha256": _sha256(dst)})
     _write_json(os.path.join(set_dir, SET_OK), {"stamp": stamp, "files": sealed})
     return len(sealed)
 
@@ -204,6 +213,9 @@ def restore(target: str, stamp: str, out: str, code: str) -> Dict[str, Any]:
         name = os.path.basename(entry["name"])
         opened = os.path.join(out, name)
         unseal_file(os.path.join(set_dir, name + SEALED_SUFFIX), opened, code)
+        if name == ENV_NAME:
+            others += 1
+            continue
         if _sha256(opened) != entry["sha256"]:
             raise MirrorError(f"{name}: Prüfsumme stimmt nicht.")
         plain = re.sub(rf"_{chosen}", "", name)

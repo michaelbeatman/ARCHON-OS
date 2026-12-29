@@ -158,6 +158,24 @@ def _litestream_covers_tenants() -> bool:
     return False
 
 
+def _litestream_config_text() -> str:
+    """Inhalt der litestream.yml ohne Kommentarzeilen, leer wenn nicht lesbar."""
+    try:
+        with open(LITESTREAM_CONFIG, "r", encoding="utf-8", errors="replace") as fh:
+            return "\n".join(ln for ln in fh.read().splitlines() if not ln.lstrip().startswith("#"))
+    except OSError:
+        return ""
+
+
+def _smoke_table(cur: sqlite3.Cursor, candidates: List[str], tables: List[str]) -> Optional[str]:
+    """Erste Pflichttabelle mit Inhalt, sonst die erste vorhandene."""
+    present = [t for t in candidates if t in tables] if candidates else tables[:1]
+    for table in present:
+        if cur.execute(f'SELECT 1 FROM "{table}" LIMIT 1').fetchone():
+            return table
+    return present[0] if present else None
+
+
 def _required_replica_keys(required_dbs: List[str], tenant_dbs: List[str]) -> Dict[str, Set[str]]:
     """03-02: Pflichtmenge — je Kern-DB und je Tenant-DB ein eigener Replikat-Beleg.
 
@@ -211,7 +229,7 @@ def _verified_replica_keys(results: Dict[str, Any]) -> Dict[str, Dict[str, Any]]
             continue
         if entry.get("source_exists") is not True:
             continue
-        age = entry.get("replica_age_sec")
+        age = entry.get("replica_lag_sec", entry.get("replica_age_sec"))
         if not isinstance(age, (int, float)) or age > LITESTREAM_MAX_AGE_S:
             continue
         verified.setdefault(_replica_key(str(entry.get("source_path") or "")), entry)
@@ -277,6 +295,32 @@ def _litestream_replica_age_s(replica: str) -> Optional[float]:
     if newest <= 0.0:
         return None
     return max(0.0, time.time() - newest)
+
+
+def _litestream_replica_lag_s(replica: str, age_s: Optional[float]) -> Optional[float]:
+    """Rueckstand des Replikats gegenueber der Live-DB.
+
+    Litestream schreibt nur, wenn sich die Quelle aendert. Das reine Alter
+    meldete deshalb jede zwei Minuten ruhende DB als veraltet. Ohne lesbare
+    Quelle bleibt das Alter der strengere Massstab.
+    """
+    source = _litestream_source_path(replica)
+    changed = [os.path.getmtime(p) for p in (source, source + "-wal") if os.path.isfile(p)]
+    if age_s is None or not changed:
+        return age_s
+    return max(0.0, min(age_s, max(changed) - (time.time() - age_s)))
+
+
+def _is_orphaned_tenant_replica(replica: str) -> bool:
+    """Replikat einer archivierten Mandanten-DB: keine Pflichtquelle mehr.
+
+    Gibt es gar keine Mandanten-DB, gilt nichts als verwaist: Dann koennten die
+    Live-Daten fehlen, und das darf der Test nicht verschweigen.
+    """
+    present = {_replica_key(path) for path in _tenant_dbs_present()}
+    return "/tenants/" in _litestream_source_path(replica) and bool(present) and (
+        _replica_key(replica) not in present
+    )
 
 
 def _tenant_restore_config(replica: str, db_path: str) -> Optional[str]:
@@ -493,9 +537,7 @@ def _verify_sqlite_snapshot(path: str, req_table: Any, db_report: Dict[str, Any]
 
         candidates = req_table if isinstance(req_table, (tuple, list)) else (req_table,)
         candidates = [c for c in candidates if c]
-        smoke_table = (
-            tables[0] if tables else None
-        ) if not candidates else next((t for t in candidates if t in tables), None)
+        smoke_table = _smoke_table(cur, candidates, tables)
         if smoke_table:
             cur.execute(f'SELECT COUNT(*) FROM "{smoke_table}";')
             cnt = cur.fetchone()[0]
@@ -550,12 +592,20 @@ class AutomatedRestoreTester:
         # kanban.db/state.db/agentic_memory.db sind nur noch Legacy-Aliase).
         self.dbs_to_test: List[Dict[str, Any]] = [
             {"name": "ops.db", "source": resolve_db_path("ops.db"),
-             "required_table": ("tasks", "task_events", "checkpoints")},
+             "required_table": ("tasks", "task_events", "checkpoints", "workflow_events")},
             {"name": "business.db", "source": resolve_db_path("business.db"),
              "required_table": ("deals", "contracts", "invoices")},
-            {"name": "memory.db", "source": resolve_db_path("memory.db"),
-             "required_table": ("learnings", "prompt_versions")},
         ]
+        # Kein Eintrag ohne Datei: Die Root-memory.db ist seit der Mandanten-
+        # trennung leer oder fehlt. Repliziert Litestream sie, bleibt sie Pflicht. Existiert nur die Live-DB ohne Sicherung,
+        # meldet der Lauf unten trotzdem FAILED.
+        for name, tables in (
+            ("agentic_memory.db", ("audit_log", "learnings")),
+            ("memory.db", ("learnings", "prompt_versions")),
+        ):
+            source = resolve_db_path(name)
+            if os.path.exists(source) or f"/app/data/{name}" in _litestream_config_text():
+                self.dbs_to_test.append({"name": name, "source": source, "required_table": tables})
         # D03/HIGH: echte Mandanten-DBs nicht nur konfigurationsseitig
         # prüfen, sondern im Sandbox-Restore mit integrity/FK/Smoke testen.
         for _path in _tenant_dbs_present():
@@ -714,9 +764,7 @@ class AutomatedRestoreTester:
                     candidates = req_table if isinstance(req_table, (tuple, list)) else (req_table,)
                     candidates = [c for c in candidates if c]
                     # Tenant-DBs haben kein festes Pflicht-Schema: erste Tabelle.
-                    smoke_table = (
-                        tables[0] if tables else None
-                    ) if not candidates else next((t for t in candidates if t in tables), None)
+                    smoke_table = _smoke_table(cur, candidates, tables)
                     if smoke_table:
                         cur.execute(f'SELECT COUNT(*) FROM "{smoke_table}";')
                         cnt = cur.fetchone()[0]
@@ -768,6 +816,9 @@ class AutomatedRestoreTester:
             # Fehlt das Artefakt -> FAILED, nie SKIPPED (Pflichtquelle).
             # ------------------------------------------------------------------
             replicas = _find_litestream_replicas() if preflight["ready"] else []
+            orphaned = [r for r in replicas if _is_orphaned_tenant_replica(r)]
+            results["litestream_replicas_orphaned"] = orphaned
+            replicas = [r for r in replicas if r not in orphaned]
             results["litestream_replicas_found"] = len(replicas)
             for replica in replicas:
                 rep_name = os.path.basename(replica.rstrip("/").rstrip(os.sep))
@@ -786,6 +837,8 @@ class AutomatedRestoreTester:
                 try:
                     age_s = _litestream_replica_age_s(replica)
                     rreport["replica_age_sec"] = round(age_s, 1) if age_s is not None else None
+                    lag_s = _litestream_replica_lag_s(replica, age_s)
+                    rreport["replica_lag_sec"] = round(lag_s, 1) if lag_s is not None else None
                     # Eindeutiger Zielname: ops.db/business.db existieren sowohl
                     # global als auch pro Tenant. Ohne Pfad-Hash kollidieren die
                     # Restore-Ziele und der zweite Restore bricht mit
@@ -812,9 +865,9 @@ class AutomatedRestoreTester:
                         raise RuntimeError(
                             "Replikat-Alter nicht bestimmbar (keine Timestamp-Evidenz)"
                         )
-                    if age_s > LITESTREAM_MAX_AGE_S:
+                    if lag_s is not None and lag_s > LITESTREAM_MAX_AGE_S:
                         raise RuntimeError(
-                            f"Replikat veraltet: {age_s:.1f}s > "
+                            f"Replikat veraltet: {lag_s:.1f}s > "
                             f"{LITESTREAM_MAX_AGE_S:.0f}s (sync-interval 5-10 s erwartet)"
                         )
                     if not verified:
@@ -857,20 +910,15 @@ class AutomatedRestoreTester:
         # Sandbox restore-verifiziertes Replikat — ein einzelnes `any(...)`
         # genuegt nicht mehr. Kein SKIPPED, kein stilles Gruen.
         tenant_dbs = _tenant_dbs_present()
-        litestream_cfg_text = ""
-        if os.path.isfile(LITESTREAM_CONFIG):
-            try:
-                with open(LITESTREAM_CONFIG, "r", encoding="utf-8", errors="replace") as _cf:
-                    litestream_cfg_text = "\n".join(
-                        ln for ln in _cf.read().splitlines() if not ln.lstrip().startswith("#")
-                    )
-            except Exception:
-                litestream_cfg_text = ""
+        litestream_cfg_text = _litestream_config_text()
         core_replica_dbs = [
             str(item["name"])
             for item in self.dbs_to_test
             if not str(item["name"]).startswith("tenant:")
-            and (str(item["name"]) != "memory.db" or "/memory.db" in litestream_cfg_text)
+            and (
+                str(item["name"]) not in ("memory.db", "agentic_memory.db")
+                or f"/{item['name']}" in litestream_cfg_text
+            )
         ]
         required_replicas = _required_replica_keys(core_replica_dbs, tenant_dbs)
         verified_replicas = _verified_replica_keys(results)

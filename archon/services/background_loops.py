@@ -467,6 +467,16 @@ def _alert_db_backup_failure(reason: str) -> None:
         logger.error("[DBMaintenance] CRITICAL-Alarm fehlgeschlagen: %s", alarm_exc)
 
 
+def _run_restore_check() -> None:
+    """Spielt die frische Sicherung in eine Wegwerf-Kopie zurueck und meldet Fehler."""
+    from scripts.automated_restore_test import AutomatedRestoreTester
+
+    report = AutomatedRestoreTester().run_restore_test(notify=False)
+    if report["overall_status"] != "PASSED":
+        failed = [d["database"] for d in report["details"] if d.get("status") == "FAILED"]
+        raise RuntimeError(f"nicht bestanden: {', '.join(failed)[:300]}")
+
+
 @_exclusive_loop("db_maintenance")
 async def _db_maintenance_loop() -> None:
     """Periodische Wartung (Vorgabe: taeglich): Protokolle begrenzen, sichern, optimieren.
@@ -522,6 +532,12 @@ async def _db_maintenance_loop() -> None:
                 )
                 logger.error("[DBMaintenance] Backup fehlgeschlagen: %s", backup_error)
                 _alert_db_backup_failure(backup_error)
+            else:
+                try:
+                    await asyncio.to_thread(_run_restore_check)
+                except Exception as e:
+                    logger.error("[DBMaintenance] Wiederherstellungstest: %s", e)
+                    _alert_db_backup_failure(f"Wiederherstellungstest: {e}")
 
             try:
                 result = await asyncio.to_thread(optimize_all_databases)

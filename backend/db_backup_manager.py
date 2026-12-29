@@ -81,7 +81,12 @@ _KEEP_NEWEST = 3
 _STAGING_PREFIX = "archon_bkp_"
 _PART_PREFIX = ".archon_part_"
 # Laufende Daten, die bewusst nicht in Git liegen (Postfach, Aufgaben, Projekte).
-STATE_FILES = ("ceo_inbox.json", "kanban_meta.json", "projects_meta.json")
+STATE_FILES = (
+    "ceo_inbox.json", "kanban_meta.json", "projects_meta.json",
+    "org_hierarchy.json", "permission_gates.json", "usecase_catalog_state.json",
+)
+# Betriebsdaten im Datenordner statt in config/.
+DATA_STATE_FILES = ("corporate_profiles.json",)
 _SECRET_NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]+\.secret\.gz$")
 
 # K1 (Audit 23.11.2026): parallele Restores müssen serialisiert werden.
@@ -628,10 +633,12 @@ class DBBackupManager:
         return secured
 
     def _backup_state_files(self, now_str: str, errors: List[str]) -> List[Dict[str, Any]]:
-        """Sichert die laufenden JSON-Daten aus config/ als `<name>_<Stempel>.json.gz`."""
+        """Sichert die laufenden JSON-Daten als `<name>_<Stempel>.json.gz`."""
         saved: List[Dict[str, Any]] = []
-        for name in STATE_FILES:
-            src_path = os.path.join(WORKSPACE_DIR, "config", name)
+        sources = [os.path.join(WORKSPACE_DIR, "config", name) for name in STATE_FILES]
+        sources += [os.path.join(_APP_DATA_DIR, name) for name in DATA_STATE_FILES]
+        for src_path in sources:
+            name = os.path.basename(src_path)
             if not os.path.isfile(src_path):
                 continue
             stem = name.removesuffix(".json")

@@ -133,7 +133,7 @@ export const AREAS: ReadonlyArray<Area> = [
           <Validate />
         </Part>
         <Moved title="Budget und Grenzen" hint="Dieselben Werte, jetzt im Token Guard" button="Zum Token Guard" path="/app/token-guard?tab=limits" />
-        <Moved title="Methodiken" hint="Dieselbe Liste, jetzt im AI-Boardroom" button="Zum Boardroom" path="/app/boardroom" />
+        <Moved title="Methodiken" hint="Dieselbe Liste, jetzt im AI-Boardroom" button="Zum Boardroom" path="/app/ai-boardroom" />
       </>
     ),
   },

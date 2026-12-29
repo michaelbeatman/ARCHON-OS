@@ -217,7 +217,7 @@ function Detail({ role, onSave, onReload }: { role: RoleBudgetEntry; onSave: (p:
           {field("monthly_cost_limit_eur", "Kosten im Monat in €", `Bisher ${formatEur(role.cost_eur_month, "de")}`)}
         </div>
         <p className="text-xs text-[var(--ds-text-muted)]">Ab 80 % wird gewarnt. Ist ein Limit erreicht, ruht die Arbeit.</p>
-        <button type="button" onClick={() => goTo("/app/org")} className="w-full cursor-pointer text-left">
+        <button type="button" onClick={() => goTo("/app/operations?tab=org")} className="w-full cursor-pointer text-left">
           <Hint icon={<Network className="h-4 w-4" />}>Dieselben Budgets findest du in der Organisation.</Hint>
         </button>
         {message ? <Hint tone={message.tone}>{message.text}</Hint> : null}

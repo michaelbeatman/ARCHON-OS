@@ -83,7 +83,7 @@ export default function OrgOperationsView({ onSummary }: { onSummary?: (text: st
     [saveConcurrency, applyConcurrency, data.concurrency],
   );
 
-  const avatars = useMemo(() => new Map(data.hierarchy?.data.nodes.map((n) => [n.id, n.avatar])), [data.hierarchy]);
+  const avatars = useMemo(() => new Map(data.hierarchy?.data?.nodes?.map((n) => [n.id, n.avatar] as const)), [data.hierarchy]);
 
   const head = (
     <Tabs

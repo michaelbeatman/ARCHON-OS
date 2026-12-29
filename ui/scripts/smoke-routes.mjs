@@ -186,7 +186,7 @@ function startStaticServer() {
 
 /** Fest eingetragene `/app/…`-Adressen im Quelltext, zu denen es keine Ansicht gibt. */
 function deadAppLinks(routes) {
-  const known = new Set([...routes, "/dashboard"]);
+  const known = new Set([...routes, "/dashboard", "/settings"]); // Einstellungen: eigene Seite ohne Menüeintrag
   const src = path.join(UI_ROOT, "src");
   return fs
     .readdirSync(src, { recursive: true })
@@ -318,7 +318,7 @@ async function main() {
     }
     await page.goto(`${baseUrl}/app/dashboard`, { waitUntil: "networkidle" });
     await page.locator("#btn-settings").click();
-    await page.locator("#btn-settings-fullscreen").waitFor({ timeout: 5000 })
+    await page.waitForURL("**/app/settings**", { timeout: 5000 })
       .catch(() => linkErrors.push("Dashboard: Zahnrad öffnet die Einstellungen nicht"));
     failed += linkErrors.length;
 

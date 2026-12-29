@@ -4,6 +4,7 @@ import { useModuleStates } from "@/lib/modules";
 import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { ROUTE_VIEWS } from "@/views/routes";
+import { CommandPaletteDialog } from "@/shell/CommandPaletteDialog";
 import { DialogHost } from "@/shell/DialogHost";
 import { GlobalApprovalOverlay } from "@/shell/GlobalApprovalOverlay";
 import { LoginDialog } from "@/shell/LoginDialog";
@@ -261,6 +262,7 @@ function AppShell() {
         enabled={authState === "authenticated"}
         onOpenApprovals={() => navigate("/autonomie")}
       />
+      <CommandPaletteDialog onNavigate={navigate} />
       <LoginDialog open={showLogin} onClose={() => setShowLogin(false)} onSuccess={handleLoginSuccess} />
     </div>
   );

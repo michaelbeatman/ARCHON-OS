@@ -1,5 +1,5 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Cpu, Moon, Palette, Puzzle, Settings, SlidersHorizontal, Sun } from "lucide-react";
+import { Activity, Cpu, Moon, Palette, Puzzle, Search, Settings, SlidersHorizontal, Sun } from "lucide-react";
 import { appHref, DASHBOARD, NAV_PILLARS, type NavItem, type NavPillar } from "../nav/navigation";
 import { setModuleEnabled, useModuleStates } from "../lib/modules";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
@@ -472,6 +472,32 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           style={{ width: "100%", height: "100%", objectFit: "contain" }}
         />
       </a>
+
+      <div style={{ padding: "0 8px 6px" }}>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("archon:open-command-palette"))}
+          title="Schnellsuche öffnen (Strg+K)"
+          style={{
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 10px",
+            borderRadius: 8,
+            border: "1px solid var(--nav-line)",
+            background: "transparent",
+            color: "var(--muted-foreground)",
+            fontSize: "var(--fs-xs)",
+            cursor: "pointer",
+            textAlign: "left",
+          }}
+        >
+          <Search size={14} aria-hidden />
+          <span style={{ flex: 1 }}>Suchen …</span>
+          <kbd style={{ fontSize: 11, opacity: 0.8 }}>Strg+K</kbd>
+        </button>
+      </div>
 
       <nav
         aria-label="Hauptnavigation"

@@ -172,7 +172,9 @@ def _resolve_jarvis_db(db_path: Optional[str] = None) -> str:
 def _get_conn(db_path: Optional[str] = None) -> sqlite3.Connection:
     target = _resolve_jarvis_db(db_path)
     os.makedirs(os.path.dirname(target), exist_ok=True)
-    conn = sqlite3.connect(target, timeout=15.0, factory=_ClosingConn)
+    from backend.db_paths import DB_BUSY_TIMEOUT_S
+
+    conn = sqlite3.connect(target, timeout=DB_BUSY_TIMEOUT_S, factory=_ClosingConn)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA busy_timeout=5000;")

@@ -175,6 +175,29 @@ def test_c3_n8n_startup_status_degrades_readyz():
 # ---------------------------------------------------------------------------
 
 
+# v0.7.4.1 Handy-Pakete 1-6: jeder Pfad einzeln benannt, damit die Zahl unten belegt ist.
+_MOBIL_PATHS = {
+    "/api/auth/passkey/mobile-access",
+    "/api/jarvis/config",
+    "/api/jarvis/reset",
+    "/api/jarvis/status",
+    "/api/jarvis/turn",
+    "/api/mobil/push/devices/{device_id}",
+    "/api/mobil/push/preferences",
+    "/api/mobil/push/status",
+    "/api/mobil/push/subscribe",
+    "/api/mobil/push/test",
+    "/api/mobil/system-notifications",
+    "/api/needs-me/mobil/send",
+    "/api/needs-me/mobil/system-notifications",
+    "/api/needs-me/uploads/init",
+    "/api/needs-me/uploads/{upload_id}",
+    "/api/needs-me/uploads/{upload_id}/chunk",
+    "/api/needs-me/uploads/{upload_id}/complete",
+    "/api/needs-me/uploads/{upload_id}/status",
+}
+
+
 def test_c4_router_registration_and_rbac_wiring():
     """Pfade 801 = Referenz 799 + W4-C Liability-Ack + W4-D Task-Endpunkt;
     F2-RBAC vor den Routern konfiguriert; ``_assert_router_health`` fail-closed
@@ -187,8 +210,9 @@ def test_c4_router_registration_and_rbac_wiring():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         paths = sorted(app_main.app.openapi()["paths"])
-    assert len(paths) == 958, (
-        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.1 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste)"
+    assert _MOBIL_PATHS <= set(paths), sorted(_MOBIL_PATHS - set(paths))
+    assert len(paths) == 958 + len(_MOBIL_PATHS), (
+        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.1 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste, Handy-Pakete 1-6)"
     )
 
     # Fail-closed Negativprobe: absichtlich defekter Router MUSS raisen.

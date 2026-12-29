@@ -291,7 +291,7 @@ function NewTaskForm({
                           inputMode="decimal"
                           value={draft.cost_limit_eur}
                           onChange={(e) => patchDraft({ cost_limit_eur: e.target.value })}
-                          placeholder="Offen"
+                          placeholder="0,75"
                           aria-invalid={badCostLimit}
                           className={cn(FIELD_CLASS, "pr-8!")}
                         />

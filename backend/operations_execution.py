@@ -41,6 +41,12 @@ from backend.kanban_outcome import (
     _write_obsidian_result,
 )
 from backend.kanban_outcome import _verify_reply as _verify_reply
+from backend.kanban_start_rules import (
+    hold_if_waiting,
+    inline_attachments,
+    needs_approval_gate,
+    task_reasoning_level,
+)
 from backend.kanban_task_store import (
     _CONSECUTIVE_FAILURES_MIGRATED_DBS as _CONSECUTIVE_FAILURES_MIGRATED_DBS,
 )
@@ -81,6 +87,7 @@ def _kanban_load_task_sync(task_id: str) -> Optional[Dict[str, Any]]:
         if not row:
             return None
         task = dict(row)
+        task["_waiting_for_dependency"] = hold_if_waiting(conn, task_id)
         ev = conn.execute(
             "SELECT payload FROM task_events WHERE task_id = ? AND kind = 'created' "
             "ORDER BY rowid DESC LIMIT 1",
@@ -203,6 +210,18 @@ async def _execute_kanban_task_async(task_id: str) -> Any:
                 logger.debug("[KanbanWorker] Lease-Release-Hinweis: %s", exc)
 
 
+async def _apply_task_settings(run: _KanbanRun) -> None:
+    """Denkaufwand und Anhang aus dem Dialog; signierte Delegationen bleiben unveraendert."""
+    if run.task.get("_delegation_signed"):
+        return
+    try:
+        meta = await asyncio.to_thread(run.deps.load_kanban_meta)
+        run.reasoning_level = task_reasoning_level(meta, run.task_id) or run.reasoning_level
+    except Exception as exc:
+        logger.warning("[KanbanWorker] Denkaufwand nicht lesbar, Standard gilt: %s", exc)
+    run.body = await asyncio.to_thread(inline_attachments, run.body)
+
+
 async def _admit_task(task_id: str) -> Tuple[Optional[Dict[str, Any]], Any]:
     """Laedt die Aufgabe und prueft Signatur und Autonomie.
 
@@ -238,7 +257,10 @@ async def _admit_task(task_id: str) -> Tuple[Optional[Dict[str, Any]], Any]:
     except Exception:
         _autonomy = "approval"
 
-    if _autonomy != "autonomous":
+    if t_dict.get("_waiting_for_dependency"):
+        return None, {"skipped": "waiting_for_dependency", "task_id": task_id}
+
+    if needs_approval_gate(t_dict, _autonomy):
         if await asyncio.to_thread(kanban_task_store._kanban_autonomy_gate_sync, task_id, _autonomy) != "continue":
             return None, None
 
@@ -465,6 +487,7 @@ async def _execute_kanban_task_inner(task_id: str, *, lease_token: str = "") -> 
     if ended is not None:
         return ended
     _apply_delegation_payload(run)
+    await _apply_task_settings(run)
 
     try:
         _register_for_shutdown(run)

@@ -1886,6 +1886,12 @@ async def workflow_scheduler_background_loop() -> None:
             await asyncio.to_thread(evaluate_due_schedules)
         except Exception as exc:
             logger.error(f"[WorkflowScheduler] Loop-Fehler: {exc}")
+        try:
+            from backend.kanban_start_rules import start_due_tasks
+
+            await start_due_tasks()
+        except Exception as exc:
+            logger.error(f"[WorkflowScheduler] Kanban-Startregeln fehlgeschlagen: {exc}")
         # D06-H1: Outbox/DLQ/Retention für JEDEN Mandanten — nicht nur den aktiven.
         cycle = await run_integration_maintenance_cycle()
         _enqueue_telemetry("scheduler_cycle", cycle["telemetry"])

@@ -11,6 +11,7 @@ import {
   TASK_REASONING_OPTIONS,
   TASK_TEAMS,
   TASK_TOOL_PRESETS,
+  supportsReasoning,
   type NewTaskDraft,
   type ToolPreset,
 } from "./newTaskModel";
@@ -81,7 +82,7 @@ export function NewTaskAdvanced({ draft, existingTasks, onPatch, onTeamChange }:
                 onPatch({ provider_override: mode === "custom" ? "omniroute" : "", model_override: "" });
               }}
             />
-            {TASK_FIELDS_READY.reasoning_effort && (
+            {TASK_FIELDS_READY.reasoning_effort && supportsReasoning(draft) && (
               <TaskSelect
                 id="ops-task-reasoning"
                 label="Denkaufwand"
@@ -104,6 +105,7 @@ export function NewTaskAdvanced({ draft, existingTasks, onPatch, onTeamChange }:
                 label="Wiederholen"
                 value={draft.cron_schedule}
                 options={TASK_CRON_OPTIONS}
+                hint={draft.cron_schedule ? "Startet von selbst. Endet, wenn du diese Aufgabe archivierst." : undefined}
                 onChange={(cron_schedule) => onPatch({ cron_schedule })}
               />
             )}
@@ -116,6 +118,7 @@ export function NewTaskAdvanced({ draft, existingTasks, onPatch, onTeamChange }:
                   { id: "", label: "Keine andere Aufgabe" },
                   ...existingTasks.map((task) => ({ id: task.id, label: truncate(task.title, 60) })),
                 ]}
+                hint={draft.depends_on ? "Startet von selbst, sobald die andere Aufgabe erledigt ist." : undefined}
                 onChange={(depends_on) => onPatch({ depends_on })}
               />
             )}
@@ -150,12 +153,14 @@ export function NewTaskAdvanced({ draft, existingTasks, onPatch, onTeamChange }:
               checked={draft.decompose}
               onChange={(decompose) => onPatch({ decompose })}
             />
-            <TaskSwitch
-              label="Helfer anlegen erlauben"
-              description="Bei Bedarf entstehen Agenten auf Zeit"
-              checked={draft.allow_autonomous_hiring}
-              onChange={(allow_autonomous_hiring) => onPatch({ allow_autonomous_hiring })}
-            />
+            {TASK_FIELDS_READY.allow_autonomous_hiring && (
+              <TaskSwitch
+                label="Helfer anlegen erlauben"
+                description="Bei Bedarf entstehen Agenten auf Zeit"
+                checked={draft.allow_autonomous_hiring}
+                onChange={(allow_autonomous_hiring) => onPatch({ allow_autonomous_hiring })}
+              />
+            )}
           </div>
         </div>
       )}

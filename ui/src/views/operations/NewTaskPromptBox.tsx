@@ -3,7 +3,7 @@
  * Prompt Studio und „Text verbessern“.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Layers, Mic, Paperclip, Sparkles, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -37,16 +37,6 @@ type SpeechWindow = Window & {
 
 const TOOL_CLASS =
   "inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1.5 text-xs text-[var(--ds-text-secondary)] transition-colors hover:bg-[var(--ds-bg-subtle)] hover:text-[var(--ds-text-primary)] disabled:cursor-not-allowed disabled:opacity-40";
-
-function pastedImage(event: React.ClipboardEvent): File | null {
-  const item = Array.from(event.clipboardData?.items ?? []).find(
-    (entry) => entry.kind === "file" && entry.type.startsWith("image/"),
-  );
-  const blob = item?.getAsFile();
-  if (!blob) return null;
-  const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
-  return new File([blob], `screenshot_${stamp}.png`, { type: blob.type });
-}
 
 /** Diktat über die Spracherkennung des Browsers. */
 function useDictation(body: string, onText: (text: string) => void, onHint: (hint: string) => void) {
@@ -143,12 +133,6 @@ export function NewTaskPromptBox({
         rows={6}
         value={draft.body}
         onChange={(e) => setBody(e.target.value)}
-        onPaste={(e) => {
-          const image = TASK_FIELDS_READY.attachment ? pastedImage(e) : null;
-          if (!image) return;
-          e.preventDefault();
-          onAttachmentChange(image);
-        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) onSubmitShortcut();
         }}
@@ -174,7 +158,7 @@ export function NewTaskPromptBox({
               ref={fileInputRef}
               type="file"
               hidden
-              accept=".txt,.md,.pdf,.csv,.json,.png,.jpg,.jpeg,.py,.js,.html,.ts"
+              accept=".txt,.md,.pdf,.csv,.json,.py,.js,.html,.ts"
               onChange={(e) => {
                 onAttachmentChange(e.target.files?.[0] ?? null);
                 e.target.value = "";

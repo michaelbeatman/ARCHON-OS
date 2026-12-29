@@ -20,6 +20,7 @@ const ALL_READY: TaskFieldReadiness = {
   reasoning_effort: true,
   cost_limit_eur: true,
   attachment: true,
+  allow_autonomous_hiring: true,
 };
 
 const FULL_DRAFT: NewTaskDraft = {
@@ -67,7 +68,7 @@ test("buildTaskCreatePayload never sends fields that have no effect yet", () => 
   const none = Object.fromEntries(Object.keys(ALL_READY).map((key) => [key, false])) as unknown as TaskFieldReadiness;
   const payload = buildTaskCreatePayload(FULL_DRAFT, "uploads/briefing.pdf", none);
   assert.equal(payload.body, "Wettbewerber vergleichen");
-  for (const key of ["require_hitl", "tool_preset", "depends_on", "cron_schedule", "reasoning_effort", "cost_limit_eur"]) {
+  for (const key of ["require_hitl", "tool_preset", "depends_on", "cron_schedule", "reasoning_effort", "cost_limit_eur", "allow_autonomous_hiring"]) {
     assert.equal(key in payload, false, key);
   }
 });
@@ -80,6 +81,11 @@ test("without a model the provider is left to Archon as well", () => {
   assert.equal(payload.assignee, null);
   assert.equal(payload.team_id, null);
   assert.equal(payload.due_date, null);
+});
+
+test("reasoning effort is only sent for OpenRouter models", () => {
+  const draft = { ...FULL_DRAFT, provider_override: "omniroute" };
+  assert.equal(buildTaskCreatePayload(draft, null, ALL_READY).reasoning_effort, null);
 });
 
 test("parseEuro accepts comma and point and rejects everything else", () => {

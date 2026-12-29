@@ -22,6 +22,14 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 
 from archon.core.provider_registry import get_provider
+from backend.kanban_start_rules import (
+    mark_waiting,
+    next_run,
+    open_dependency,
+    root_token_budget,
+    schedule_meta,
+    task_exists,
+)
 from backend.operations_constants import TEAMS_DEFINITION
 
 logger = logging.getLogger("archon_os.operations_api")
@@ -295,6 +303,13 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
             else "todo"
         )
 
+        depends_on = str(req.depends_on or "").strip()
+        if depends_on and not task_exists(conn, depends_on):
+            raise HTTPException(status_code=422, detail="Die Aufgabe unter „Wartet auf“ gibt es nicht mehr.")
+        cron_schedule = str(req.cron_schedule or "").strip()
+        if cron_schedule and not next_run(cron_schedule):
+            raise HTTPException(status_code=422, detail="Der Zeitplan unter „Wiederholen“ ist ungültig.")
+
         target_assignee = req.assignee
         team_name = ""
         if req.team_id:
@@ -328,13 +343,13 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
             ),
         )
 
-        if req.depends_on and str(req.depends_on).strip():
-            dep_id = str(req.depends_on).strip()
+        if depends_on:
             try:
                 cursor.execute(
                     "INSERT OR IGNORE INTO task_links (parent_id, child_id, kind, created_at) VALUES (?, ?, 'blocks', ?)",
-                    (dep_id, task_id, now_iso),
+                    (depends_on, task_id, now_iso),
                 )
+                mark_waiting(conn, task_id, depends_on)
             except Exception as exc:
                 print(
                     f"[OperationsAPI] WARNUNG (MEDIUM) create_kanban_task: Exception im Fehler-/Fallback-Pfad: {exc}",
@@ -413,8 +428,8 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
                         tmeta["require_hitl"] = True
                     if req.due_date:
                         tmeta["due"] = str(req.due_date)[:10]
-                    if req.cron_schedule:
-                        tmeta["cron_schedule"] = str(req.cron_schedule).strip()
+                    if cron_schedule:
+                        tmeta.update(schedule_meta(req.model_dump(), cron_schedule))
                     if req.depends_on:
                         tmeta["depends_on"] = str(req.depends_on).strip()
                     if req.trusted_input:
@@ -426,6 +441,7 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
             except Exception as meta_err:
                 print(f"[OperationsAPI] Meta save warning: {meta_err}", file=sys.stderr)
 
+        token_budget = root_token_budget(req.token_budget, eff_cost_eur)
         decomposition_plan: Optional[Dict[str, Any]] = None
         created_subtask_ids: List[str] = []
         if req.decompose or req.allow_autonomous_hiring:
@@ -436,7 +452,7 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
                     parent_task_id=task_id,
                     title=req.title,
                     body=task_body,
-                    total_token_budget=req.token_budget,
+                    total_token_budget=token_budget,
                     total_cost_limit_eur=eff_cost_eur,
                     allow_autonomous_hiring=bool(req.allow_autonomous_hiring),
                 )
@@ -508,17 +524,19 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
                     "block_kind": "budget_allocation_failed",
                     "reason": f"budget_decomposition_failed: {dec_err}",
                 }
-        elif req.token_budget or eff_cost_eur:
+        else:
             try:
                 from backend.role_budget_engine import allocate_task_budget_to_subagents
 
-                allocate_task_budget_to_subagents(
+                allocation = allocate_task_budget_to_subagents(
                     parent_task_id=task_id,
-                    total_token_budget=int(req.token_budget or 60000),
+                    total_token_budget=token_budget,
                     subtasks=[],
                     total_cost_limit_eur=eff_cost_eur,
                     orchestrator_reserve_pct=1.0,
                 )
+                if allocation.get("status") == "blocked":
+                    raise RuntimeError(allocation.get("reason") or "Budget abgelehnt")
             except Exception as alloc_err:
                 # D13/MED: ohne Allokationszeile greift nur das Rollen-Tagesbudget;
                 # ein Task ohne hartes Cap darf NICHT ausfuehrbar bleiben.
@@ -746,6 +764,14 @@ def _notify_blocked_kanban_task(
         logger.debug("[OperationsAPI] NotificationHub-Dispatch fuer blocked uebersprungen: %s", nh_exc)
 
 
+def _open_dependency_title(task_id: str) -> Optional[str]:
+    conn = _deps().get_kanban_connection()
+    try:
+        return open_dependency(conn, task_id)
+    finally:
+        conn.close()
+
+
 async def update_task_status_impl(
     task_id: str, actor: str, req: TaskStatusUpdateRequest
 ) -> Dict[str, Any]:
@@ -827,6 +853,11 @@ async def update_task_status_impl(
             )
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc))
+
+    if new_status == "in_progress":
+        waiting_for = await asyncio.to_thread(_open_dependency_title, task_id)
+        if waiting_for:
+            raise HTTPException(status_code=409, detail=f"Wartet noch auf „{waiting_for}“ und startet danach von selbst.")
 
     if req.block_kind is not None:
         info = await asyncio.to_thread(

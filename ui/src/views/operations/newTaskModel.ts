@@ -55,12 +55,9 @@ export const TASK_TEAMS = [
 
 export const TASK_REASONING_OPTIONS = [
   { id: "", label: "Standard des Agenten" },
-  { id: "off", label: "Aus" },
-  { id: "minimal", label: "Minimal" },
   { id: "low", label: "Niedrig" },
   { id: "medium", label: "Mittel" },
   { id: "high", label: "Hoch" },
-  { id: "max", label: "Maximal" },
 ] as const;
 
 export const TASK_TOOL_PRESETS: ReadonlyArray<{ id: ToolPreset; label: string }> = [
@@ -96,17 +93,26 @@ export interface TaskFieldReadiness {
   reasoning_effort: boolean;
   cost_limit_eur: boolean;
   attachment: boolean;
+  allow_autonomous_hiring: boolean;
 }
 
 export const TASK_FIELDS_READY: Readonly<TaskFieldReadiness> = {
-  require_hitl: false,
+  require_hitl: true,
+  // Kanban-Aufgaben laufen bisher ganz ohne Werkzeuge, es gibt nichts einzuschränken.
   tool_preset: false,
-  depends_on: false,
-  cron_schedule: false,
-  reasoning_effort: false,
-  cost_limit_eur: false,
-  attachment: false,
+  depends_on: true,
+  cron_schedule: true,
+  reasoning_effort: true,
+  cost_limit_eur: true,
+  attachment: true,
+  // Das Backend lehnt Helfer auf Zeit ab (HIRING_NOT_CONFIGURED).
+  allow_autonomous_hiring: false,
 };
+
+/** Den Denkaufwand reicht Archon nur an OpenRouter weiter. */
+export function supportsReasoning(draft: Pick<NewTaskDraft, "provider_override" | "model_override">): boolean {
+  return draft.provider_override === "openrouter" && draft.model_override.trim() !== "";
+}
 
 export const TASK_PRESETS_STORAGE_KEY = "archon_task_presets_v1";
 
@@ -176,9 +182,11 @@ export function buildTaskCreatePayload(
     provider_override: model ? draft.provider_override.trim() || null : null,
     model_override: model || null,
     due_date: draft.due_date.trim() || null,
-    allow_autonomous_hiring: draft.allow_autonomous_hiring,
     decompose: draft.decompose,
-    ...(ready.reasoning_effort && { reasoning_effort: draft.reasoning_effort || null }),
+    ...(ready.allow_autonomous_hiring && { allow_autonomous_hiring: draft.allow_autonomous_hiring }),
+    ...(ready.reasoning_effort && {
+      reasoning_effort: supportsReasoning(draft) ? draft.reasoning_effort || null : null,
+    }),
     ...(ready.tool_preset && { tool_preset: draft.tool_preset }),
     ...(ready.cost_limit_eur && { cost_limit_eur: parseEuro(draft.cost_limit_eur) }),
     ...(ready.cron_schedule && { cron_schedule: draft.cron_schedule || null }),

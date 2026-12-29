@@ -55,7 +55,7 @@ export interface UsecaseEntry {
 }
 
 
-export type UsecaseScope = "shortlist" | "archive";
+export type UsecaseScope = "shortlist" | "archive" | "all";
 
 
 export interface UsecaseQueryParams {

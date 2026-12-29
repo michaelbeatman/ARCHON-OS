@@ -11,8 +11,17 @@ import {
   type UsecaseSource,
   type UsecaseSourcesResponse,
 } from "@/lib/api";
-import { DEFAULT_FILTERS, type CatalogFilters } from "@/views/usecases/FilterBar";
-import { USECASE_API, scopeOf } from "@/views/usecases/shared";
+import { USECASE_API, type CatalogTab } from "./shared";
+
+export interface CatalogFilters {
+  source: string;
+  category: string;
+  minRating: string;
+  minEvidence: string;
+  q: string;
+}
+
+export const DEFAULT_FILTERS: CatalogFilters = { source: "", category: "", minRating: "0", minEvidence: "0", q: "" };
 
 export interface Banner {
   message: string;
@@ -21,8 +30,8 @@ export interface Banner {
 
 function errorText(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
-    const hint = err.status === 503 ? " — Sitzung abgelaufen? Bitte neu anmelden." : "";
-    return `${fallback} HTTP ${err.status}: ${err.message}${hint}`;
+    const hint = err.status === 503 ? " Das darf nur ein angemeldeter Administrator." : "";
+    return `${fallback} (${err.status}: ${err.message})${hint}`;
   }
   return fallback;
 }
@@ -49,6 +58,7 @@ function localizedErrorText(
 }
 
 interface UseUsecaseCatalogArgs {
+  scope: Exclude<CatalogTab, "sources">;
   t: (key: string, fallback?: string, params?: Record<string, string | number>) => string;
   pageSize: number;
 }
@@ -58,7 +68,7 @@ interface UseUsecaseCatalogArgs {
  * rating / discard / delete mutations and the scout run. Keeps the view component
  * purely presentational.
  */
-export function useUsecaseCatalog({ t, pageSize }: UseUsecaseCatalogArgs) {
+export function useUsecaseCatalog({ scope, t, pageSize }: UseUsecaseCatalogArgs) {
   const [filters, setFilters] = useState<CatalogFilters>(DEFAULT_FILTERS);
   const [query, setQuery] = useState<string>(DEFAULT_FILTERS.q);
 
@@ -99,7 +109,7 @@ export function useUsecaseCatalog({ t, pageSize }: UseUsecaseCatalogArgs) {
   const buildParams = useCallback(
     (offset: number): string => {
       const params = new URLSearchParams();
-      params.set("scope", scopeOf(filters.scope));
+      params.set("scope", scope);
       params.set("limit", String(pageSize));
       params.set("offset", String(offset));
       if (filters.source) params.set("source", filters.source);
@@ -112,7 +122,7 @@ export function useUsecaseCatalog({ t, pageSize }: UseUsecaseCatalogArgs) {
       if (trimmed) params.set("q", trimmed);
       return params.toString();
     },
-    [filters.scope, filters.source, filters.category, filters.minRating, filters.minEvidence, query, pageSize],
+    [scope, filters.source, filters.category, filters.minRating, filters.minEvidence, query, pageSize],
   );
 
   const loadPage = useCallback(
@@ -168,6 +178,16 @@ export function useUsecaseCatalog({ t, pageSize }: UseUsecaseCatalogArgs) {
     void loadSources(controller.signal);
     return () => controller.abort();
   }, [loadSources]);
+
+  /* ------------------------------- counts ------------------------------- */
+  const [counts, setCounts] = useState<{ all: number; shortlist: number } | null>(null);
+  const loadCounts = useCallback(() => {
+    const count = (name: string) => apiFetch<UsecaseQueryResponse>(`${USECASE_API}/query?scope=${name}&limit=1`).then((d) => Number(d?.total ?? 0));
+    void Promise.all([count("all"), count("shortlist")])
+      .then(([all, shortlist]) => setCounts({ all, shortlist }))
+      .catch(() => setCounts(null));
+  }, []);
+  useEffect(() => loadCounts(), [loadCounts, total]);
 
   /* ------------------------------ mutations ----------------------------- */
   const handleRate = useCallback(
@@ -280,11 +300,16 @@ export function useUsecaseCatalog({ t, pageSize }: UseUsecaseCatalogArgs) {
     setFilters((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const reload = useCallback(() => void loadPage(0, "reset"), [loadPage]);
+  const reload = useCallback(() => {
+    void loadPage(0, "reset");
+    void loadSources();
+    loadCounts();
+  }, [loadPage, loadSources, loadCounts]);
 
   return {
     filters,
     items,
+    counts,
     total,
     nextOffset,
     loading,
@@ -304,7 +329,7 @@ export function useUsecaseCatalog({ t, pageSize }: UseUsecaseCatalogArgs) {
     handleDiscard,
     handleDelete,
     runScout,
-    loadMore: () => (nextOffset === null ? undefined : void loadPage(nextOffset, "more")),
+    loadMore: () => (nextOffset === null || loadingMore || loading ? undefined : void loadPage(nextOffset, "more")),
     refreshSources: () => void loadSources(),
   };
 }

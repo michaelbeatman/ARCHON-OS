@@ -479,7 +479,7 @@ async def api_scout(request: Request, payload: ScoutRequest = Body(default=Scout
 
 @router.get("/query")
 def api_query(
-    scope: str = Query(default="shortlist", pattern="^(shortlist|archive)$"),
+    scope: str = Query(default="shortlist", pattern="^(shortlist|archive|all)$"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     source: str = Query(default=""),
@@ -490,7 +490,10 @@ def api_query(
 ):
     state = _load_state()
     all_entries = _all_entries(state)
-    ids = state["shortlist_ids"] if scope == "shortlist" else state["archive_ids"]
+    if scope == "all":
+        ids = list(dict.fromkeys([*state["shortlist_ids"], *state["archive_ids"]]))
+    else:
+        ids = state["shortlist_ids"] if scope == "shortlist" else state["archive_ids"]
     items = []
     discards = set(state.get("discarded_ids") or [])
     for eid in ids:

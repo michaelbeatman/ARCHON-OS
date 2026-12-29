@@ -835,7 +835,8 @@ _BUILTIN_PATH_ARGS: Dict[str, tuple[str, ...]] = {
     **{f"aex:{aex_id}": ("file_path",) for aex_id in (
         "ace-step", "comfyui", "commerce-shopify", "elevenlabs", "erp-jtl", "erp-lexoffice", "erp-odoo", "erp-sevdesk",
         "erp-weclapp", "fal", "figma", "google-media", "handy-stt", "higgsfield", "linkedin-publish", "meeting-transcribe",
-        "okria-ocr", "omnivoice", "pexels", "runway", "yue2-music")},
+        "okria-ocr", "omnivoice", "pexels", "runway", "unlimited-ocr", "yue2-music")},
+    "aex:short-video": (*(f"clip_{index}_path" for index in range(1, 7)), "voice_path", "music_path"),
 }
 
 _CORE_HANDLERS: Dict[str, PluginHandler] = {
@@ -922,7 +923,9 @@ async def execute_workflow_node_plugin(
     """Zentraler Ausfuehrungs-Chokepoint fuer alle Core- und 3rd-Party-Node-Plugins."""
     spec = get_workflow_node_plugin(plugin_id)
     if not spec:
-        return {"status": "error", "error": f"Unbekanntes Node-Plugin: '{plugin_id}'", "content": ""}
+        text = (f"Der Baustein „{plugin_id[4:]}“ ist ausgeschaltet oder nicht installiert. Bitte im Plugin-Studio einschalten."
+                if plugin_id.startswith("aex:") else f"Unbekanntes Node-Plugin: '{plugin_id}'")
+        return {"status": "error", "error": text, "content": ""}
 
     from backend.tool_runtime import enforce_tool_execution
     # Defaults aus Schema + User-Werte + Upstream-Templates aufloesen

@@ -211,6 +211,154 @@ def _builtin_templates() -> List[Dict[str, Any]]:
             ],
         },
         {
+            "id": "notizen_kurzvideo",
+            "title": "Aus Notizen ein Kurzvideo (9:16)",
+            "category": "Marketing & Content",
+            "description": "Sucht Notizen in der Zentralbibliothek, schreibt daraus ein Skript, erzeugt Clips und Musik mit Google, spricht den Text und setzt alles zu einem Kurzvideo zusammen. Jeder bezahlte Schritt und der Upload warten auf Freigabe. Kosten etwa 1,25 EUR je Video. Braucht den Baustein 'Google Video, Bild und Musik'.",
+            "schedule_hint": "",
+            "n8n_webhook_hint": "",
+            "max_budget_eur": 2.0,
+            "token_budget": 100000,
+            "inputs": [
+                {"key": "topic", "label": "Suchwort in deinen Notizen", "default": "Kardamom"},
+                {"key": "audience", "label": "Zielgruppe", "default": "Genuss- und Kulturinteressierte"},
+            ],
+            "builtin": True,
+            "nodes": [
+                {
+                    "id": "ks_notes",
+                    "title": "Notizen suchen: {{topic}}",
+                    "type": "aex:core-obsidian-vault",
+                    "agent_id": "research_scout",
+                    "plugin_params": {"query": "{{topic}}"},
+                    "depends_on": [],
+                    "require_hitl": False,
+                },
+                {
+                    "id": "ks_script",
+                    "title": "Skript, Bildideen und Musik",
+                    "type": "agent",
+                    "agent_id": "video_script_architect",
+                    "model": "openrouter/mistralai/mistral-5-flash",
+                    "max_upstream_chars": 12000,
+                    "tool_preset": "minimal",
+                    "soul_mode": "creative",
+                    "prompt": (
+                        "Schreibe aus den gefundenen Notizen zu '{{topic}}' ein Kurzvideo fuer '{{audience}}'.\n"
+                        "- sprechtext: deutsch, 45 bis 50 Woerter, per Du, kurze gesprochene Saetze, erster Satz macht neugierig, am Ende eine Frage\n"
+                        "- Tatsachen nur aus den Notizen, nichts dazuerfinden, keine Heilversprechen, kein Markdown\n"
+                        "- clip_1, clip_2, clip_3: je eine englische Bildbeschreibung fuer 6 Sekunden Video, hochkant, ohne Schrift im Bild und ohne bekannte Personen oder Marken\n"
+                        "- musik: eine englische Beschreibung der Hintergrundmusik ohne Namen von Kuenstlern\n"
+                        "- titel: hoechstens 70 Zeichen, beschreibung: zwei bis vier Saetze, hashtags: fuenf bis acht in einer Zeile\n"
+                        "Antworte ausschliesslich als valides JSON-Objekt gemaess output_schema."
+                    ),
+                    "schema_mode": "strict",
+                    "output_schema": {
+                        "type": "object",
+                        "required": ["titel", "sprechtext", "clip_1", "clip_2", "clip_3", "musik", "beschreibung", "hashtags"],
+                        "properties": {
+                            key: {"type": "string"}
+                            for key in ("titel", "sprechtext", "clip_1", "clip_2", "clip_3", "musik", "beschreibung", "hashtags")
+                        },
+                    },
+                    "depends_on": ["ks_notes"],
+                    "require_hitl": False,
+                },
+                {
+                    "id": "ks_clip_1",
+                    "title": "Clip 1 mit Google erzeugen",
+                    "type": "aex:google-media",
+                    "agent_id": "video_script_architect",
+                    "plugin_params": {
+                        "action": "video", "prompt": "{{upstream.ks_script.parsed_output.clip_1}}", "duration_sec": "6",
+                        "resolution": "720p", "aspect_ratio": "9:16", "max_cost_eur": "0.50",
+                    },
+                    "depends_on": ["ks_script"],
+                    "require_hitl": True,
+                    "timeout_sec": 900,
+                },
+                {
+                    "id": "ks_clip_2",
+                    "title": "Clip 2 mit Google erzeugen",
+                    "type": "aex:google-media",
+                    "agent_id": "video_script_architect",
+                    "plugin_params": {
+                        "action": "video", "prompt": "{{upstream.ks_script.parsed_output.clip_2}}", "duration_sec": "6",
+                        "resolution": "720p", "aspect_ratio": "9:16", "max_cost_eur": "0.50",
+                    },
+                    "depends_on": ["ks_script"],
+                    "require_hitl": True,
+                    "timeout_sec": 900,
+                },
+                {
+                    "id": "ks_clip_3",
+                    "title": "Clip 3 mit Google erzeugen",
+                    "type": "aex:google-media",
+                    "agent_id": "video_script_architect",
+                    "plugin_params": {
+                        "action": "video", "prompt": "{{upstream.ks_script.parsed_output.clip_3}}", "duration_sec": "6",
+                        "resolution": "720p", "aspect_ratio": "9:16", "max_cost_eur": "0.50",
+                    },
+                    "depends_on": ["ks_script"],
+                    "require_hitl": True,
+                    "timeout_sec": 900,
+                },
+                {
+                    "id": "ks_music",
+                    "title": "Musik mit Google Lyria erzeugen",
+                    "type": "aex:google-media",
+                    "agent_id": "video_script_architect",
+                    "plugin_params": {
+                        "action": "music", "prompt": "{{upstream.ks_script.parsed_output.musik}}", "music_length": "clip",
+                        "instrumental": "ja", "max_cost_eur": "0.10",
+                    },
+                    "depends_on": ["ks_script"],
+                    "require_hitl": True,
+                    "timeout_sec": 900,
+                },
+                {
+                    "id": "ks_voice",
+                    "title": "Text sprechen",
+                    "type": "tts",
+                    "agent_id": "video_script_architect",
+                    "plugin_params": {"text": "{{upstream.ks_script.parsed_output.sprechtext}}", "output_format": "mp3"},
+                    "depends_on": ["ks_script"],
+                    "require_hitl": False,
+                    "timeout_sec": 600,
+                },
+                {
+                    "id": "ks_cut",
+                    "title": "Kurzvideo zusammensetzen",
+                    "type": "aex:short-video",
+                    "agent_id": "video_script_architect",
+                    "plugin_params": {
+                        "clip_1_path": "{{upstream.ks_clip_1.video_path}}",
+                        "clip_2_path": "{{upstream.ks_clip_2.video_path}}",
+                        "clip_3_path": "{{upstream.ks_clip_3.video_path}}",
+                        "voice_path": "{{upstream.ks_voice.audio_path}}",
+                        "music_path": "{{upstream.ks_music.audio_path}}",
+                        "subtitle_text": "{{upstream.ks_script.parsed_output.sprechtext}}",
+                    },
+                    "depends_on": ["ks_clip_1", "ks_clip_2", "ks_clip_3", "ks_music", "ks_voice", "ks_script"],
+                    "require_hitl": False,
+                    "timeout_sec": 1800,
+                },
+                {
+                    "id": "ks_upload",
+                    "title": "Privat auf YouTube hochladen",
+                    "type": "short_video_upload",
+                    "agent_id": "video_script_architect",
+                    "tool_preset": "minimal",
+                    "soul_mode": "strict",
+                    "prompt": "Laedt das Video nach deiner Freigabe ueber n8n privat auf YouTube hoch. Laeuft ohne Sprachmodell.",
+                    "depends_on": ["ks_cut", "ks_script"],
+                    "require_hitl": True,
+                    "user_instruction": "Schau dir das fertige Video an. Nach deiner Freigabe lädt Archon es privat auf YouTube hoch.",
+                    "timeout_sec": 1200,
+                },
+            ],
+        },
+        {
             "id": "content_pipeline_weekly",
             "title": "Wiederkehrende Content-Pipeline",
             "category": "Marketing & Content",

@@ -3,8 +3,8 @@
   "arcx_version": "1.1",
   "id": "meeting-transcribe",
   "name": "Meeting-Mitschrift",
-  "version": "1.0.0",
-  "description": "Macht aus einer Besprechungsaufnahme eine Mitschrift mit Zeitangaben, über einen Whisper-Server auf deinem Rechner. Wer spricht, erkennt der Baustein nicht.",
+  "version": "1.1.0",
+  "description": "Macht aus einer Besprechungsaufnahme eine Mitschrift mit Zeitangaben, über einen Whisper-Server auf deinem Rechner. Mit einem Server, der Sprecher erkennt, steht vor jeder Zeile, wer spricht.",
   "category": "media",
   "license": "MIT",
   "enabled": false,
@@ -87,7 +87,7 @@
     "content": {
       "type": "text",
       "required": false,
-      "description": "Mitschrift mit Zeitangaben",
+      "description": "Mitschrift mit Zeitangaben und, wenn erkannt, Sprechern",
       "filename": "",
       "default": ""
     }

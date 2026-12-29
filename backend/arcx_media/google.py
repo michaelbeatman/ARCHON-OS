@@ -1,4 +1,4 @@
-"""ARCX-Baustein "google-media": Videos mit Gemini Omni und Bilder mit Nano Banana ueber die Gemini API.
+"""ARCX-Baustein "google-media": Videos mit Gemini Omni, Bilder mit Nano Banana und Musik mit Lyria ueber die Gemini API.
 
 Google Flow selbst hat keine offizielle Schnittstelle. Preise: https://ai.google.dev/gemini-api/docs/pricing (Stand 28.12.2026).
 """
@@ -15,6 +15,8 @@ from backend.arcx_media import Job, Service, run_service
 _VIDEO, _IMAGE = "gemini-omni-1.2-flash", "gemini-nano-banana-3"
 _VIDEO_USD_PER_SECOND = {"720p": 0.07, "360p": 0.023, "1080p": 0.104}
 _IMAGE_USD = {"1K": 0.0336, "2K": 0.0504, "4K": 0.113}
+# Titel bis etwa drei Minuten oder ein Ausschnitt von 30 Sekunden, Preis je Stueck.
+_MUSIC = {"clip": ("lyria-3-clip-preview", 0.04), "song": ("lyria-3.5", 0.08)}
 _IMAGE_FORMATS = ("16:9", "9:16", "1:1", "4:5", "5:4", "3:4", "4:3", "2:3", "3:2", "21:9")
 _BASE = "https://generativelanguage.googleapis.com"
 _FILE_URI = re.compile(re.escape(_BASE) + r"/v1beta/files/([A-Za-z0-9_-]+)(?::download)?(?:\?.*)?")
@@ -58,10 +60,12 @@ async def _bytes(job: Job, part: Mapping[str, Any]) -> bytes:
     return await job.api.get(f"v1beta/files/{found[1]}:download", {"alt": "media"}, accept="*/*")
 
 
-async def _create(job: Job, wanted: str, model: str, usd: float, output: Dict[str, Any]) -> bytes:
-    prompt, image = job.need("prompt", "Beschreibung"), job.image()
+async def _create(job: Job, wanted: str, model: str, usd: float, output: Optional[Dict[str, Any]], hint: str = "") -> bytes:
+    prompt, image = job.need("prompt", "Beschreibung") + hint, job.image()
     content = [{"type": "image", **image}, {"type": "text", "text": prompt}] if image else prompt
-    body = {"model": model, "input": content, "response_format": {"type": wanted, **output}}
+    body: Dict[str, Any] = {"model": model, "input": content}
+    if output is not None:
+        body["response_format"] = {"type": wanted, **output}
 
     async def send() -> Any:
         return await job.api.post_json("v1beta/interactions", body)
@@ -87,16 +91,24 @@ async def image(job: Job) -> str:
     return "Bild fertig."
 
 
+async def music(job: Job) -> str:
+    model, usd = _MUSIC[job.pick("music_length", tuple(_MUSIC))]
+    # Lyria kennt keine eigenen Felder fuer Gesang und liefert ohne Formatangabe MP3.
+    hint = "\nInstrumental only, no vocals." if job.pick("instrumental", ("ja", "nein")) == "ja" else ""
+    await job.save(await _create(job, "audio", model, usd, None, hint), ("mp3",))
+    return "Musik fertig."
+
+
 async def fetch(job: Job) -> str:
     job.request_id = job.need("request_id", "Auftragsnummer")
     if not re.fullmatch(r"[A-Za-z0-9_-]{6,400}", job.request_id):
         raise ConnectorError("INPUT_INVALID", "Die Auftragsnummer von Google ist ungültig.")
     answer = await job.api.get_json(f"v1beta/interactions/{job.request_id}")
-    await job.save(await _bytes(job, _media(answer, job.pick("kind", ("video", "image")))), ("mp4", "png", "jpg", "webp"))
+    await job.save(await _bytes(job, _media(answer, job.pick("kind", ("video", "image", "audio")))), ("mp4", "mp3", "png", "jpg", "webp"))
     return "Fertige Datei abgeholt."
 
 
-SERVICE = Service(_connect, paid={"video": video, "image": image}, free={"fetch": fetch}, fetch="fetch")
+SERVICE = Service(_connect, paid={"video": video, "image": image, "music": music}, free={"fetch": fetch}, fetch="fetch")
 
 
 async def run_aex(

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Vom Obsidian-Vault zum Kurzvideo:** Die neue Workflow-Vorlage „Aus Notizen ein Kurzvideo“ sucht Notizen, schreibt das Skript, erzeugt Clips und Musik mit Google (Gemini Omni und Lyria), spricht den Text und setzt alles im Format 9:16 mit Untertiteln zusammen. Jeder bezahlte Schritt und der private YouTube-Upload warten auf Freigabe, ein Video kostet etwa 1,25 €. Das Zusammensetzen übernimmt der neue Baustein „Kurzvideo zusammensetzen“, der auch einzeln nutzbar ist. Google ist noch ohne Konto geprüft.
+- **Meeting-Mitschrift mit Sprechern:** Läuft lokal ein Whisper-Server mit Sprechererkennung, steht vor jeder Zeile, wer spricht.
+- **Texterkennung mit KI:** Neuer Baustein für Baidus Modell Unlimited-OCR über Ollama, llama.cpp oder vLLM auf dem eigenen Rechner. Noch ohne das echte Modell geprüft.
+- **Sieben neue ARCX-Bausteine für Kreativ-Tools:** ElevenLabs (Stimme, Geräusche, Musik), Google (Video und Bild), Runway, fal.ai, Figma, Pexels und ACE-Step für lokale Musik. Bezahlte Aufträge brauchen eine Freigabe und halten Kostengrenze und Budget ein. Noch ohne Konto geprüft.
+  - Behoben: Ein Schrägstrich in Beschreibung oder Songtext sperrte viele ARCX-Schritte ohne Grund.
+  - Behoben: Ein ausgeschalteter Baustein im Workflow wurde von einem Sprachmodell nachgespielt. Jetzt schlägt der Schritt mit einem Hinweis fehl.
 - **Neue Startseite der Website (alle 13 Sprachen):** kürzer, hell, mit Windows-Download, Clips und aktuellen Bildschirmfotos. Nicht belegte Aussagen und doppelte Rechtsvorbehalte sind entfernt, das Abzeichen eines fremden Servers ebenfalls. Der Anbietervergleich ist neu geprüft und mit Quellen belegt.
 
 ## [v0.7.4.1] — 2026-12-28

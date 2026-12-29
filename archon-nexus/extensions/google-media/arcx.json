@@ -2,9 +2,9 @@
   "aex_version": "1.1",
   "arcx_version": "1.1",
   "id": "google-media",
-  "name": "Google Video und Bild",
-  "version": "1.0.0",
-  "description": "Videos mit Gemini Omni und Bilder mit Nano Banana über die Gemini API. Mit Freigabe, Budget und Kostengrenze.",
+  "name": "Google Video, Bild und Musik",
+  "version": "1.1.0",
+  "description": "Videos mit Gemini Omni, Bilder mit Nano Banana und Musik mit Lyria über die Gemini API. Mit Freigabe, Budget und Kostengrenze.",
   "category": "media",
   "license": "MIT",
   "enabled": false,
@@ -63,14 +63,14 @@
     "action": {
       "type": "text",
       "required": false,
-      "description": "video, image oder fetch (schon bezahltes Ergebnis abholen)",
+      "description": "video, image, music oder fetch (schon bezahltes Ergebnis abholen)",
       "filename": "",
       "default": "video"
     },
     "prompt": {
       "type": "text",
       "required": false,
-      "description": "Was soll zu sehen sein?",
+      "description": "Was soll zu sehen oder zu hören sein?",
       "filename": "",
       "default": ""
     },
@@ -126,9 +126,23 @@
     "kind": {
       "type": "text",
       "required": false,
-      "description": "Nur zum Abholen: video oder image",
+      "description": "Nur zum Abholen: video, image oder audio",
       "filename": "",
       "default": "video"
+    },
+    "music_length": {
+      "type": "text",
+      "required": false,
+      "description": "Musik: clip (30 Sekunden) oder song (ganzer Titel)",
+      "filename": "",
+      "default": "clip"
+    },
+    "instrumental": {
+      "type": "text",
+      "required": false,
+      "description": "Musik ohne Gesang: ja oder nein",
+      "filename": "",
+      "default": "ja"
     }
   },
   "outputs": {
@@ -157,6 +171,13 @@
       "type": "file_path",
       "required": false,
       "description": "Fertiges Bild",
+      "filename": "",
+      "default": null
+    },
+    "audio_path": {
+      "type": "media_audio",
+      "required": false,
+      "description": "Fertige MP3-Datei",
       "filename": "",
       "default": null
     }

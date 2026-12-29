@@ -1,0 +1,151 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "short-video",
+  "name": "Kurzvideo zusammensetzen",
+  "version": "1.0.0",
+  "description": "Setzt bis zu sechs Clips, eine Stimme und Musik zu einem Kurzvideo im Format 9:16 zusammen, auf Wunsch mit Untertiteln. Läuft mit ffmpeg auf deinem Rechner, ohne Kosten.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.short_video",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 1800,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🎞️",
+    "banner_color": "#0f766e",
+    "logo_url": "",
+    "docs_url": "https://ffmpeg.org/documentation.html",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {},
+  "inputs": {
+    "clip_1_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "Clip 1",
+      "filename": "",
+      "default": ""
+    },
+    "clip_2_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Clip 2, optional",
+      "filename": "",
+      "default": ""
+    },
+    "clip_3_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Clip 3, optional",
+      "filename": "",
+      "default": ""
+    },
+    "clip_4_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Clip 4, optional",
+      "filename": "",
+      "default": ""
+    },
+    "clip_5_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Clip 5, optional",
+      "filename": "",
+      "default": ""
+    },
+    "clip_6_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Clip 6, optional",
+      "filename": "",
+      "default": ""
+    },
+    "voice_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Stimme, zum Beispiel aus der Sprachausgabe. Sie bestimmt die Länge",
+      "filename": "",
+      "default": ""
+    },
+    "music_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Musik, optional. Läuft leise unter der Stimme",
+      "filename": "",
+      "default": ""
+    },
+    "music_volume": {
+      "type": "text",
+      "required": false,
+      "description": "Lautstärke der Musik, 0.05 bis 1",
+      "filename": "",
+      "default": "0.25"
+    },
+    "subtitle_text": {
+      "type": "text",
+      "required": false,
+      "description": "Sprechtext für die Untertitel, optional",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    },
+    "video_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Fertiges Video",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://ffmpeg.org",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "",
+    "note": "Mit echten Dateien geschnitten."
+  }
+}

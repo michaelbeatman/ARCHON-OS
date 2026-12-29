@@ -833,9 +833,9 @@ _BUILTIN_PATH_ARGS: Dict[str, tuple[str, ...]] = {
     "aex:opencode-agent": ("workspace_dir",),
     # Eigene Module, die Dateien nur ueber file_path annehmen. Alles andere ist Text, auch mit Schraegstrich.
     **{f"aex:{aex_id}": ("file_path",) for aex_id in (
-        "ace-step", "comfyui", "commerce-shopify", "elevenlabs", "erp-jtl", "erp-lexoffice", "erp-odoo", "erp-sevdesk",
+        "ace-step", "comfyui", "commerce-shopify", "docling", "elevenlabs", "erp-jtl", "erp-lexoffice", "erp-odoo", "erp-sevdesk",
         "erp-weclapp", "fal", "figma", "google-media", "handy-stt", "higgsfield", "linkedin-publish", "meeting-transcribe",
-        "okria-ocr", "omnivoice", "pexels", "runway", "unlimited-ocr", "yue2-music")},
+        "okria-ocr", "omnivoice", "pexels", "runway", "unlimited-ocr", "x-search", "yue2-music")},
     "aex:short-video": (*(f"clip_{index}_path" for index in range(1, 7)), "voice_path", "music_path"),
 }
 

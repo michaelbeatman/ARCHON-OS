@@ -63,12 +63,13 @@ class Api:
     records: bool = True
     max_bytes: int = _MAX_RESPONSE
 
-    async def get(self, path: str, query: Optional[Mapping[str, Any]] = None, *, accept: str = "application/json") -> bytes:
+    async def get(self, path: str, query: Optional[Mapping[str, Any]] = None, *, accept: str = "application/json", once: bool = False) -> bytes:
+        """``once`` fuer Abfragen, die Geld kosten: Sie werden bei einer Stoerung nicht wiederholt."""
         clean = {k: v for k, v in (query or {}).items() if v not in (None, "")}
-        return await self._send("GET", path + (f"?{urlencode(clean)}" if clean else ""), None, {"Accept": accept}, _READ_TRIES)
+        return await self._send("GET", path + (f"?{urlencode(clean)}" if clean else ""), None, {"Accept": accept}, 1 if once else _READ_TRIES)
 
-    async def get_json(self, path: str, query: Optional[Mapping[str, Any]] = None) -> Any:
-        return self._json(await self.get(path, query))
+    async def get_json(self, path: str, query: Optional[Mapping[str, Any]] = None, *, once: bool = False) -> Any:
+        return self._json(await self.get(path, query, once=once))
 
     async def post_json(self, path: str, body: Any, *, reads: bool = False) -> Any:
         """``reads=True`` fuer Schnittstellen, die auch Lesen per POST erwarten. Nur das wird wiederholt."""
@@ -86,8 +87,8 @@ class Api:
         headers = {"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"}
         return self._json(await self._send("POST", path, urlencode(fields).encode("utf-8"), headers, _READ_TRIES))
 
-    async def post_file(self, path: str, file: Path, fields: Mapping[str, str]) -> Any:
-        return self._json(await self.post_file_raw(path, file, fields, accept="application/json"))
+    async def post_file(self, path: str, file: Path, fields: Mapping[str, str], *, field_name: str = "file") -> Any:
+        return self._json(await self.post_file_raw(path, file, fields, field_name=field_name, accept="application/json"))
 
     async def post_file_raw(
         self, path: str, file: Path, fields: Mapping[str, str], *, field_name: str = "file", accept: str = "*/*",

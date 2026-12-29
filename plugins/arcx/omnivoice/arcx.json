@@ -1,9 +1,9 @@
 {
   "aex_version": "1.1",
   "id": "omnivoice",
-  "name": "OmniVoice Sprachausgabe",
+  "name": "OmniVoice und VoiceStudio",
   "version": "1.0.0",
-  "description": "Erzeugt Sprache lokal mit OmniVoice, auf Wunsch nach einer Stimmprobe mit Einwilligung.",
+  "description": "Erzeugt Sprache lokal mit OmniVoice oder VoiceStudio, auf Wunsch in einer eigenen Stimme mit Einwilligung.",
   "category": "media",
   "license": "Apache-2.0",
   "enabled": false,
@@ -28,7 +28,15 @@
     "dry_run_supported": true,
     "simulate_first": false
   },
-  "credentials": [],
+  "credentials": [
+    {
+      "env_key": "OMNIVOICE_API_KEY",
+      "label": "Schlüssel von VoiceStudio",
+      "required": false,
+      "description": "Nur für VoiceStudio, beim Start von dir festgelegt",
+      "auth_header": ""
+    }
+  ],
   "ui": {
     "icon": "🔊",
     "banner_color": "#0d9488",
@@ -81,7 +89,7 @@
   },
   "verification": {
     "state": "simulated",
-    "needs": "lokaler omnivoice-server",
+    "needs": "lokaler omnivoice-server oder VoiceStudio",
     "note": ""
   }
 }

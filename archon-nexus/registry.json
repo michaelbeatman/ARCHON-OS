@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-29T05:00:04+00:00",
+  "generated_at": "2026-12-29T05:10:34+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 46,
+  "count": 49,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -478,6 +478,48 @@
       "sha256": "75424bfc4e65f879b37614c8f9c51a5c315d50758745466ad6eb59848d940ed9"
     },
     {
+      "id": "docling",
+      "name": "Dokumente umwandeln (Docling)",
+      "version": "1.0.0",
+      "description": "Wandelt PDF, Word, PowerPoint, Excel und HTML in sauberes Markdown um, mit Tabellen und Texterkennung. Läuft über Docling auf deinem Rechner, ohne Kosten.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "📑",
+        "banner_color": "#7c3aed",
+        "logo_url": "",
+        "docs_url": "https://github.com/docling-project/docling-serve",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://docling.ai",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/docling/arcx.json",
+      "readme_path": "extensions/docling/README.md",
+      "sha256": "9b4c23d8e776ffe320654b032614e0c1dd1c5fd433d73eef4779d33361a91bed"
+    },
+    {
       "id": "elevenlabs",
       "name": "ElevenLabs",
       "version": "1.0.0",
@@ -893,7 +935,7 @@
       "id": "feed-reader",
       "name": "Feed-Leser",
       "version": "1.0.0",
-      "description": "Liest neue Einträge aus Reddit, YouTube-Kanälen und RSS-Feeds, ohne API-Schlüssel und ohne Kosten.",
+      "description": "Liest neue Einträge aus YouTube-Kanälen und RSS-Feeds, ohne API-Schlüssel und ohne Kosten.",
       "category": "research",
       "license": "MIT",
       "adapter_type": "python_module",
@@ -929,7 +971,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/feed-reader/arcx.json",
       "readme_path": "extensions/feed-reader/README.md",
-      "sha256": "de2ef94ba074da74ecc65c18daa4a0dba5120f14c8363d01cf3ec411900bba01"
+      "sha256": "cf5eee1f1f12210d58ead114045f569f9f9b2c889c7d3205b3bcb57aa27979d3"
     },
     {
       "id": "ffmpeg-transcode",
@@ -1525,9 +1567,9 @@
     },
     {
       "id": "omnivoice",
-      "name": "OmniVoice Sprachausgabe",
+      "name": "OmniVoice und VoiceStudio",
       "version": "1.0.0",
-      "description": "Erzeugt Sprache lokal mit OmniVoice, auf Wunsch nach einer Stimmprobe mit Einwilligung.",
+      "description": "Erzeugt Sprache lokal mit OmniVoice oder VoiceStudio, auf Wunsch in einer eigenen Stimme mit Einwilligung.",
       "category": "media",
       "license": "Apache-2.0",
       "adapter_type": "python_module",
@@ -1563,7 +1605,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/omnivoice/arcx.json",
       "readme_path": "extensions/omnivoice/README.md",
-      "sha256": "8c0742df5750fcddc99ae1c913a6b7bdc6075d10d5652145cd444da3e50f7c7e"
+      "sha256": "fbdeb51ce4f33dc4c536e0d2e5292ac98c4c350a7def3fe2ec47571a2685c3de"
     },
     {
       "id": "opencode-agent",
@@ -1652,7 +1694,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/paper-orchestra/arcx.json",
       "readme_path": "extensions/paper-orchestra/README.md",
-      "sha256": "bb1c7ed3314580dbf013fb7051512bc06fc24d735fbbf1b36b4a431f52c736ab"
+      "sha256": "9476577c8ff1487aea0907092bd5baeac47fc5e5f4d3a87225eedbb4f086eee1"
     },
     {
       "id": "pexels",
@@ -2101,6 +2143,92 @@
       "manifest_path": "extensions/unlimited-ocr/arcx.json",
       "readme_path": "extensions/unlimited-ocr/README.md",
       "sha256": "3fed91790f2a4470cbae8fd85d50d1e600fb3e52f13146667c6b4acd1fc4cd8b"
+    },
+    {
+      "id": "website-search",
+      "name": "Website durchsuchen",
+      "version": "1.0.0",
+      "description": "Fragt die Agenten-Suche einer Website ab und liefert die passenden Textstellen mit Quelle. Kostenlos, geht nur bei Websites, die das anbieten.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🔍",
+        "banner_color": "#f38020",
+        "logo_url": "",
+        "docs_url": "https://developers.cloudflare.com/ai-search/how-to/search-for-agents/",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://blog.cloudflare.com/search-for-agents",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/website-search/arcx.json",
+      "readme_path": "extensions/website-search/README.md",
+      "sha256": "ba0dc5215ef20dc0a48afd4e132a9d173483ff433c7423e753dac3a70450a403"
+    },
+    {
+      "id": "x-search",
+      "name": "Suche auf X",
+      "version": "1.0.0",
+      "description": "Sucht Beiträge der letzten sieben Tage auf X (früher Twitter) über die offizielle Schnittstelle. Mit Freigabe, Budget und Kostengrenze.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_irreversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "𝕏",
+        "banner_color": "#111111",
+        "logo_url": "",
+        "docs_url": "https://docs.x.com/x-api/posts/search-recent-posts",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://console.x.com",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "X_BEARER_TOKEN"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/x-search/arcx.json",
+      "readme_path": "extensions/x-search/README.md",
+      "sha256": "3bd779e793e39b362a8b93f4be3226a85c9e74597038234e1dc5bdef5b4195c8"
     },
     {
       "id": "yue2-music",

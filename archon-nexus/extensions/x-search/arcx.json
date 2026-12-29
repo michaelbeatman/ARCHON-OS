@@ -1,0 +1,117 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "x-search",
+  "name": "Suche auf X",
+  "version": "1.0.0",
+  "description": "Sucht Beiträge der letzten sieben Tage auf X (früher Twitter) über die offizielle Schnittstelle. Mit Freigabe, Budget und Kostengrenze.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_media.x_search",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 300,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_irreversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [
+    {
+      "env_key": "X_BEARER_TOKEN",
+      "label": "Bearer Token",
+      "required": true,
+      "description": "console.x.com: App anlegen, Guthaben aufladen, Bearer Token kopieren",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "𝕏",
+    "banner_color": "#111111",
+    "logo_url": "",
+    "docs_url": "https://docs.x.com/x-api/posts/search-recent-posts",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {},
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "search",
+      "filename": "",
+      "default": "search"
+    },
+    "query": {
+      "type": "text",
+      "required": true,
+      "description": "Suchbegriff, auch mit den Suchzeichen von X, zum Beispiel: \"KI Agenten\" lang:de -is:retweet",
+      "filename": "",
+      "default": ""
+    },
+    "count": {
+      "type": "text",
+      "required": false,
+      "description": "Anzahl der Beiträge, 10 bis 100",
+      "filename": "",
+      "default": "10"
+    },
+    "sort": {
+      "type": "text",
+      "required": false,
+      "description": "relevancy (wichtigste zuerst) oder recency (neueste zuerst)",
+      "filename": "",
+      "default": "relevancy"
+    },
+    "max_cost_eur": {
+      "type": "text",
+      "required": false,
+      "description": "Kostengrenze in Euro",
+      "filename": "",
+      "default": "0.10"
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://console.x.com",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Entwicklerkonto bei X mit Guthaben",
+    "note": "Mit nachgestellten Antworten geprüft, noch ohne Konto."
+  }
+}

@@ -4,7 +4,7 @@
   "id": "feed-reader",
   "name": "Feed-Leser",
   "version": "1.0.0",
-  "description": "Liest neue Einträge aus Reddit, YouTube-Kanälen und RSS-Feeds, ohne API-Schlüssel und ohne Kosten.",
+  "description": "Liest neue Einträge aus YouTube-Kanälen und RSS-Feeds, ohne API-Schlüssel und ohne Kosten.",
   "category": "research",
   "license": "MIT",
   "enabled": false,
@@ -55,14 +55,14 @@
     "source_type": {
       "type": "text",
       "required": true,
-      "description": "reddit, youtube_channel oder rss",
+      "description": "youtube_channel oder rss",
       "filename": "",
       "default": "rss"
     },
     "target": {
       "type": "text",
       "required": true,
-      "description": "Subreddit, Kanal-ID (UC…) oder Feed-Adresse",
+      "description": "Kanal-ID (UC…) oder Feed-Adresse",
       "filename": "",
       "default": null
     }

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Drei weitere ARCX-Bausteine:** Dokumente umwandeln (Docling: PDF, Word, PowerPoint und Excel zu Markdown, lokal), Suche auf X (offizielle Schnittstelle, 0,005 $ je Beitrag, mit Freigabe) und Website durchsuchen (Agenten-Suche von Cloudflare, kostenlos). Der OmniVoice-Baustein spricht jetzt auch mit VoiceStudio. Alle noch mit nachgestellten Gegenstellen geprüft.
+  - Geändert: Der Feed-Leser bietet Reddit nicht mehr an, weil Reddit seine Feeds am 13.11.2026 abgeschaltet hat.
 - **Vom Obsidian-Vault zum Kurzvideo:** Die neue Workflow-Vorlage „Aus Notizen ein Kurzvideo“ sucht Notizen, schreibt das Skript, erzeugt Clips und Musik mit Google (Gemini Omni und Lyria), spricht den Text und setzt alles im Format 9:16 mit Untertiteln zusammen. Jeder bezahlte Schritt und der private YouTube-Upload warten auf Freigabe, ein Video kostet etwa 1,25 €. Das Zusammensetzen übernimmt der neue Baustein „Kurzvideo zusammensetzen“, der auch einzeln nutzbar ist. Google ist noch ohne Konto geprüft.
 - **Meeting-Mitschrift mit Sprechern:** Läuft lokal ein Whisper-Server mit Sprechererkennung, steht vor jeder Zeile, wer spricht.
 - **Texterkennung mit KI:** Neuer Baustein für Baidus Modell Unlimited-OCR über Ollama, llama.cpp oder vLLM auf dem eigenen Rechner. Noch ohne das echte Modell geprüft.

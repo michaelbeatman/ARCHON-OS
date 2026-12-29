@@ -261,7 +261,7 @@ export function AgentProfilesView() {
       header={
         <PageHeader
           className="kader-kopf relative z-20 overflow-visible border-b-0"
-          compactTitle
+          compactTitle boldTitle
           title={menuTitle("/agenten-kader")}
           subtitle={
             <span id="agent-status-message" role="status" className={status ? "text-[var(--ds-success)]" : undefined} title={status ?? undefined}>

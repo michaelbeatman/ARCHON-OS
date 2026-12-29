@@ -82,7 +82,7 @@ export default function ShowroomView() {
       padded={false}
       header={
         <PageHeader
-          title={menuTitle("/showroom")}
+          title={menuTitle("/showroom")} boldTitle
           subtitle={[
             `${controller.projects.filter((project) => !isTrashProject(project)).length} Projekte`,
             controller.loadedReportsOnce ? `${controller.reports.length} Berichte` : "",

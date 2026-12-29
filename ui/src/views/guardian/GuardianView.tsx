@@ -24,7 +24,10 @@ const TABS: ReadonlyArray<TabItem<GuardianSubTab>> = [
 export function GuardianView() {
   const { t } = useI18n();
   const guardian = useGuardian();
-  const [subTab, setSubTab] = useState<GuardianSubTab>("overview");
+  const [subTab, setSubTab] = useState<GuardianSubTab>(() => {
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    return (TABS.find((tab) => tab.id === wanted)?.id as GuardianSubTab | undefined) ?? "overview";
+  });
   const [budgets, setBudgets] = useState<RoleBudgetsResponse | null>(null);
   const [loadingBudgets, setLoadingBudgets] = useState(true);
   const [budgetsError, setBudgetsError] = useState<string | null>(null);

@@ -20,6 +20,8 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>,
   media?: React.ReactNode;
   /** Titel-Spalte fest/kompakt halten (für Views mit Header-Avatar wie Agentenkader). */
   compactTitle?: boolean;
+  /** Titel fett (700) statt normal (500). */
+  boldTitle?: boolean;
   /** Aktionsbereich rechts (Buttons, Menüs). */
   actions?: React.ReactNode;
 }
@@ -48,6 +50,7 @@ export function PageHeader({
   tabs,
   media,
   compactTitle,
+  boldTitle,
   actions,
   className,
   ...props
@@ -73,17 +76,17 @@ export function PageHeader({
       {...props}
     >
       <div className={cn("flex h-full items-center gap-2", compactTitle && "kader-zeile")}>
-        <div className={compactTitle ? "w-[220px] shrink-0 overflow-hidden pr-2" : "min-w-[180px] flex-1 overflow-hidden pr-1"}>
+        <div className={compactTitle ? "w-[236px] shrink-0 overflow-hidden pr-2" : "min-w-[180px] flex-1 overflow-hidden pr-1"}>
           <div className="flex min-w-0 items-start gap-1.5">
             {dotClass ? (
               <span aria-hidden className={cn("mt-[11px] h-2.5 w-2.5 shrink-0 rounded-full", dotClass)} />
             ) : null}
             <h1
-              className={cn("min-w-0 truncate text-[var(--ds-text-primary)]", compactTitle && "h-12")}
+              className="min-w-0 truncate text-[var(--ds-text-primary)]"
               style={{
                 fontFamily: "var(--ds-font-sans)",
-                fontSize: 28,
-                fontWeight: 500,
+                fontSize: compactTitle ? 27 : 28,
+                fontWeight: boldTitle ? 700 : 500,
                 lineHeight: 1.05,
                 letterSpacing: "-0.7px",
               }}

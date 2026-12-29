@@ -59,7 +59,7 @@ export function PasskeyPanel({
     );
 
   return (
-    <div id="settings-passkey-panel">
+    <div id="settings-passkey-panel" className="[&_.os-banner_p:first-child]:text-base!">
     <Panel
       title={t("settings.users.passkey_title", "Passkey / WebAuthn HITL-Verifizierung (M101)")}
       description={t(

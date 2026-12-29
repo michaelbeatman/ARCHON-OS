@@ -258,9 +258,9 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
       <div
         ref={cardRef}
         onClick={(e) => e.stopPropagation()}
-        className="os-modal archon-modal-surface archon-modal-size-xl flex max-h-[92vh] w-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl"
+        className="os-modal archon-modal-surface archon-modal-size-xl m-[11px] flex max-h-[92vh] w-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl"
       >
-        <div className="archon-modal-header flex items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+        <div className="archon-modal-header flex items-center justify-between gap-3 border-b border-[var(--border)] px-3! pt-4! pb-2!">
           <div className="flex shrink-0 items-center gap-2">
             <h3 id="system-settings-modal-heading" className="archon-modal-title flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
               <Settings className="h-4 w-4" aria-hidden />
@@ -366,7 +366,7 @@ export function SystemSettingsModal({ onClose }: { onClose?: () => void }) {
           ))}
         </div>
 
-        <div id="system-settings-modal-content-area" className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto px-1 py-5 pr-2">
+        <div id="system-settings-modal-content-area" className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto p-1 [&>:first-child]:m-1! [&>:first-child]:h-[calc(100%-8px)]! [&>:first-child]:p-2!">
           <Suspense fallback={<div className="p-4 text-xs text-[var(--muted-foreground)]">Tab wird geladen …</div>}>
             {aktiv === "search-results" ? (
               <SettingsSearchResultsTab query={query} matches={matches} onJump={jumpToSetting} onClear={clearSearch} />

@@ -203,6 +203,7 @@ export function AgentProfilesView() {
         <PageHeader
           className="kader-kopf relative z-20 overflow-visible border-b-0"
           compactTitle
+          boldTitle
           title={menuTitle("/agenten-kader")}
           subtitle={
             // Zeile immer belegen, damit die Überschrift beim Melden nicht springt.

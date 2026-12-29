@@ -70,6 +70,7 @@ export default function ShowroomView() {
       header={
         <PageHeader
           title={menuTitle("/showroom")}
+          boldTitle
           subtitle={tf(
             "view.showroom.subtitle",
             "Projekt-Artefakte, Berichte und Micro-Apps an einem Ort.",

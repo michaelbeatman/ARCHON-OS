@@ -69,3 +69,8 @@ def test_env_cannot_be_opened_with_another_code(copied, tmp_path):
     other, _public = mirror.generate_recovery_code()
     with pytest.raises(mirror.SealedFileError):
         mirror.restore(str(target), "neueste", str(tmp_path / "zurueck"), other)
+
+
+def test_keys_from_plugin_studio_are_backed_up():
+    assert dbm.SECRET_FILES["arcx_keys"].replace("\\", "/").endswith("/data/arcx_keys.env")
+    assert dbm._SECRET_NAME_RE.fullmatch(f"arcx_keys_{STAMP}.secret.gz")

@@ -66,6 +66,7 @@ BACKUP_GLOB_PATTERN = "{db_name}_*.db.gz"
 SECRET_FILES: Dict[str, str] = {
     "settings": os.path.join(WORKSPACE_DIR, "settings.json"),
     "compartment_key": os.path.join(WORKSPACE_DIR, "data", "compartment.key"),
+    "arcx_keys": os.path.join(WORKSPACE_DIR, "data", "arcx_keys.env"),
     "warrant_hmac_key": os.path.join(WORKSPACE_DIR, "data", "warrant_hmac.key"),
     "passkey_hitl": os.path.join(WORKSPACE_DIR, "config", "passkey_hitl.json"),
     "archon_service_token": os.path.join(WORKSPACE_DIR, "data", ".archon_service_token"),

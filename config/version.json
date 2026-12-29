@@ -1,10 +1,11 @@
 {
-  "version": "v0.7.4.2",
-  "codename": "Mobile PWA, Android-APK, Passkey-Schutzstufen, 15 neue ARCX-Bausteine & UI-Überarbeitung",
+  "version": "v0.7.4.3",
+  "codename": "Studio-Look als festes Grunddesign",
   "released_at": "2026-12-29",
-  "previous_version": "v0.7.4.1",
-  "commit": "tag: v0.7.4.2",
+  "previous_version": "v0.7.4.2",
+  "commit": "tag: v0.7.4.3",
   "features": [
+    "v0.7.4.3 Studio-Look als festes Grunddesign: Das Design steckt direkt in den Bausteinen und Seiten der Oberfläche, die UI-Pakete 1–4 aus v0.7.4.2 sind zurückgenommen.",
     "v0.7.4.2 Mobile PWA, Android-APK, Passkey-Schutzstufen, 15 neue ARCX-Bausteine & UI-Überarbeitung: Mobile PWA unter /app/mobil (Jetzt, Freigabe, Video-Abnahme, Läuft, Senden mit 8-MB-Chunked-Upload bis 300 MB & Share Target, Jarvis über OpenRouter mit 0,50-€-Tagesbudget, Web Push via pywebpush/VAPID); unsignierte native Android-Debug-APK (android-app/, optionaler Opt-in-NotificationListenerService); Multi-Origin-Passkeys (ARCHON_PASSKEY_ORIGINS), SHA-256-Content-Hash-Bindung, 4 wirksame Passkey-Schutzstufen (off/guard/strict/paranoid, Standard guard), Preiszuschlag-Regel, 1-€-Standard-Kostengrenze für Workflows, Tailscale-Karte in Setup-Wizard/Settings; 15 neue ARCX-Bausteine (55 lokal / 52 in ARCHON-NEXUS); UI-Überarbeitung Pakete 1–4 (Grunddesign, einheitliche Bausteine, ruhige 1-Zeilen-Navigation, Unterstrich-Reiter, neue Dashboard-Hierarchie, globale Strg+K-Schnellsuche)",
     "v0.7.4.1 Windows-Desktop-App, Einzelplatz-Zeitplaner & Begleitdienst-Assistent: Native Windows-Desktop-App (Tauri 2 + eingebettetes Python 3.13, ohne Docker, mit eigenem Datenordner und Studio-Look); 4 feste System-Zeitpläne im Einzelplatz-Betrieb statt n8n (Morgen-Briefing, DB-Sicherung, stündlicher RSS/Inbox-Scan, tägliche Themen); Start-Screen mit Archon-Logo, automatischer SetupWizard beim Erststart und 1-Klick-Nachladen für Ollama, Hermes und optional OmniRoute; GitHub-Build-Workflow für Windows, Linux und macOS",
     "v0.7.4 MCP-Steuerung, YouTube-Radar, neue Optik & Härtung: Archon über MCP steuern (17 neue Werkzeuge, Freigaben über die vorhandene Engine); YouTube-Radar mit echter API und Sortierung auf allen Radar-Seiten; ruhigere Oberfläche in Grautönen mit lesbarer dunkler Ansicht, Ansichten in neuem Tab und Fenster; Serverbetrieb mit HTTPS und Passkeys, Rechte-Freigaben und Paket-Installationen nur mit Passkey; ERP-Bereich ruht ab Werk; Daten inaktiver Profile gesperrt; Organigramm, Freigaben und Usecase-Katalog nur noch als Vorlage im Repo",

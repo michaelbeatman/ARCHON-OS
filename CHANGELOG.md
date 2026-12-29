@@ -10,6 +10,8 @@
 - **Datensicherung:** Nach jeder Tagessicherung läuft der Wiederherstellungstest von selbst; weitere Betriebsdateien sind in der Sicherung, die Zugangsdatei kommt nur verschlüsselt auf das NAS.
 - **Neuer Baustein Blood Browser (ausgeschaltet):** liest öffentliche Webseiten auf dem eigenen Rechner und liefert Text, Links, Bildschirmfoto oder PDF.
 - **Avatare bleiben, wie sie gewählt wurden:** Der Profil-Abgleich überschreibt sie nicht mehr mit dem Projektstand. Verstellte, unpassende und doppelt vergebene Bilder sind korrigiert.
+- **Dialog „Neue Aufgabe“:** neu gestaltet; Budget, Freigabe, „Wartet auf“, „Wiederholen“, Denkaufwand und Anhänge wirken jetzt beim Ausführen.
+- **Sicherungstest:** prüft auch die laufenden Kopien ohne falschen Alarm und nennt Ungeprüftes offen.
 - **Organigramm:** Beziehungen lassen sich ziehen und Vorgesetzte bearbeiten; Kreisbeziehungen werden abgelehnt.
 - **Korrekturen:** Bearbeiteter Mahntext wird übernommen, Bausteine der Berichtsvorlagen lassen sich umsortieren, wirkungslose Schaltflächen sind angeschlossen, „Neue Aufgabe“ und die Systemübersicht rufen die richtigen API-Adressen auf.
 

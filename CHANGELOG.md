@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.7.4.2] — 2026-12-29
+
+Frühe Version vor `1.0`. Überblick über die 32 neuen Commits seit `v0.7.4.1`:
+
+- **Mobile PWA (`/app/mobil`):** Eigene mobile Oberfläche mit den Bereichen *Jetzt*, *Freigabe*, *Video-Abnahme*, *Läuft* und *Senden* (8-MB-Chunked-Upload bis 300 MB, Share Target, Materialschutz und Diktat), **Jarvis**-Sprachassistent über OpenRouter (STT/LLM/TTS mit 0,50-€-Tagesbudget), **Web Push** via `pywebpush`/VAPID mit sparsamen Payloads und Geräteliste sowie abgeglichener Freigabe-Anzeige zwischen *Jetzt* und Jarvis.
+- **Native Android-APK (`android-app/`):** Unsignierte **Debug-APK** für den eigenen, selbst gehosteten Betrieb (`app-debug.apk`, kein Store-Build), inkl. Hintergrundabruf wartender Freigaben, WindowInsets-Fix für Android 15–17 und optionalem, standardmäßig ausgeschaltetem `NotificationListenerService` (Variante B, Opt-in). Anleitung: [ANDROID_APK_GUIDE.md](docs/system/ANDROID_APK_GUIDE.md).
+- **Multi-Origin-Passkeys, Schutzstufen & Tailscale-Zugang:** `ARCHON_PASSKEY_ORIGINS` für parallelen Betrieb auf `http://localhost:8501` und privater HTTPS-Adresse (z. B. Tailscale Serve ohne Funnel), SHA-256-Content-Hash-Bindung an den angezeigten Freigabe-Inhalt, **4 wirksame Passkey-Schutzstufen** (`off` / `guard` / `strict` / `paranoid`, Standard `guard`), Reparatur von Passkey-Testen/-Ausschalten/-Anlegen, Preiszuschlag-Regel mit vier Vorlagen für kleine Betriebe, **1-€-Standard-Kostengrenze** je Lauf für Workflow-Vorlagen ohne eigene Grenze sowie Tailscale-Karte in Setup-Wizard und Einstellungen. Anleitung: [MOBILE_ZUGANG_GUIDE.md](docs/system/MOBILE_ZUGANG_GUIDE.md) und [PASSKEY_HITL_GUIDE.md](docs/system/PASSKEY_HITL_GUIDE.md).
+- **15 neue ARCX-Bausteine (55 lokal / 52 in ARCHON-NEXUS):** `fish-audio`, `browser-use`, `hyperframes`, `docling`, `x-search`, `website-search`, `short-video`, `unlimited-ocr`, `ace-step`, `elevenlabs`, `fal`, `figma`, `google-media`, `pexels` und `runway` (plus Anpassungen für VoiceStudio/Mitschrift mit Sprechern und Tests ohne `ffmpeg`).
+- **UI-Überarbeitung (Pakete 1–4):** Bereinigte CSS-Studio-Regeln im zentralen Grunddesign, vereinheitlichte Typografie/Radien/flache Flächen/Fenster/Fokusrahmen, ruhige 1-Zeilen-Navigation (*Arbeit*, *Wissen*, *Wirtschaft*, *System*, inkl. *Übersicht*, *Chat*, *Workflows*), Unterstrich-Reiter, neue Dashboard-Hierarchie, ruhige EmptyStates und globale `Strg+K`-Schnellsuche.
+- **Weitere Korrekturen:** Morgen-Briefing meldet nur gemessene Werte oder „nicht bekannt“; Einstellungsseite sperrt sich nicht mehr über die Anfrage-Bremse aus; Rollenbilder wiederhergestellt (Revert); gemeinsame Datenbank-Wartezeit in `voice_gateway`; Prüfwert-Abgleich in „Für dich“; Importzyklus zwischen `web_push` und `notification_hub` aufgelöst; `llms.txt`, `Cargo.lock` und `agent_profiles.json` (73 Profile) synchronisiert.
+- **Ehrlicher Status:** Der Windows-Installer und die Android-Debug-APK sind derzeit **unsigniert** (SmartScreen- bzw. Sideload-Hinweis beachten). Der ERP-Bereich (`erp_alpha`) ist ab Werk aus, und alle Zero-Egress-Flags stehen in der getrackten `settings.json` ab Werk auf `false`.
+
 ## [v0.7.4.1] — 2026-12-28
 
 - **Native Windows-Desktop-App (Einzelplatz ohne Docker, `Archon-OS-v0.7.4.1-x64-setup.exe`):** Tauri-2-Fenster mit eingebettetem Python 3.13, eigenem isolierten Datenordner (`ARCHON_SOLO_MODE=1`), festem Port, Übernahme des Studio-Aussehens und Archon-Logo im Start-Screen. Direkt als Download am [GitHub-Release v0.7.4.1](https://github.com/michaelbeatman/ARCHON-OS/releases/tag/v0.7.4.1).

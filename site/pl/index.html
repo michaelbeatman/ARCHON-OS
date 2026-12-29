@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Archon OS: otwartoźródłowy system operacyjny multi-agentowy (Zero-Egress)</title>
-<meta name="description" content="Samodzielnie hostowany system multi-agentowy na licencji MIT: 72 specjalistów, 80 frameworków Boardroom, Zero-Egress zaimplementowany i możliwy do włączenia z lokalnymi modelami, BudgetBank, Passkey HITL, audyt SHA-256.">
+<meta name="description" content="Samodzielnie hostowany system multi-agentowy na licencji MIT: 73 specjalistów, 82 frameworków Boardroom, Zero-Egress zaimplementowany i możliwy do włączenia z lokalnymi modelami, BudgetBank, Passkey HITL, audyt SHA-256.">
 <meta name="author" content="Michael Keller (Michael Beatman)">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/pl/">
@@ -31,7 +31,7 @@
 <meta property="og:locale" content="pl_PL">
 <meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/pl/">
 <meta property="og:title" content="Archon OS: otwartoźródłowy system operacyjny multi-agentowy (Zero-Egress)">
-<meta property="og:description" content="Samodzielnie hostowany system multi-agentowy na licencji MIT: 72 specjalistów, 80 frameworków Boardroom, Zero-Egress zaimplementowany i możliwy do włączenia z lokalnymi modelami, BudgetBank, Passkey HITL, audyt SHA-256.">
+<meta property="og:description" content="Samodzielnie hostowany system multi-agentowy na licencji MIT: 73 specjalistów, 82 frameworków Boardroom, Zero-Egress zaimplementowany i możliwy do włączenia z lokalnymi modelami, BudgetBank, Passkey HITL, audyt SHA-256.">
 <meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-pl.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -40,7 +40,7 @@
 <meta property="og:image:alt" content="Archon OS: platforma ładu multi-agentowego dla przedsiębiorstw z domyślnie odmawiającym RBAC, twardymi limitami budżetu tokenów i dziennikiem audytu SHA-256, przedstawiona jako ciemna techniczna architektura węzłów">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Archon OS: otwartoźródłowy system operacyjny multi-agentowy (Zero-Egress)">
-<meta name="twitter:description" content="Samodzielnie hostowany system multi-agentowy na licencji MIT: 72 specjalistów, 80 frameworków Boardroom, Zero-Egress zaimplementowany i możliwy do włączenia z lokalnymi modelami, BudgetBank, Passkey HITL, audyt SHA-256.">
+<meta name="twitter:description" content="Samodzielnie hostowany system multi-agentowy na licencji MIT: 73 specjalistów, 82 frameworków Boardroom, Zero-Egress zaimplementowany i możliwy do włączenia z lokalnymi modelami, BudgetBank, Passkey HITL, audyt SHA-256.">
 <meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-pl.png">
 <meta name="twitter:image:width" content="1200">
 <meta name="twitter:image:height" content="630">
@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.4.1",
-      "dateModified": "2026-12-28",
+      "softwareVersion": "0.7.4.2",
+      "dateModified": "2026-12-29",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/pl/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -119,7 +119,7 @@
         "Shell"
       ],
       "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-pl.png",
-      "description": "Samodzielnie hostowany system multi-agentowy na licencji MIT: 72 specjalistów, 80 frameworków Boardroom, Zero-Egress zaimplementowany i możliwy do włączenia z lokalnymi modelami, BudgetBank, Passkey HITL, audyt SHA-256.",
+      "description": "Samodzielnie hostowany system multi-agentowy na licencji MIT: 73 specjalistów, 82 frameworków Boardroom, Zero-Egress zaimplementowany i możliwy do włączenia z lokalnymi modelami, BudgetBank, Passkey HITL, audyt SHA-256.",
       "author": {
         "@id": "https://michaelbeatman.github.io/ARCHON-OS/#founder"
       },
@@ -136,7 +136,7 @@
         ]
       },
       "featureList": [
-        "AI BoardroomDecyzje przebiegają jako izolowane debaty wieloperspektywiczne z przesłuchaniem krzyżowym krytyka i syntezą, w ramach 80 frameworków od OKR po Pre-Mortem.",
+        "AI BoardroomDecyzje przebiegają jako izolowane debaty wieloperspektywiczne z przesłuchaniem krzyżowym krytyka i syntezą, w ramach 82 frameworków od OKR po Pre-Mortem.",
         "Zero-Egress & RODODane finansowe, kadrowe, umowne i CRM pozostają na modelach lokalnych w odizolowanej sieci Docker bez trasy do internetu. Po włączeniu działa w trybie fail-closed – Zero-Egress jest domyślnie wyłączony i można go aktywować z modelami lokalnymi lub dostawcami z UE.",
         "Atomowy BudgetBank & podpisane nakazyBudżety tokenów i kosztów są rezerwowane transakcyjnie przed wykonaniem (BEGIN IMMEDIATE). Narzędzia uprzywilejowane wymagają ograniczonych czasowo nakazów HMAC-SHA256.",
         "Uwierzytelnianie sprzętowe agentów (FIDO2 / USB & NFC)Powiąż Archon OS ze standardowymi zewnętrznymi kluczami sprzętowymi FIDO2 (YubiKey, Nitrokey, SoloKeys, Token2 przez USB/NFC) lub passkey platformowymi (Windows Hello, Touch ID). Wybierz spośród 4 poziomów ochrony (off, guard, strict, paranoid), opcjonalnego wymogu wyłącznie klucza sprzętowego (cross-platform) oraz kryptograficznego dynamicznego łączenia wiążącego każde zatwierdzenie z dokładnym hashem akcji.",
@@ -147,7 +147,7 @@
         {
           "@type": "PropertyValue",
           "name": "Specialist profiles",
-          "value": 72
+          "value": 73
         },
         {
           "@type": "PropertyValue",
@@ -157,7 +157,7 @@
         {
           "@type": "PropertyValue",
           "name": "Boardroom frameworks",
-          "value": 80
+          "value": 82
         },
         {
           "@type": "PropertyValue",
@@ -202,7 +202,7 @@
           "name": "Czym jest Archon OS?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Archon OS to samodzielnie hostowany system operacyjny agentowy na licencji MIT, zbudowany na Hermes Agent. Organizuje 72 wyspecjalizowane role AI w 8 domenach z rezerwacjami budżetu przed wykonaniem, lokalnym routingiem LLM Zero-Egress, zatwierdzeniami WebAuthn Passkey i łańcuchowanym hashowo dziennikiem audytu SHA-256."
+            "text": "Archon OS to samodzielnie hostowany system operacyjny agentowy na licencji MIT, zbudowany na Hermes Agent. Organizuje 73 wyspecjalizowane role AI w 8 domenach z rezerwacjami budżetu przed wykonaniem, lokalnym routingiem LLM Zero-Egress, zatwierdzeniami WebAuthn Passkey i łańcuchowanym hashowo dziennikiem audytu SHA-256."
           }
         },
         {
@@ -363,9 +363,9 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.4.1 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.4.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>System operacyjny multi-agentowy z obsługą RODO i Zero-Egress (zgodność zależy od konfiguracji), stworzony dla biznesu — i dla Ciebie.</h1>
-        <p class="hero-lead">72 wyspecjalizowanych agentów wykonuje pracę w Twojej organizacji — z twardymi limitami budżetu, zatwierdzeniami passkey i odpornym na manipulację dziennikiem audytu. Chatbot odpowiada; Archon OS wykonuje. Zero-Egress jest w pełni zaimplementowany.</p>
+        <p class="hero-lead">73 wyspecjalizowanych agentów wykonuje pracę w Twojej organizacji — z twardymi limitami budżetu, zatwierdzeniami passkey i odpornym na manipulację dziennikiem audytu. Chatbot odpowiada; Archon OS wykonuje. Zero-Egress jest w pełni zaimplementowany.</p>
         <div class="btnrow">
           <a class="btn" href="#install">Instalacja w 3 krokach</a>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="Kopiuj" title="Skopiuj polecenie instalacji do schowka">Kopiuj</button>
@@ -374,10 +374,10 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.4.1 &middot; pre-1.0</span>
+          <span class="badge">v0.7.4.2 &middot; pre-1.0</span>
           <span class="badge">RODO / unijny AI Act: zgodność zależy od konfiguracji</span>
-          <span class="badge">72 specjalistów · 8 domen</span>
-          <span class="badge">80 frameworków decyzyjnych</span>
+          <span class="badge">73 specjalistów · 8 domen</span>
+          <span class="badge">82 frameworków decyzyjnych</span>
           <span class="badge">Klucze sprzętowe FIDO2 (USB/NFC)</span>
           <span class="badge">Łańcuch zdarzeń SHA-256</span>
           <span class="badge">Atomowy BudgetBank</span>
@@ -472,7 +472,7 @@
   <g class="arch-node">
     <rect x="16" y="116" width="132" height="72" rx="10"/>
     <text class="arch-node-title" x="82" y="148" text-anchor="middle">Zadanie / wywołanie agenta</text>
-    <text class="arch-node-sub" x="82" y="168" text-anchor="middle">72 Profiles · MCP</text>
+    <text class="arch-node-sub" x="82" y="168" text-anchor="middle">73 Profiles · MCP</text>
   </g>
 
   <g class="arch-node arch-node-silver">
@@ -520,7 +520,7 @@
 
     <h2 class="sec">Co potrafi system</h2>
     <div class="feats" data-reveal>
-      <div class="feat"><h3>AI Boardroom</h3><p>Decyzje przebiegają jako izolowane debaty wieloperspektywiczne z przesłuchaniem krzyżowym krytyka i syntezą, w ramach 80 frameworków od OKR po Pre-Mortem.</p></div>
+      <div class="feat"><h3>AI Boardroom</h3><p>Decyzje przebiegają jako izolowane debaty wieloperspektywiczne z przesłuchaniem krzyżowym krytyka i syntezą, w ramach 82 frameworków od OKR po Pre-Mortem.</p></div>
       <div class="feat"><h3>Kontrola kosztów OmniRoute</h3><p>Centralny przełącznik kieruje każde zapytanie do modeli lokalnych (Ollama, LM Studio) lub chmurowych. Budżety są sprawdzane przed wysłaniem i przypisywane do modelu oraz zadania.</p></div>
       <div class="feat"><h3>Zero-Egress &amp; RODO</h3><p>Dane finansowe, kadrowe, umowne i CRM pozostają na modelach lokalnych w odizolowanej sieci Docker bez trasy do internetu. Po włączeniu działa w trybie fail-closed – Zero-Egress jest domyślnie wyłączony i można go aktywować z modelami lokalnymi lub dostawcami z UE.</p></div>
       <div class="feat"><h3>Dziennik audytu, unijny AI Act &amp; GoBD</h3><p>Łańcuchowany hashowo dziennik HMAC-SHA256 zapisuje każde wysłanie (dostawcę, model, host) w sposób odporny na manipulację, w parze z rejestrem ryzyk unijnego AI Act i eksportem dokumentacji proceduralnej GoBD jednym kliknięciem.</p></div>
@@ -560,7 +560,7 @@
 </div>
 <p style="margin:0.75rem 0 0;font-size:0.86rem;color:var(--fg-muted)"><a href="../compare/">Pełne porównanie (Archon OS vs. CrewAI, LangGraph, AutoGen, n8n, Dify) &rarr;</a> &middot; <a href="../architecture/#hardware">Specyfikacja sprzętowa &amp; kontenerów &rarr;</a></p>
 
-    <h2 class="sec">71 specjalistów dziedzinowych + 1 orkiestrator główny (72 profile startowe) – 8 domen</h2><p style="margin:-0.6rem 0 1.25rem;color:var(--fg-muted);font-size:0.95rem">Dostarczane jako startowa flota — dostosuj istniejące role lub w dowolnym momencie rozszerz je własnymi profilami.</p>
+    <h2 class="sec">71 specjalistów dziedzinowych + 1 orkiestrator główny (73 profile startowe) – 8 domen</h2><p style="margin:-0.6rem 0 1.25rem;color:var(--fg-muted);font-size:0.95rem">Dostarczane jako startowa flota — dostosuj istniejące role lub w dowolnym momencie rozszerz je własnymi profilami.</p>
     <div class="table-wrap" data-reveal>
       <table>
         <thead><tr><th>Domena</th><th>Liczba</th><th>Zakres</th></tr></thead>
@@ -578,7 +578,7 @@
     </div>
 
     <h2 class="sec">Przewodniki &amp; katalogi</h2>
-<div class="hub-grid" data-reveal><a class="hub-card" href="../architecture/"><span class="hub-kicker">01 / System</span><strong>Architektura &amp; stos technologiczny (EN)</strong><span>OmniRoute, PolicyEngine, atomowy BudgetBank, Effect-Ledger &amp; 3x SQLite WAL.</span></a><a class="hub-card" href="../gdpr-zero-egress/"><span class="hub-kicker">02 / Zgodność</span><strong>RODO &amp; Zero-Egress (EN)</strong><span>Izolacja Docker w trybie fail-closed, rejestr unijnego aktu o AI &amp; eksporty audytowe GoBD.</span></a><a class="hub-card" href="../compare/"><span class="hub-kicker">03 / Ocena</span><strong>Porównanie frameworków (EN)</strong><span>Macierz funkcji Archon OS vs. LangGraph, CrewAI, AutoGen, n8n &amp; Dify.</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>80 frameworków</strong><span>Przeszukiwalny katalog HTML ustrukturyzowanych metod debaty z wielu perspektyw.</span></a><a class="hub-card" href="../specialists/"><span class="hub-kicker">05 / Flota</span><strong>72 specjalistów (EN)</strong><span>Filtrowalny katalog wszystkich profili agentów specjalistów w 8 domenach.</span></a><a class="hub-card" href="../second-brain/"><span class="hub-kicker">06 / Drugi mózg</span><strong>RAG, akta HR &amp; samorozwój (EN)</strong><span>Obsidian Vault, baza wiedzy wektorowej ChromaDB, pliki wyników i kart agentów &amp; synteza umiejętności.</span></a></div>
+<div class="hub-grid" data-reveal><a class="hub-card" href="../architecture/"><span class="hub-kicker">01 / System</span><strong>Architektura &amp; stos technologiczny (EN)</strong><span>OmniRoute, PolicyEngine, atomowy BudgetBank, Effect-Ledger &amp; 3x SQLite WAL.</span></a><a class="hub-card" href="../gdpr-zero-egress/"><span class="hub-kicker">02 / Zgodność</span><strong>RODO &amp; Zero-Egress (EN)</strong><span>Izolacja Docker w trybie fail-closed, rejestr unijnego aktu o AI &amp; eksporty audytowe GoBD.</span></a><a class="hub-card" href="../compare/"><span class="hub-kicker">03 / Ocena</span><strong>Porównanie frameworków (EN)</strong><span>Macierz funkcji Archon OS vs. LangGraph, CrewAI, AutoGen, n8n &amp; Dify.</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>82 frameworków</strong><span>Przeszukiwalny katalog HTML ustrukturyzowanych metod debaty z wielu perspektyw.</span></a><a class="hub-card" href="../specialists/"><span class="hub-kicker">05 / Flota</span><strong>73 specjalistów (EN)</strong><span>Filtrowalny katalog wszystkich profili agentów specjalistów w 8 domenach.</span></a><a class="hub-card" href="../second-brain/"><span class="hub-kicker">06 / Drugi mózg</span><strong>RAG, akta HR &amp; samorozwój (EN)</strong><span>Obsidian Vault, baza wiedzy wektorowej ChromaDB, pliki wyników i kart agentów &amp; synteza umiejętności.</span></a></div>
 
     <section class="b2b-section-wrap">
       <div class="wrap b2b-section"><h2 class="sec">Stworzony dla środowisk regulowanych</h2><p><strong>Zakupy:</strong> porównania dostawców i projekty umów przechodzą za zatwierdzeniami passkey; limity budżetu powstrzymują niekontrolowane wydatki agentów. <strong>Controlling:</strong> każde wysłanie jest rejestrowane z dostawcą, modelem i kosztem w łańcuchowanej hashowo ścieżce — eksport GoBD jednym kliknięciem. <strong>Zgodność:</strong> macierz TOM, rejestr ryzyk unijnego AI Act i bramka zgody na podstawie § 201 StGB (poufność wypowiedzi) to konfiguracja, a nie dodatki.</p><p><strong>Ekonomia:</strong> licencja €0 (MIT). Infrastruktura, konfiguracja i eksploatacja należą do Ciebie; Zero-Egress jest w pełni zaimplementowany; szczery status wymienia domyślne ustawienia dostawy.</p><p style="margin-top:0.75rem;font-size:0.86rem;color:var(--fg-muted)"><strong>Ograniczenie zakresu (szczery status):</strong> Zero-Egress jest domyślnie wyłączony i musi zostać włączony z modelami lokalnymi lub dostawcami z UE. Moduł ERP/CRM ma status alfa, a egzekwowanie ról dla wielu użytkowników jest wciąż hartowane. Wyniki agentów stanowią wsparcie decyzyjne, nie licencjonowane porady.</p></div>
@@ -757,7 +757,7 @@ docker compose -f docker-compose.demo.yml up --build -d
         </div>
       </div>
       <div class="feats faq-grid" data-reveal>
-        <div class="feat"><h3>Czym jest Archon OS?</h3><p>Archon OS to samodzielnie hostowany system operacyjny agentowy na licencji MIT, zbudowany na Hermes Agent. Organizuje 72 wyspecjalizowane role AI w 8 domenach z rezerwacjami budżetu przed wykonaniem, lokalnym routingiem LLM Zero-Egress, zatwierdzeniami WebAuthn Passkey i łańcuchowanym hashowo dziennikiem audytu SHA-256.</p></div>
+        <div class="feat"><h3>Czym jest Archon OS?</h3><p>Archon OS to samodzielnie hostowany system operacyjny agentowy na licencji MIT, zbudowany na Hermes Agent. Organizuje 73 wyspecjalizowane role AI w 8 domenach z rezerwacjami budżetu przed wykonaniem, lokalnym routingiem LLM Zero-Egress, zatwierdzeniami WebAuthn Passkey i łańcuchowanym hashowo dziennikiem audytu SHA-256.</p></div>
         <div class="feat"><h3>Jak zapobiega wyciekom danych wrażliwych?</h3><p>OmniRoute egzekwuje politykę Zero-Egress w trybie fail-closed: zadania finansowe, umowne, CRM, kadrowe i RODO działają wyłącznie na modelach lokalnych (Ollama lub LM Studio) w wewnętrznej sieci Docker bez trasy do internetu. Tryb fail-closed obowiązuje tylko po włączeniu; domyślne ustawienie dostarczone z systemem to <code>privacy.zero_egress = false</code>.</p></div>
         <div class="feat"><h3>Jak kontrolowane są koszty tokenów &amp; ryzykowne działania?</h3><p>Centralny PolicyEngine weryfikuje uprawnienia przed wysłaniem, narzędzia uprzywilejowane wymagają podpisanych nakazów ograniczonych czasowo, BudgetBank rezerwuje środki atomowo, a zatwierdzenia wysokiego ryzyka wymagają podpisów WebAuthn Passkey.</p></div>
         <div class="feat"><h3>Czy system jest gotowy na RODO / unijny AI Act?</h3><p>Zgodność zależy od konfiguracji. Zero-Egress jest wyłączony w stanie dostarczonym (<code>privacy.zero_egress = false</code>); dopiero po włączeniu z modelami lokalnymi wrażliwe zadania pozostają na Twoim serwerze w trybie fail-closed Zero-Egress, wsparte rejestrem ryzyk unijnego AI Act, odpornymi na manipulację dziennikami audytu SHA-256 i eksportem GoBD jednym kliknięciem.</p></div>

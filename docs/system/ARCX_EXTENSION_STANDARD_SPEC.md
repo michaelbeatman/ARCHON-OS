@@ -172,11 +172,14 @@ Ergänze optional eine `plugins/arcx/mein-tool/README.md` — sie erscheint auto
 
 ---
 
-## 5. Mitgelieferter Starter-Katalog
-- **Sicherheit & Core (`core_hook`):** `cost-guard`, `security-audit-hook`, `system-metrics`
-- **Konnektivität & ERP (`erp`):** `erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`, `calendar-publish`, `linkedin-publish`
-- **Media & Audio (`media`):** `ffmpeg-transcode`, `kinocut`, `comfyui`, `omnivoice`, `handy-stt`, `meeting-transcribe`, `yue2-music`, `remotion-render`, `tts`, `suno`, `image-gen`
+## 5. Mitgelieferter Starter-Katalog (55 lokal / 52 in ARCHON-NEXUS)
+
+Drei interne `core_hook`-Bausteine (`cost-guard`, `security-audit-hook`, `system-metrics`) verbleiben bewusst nur lokal und sind nicht in der öffentlichen Registry `ARCHON-NEXUS` enthalten.
+
+- **Sicherheit, Core & Governance (`core_hook`, `core`, `governance`):** `cost-guard`, `security-audit-hook`, `system-metrics`, `core-obsidian-vault`, `ceo-cadre-governance`
+- **Konnektivität & ERP (`erp`):** `erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`, `erp-jtl`, `erp-weclapp`, `commerce-shopify`, `calendar-publish`, `linkedin-publish`
+- **Media & Audio (`media`):** `ffmpeg-transcode`, `kinocut`, `comfyui`, `omnivoice`, `handy-stt`, `meeting-transcribe`, `yue2-music`, `remotion-render`, `tts`, `suno`, `image-gen`, `fish-audio`, `hyperframes`, `short-video`, `browser-use`, `docling`, `unlimited-ocr`, `website-search`, `x-search`
 - **Kreativ-Dienste (`media`, `backend/arcx_media/`):** `elevenlabs`, `google-media`, `runway`, `fal`, `higgsfield`, `figma`, `pexels`, dazu lokal `ace-step`
-- **Wissen, OCR & Research (`knowledge`, `research`, `finance`):** `okria-ocr`, `scrapling-fetch`, `paper-orchestra`, `timesfm-forecast`
-- **Coding & Automation (`coding`, `automation`):** `opencode-agent`, `graphify-index`, `n8n-webhook`, `a2a-peer-agent`
+- **Wissen, OCR & Research (`knowledge`, `research`, `finance`):** `okria-ocr`, `scrapling-fetch`, `paper-orchestra`, `timesfm-forecast`, `api-finder`, `feed-reader`
+- **Coding & Automation (`coding`, `automation`):** `opencode-agent`, `claude-code`, `codex`, `graphify-index`, `n8n-webhook`, `a2a-peer-agent`
 - **Robotik & IoT (`robotics`, `iot`):** `ros2-robot-bridge`, `mqtt-iot-bridge`

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Archon OS: 开源多智能体操作系统 (Zero-Egress)</title>
-<meta name="description" content="基于 Hermes Agent 的自托管 MIT 多智能体操作系统：72 位专家角色、80 个 Boardroom 决策框架、Zero-Egress 已实现，可用本地模型启用（当前关闭）、BudgetBank、Passkey HITL 与 SHA-256 审计日志。">
+<meta name="description" content="基于 Hermes Agent 的自托管 MIT 多智能体操作系统：73 位专家角色、82 个 Boardroom 决策框架、Zero-Egress 已实现，可用本地模型启用（当前关闭）、BudgetBank、Passkey HITL 与 SHA-256 审计日志。">
 <meta name="author" content="Michael Keller (Michael Beatman)">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/zh/">
@@ -31,7 +31,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/zh/">
 <meta property="og:title" content="Archon OS: 开源多智能体操作系统 (Zero-Egress)">
-<meta property="og:description" content="基于 Hermes Agent 的自托管 MIT 多智能体操作系统：72 位专家角色、80 个 Boardroom 决策框架、Zero-Egress 已实现，可用本地模型启用（当前关闭）、BudgetBank、Passkey HITL 与 SHA-256 审计日志。">
+<meta property="og:description" content="基于 Hermes Agent 的自托管 MIT 多智能体操作系统：73 位专家角色、82 个 Boardroom 决策框架、Zero-Egress 已实现，可用本地模型启用（当前关闭）、BudgetBank、Passkey HITL 与 SHA-256 审计日志。">
 <meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-zh.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -40,7 +40,7 @@
 <meta property="og:image:alt" content="Archon OS 信息图：企业级多智能体操作系统、Zero-Egress、合规性取决于配置，含齿轮插图">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Archon OS: 开源多智能体操作系统 (Zero-Egress)">
-<meta name="twitter:description" content="基于 Hermes Agent 的自托管 MIT 多智能体操作系统：72 位专家角色、80 个 Boardroom 决策框架、Zero-Egress 已实现，可用本地模型启用（当前关闭）、BudgetBank、Passkey HITL 与 SHA-256 审计日志。">
+<meta name="twitter:description" content="基于 Hermes Agent 的自托管 MIT 多智能体操作系统：73 位专家角色、82 个 Boardroom 决策框架、Zero-Egress 已实现，可用本地模型启用（当前关闭）、BudgetBank、Passkey HITL 与 SHA-256 审计日志。">
 <meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-zh.png">
 <meta name="twitter:image:width" content="1200">
 <meta name="twitter:image:height" content="630">
@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.4.1",
-      "dateModified": "2026-12-28",
+      "softwareVersion": "0.7.4.2",
+      "dateModified": "2026-12-29",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/zh/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -119,7 +119,7 @@
         "Shell"
       ],
       "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-zh.png",
-      "description": "基于 Hermes Agent 的自托管 MIT 多智能体操作系统：72 位专家角色、80 个 Boardroom 决策框架、Zero-Egress 已实现，可用本地模型启用（当前关闭）、BudgetBank、Passkey HITL 与 SHA-256 审计日志。",
+      "description": "基于 Hermes Agent 的自托管 MIT 多智能体操作系统：73 位专家角色、82 个 Boardroom 决策框架、Zero-Egress 已实现，可用本地模型启用（当前关闭）、BudgetBank、Passkey HITL 与 SHA-256 审计日志。",
       "author": {
         "@id": "https://michaelbeatman.github.io/ARCHON-OS/#founder"
       },
@@ -136,7 +136,7 @@
         ]
       },
       "featureList": [
-        "AI Boardroom决策以隔离的多视角辩论形式进行，包含批评者交叉质询与综合归纳，覆盖从 OKR 到 Pre-Mortem 的 80 种框架。",
+        "AI Boardroom决策以隔离的多视角辩论形式进行，包含批评者交叉质询与综合归纳，覆盖从 OKR 到 Pre-Mortem 的 82 种框架。",
         "Zero-Egress 与 GDPR财务、人事、合同和 CRM 数据保留在无互联网路由的隔离 Docker 网络中的本地模型上。故障关闭仅在启用后生效：Zero-Egress 默认关闭，需要本地模型或欧盟提供商。",
         "Atomic BudgetBank & 签名 Warrant令牌与成本预算在执行前以事务方式预留（BEGIN IMMEDIATE）。特权工具需要有时限的 HMAC-SHA256 Warrant。",
         "通行密钥 / WebAuthn HITL高风险审批（付款、预算超支、破坏性操作）需要 Windows Hello、Touch ID 或硬件密钥的加密签名。模型无法伪造审批。 未注册时该功能对该用户关闭，请在正式使用前启用。",
@@ -147,7 +147,7 @@
         {
           "@type": "PropertyValue",
           "name": "Specialist profiles",
-          "value": 72
+          "value": 73
         },
         {
           "@type": "PropertyValue",
@@ -157,7 +157,7 @@
         {
           "@type": "PropertyValue",
           "name": "Boardroom frameworks",
-          "value": 80
+          "value": 82
         },
         {
           "@type": "PropertyValue",
@@ -202,7 +202,7 @@
           "name": "什么是 Archon OS？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Archon OS 是基于 Hermes Agent 的 MIT 许可自托管智能体操作系统。它在 8 大领域组织 72 个专业 AI 角色，具备执行前预算预留、本地 Zero-Egress LLM 路由、WebAuthn 通行密钥审批和 SHA-256 哈希链审计日志。"
+            "text": "Archon OS 是基于 Hermes Agent 的 MIT 许可自托管智能体操作系统。它在 8 大领域组织 73 个专业 AI 角色，具备执行前预算预留、本地 Zero-Egress LLM 路由、WebAuthn 通行密钥审批和 SHA-256 哈希链审计日志。"
           }
         },
         {
@@ -363,9 +363,9 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.4.1 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.4.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>具备 Zero-Egress 功能、可满足 GDPR 要求的多智能体操作系统（合规性取决于配置），专为企业与你打造。</h1>
-        <p class="hero-lead">Archon OS 将 Hermes Agent 扩展为是否符合 GDPR 取决于配置的智能体操作系统：8 大领域的 72 个专家档案、故障关闭的本地 Zero-Egress 路由、Atomic BudgetBank 成本上限、WebAuthn 通行密钥审批、结构化的 AI Boardroom 辩论，以及符合 GoBD 的 SHA-256 审计日志。你的文档、你的 Obsidian 知识库、你的模型。 Zero-Egress 已实现。</p>
+        <p class="hero-lead">Archon OS 将 Hermes Agent 扩展为是否符合 GDPR 取决于配置的智能体操作系统：8 大领域的 73 个专家档案、故障关闭的本地 Zero-Egress 路由、Atomic BudgetBank 成本上限、WebAuthn 通行密钥审批、结构化的 AI Boardroom 辩论，以及符合 GoBD 的 SHA-256 审计日志。你的文档、你的 Obsidian 知识库、你的模型。 Zero-Egress 已实现。</p>
         <div class="btnrow">
           <a class="btn" href="#install">快速开始</a>
           <button type="button" class="btn copy-btn-hero" data-copy-cmd="" aria-label="复制" title="复制安装命令">复制</button>
@@ -374,10 +374,10 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.4.1 &middot; pre-1.0</span>
+          <span class="badge">v0.7.4.2 &middot; pre-1.0</span>
           <span class="badge">符合 GDPR 与 EU AI Act 的运行取决于配置</span>
-          <span class="badge">72 位专家 · 8 大领域</span>
-          <span class="badge">80 种决策框架</span>
+          <span class="badge">73 位专家 · 8 大领域</span>
+          <span class="badge">82 种决策框架</span>
           <span class="badge">Passkey 通行密钥审批</span>
           <span class="badge">SHA-256 事件链</span>
           <span class="badge">原子化 BudgetBank</span>
@@ -472,7 +472,7 @@
   <g class="arch-node">
     <rect x="16" y="116" width="132" height="72" rx="10"/>
     <text class="arch-node-title" x="82" y="148" text-anchor="middle">任务 / 智能体</text>
-    <text class="arch-node-sub" x="82" y="168" text-anchor="middle">72 Profiles · MCP</text>
+    <text class="arch-node-sub" x="82" y="168" text-anchor="middle">73 Profiles · MCP</text>
   </g>
 
   <g class="arch-node arch-node-silver">
@@ -520,7 +520,7 @@
 
     <h2 class="sec">核心功能</h2>
     <div class="feats" data-reveal>
-      <div class="feat"><h3>AI Boardroom</h3><p>决策以隔离的多视角辩论形式进行，包含批评者交叉质询与综合归纳，覆盖从 OKR 到 Pre-Mortem 的 80 种框架。</p></div>
+      <div class="feat"><h3>AI Boardroom</h3><p>决策以隔离的多视角辩论形式进行，包含批评者交叉质询与综合归纳，覆盖从 OKR 到 Pre-Mortem 的 82 种框架。</p></div>
       <div class="feat"><h3>OmniRoute 成本控制</h3><p>中央交换台将每个请求路由到本地（Ollama、LM Studio）或云端模型。预算在派发前校验，并按模型与任务归集。</p></div>
       <div class="feat"><h3>Zero-Egress 与 GDPR</h3><p>财务、人事、合同和 CRM 数据保留在无互联网路由的隔离 Docker 网络中的本地模型上。故障关闭仅在启用后生效：Zero-Egress 默认关闭，需要本地模型或欧盟提供商。</p></div>
       <div class="feat"><h3>审计日志、EU AI Act &amp; GoBD</h3><p>SHA-256 哈希链日志以防篡改方式记录每次派发（供应商、模型、主机），并配有 EU AI Act 风险登记册和一键导出 GoBD 程序文档。</p></div>
@@ -560,7 +560,7 @@
 </div>
 <p style="margin:0.75rem 0 0;font-size:0.86rem;color:var(--fg-muted)"><a href="../compare/">完整对比矩阵 (Archon OS vs. CrewAI, LangGraph, AutoGen, n8n, Dify) &rarr;</a> &middot; <a href="../architecture/#hardware">硬件与容器规格详情 &rarr;</a></p>
 
-    <h2 class="sec">71 位领域专家 + 1 个根编排器（72 个初始角色） - 8 大领域</h2><p style="margin:-0.6rem 0 1.25rem;color:var(--fg-muted);font-size:0.95rem">作为初始角色套装提供，可随时根据自身业务需求调整现有角色或扩展自定义智能体。</p>
+    <h2 class="sec">71 位领域专家 + 1 个根编排器（73 个初始角色） - 8 大领域</h2><p style="margin:-0.6rem 0 1.25rem;color:var(--fg-muted);font-size:0.95rem">作为初始角色套装提供，可随时根据自身业务需求调整现有角色或扩展自定义智能体。</p>
     <div class="table-wrap" data-reveal>
       <table>
         <thead><tr><th>领域</th><th>数量</th><th>聚焦</th></tr></thead>
@@ -578,7 +578,7 @@
     </div>
 
     <h2 class="sec">深度技术指南与索引目录 (HTML)</h2>
-<div class="hub-grid" data-reveal><a class="hub-card" href="../architecture/"><span class="hub-kicker">01 / 系统</span><strong>架构与技术栈 (EN)</strong><span>OmniRoute、PolicyEngine、Atomic BudgetBank、Effect-Ledger 与 3× SQLite WAL。</span></a><a class="hub-card" href="../gdpr-zero-egress/"><span class="hub-kicker">02 / 合规</span><strong>GDPR 与 Zero-Egress (EN)</strong><span>Fail-closed Docker 网络隔离、欧盟 AI 法案风险台账与 GoBD 审计导出。</span></a><a class="hub-card" href="../compare/"><span class="hub-kicker">03 / 评估</span><strong>主流框架对比 (EN)</strong><span>Archon OS 与 LangGraph、CrewAI、AutoGen、n8n、Dify 全维度对比。</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>80 决策框架</strong><span>可搜索筛选的多视角结构化辩论方法论 HTML 目录。</span></a><a class="hub-card" href="../specialists/"><span class="hub-kicker">05 / 舰队</span><strong>72 专家角色 (EN)</strong><span>覆盖 8 大企业领域的 72 个智能体角色与安全护栏索引。</span></a><a class="hub-card" href="../second-brain/"><span class="hub-kicker">06 / 第二大脑</span><strong>RAG、档案与自我进化 (EN)</strong><span>Obsidian 知识库、ChromaDB 本地向量检索、智能体战绩档案与技能自动合成。</span></a></div>
+<div class="hub-grid" data-reveal><a class="hub-card" href="../architecture/"><span class="hub-kicker">01 / 系统</span><strong>架构与技术栈 (EN)</strong><span>OmniRoute、PolicyEngine、Atomic BudgetBank、Effect-Ledger 与 3× SQLite WAL。</span></a><a class="hub-card" href="../gdpr-zero-egress/"><span class="hub-kicker">02 / 合规</span><strong>GDPR 与 Zero-Egress (EN)</strong><span>Fail-closed Docker 网络隔离、欧盟 AI 法案风险台账与 GoBD 审计导出。</span></a><a class="hub-card" href="../compare/"><span class="hub-kicker">03 / 评估</span><strong>主流框架对比 (EN)</strong><span>Archon OS 与 LangGraph、CrewAI、AutoGen、n8n、Dify 全维度对比。</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>82 决策框架</strong><span>可搜索筛选的多视角结构化辩论方法论 HTML 目录。</span></a><a class="hub-card" href="../specialists/"><span class="hub-kicker">05 / 舰队</span><strong>73 专家角色 (EN)</strong><span>覆盖 8 大企业领域的 73 个智能体角色与安全护栏索引。</span></a><a class="hub-card" href="../second-brain/"><span class="hub-kicker">06 / 第二大脑</span><strong>RAG、档案与自我进化 (EN)</strong><span>Obsidian 知识库、ChromaDB 本地向量检索、智能体战绩档案与技能自动合成。</span></a></div>
 
     <section class="b2b-section-wrap">
       <div class="wrap b2b-section"><h2 class="sec">面向受监管环境的使用场景</h2><p><strong>采购：</strong>供应商比选与合同草案需经 Passkey 批准；预算上限抑制失控支出。<strong> Controlling：</strong>每次调用均记录提供商、模型与成本并写入哈希链 — 一键导出 GoBD 文档。<strong>合规：</strong>TOM 矩阵、EU AI Act 风险登记册与 § 201 StGB 同意门控属于配置，而非附加组件。</p><p><strong>经济性：</strong>许可费 0 €（MIT）。基础设施、配置与运维由你承担；Zero-Egress 已实现；交付默认配置见诚实状态。</p></div>
@@ -757,7 +757,7 @@ docker compose -f docker-compose.demo.yml up --build -d
         </div>
       </div>
       <div class="feats faq-grid" data-reveal>
-        <div class="feat"><h3>什么是 Archon OS？</h3><p>Archon OS 是基于 Hermes Agent 的 MIT 许可自托管智能体操作系统。它在 8 大领域组织 72 个专业 AI 角色，具备执行前预算预留、本地 Zero-Egress LLM 路由、WebAuthn 通行密钥审批和 SHA-256 哈希链审计日志。</p></div>
+        <div class="feat"><h3>什么是 Archon OS？</h3><p>Archon OS 是基于 Hermes Agent 的 MIT 许可自托管智能体操作系统。它在 8 大领域组织 73 个专业 AI 角色，具备执行前预算预留、本地 Zero-Egress LLM 路由、WebAuthn 通行密钥审批和 SHA-256 哈希链审计日志。</p></div>
         <div class="feat"><h3>如何防止敏感数据泄露？</h3><p>OmniRoute 执行故障关闭的 Zero-Egress 策略：财务、合同、CRM、人事与 GDPR 工作负载仅在无互联网路由的内部 Docker 网络中的本地模型（Ollama 或 LM Studio）上运行。 故障关闭仅在启用后生效，默认关闭。</p></div>
         <div class="feat"><h3>令牌成本 &amp; 高风险操作如何管控？</h3><p>中央 PolicyEngine 在派发前校验权限，特权工具需要有时限的签名 Warrant，BudgetBank 原子化预留资金，高风险审批需要 WebAuthn 通行密钥签名。</p></div>
         <div class="feat"><h3>是否符合 GDPR &amp; EU AI Act？</h3><p>取决于你的配置。敏感业务工作负载通过故障关闭的 Zero-Egress 留在你的服务器上，并有 EU AI Act 风险登记册、防篡改 SHA-256 审计日志与一键 GoBD 程序文档导出作为支撑。</p></div>
@@ -775,7 +775,7 @@ docker compose -f docker-compose.demo.yml up --build -d
         <tbody>
           <tr><td><strong>系统手册（97 页）</strong></td><td><a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf">EN</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf">DE</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_ES.pdf">ES</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_FR.pdf">FR</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_IT.pdf">IT</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_JA.pdf">JA</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_KO.pdf">KO</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_NL.pdf">NL</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_PT.pdf">PT</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_RU.pdf">RU</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_ZH.pdf">ZH</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_PL.pdf">PL</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_TR.pdf">TR</a></td><td>安装、第 1–19 章、五个用例、加密/GDPR 概览、A–Z 术语表</td></tr>
           <tr><td><strong>完整功能清单</strong></td><td><a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf">EN</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026.pdf">DE</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_ES.pdf">ES</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_FR.pdf">FR</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_IT.pdf">IT</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_JA.pdf">JA</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_KO.pdf">KO</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_NL.pdf">NL</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_PT.pdf">PT</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_RU.pdf">RU</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_FEATURELISTE_2026_ZH.pdf">ZH</a></td><td>完整模块目录、演示模式、首次运行向导、FinOps、安全</td></tr>
-          <tr><td><strong>AI Boardroom：80 种框架</strong></td><td><a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf">EN</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf">DE</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_ES.pdf">ES</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_FR.pdf">FR</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_IT.pdf">IT</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_JA.pdf">JA</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_KO.pdf">KO</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_NL.pdf">NL</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_PT.pdf">PT</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_RU.pdf">RU</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_ZH.pdf">ZH</a></td><td>决策引擎全部 80 种方法论，附索引</td></tr>
+          <tr><td><strong>AI Boardroom：82 种框架</strong></td><td><a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf">EN</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf">DE</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_ES.pdf">ES</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_FR.pdf">FR</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_IT.pdf">IT</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_JA.pdf">JA</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_KO.pdf">KO</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_NL.pdf">NL</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_PT.pdf">PT</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_RU.pdf">RU</a> &middot; <a href="https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_ZH.pdf">ZH</a></td><td>决策引擎全部 80 种方法论，附索引</td></tr>
           <tr><td><strong>路线图 &amp; 里程碑</strong></td><td><a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/system/ROADMAP_2026.md">EN</a></td><td>完整里程碑计划，含治理、提示压缩 &amp; 审批闸门</td></tr>
           <tr><td>ARCX v1.1 &amp; ARCHON-NEXUS</td><td><a href="https://github.com/michaelbeatman/archon-nexus" target="_blank" rel="noopener noreferrer">Registry</a> &middot; <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/docs/system/ARCX_EXTENSION_STANDARD_SPEC.md">Spec</a></td><td>Open Extension Registry (9 Adapters: CLI, HTTP/ERP, MCP, Python, WASM, A2A, MQTT, ROS 2 &amp; Opt-In UI-Surfaces)</td></tr>
         </tbody>

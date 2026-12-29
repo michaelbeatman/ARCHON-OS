@@ -175,7 +175,7 @@ def test_c3_n8n_startup_status_degrades_readyz():
 # ---------------------------------------------------------------------------
 
 
-# v0.7.4.1 Handy-Pakete 1-6: jeder Pfad einzeln benannt, damit die Zahl unten belegt ist.
+# v0.7.4.1/v0.7.4.2 Handy-Pakete 1-6: jeder Pfad einzeln benannt, damit die Zahl unten belegt ist.
 _MOBIL_PATHS = {
     "/api/auth/passkey/mobile-access",
     "/api/jarvis/config",
@@ -212,7 +212,7 @@ def test_c4_router_registration_and_rbac_wiring():
         paths = sorted(app_main.app.openapi()["paths"])
     assert _MOBIL_PATHS <= set(paths), sorted(_MOBIL_PATHS - set(paths))
     assert len(paths) == 958 + len(_MOBIL_PATHS), (
-        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.1 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste, Handy-Pakete 1-6)"
+        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste, Handy-Pakete 1-6)"
     )
 
     # Fail-closed Negativprobe: absichtlich defekter Router MUSS raisen.

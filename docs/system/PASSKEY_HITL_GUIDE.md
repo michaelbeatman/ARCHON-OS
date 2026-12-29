@@ -13,16 +13,18 @@ Die Passkey-Verifizierung stellt kryptographisch sicher, dass sensible **Human-i
    Zugelassen sind normale Passkeys (Windows Hello, Handy, Passwortmanager). Steht in `ARCHON_PASSKEY_AAGUID_ALLOWLIST` eine Liste von Bauarten, gelten nur noch diese Schlüssel, mit geprüftem Herstellernachweis.
 3. Über **Testen** lässt sich die Challenge-Response-Signaturprüfung direkt verifizieren.
 
-## Zweistufige Konfiguration
+## Zweistufige Konfiguration & Multi-Origin-Passkeys
 
-- **Stufe 1 — Master-Schalter (`Aktivieren`):** Schaltet die Passkey-Pflicht für diesen Benutzer grundsätzlich ein oder aus (Standard: aus, rein optional).
+- **Stufe 1 — Schutzstufe (`off` / `guard` / `strict` / `paranoid`):** Die Standardstufe ist **`guard`** (siehe Tabelle unten). Ohne registrierten Passkey greift die Warn- bzw. Einrichtungsführung; ein Wechsel auf eine strengere Stufe setzt einen registrierten Passkey voraus, ein Absenken erfordert die Bestätigung mit dem Passkey.
 - **Stufe 2 — Geltungsbereich:**
   - **Für alle HITL-Freigaben erzwingen:** Jede HITL-Freigabe erfordert eine gültige WebAuthn-Signatur.
   - **Nur für ausgewählte Kategorien:** Granulare Auswahl zwischen `Zahlungen & Finanzen` (`payments`), `Projektstart` (`project_start`), `Budget-Überschreitung` (`budget_overrun`) und `System-Aktionen` (`destructive_actions`).
+- **Multi-Origin-Passkeys (`ARCHON_PASSKEY_ORIGINS`):** Für den gleichzeitigen Betrieb unter `http://localhost:8501` und einer privaten HTTPS-Adresse (z. B. Tailscale Serve) werden erlaubte Origins als kommagetrennte Liste in `ARCHON_PASSKEY_ORIGINS` gepflegt (optional als `rp_id=origin`). Unbekannte Origins werden mit `403` abgelehnt. Bei Docker-Betrieb hinter einem lokalen Reverse-Proxy muss dessen Bridge-IP in `ARCHON_TRUSTED_PROXIES` stehen. Schritt-für-Schritt-Anleitung: [MOBILE_ZUGANG_GUIDE.md](MOBILE_ZUGANG_GUIDE.md).
+- **Content-Hash-Bindung (SHA-256 Dynamic Linking):** Jede Passkey-Freigabe bindet die WebAuthn-Challenge kryptografisch an den SHA-256-Prüfwert der konkreten Aktion bzw. des angezeigten Inhalts. Ändert sich der Inhalt nach der Anzeige, passt der Prüfwert nicht mehr zum Server und die Freigabe wird abgewiesen.
 
 ## Technische Hinweise
 
-- **Voraussetzung:** WebAuthn funktioniert direkt auf `http://localhost` bzw. `127.0.0.1` sowie auf entfernten Servern über **HTTPS**.
+- **Voraussetzung:** WebAuthn funktioniert direkt auf `http://localhost` bzw. `127.0.0.1` sowie auf entfernten Servern über **HTTPS** (z. B. Tailscale Serve, Details in [MOBILE_ZUGANG_GUIDE.md](MOBILE_ZUGANG_GUIDE.md)).
 - **Speicherort:** Benutzer-Konfigurationen und öffentliche SPKI-Schlüssel liegen in `config/passkey_hitl.json` (private Schlüssel verlassen niemals das Endgerät).
 - **API-Endpunkte:**
   - `GET / POST /api/auth/passkey/config`

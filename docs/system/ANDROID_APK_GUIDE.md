@@ -4,9 +4,9 @@ Diese Anleitung beschreibt die Installation und Einrichtung der nativen Android-
 
 ## 1. APK auf das Smartphone uebertragen und installieren
 
-1. Die gebaute Debug-APK liegt unter `_uebergabe/android-app/ergebnis/archon-mobil-debug.apk` (bzw. lokal unter `android-app/app/build/outputs/apk/debug/app-debug.apk`).
+1. Die gebaute Debug-APK liegt nach dem lokalen Build unter `android-app/app/build/outputs/apk/debug/app-debug.apk`. Es handelt sich um eine **unsignierte Debug-APK für den eigenen, selbst gehosteten Betrieb** (kein Store-Build, kein Produktiv-Signaturzertifikat).
 2. Uebertrage die Datei per USB-Kabel, Quick Share, Tailscale Taildrop oder lokalem Download auf dein Samsung S24 Ultra (z. B. in den Ordner **Downloads**).
-3. Tippe auf dem Handy in der App **Eigene Dateien** auf `archon-mobil-debug.apk`.
+3. Tippe auf dem Handy in der App **Eigene Dateien** auf `app-debug.apk`.
 4. Falls Samsung/Android fragt: **Einstellungen -> Aus dieser Quelle zulassen („Unbekannte Apps installieren“)** einmalig fuer „Eigene Dateien“ aktivieren und anschliessend **Installieren** tippen.
 5. Danach optional die Berechtigung „Unbekannte Apps“ fuer „Eigene Dateien“ aus Sicherheitsgruenden wieder deaktivieren.
 
@@ -15,7 +15,7 @@ Diese Anleitung beschreibt die Installation und Einrichtung der nativen Android-
 1. Oeffne **Archon Mobil**.
 2. Im Einrichtungs-Dialog die private Archon-Server-URL eintragen:
    ```text
-   https://keller-notebook.tail5aeffb.ts.net
+   https://<geraet>.<tailnet>.ts.net
    ```
    *(Aus Sicherheitsgruenden akzeptiert die App ausschliesslich `https://`-Adressen sowie `http://localhost` / `http://127.0.0.1` fuer lokale Entwicklung.)*
 3. Auf **Speichern** tippen und im eingebetteten WebView einmalig mit deinem Archon-Konto anmelden.

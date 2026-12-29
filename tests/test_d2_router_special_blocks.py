@@ -203,7 +203,7 @@ def test_v4_real_app_pins_special_block_position() -> None:
     assert app_main._ROUTER_LOAD_ERRORS == [], "echte App darf keine Ladefehler haben"
     paths = _paths(app_main.app)
     assert len(paths) == 976, (
-        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.1 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look, Begleitdienste & Mobil-App Pakete 1–6)"
+        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look, Begleitdienste & Mobil-App Pakete 1–6)"
     )
     assert _is_subsequence(_ORDER_SENTINELS, paths), "Router-Reihenfolge gekippt"
 

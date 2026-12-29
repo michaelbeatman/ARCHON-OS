@@ -1,5 +1,5 @@
 
-Current release: v0.7.4.1 (pre-1.0).
+Current release: v0.7.4.2 (pre-1.0).
 
 <div align="center">
 
@@ -10,10 +10,10 @@ Current release: v0.7.4.1 (pre-1.0).
 **Self-Hosted Multi-Agenten-Orchestrierungs-Suite — Governance-First, Fail-Closed Zero-Egress & Lokales Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.4.1](https://img.shields.io/badge/Release-v0.7.4.1-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.4.2](https://img.shields.io/badge/Release-v0.7.4.2-6366f1.svg)](CHANGELOG.md)
 [![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
-[![Agenten: 72 Profile](https://img.shields.io/badge/Profile-72%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
-[![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2080%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
+[![Agenten: 73 Profile](https://img.shields.io/badge/Profile-73%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
+[![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2082%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
 [![Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](Dockerfile)
 [![Security: Zero-Trust](https://img.shields.io/badge/Security-Zero--Trust%20Socket%20Proxy-10b981.svg)](SECURITY.md)
 
@@ -27,48 +27,50 @@ Current release: v0.7.4.1 (pre-1.0).
 
 > **Zuerst die Basis:** Archon OS ist ein Aufsatz auf **[Hermes Agent](https://github.com/NousResearch/hermes-agent)** von **[Nous Research](https://nousresearch.com)** — der autonomen Multi-Agenten-Runtime. Hermes ist die Engine; Archon OS macht daraus ein vollständiges, selbst gehostetes Betriebs-Ökosystem für Unternehmen.
 
-Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrierungs-Suite**. Das System koordiniert **72 Agenten-Profile in 8 Fachdomänen**, verankert dein Wissen in einem lokalen **Second Brain / RAG** (Obsidian, AnythingLLM/Chroma, CRAG) und verbindet **MCP- & n8n-Tools** sowie **Operations (Kanban, Operations-Kalender, Postfach-Triage)**.
+Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrierungs-Suite**. Das System koordiniert **73 Agenten-Profile in 8 Fachdomänen**, verankert dein Wissen in einem lokalen **Second Brain / RAG** (Obsidian, AnythingLLM/Chroma, CRAG) und verbindet **55 lokale / 52 ARCHON-NEXUS ARCX-Bausteine**, **MCP- & n8n-Tools** sowie **Operations (Kanban, Operations-Kalender, Postfach-Triage)**.
 
 ### Kern-Säulen für Governance & Orchestrierung (Archon 1.0 Core)
 
 - **Fail-Closed Zero-Egress:** Sensible Domänen (Finanzen, Verträge, Recht) werden strikt auf lokale LLMs geroutet; Worker-Container laufen bei Aktivierung in einem `internal: true` Docker-Netz ohne Internet-Route.
 - **Atomare BudgetBank:** Kosten- und Token-Reservierung vor dem Dispatch (`reserve → settle/release`) verhindert unkontrollierte API-Kosten bereits vor dem LLM-Aufruf.
 - **Signierte Tool-Warrants:** Zeitlich begrenzte, kryptografisch signierte Berechtigungen sind für privilegierte Tools (`pay`, `mcp__*`) zwingend vorgeschrieben.
-- **Hardware Agent Authenticator (FIDO2 / WebAuthn USB & NFC):** Verbinde Archon OS mit Standard-Hardware-Keys (YubiKey, Nitrokey, SoloKeys, Token2) oder Plattform-Passkeys — mit **4 frei wählbaren Schutzstufen** (`off` / `guard` / `strict` / `paranoid`), optionalem **Nur-Hardware-Key-Modus** (`cross-platform`) und kryptografischem **Dynamic Linking** (Action-Hash-Bindung pro Aktion). Siehe [ADRs 001–006](docs/adr/README.md).
+- **Hardware Agent Authenticator (FIDO2 / WebAuthn USB & NFC):** Verbinde Archon OS mit Standard-Hardware-Keys (YubiKey, Nitrokey, SoloKeys, Token2) oder Plattform-Passkeys — mit **4 wirksamen Schutzstufen** (`off` / `guard` / `strict` / `paranoid`, Standard **`guard`**), Multi-Origin-Passkeys (`ARCHON_PASSKEY_ORIGINS`), optionalem **Nur-Hardware-Key-Modus** (`cross-platform`) und kryptografischem **Dynamic Linking** (SHA-256-Content-Hash-Bindung pro Aktion). Siehe [PASSKEY_HITL_GUIDE.md](docs/system/PASSKEY_HITL_GUIDE.md) und [ADRs 001–006](docs/adr/README.md).
 - **Effect-Ledger & Durable Execution:** Jeder Seiteneffekt wird transaktional erfasst (`PENDING → COMMITTED / FAILED / UNKNOWN`) inklusive Reconciliation, Idempotency-Keys, Outbox/DLQ und Worker-Leases.
 - **Manipulationssichere HMAC-SHA256 Audit-Chain:** Hash-verkettetes GoBD-/ISO-27001-Audit-Log (Env-Key + Hintergrund-Anker) für jeden LLM-Dispatch und jede Freigabe.
-- **Second Brain, RAG & Operations:** Obsidian-Vault-Sync, AnythingLLM/Chroma-RAG, Operations-Kalender für Kampagnen/Termine, Kanban (4-Augen-Gate) und strukturierte **AI-Boardroom-Debatten** (80 Frameworks).
+- **Second Brain, RAG & Operations:** Obsidian-Vault-Sync, AnythingLLM/Chroma-RAG, Operations-Kalender für Kampagnen/Termine, Kanban (4-Augen-Gate) und strukturierte **AI-Boardroom-Debatten** (82 Frameworks).
 
 > ![ERP Alpha](https://img.shields.io/badge/ERP%20%2F%20CRM%20%2F%20DATEV%20%2F%20ZUGFeRF-ALPHA%20(Post--1.0)-dc2626.svg) **Optionale Business-Module (Post-1.0):** Das integrierte CRM-, ERP-, DATEV- und ZUGFeRF-Modul befindet sich ausdrücklich im **Alpha-Status** und wird nach `v1.0` ausgebaut. Der Fokus für `v1.0` liegt voll auf Orchestrierung, Governance, Second Brain und Operations.
 
 ---
 
-### Aktueller Release-Stand (`v0.7.4.1`, 28.12.2026)
+### Aktueller Release-Stand (`v0.7.4.2`, 29.12.2026)
 
-Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.4.1` und den jüngsten Releases:
+Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.4.2` und den jüngsten Releases:
 
-- **Native Windows-Desktop-App, Einzelplatz-Zeitplaner & Begleitdienst-Assistent (neu in `v0.7.4.1`):** Eigenständiger Windows-Installer ([`Archon-OS-v0.7.4.1-x64-setup.exe`](https://github.com/michaelbeatman/ARCHON-OS/releases/tag/v0.7.4.1), ohne Docker) mit eingebettetem Python 3.13, eigenem Datenordner (`ARCHON_SOLO_MODE=1`), Archon-Logo im Start-Screen, automatischem Erststart-Assistenten inkl. Status-Erkennung & 1-Klick-Nachladen für **Ollama**, **Hermes Agent** und optional **OmniRoute** sowie 4 festen System-Zeitplänen statt n8n.
+- **Mobile PWA (`/app/mobil`), Jarvis & unsignierte Android-Debug-APK (neu in `v0.7.4.2`):** Mobile Oberfläche mit *Jetzt*, *Freigabe*, *Video-Abnahme*, *Läuft* und *Senden* (8-MB-Chunked-Upload bis 300 MB & Share Target), **Jarvis**-Sprachassistent über OpenRouter (0,50-€-Tagesbudget), **Web Push** (`pywebpush`/VAPID) sowie einer **unsignierten nativen Android-Debug-APK** (`android-app/`, optionaler Opt-in-`NotificationListenerService` für den eigenen Betrieb). Anleitungen: [MOBILE_ZUGANG_GUIDE.md](docs/system/MOBILE_ZUGANG_GUIDE.md) · [ANDROID_APK_GUIDE.md](docs/system/ANDROID_APK_GUIDE.md).
+- **Multi-Origin-Passkeys, 4 wirksame Schutzstufen & UI-Überarbeitung (`v0.7.4.2`):** `ARCHON_PASSKEY_ORIGINS` für `localhost` + privates Tailscale-HTTPS (kein Funnel), SHA-256-Content-Hash-Bindung, 4 wirksame Passkey-Schutzstufen (`off`/`guard`/`strict`/`paranoid`, Standard **`guard`**), Preiszuschlag-Regel, **1-€-Standard-Kostengrenze** für Workflows, Tailscale-Karte in Setup-Wizard/Einstellungen, **15 neue ARCX-Bausteine** (**55 lokal / 52 in ARCHON-NEXUS**) und UI-Überarbeitung Pakete 1–4 (Grunddesign, einheitliche Bausteine, ruhige 1-Zeilen-Navigation, Unterstrich-Reiter, neue Dashboard-Hierarchie, globale `Strg+K`-Schnellsuche).
+- **Native Windows-Desktop-App, Einzelplatz-Zeitplaner & Begleitdienst-Assistent (`v0.7.4.1`):** Eigenständiger Tauri-2-Windows-Installer (**derzeit unsigniert**, SmartScreen-Hinweis beim Erststart; ohne Docker) mit eingebettetem Python 3.13, eigenem Datenordner (`ARCHON_SOLO_MODE=1`), Archon-Logo im Start-Screen, automatischem Erststart-Assistenten inkl. Status-Erkennung & 1-Klick-Nachladen für **Ollama**, **Hermes Agent** und optional **OmniRoute** sowie 4 festen System-Zeitplänen statt n8n.
 - **MCP-Steuerung, YouTube-Radar, geprüfte ARCX-Connectoren & Serverbetrieb (`v0.7.4`):** Archon lässt sich über MCP steuern, das YouTube-Radar zeigt echte Trends mit Sortierung, alle 40 ARCX-Bausteine wurden geprüft/repariert (u. a. echte ERP-, Coding- und lokale Medien-Anbindungen), und für den Betrieb auf einem Server gibt es HTTPS und Passkeys. Rechte-Freigaben und Paket-Installationen brauchen jetzt immer einen Passkey.
 - **Human Interaction, Kurzvideo-Vorlage & gemeinsames Tagesbudget (`v0.7.3`):** Der erste Operations-Tab und eine Dashboard-Kachel sammeln alle Aufgaben, die auf dich warten. Die mitgelieferte Kurzvideo-Vorlage (9:16) führt mit vier Haltepunkten durch Recherche mit Quellen, Skript, Aufnahme und Clips je Szene sowie Titel und Beschreibung; **automatischer Videoschnitt und YouTube-Upload sind noch nicht enthalten**. Die Recherche nutzt OpenRouter-Websuche, DuckDuckGo, Wikipedia und YouTube-Titel. Ein Tagesbudget gilt jetzt gemeinsam für Chat, Workflows und Websuche (Standard 2,00 USD pro Tag; `ARCHON_BUDGET_OVERRIDE` ist standardmäßig aus).
-- **ARCX v1.1 Unified Extension Standard, Opt-In UI-Surfaces & [ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus) (M123, 9 Adapter & 31 Starter-Extensions):** Verbinde beliebige Tools, APIs, ERPs, IoT-Broker oder Roboter über ein einziges deklaratives `arcx.json`-Manifest — mit **9 realen Adaptern** (`cli`, `http` REST/JSON-RPC/GraphQL/OpenAPI/Webhook, `mcp`, `python_module`, `wasm` M115, `core_hook`, `a2a`, `mqtt`, `ros2`), strengen Opt-In **UI-Surfaces** (`ui_surface` für Seitenleiste & Operations-Tabs inkl. gesandboxter Ansicht), einheitlichem `safety`-Profil (`physical_actuation` erzwingt HITL + FIDO2-Passkey + Simulate-First), `.env`-Credential-Tresor, offenem **[ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus)**-Katalog (SHA-256-Prüfung & Fair-Use Community-Adapter), GitHub **Inspect → Approve**, **3-Spalten-Extension-Studio** und **4 ERP-Konnektoren** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`). Siehe [ARCX v1.1 Spezifikation & Quickstart](docs/system/ARCX_EXTENSION_STANDARD_SPEC.md).
+- **ARCX v1.1 Unified Extension Standard, Opt-In UI-Surfaces & [ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus) (M123, 9 Adapter & 55 lokale / 52 öffentliche Bausteine):** Verbinde beliebige Tools, APIs, ERPs, IoT-Broker oder Roboter über ein einziges deklaratives `arcx.json`-Manifest — mit **9 realen Adaptern** (`cli`, `http` REST/JSON-RPC/GraphQL/OpenAPI/Webhook, `mcp`, `python_module`, `wasm` M115, `core_hook`, `a2a`, `mqtt`, `ros2`), strengen Opt-In **UI-Surfaces** (`ui_surface` für Seitenleiste & Operations-Tabs inkl. gesandboxter Ansicht), einheitlichem `safety`-Profil (`physical_actuation` erzwingt HITL + FIDO2-Passkey + Simulate-First), `.env`-Credential-Tresor, offenem **[ARCHON-NEXUS](https://github.com/michaelbeatman/archon-nexus)**-Katalog (SHA-256-Prüfung & Fair-Use Community-Adapter), GitHub **Inspect → Approve**, **3-Spalten-Extension-Studio** und **ERP-/Shop-Konnektoren** (`erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`, `erp-jtl`, `erp-weclapp`, `commerce-shopify`; ERP-Alpha-Bereich ab Werk aus). Siehe [ARCX v1.1 Spezifikation & Quickstart](docs/system/ARCX_EXTENSION_STANDARD_SPEC.md).
 - **Workflow Studio (M121), SCRUM (M125) & VC-Boardroom (M148):** 3-Tab-Stations-Konfigurationsmodal & 1-Klick-Mermaid-Export im Matrix-Editor; eigener **Scrum**-Tab neben dem Kanban (Sprints, Story-Points, DoD-Checklisten, Retrospektiven); eigener **VC-Simulation**-Tab im AI-Boardroom (11-Faktoren-/55-Punkte-Scorecard & 10-Slide-Sequoia-Review).
 - **Gehärtete Sandbox, A2A-Ingress & Multi-Kanal-Adapter (M115, M120, M133):** `wasmtime`-Tool-Sandbox mit Fuel-/Memory-Limits und Capability-Broker-ABI (`archon.call_capability`), fail-closed A2A-Task-Ingress (`POST /api/a2a/tasks`) mit HITL-Gate und ARCX-Export in `/.well-known/agent-card.json` sowie normalisierte Kanal-Adapter für Slack, Discord, Matrix, Signal-Bridge & Webhooks.
 - **25-Baustein-Design-System, M96 Report-Designer & M145 Legacy-Abbau:** Alle 25 `.os-*`-Bausteine live verdrahtet, Drag-and-Drop-Report-Builder für Telegram/Popup/App, Legacy-UI-Parität und Entfernung von 19 ungenutzten Classic-Templates.
 - **Governance & Betriebssicherheit (M66, M110):** FIDO2/WebAuthn Hardware-Keys, zentrale PolicyEngine, atomare BudgetBank (`reserve → settle/release`), signierte Tool-Warrants, Effect-Ledger mit Reconciliation, HMAC-SHA256 Audit-Chain und 24/7 `/livez`-Heartbeat.
 
-> **Konfigurations- & Sicherheitshinweis (Audit 23.11.2026):** Die mitgelieferte `settings.json` enthält **keinen `auth`-Block**. Das System läuft daher bei Bindung auf `127.0.0.1` bewusst im **lokalen Single-User-Modus** (Fallback-Admin, kein Login). **Dieser Modus ist ausschließlich für die lokale Desktop-Nutzung gedacht.** Nicht-Loopback-Binds erzwingen Auth bereits über `_must_force_auth()`; vor LAN- oder Produktionsbetrieb muss zusätzlich `"auth": {"enabled": true}` gesetzt werden. Auch die Egress-Flags sind standardmäßig aus (`privacy.zero_egress = false`, `zero_egress_strict = false`; nur `hard_block_on_local_offline = true`). `config/version.json` meldet **v0.7.4.1** (veröffentlicht 2026-12-28, Tag `v0.7.4.1`) und stimmt damit mit dem Badge überein; **PDF basiert weiter auf v0.5.2.1, siehe [CHANGELOG.md](CHANGELOG.md) für v0.6.0.1**.
+> **Konfigurations- & Sicherheitshinweis:** Die getrackte `settings.json` enthält **keinen `auth`-Block**. Bei Bindung auf `127.0.0.1` läuft das System bewusst im **lokalen Single-User-Modus** (Fallback-Admin, kein Login) — **ausschließlich für die lokale Desktop-Nutzung**. Nicht-Loopback-Binds und externe `ARCHON_PASSKEY_ORIGINS` erzwingen die Anmeldung automatisch; vor LAN- oder Produktionsbetrieb muss `"auth": {"enabled": true}` gesetzt werden. In der getrackten `settings.json` sind **alle Zero-Egress-Flags ab Werk aus** (`privacy.zero_egress = false`, `zero_egress_strict = false`, `sensitive_local_routing = false`, `hard_block_on_local_offline = false`; der Python-Fallback in `backend/privacy_router.py` nutzt `True` für `hard_block_on_local_offline` nur, wenn der Schlüssel fehlt). Der ERP-Alpha-Bereich (`erp_alpha`) ist **ab Werk aus**. `config/version.json` meldet **v0.7.4.2** (frühe Version vor `1.0`). Windows-Installer und Android-Debug-APK sind **unsigniert**.
 
-> **In diesem Checkout gemessene Zahlen:** 72 Einträge in `agent_profiles.json`, 72 Rollen in `roles.json`, 72 synchronisierte Profile in `.hermes/profiles/`, 312 Portrait-Assets in `static/avatars/`, 832 Prompt-Templates und 11 UI-Sprachen. Die PDF-Handbücher wurden für `v0.5.2.1` erzeugt und noch nicht für `v0.6.0.1` aktualisiert (PDF basiert weiter auf v0.5.2.1, siehe CHANGELOG für v0.6.0.1).
+> **In diesem Checkout gemessene Zahlen:** 73 Einträge in `agent_profiles.json`, 73 Rollen in `roles.json`, 82 AI-Boardroom-Frameworks, 55 lokale / 52 ARCHON-NEXUS ARCX-Bausteine, 8 Standard-Container (`archon-os`, `omniroute`, `docker-socket-proxy`, `hermes`, `anything-llm`, `chroma`, `litestream`, `archon-autoheal`), 312 Portrait-Assets in `static/avatars/` und 832 Prompt-Templates.
 
 ## Dokumentation & Handbücher (PDF)
 
 | Dokument | Deutsch (DE) | Englisch (EN) | Inhalt & Umfang |
 |---|---|---|---|
 | **Benutzer- & Firmenhandbuch (13 Sprachen)** | [**ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf**](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf) *(97 S., 1,9 MB)* | [ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) *(97 S., 1,9 MB)* | Installation, Kapitel 1–19, 5 Use Cases, IT-Sicherheit/Verschlüsselung/DSGVO & A–Z-Glossar · Alle 13 Sprachen (PDF): [DE](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf) · [EN](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf) · [ES](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_ES.pdf) · [FR](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_FR.pdf) · [IT](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_IT.pdf) · [JA](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_JA.pdf) · [KO](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_KO.pdf) · [NL](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_NL.pdf) · [PL](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_PL.pdf) · [PT](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_PT.pdf) · [RU](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_RU.pdf) · [TR](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_TR.pdf) · [ZH](docs/system/ARCHON_OS_SYSTEM_MANUAL_2026_ZH.pdf) |
-| **Vollständige Featureliste (PDF: v0.5.2.1 — siehe CHANGELOG für v0.6.0.1)** | [**ARCHON_OS_FEATURELISTE_2026.pdf**](docs/system/ARCHON_OS_FEATURELISTE_2026.pdf) | [ARCHON_OS_FEATURE_LIST_2026_EN.pdf](docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | Kompletter System- & Modul-Katalog, Zweisprachige Global Edition, Live-Demo-Modus, Setup-Wizard & FinOps |
+| **Vollständige Featureliste (PDF)** | [**ARCHON_OS_FEATURELISTE_2026.pdf**](docs/system/ARCHON_OS_FEATURELISTE_2026.pdf) | [ARCHON_OS_FEATURE_LIST_2026_EN.pdf](docs/system/ARCHON_OS_FEATURE_LIST_2026_EN.pdf) | Kompletter System- & Modul-Katalog, Zweisprachige Global Edition, Live-Demo-Modus, Setup-Wizard & FinOps *(älterer PDF-Stand; aktueller Stand im [CHANGELOG.md](CHANGELOG.md))* |
 | **AI-Boardroom: 80 Frameworks** | [**ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf**](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf) | [ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026_EN.pdf) | Alle 80 strukturierten Decision-Engine-Methodiken (DE & EN) & Index |
 
-*Weitere Technik- & Sicherheitsdokumente:* [Usecase-Katalog-Handbuch](docs/system/USECASE_KATALOG_GUIDE.md) · [EU AI Act, GoBD-PDF & Multi-Mandanten-Handbuch (M43/M49)](docs/system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Enterprise-Features & Playbooks-Handbuch](docs/system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [MCP-Server (`/mcp`) Guide](docs/system/ARCHON_MCP_SERVER_GUIDE.md) · [Live-Demo-Modus (`ARCHON_DEMO_MODE`)](docs/system/LIVE_DEMO_MODE_GUIDE.md) · [First-Run Setup-Wizard](docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Ökosystem & Migration](docs/system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Security Policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+*Weitere Technik- & Sicherheitsdokumente:* [Mobiler Zugang (Tailscale & Passkeys)](docs/system/MOBILE_ZUGANG_GUIDE.md) · [Android-Debug-APK-Anleitung](docs/system/ANDROID_APK_GUIDE.md) · [Passkey- & HITL-Leitfaden (4 Schutzstufen)](docs/system/PASSKEY_HITL_GUIDE.md) · [Usecase-Katalog-Handbuch](docs/system/USECASE_KATALOG_GUIDE.md) · [EU AI Act, GoBD-PDF & Multi-Mandanten-Handbuch (M43/M49)](docs/system/EU_AI_ACT_GOBD_COMPLIANCE_GUIDE.md) · [Enterprise-Features & Playbooks-Handbuch](docs/system/ENTERPRISE_FEATURES_2026_GUIDE.md) · [MCP-Server (`/mcp`) Guide](docs/system/ARCHON_MCP_SERVER_GUIDE.md) · [Live-Demo-Modus (`ARCHON_DEMO_MODE`)](docs/system/LIVE_DEMO_MODE_GUIDE.md) · [First-Run Setup-Wizard](docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md) · [Ökosystem & Migration](docs/system/ECOSYSTEM_AND_MIGRATION_GUIDE.md) · [Security Policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ---
 
@@ -76,8 +78,8 @@ Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in 
 
 | Merkmal | Klassischer Chat | Einzelner „Super-Agent“ | **Archon Agentic OS** |
 |---|---|---|---|
-| **Spezialisten-Kader** | 1 Generalist | 1 Agent mit Tool-Liste | **72 Profile** (`agent_profiles.json`) mit **3-Stufen-`SOUL.md`** (`Compact` / `Pro` / `Full`) |
-| **Entscheidungen** | Einmalige Antwort | Iterativer Loop | **AI-Boardroom**: getrennte Perspektiven, Kritik-Prompt & Synthese über **80 Frameworks** |
+| **Spezialisten-Kader** | 1 Generalist | 1 Agent mit Tool-Liste | **73 Profile** (`agent_profiles.json`) mit **3-Stufen-`SOUL.md`** (`Compact` / `Pro` / `Full`) |
+| **Entscheidungen** | Einmalige Antwort | Iterativer Loop | **AI-Boardroom**: getrennte Perspektiven, Kritik-Prompt & Synthese über **82 Frameworks** |
 | **Langzeitgedächtnis** | Flacher Verlauf | Vektor-Snippets | **Obsidian Vault Sync**, Agenten-Personalakten, SQLite WAL & LRU-K Paging |
 | **Datenschutz** | Cloud-Zwang | Keys in Env | **Zero-Egress-Gate & Privacy-Router Hard-Block** (Fail-Closed für Finanzen/Verträge/CRM bei Offline-Lokalmodell) + **Docker-Worker-Netz ohne Internet-Route (`internal: true`)** + **Dual-LLM Guard** |
 | **Haftung & Kontrolle** | Ungeprüfter Output | Unkontrollierte Tools | **EU AI Act Engine (Art. 4 / Anh. III)**, **1-Klick GoBD-Verfahrensdoku-PDF**, **HITL-Gates** & **HMAC-SHA256 Hash-Kette (Env-Key; inkl. LLM-Dispatch-Nachweis je Call)** |
@@ -89,15 +91,15 @@ Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in 
 
 ### Animierte Produkt-Tour
 
-| Prompt Studio (direkt im Chat) | 72-Profil-Flotte (3-Stufen-SOUL) |
+| Prompt Studio (direkt im Chat) | 73-Profil-Flotte (3-Stufen-SOUL) |
 |---|---|
 | ![Prompt Studio](docs/system/screenshots/demo_1_prompt_studio.gif) | ![Agent Fleet](docs/system/screenshots/demo_2_agent_fleet.gif) |
-| **Organisations-Hierarchie & Teams** | **AI-Boardroom-Debatte (80 Frameworks)** |
+| **Organisations-Hierarchie & Teams** | **AI-Boardroom-Debatte (82 Frameworks)** |
 | ![Org Hierarchy](docs/system/screenshots/demo_3_org_hierarchy.gif) | ![AI Boardroom](docs/system/screenshots/demo_4_boardroom.gif) |
 
 ### System-Ansichten
 
-| Mission Control & Operations | 72-Profil-Kader & 3-Stufen-SOUL |
+| Mission Control & Operations | 73-Profil-Kader & 3-Stufen-SOUL |
 |---|---|
 | ![Mission Control](docs/system/screenshots/mission_control.png) | ![Agenten-Kader](docs/system/screenshots/kader.png) |
 | **AI-Boardroom (Multi-Agenten-Debatte)** | **Org-Chart & Teams** |
@@ -113,7 +115,7 @@ Archon OS funktioniert als Verbund aus vier zentralen Komponenten. Sowohl **Weg 
 
 | Baustein | Aufgabe in Archon OS | Wie er installiert wird |
 |---|---|---|
-| **1. Docker** *(Desktop / Engine v2)* | Betreibt Archon OS, Hermes Agent, AnythingLLM, Chroma & Socket-Proxy isoliert im Container | **Automatisch angeboten** via `winget` (Windows), `brew` (macOS) oder `get.docker.com` (Linux) |
+| **1. Docker** *(Desktop / Engine v2)* | Betreibt 8 Standard-Container (`archon-os`, `omniroute`, `docker-socket-proxy`, `hermes`, `anything-llm`, `chroma`, `litestream`, `archon-autoheal`; bis zu 24 mit Profilen) | **Automatisch angeboten** via `winget` (Windows), `brew` (macOS) oder `get.docker.com` (Linux) |
 | **2. Hermes Agent** *(`nousresearch/hermes-agent`)* | Autonome Agenten-Runtime, Session-Gateway (Port `8644`) und Telegram-Brücke | **Automatisch geladen & gestartet** per Docker Compose gemeinsam mit Archon OS |
 | **3. AnythingLLM + Chroma** *(Vektor-RAG)* | Versorgt **Zentralbibliothek → RAG** (`http://localhost:3001`) mit semantischer Dokumentensuche | **Automatisch geladen & gestartet** im Standard-Stack |
 | **4. Obsidian** *(Desktop-App + Vault)* | Persistentes Markdown-Second-Brain (`/opt/data/obsidian`) für Berichte, Personalakten & Graph | Vault-Ordner werden in `./obsidian_vault` automatisch initialisiert; **Obsidian Desktop** wird automatisch angeboten (`winget` / `brew` / Flatpak) |
@@ -136,7 +138,7 @@ Der Agent prüft Docker, RAM und laufende lokale Modelle, fragt Zielordner, Obsi
 
 ### Weg B: Interaktiver 1-Click-Installer (für Einsteiger)
 
-Beide Installer prüfen und installieren bei Bedarf **Docker** sowie **Obsidian Desktop**, legen die Vault-Struktur an, laden den **Nous Research Hermes Agent**, bauen Archon OS und synchronisieren alle 71 `SOUL.md`-Profile automatisch.
+Beide Installer prüfen und installieren bei Bedarf **Docker** sowie **Obsidian Desktop**, legen die Vault-Struktur an, laden den **Nous Research Hermes Agent**, bauen Archon OS und synchronisieren alle 73 `SOUL.md`-Profile automatisch.
 
 #### Windows (Doppelklick)
 1. Repository klonen oder als ZIP herunterladen und entpacken.
@@ -162,7 +164,7 @@ chmod +x install.sh
 
 ### Weg C: Sofortige Read-Only Live-Demo (`ARCHON_DEMO_MODE=true`)
 
-Cockpit, 4-Phasen-Boardroom-Debatte (+ optionales MoA; *„Mittelstand Muster GmbH“*), Kanban und 72 Profile **ohne API-Keys und ohne Token-Kosten** in 30 Sekunden testen (oder sicher auf einer 5-€-VPS hosten):
+Cockpit, 4-Phasen-Boardroom-Debatte (+ optionales MoA; *„Mittelstand Muster GmbH“*), Kanban und 73 Profile **ohne API-Keys und ohne Token-Kosten** in 30 Sekunden testen (oder sicher auf einer 5-€-VPS hosten):
 
 ```bash
 ARCHON_DEMO_MODE=true docker compose -f docker-compose.demo.yml up --build -d
@@ -176,8 +178,8 @@ ARCHON_DEMO_MODE=true docker compose -f docker-compose.demo.yml up --build -d
 ```mermaid
 flowchart LR
     U["Nutzer / LAN-Browser / Telegram"] -->|HTTP 8501 + RBAC Login| UI["Archon Web-Cockpit (FastAPI + SPA)"]
-    UI --> OR["Orchestrator & 71-Profil-Flotte (3-Stufen-SOUL)"]
-    OR --> BR["AI-Boardroom (80 Entscheidungs-Frameworks)"]
+    UI --> OR["Orchestrator & 73-Profil-Flotte (3-Stufen-SOUL)"]
+    OR --> BR["AI-Boardroom (82 Entscheidungs-Frameworks)"]
     OR --> PR["Zero-Egress Privacy-Router"]
     PR -->|Sensible Daten| LOC["Ollama / LM Studio (Lokal)"]
     PR -->|Allgemein / Cloud| CLD["OpenRouter / OpenAI / Anthropic / Gemini"]
@@ -187,24 +189,28 @@ flowchart LR
     UI <-->|Webhooks| N8N["n8n Automation & RSS-Watchdog"]
 ```
 
-1. **Steuerung & Operation:** Mission Control, Master Chat, DAG-Workflows & Erweiterbarkeit über 3rd-Party-Plugins/MCP-Server, Triage-Postfach (Webhooks, E-Mail, Messenger, gestufte Autonomie-Freigaben), **71-Profil-Kader** (inkl. Bot Screen PbD & 3-Stufen-SOUL), Showroom Sandbox.
-2. **Kognition & Wissen:** Internet-Watchdog & Oracle-Radar (RSS/Web-Monitoring & Alarme), Research Lab & Notebooks (Quellen-Triangulation & Dossiers), Zentralbibliothek (Obsidian Vault + AnythingLLM/Chroma RAG + Agenten-Personalakten & Self-Evolution), AI-Boardroom (80 Frameworks).
-3. **Wirtschaft & Token-Guards:** CRM (Adressen, Kontakte, Pipeline), OmniRoute Token-FinOps mit Kostenkontrolle je Modell, Atomic BudgetBank (`BEGIN IMMEDIATE`), Context-Meter, Repeat-Budgets und Trajectory-Caps gegen Endlosschleifen.
-4. **Infrastruktur, Telemetrie & Governance:** Org-Chart & Teams, Telemetrie & einsehbare Inter-Agent-Kommunikation (Live-Traces, Latenzen, Mesh-/Schwarm-Nachrichten), Guardian (Parallelität, Sitzungen, Rate-Limits), System Control Center (API-Keys, Modell-Routing, Kernel-Watchdog, In-App-Update), manipulationssicherer Revisions-Audit-Log.
+### Die 4 Navigations-Säulen (`ui/` unter `/app/`, Schnellsuche: `Strg+K`)
+1. **Arbeit:** *Übersicht* (Dashboard), *Projekte & Kanban*, *Chat*, *Workflows*, *Eingang*, *Agenten-Kader* (73 Profile, 3-Stufen-SOUL), *Ergebnisse* (Showroom).
+2. **Wissen:** *Web-Radar*, *Recherche*, *Zentralbibliothek* (Obsidian Vault + AnythingLLM/Chroma RAG + Personalakten), *Boardroom* (82 Entscheidungs-Frameworks).
+3. **Wirtschaft** *(ALPHA, ab Werk aus über `erp_alpha`)*: *Adressen & CRM*, *Artikel & Leistungen*, *Vorgänge & Verträge*, *Rechnungswesen*.
+4. **System:** *Plugins* (55 lokale / 52 ARCHON-NEXUS ARCX-Bausteine), *Autonomie & Freigaben*, *Budgets* (Token Guard & BudgetBank), *Protokolle* (Live-Audit & Telemetrie).
+
+### Handy-App (`/app/mobil`) & privater Fernzugriff
+Die mobile PWA unter **`/app/mobil`** (*Jetzt*, *Freigabe*, *Video-Abnahme*, *Läuft*, *Senden* mit 8-MB-Chunked-Upload bis 300 MB & Share Target, Jarvis über OpenRouter mit 0,50-€-Tagesbudget, Web Push via `pywebpush`/VAPID) und die **unsignierte Android-Debug-APK** (`android-app/`, optionaler Opt-in-`NotificationListenerService`) lassen sich privat per Tailscale Serve (kein Funnel) anbinden: [MOBILE_ZUGANG_GUIDE.md](docs/system/MOBILE_ZUGANG_GUIDE.md) · [ANDROID_APK_GUIDE.md](docs/system/ANDROID_APK_GUIDE.md) · [PASSKEY_HITL_GUIDE.md](docs/system/PASSKEY_HITL_GUIDE.md).
 
 ---
 
-## Flotten-Kader: 72 Profile in 8 Kern-Domänen
+## Flotten-Kader: 73 Profile in 8 Kern-Domänen
 
 | Nr. | Fachdomäne | Anzahl | Kernfokus & Schutzmechanismen |
 |---|---|---|---|
-| **1** | **Strategie, Führung & Lebensplanung** | 12 | System-Orchestrierung, CEO-Copilot, Grundsatzentscheidungen, OKRs, domänenübergreifende Synthese & Endabnahme |
+| **1** | **Strategie, Führung & Lebensplanung** | 14 | System-Orchestrierung, CEO-Copilot, Grundsatzentscheidungen, OKRs, domänenübergreifende Synthese & Endabnahme |
 | **2** | **Handel, Beschaffung & E-Commerce** | 7 | Lieferkette, Bestandsprognose, Einkauf, Verhandlung, Shopify |
 | **3** | **Recht, Steuern, Finanzen & Versicherung** | 11 | Verträge, DSGVO, Patente, Holding-Steuer, Kreditfinanzierung *(Warndialog nach RDG / StBerG / WpHG)* |
 | **4** | **Immobilien & Objektentwicklung** | 7 | DCF-Kalkulation, BauGB-Genehmigung, KfW/ESG, Bauleitung *(Warndialog nach BauGB / HOAI)* |
 | **5** | **Kreation, Medien & Content** | 8 | Copywriting, Video-Skripte, Keynote, Ghostwriting, UI/UX-Design |
 | **6** | **Vertrieb, CRM, Marketing & Growth** | 11 | B2B-Outreach, Pricing, SEO/GEO, Paid Ads, Kundenbindung |
-| **7** | **Tech, Software, Data & QA** | 8 | Fullstack-Entwicklung, DevOps/CloudSec, Datenbank-Tuning, Test-Automation |
+| **7** | **Tech, Software, Data & QA** | 9 | Fullstack-Entwicklung, DevOps/CloudSec, Datenbank-Tuning, Test-Automation |
 | **8** | **Medizin, Chemie, Wissenschaft & Engineering** | 6 | Klinische Analyse, EU-MDR/MedTech, Chemie/REACH, Pharma/Biotech, Literatur-Synthese *(Warndialog nach EU-MDR / HWG / REACH)* |
 
 ---
@@ -229,7 +235,7 @@ Archon OS setzt konkrete, testbare Sicherheitsgrenzen direkt in der Core-Runtime
 
 ### Weiterführende Dokumente & Handbücher (PDF)
 - **Benutzer- & Firmenhandbuch (DE, PDF):** [docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf](docs/system/ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf)
-- **Vollständige Featureliste & System-Katalog (PDF: v0.5.2.1 — siehe CHANGELOG für v0.6.0.1, DE):** [docs/system/ARCHON_OS_FEATURELISTE_2026.pdf](docs/system/ARCHON_OS_FEATURELISTE_2026.pdf)
+- **Vollständige Featureliste & System-Katalog (PDF, DE):** [docs/system/ARCHON_OS_FEATURELISTE_2026.pdf](docs/system/ARCHON_OS_FEATURELISTE_2026.pdf) *(älterer PDF-Stand; aktueller Stand im [CHANGELOG.md](CHANGELOG.md))*
 - **Decision Engine & 80 Boardroom-Frameworks (DE, PDF):** [docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf](docs/system/ARCHON_OS_BOARDROOM_FRAMEWORKS_2026.pdf)
 - **Live-Demo-Modus (`ARCHON_DEMO_MODE`):** [docs/system/LIVE_DEMO_MODE_GUIDE.md](docs/system/LIVE_DEMO_MODE_GUIDE.md)
 - **First-Run Setup-Wizard:** [docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md](docs/system/FIRST_RUN_SETUP_WIZARD_GUIDE.md)

@@ -4,7 +4,7 @@
 
 | ID | Offenes Vorhaben | Priorität | Status | Kernfokus |
 |---|---|---|---|---|
-| **M2 / M34** | **Mobile Steuerapp für Android** | Mittel | Geplant | PWA vs. Native Client, sichere Remote-Anbindung (WireGuard/Tailscale/Tunnel), Push-Freigaben (HITL) & Kamera-Beleg-Scan |
+| **M2 / M34** | **Mobile Steuerapp für Android** | Mittel | Umgesetzt (29.12.2026) | Mobile PWA `/app/mobil` (Jetzt, Freigabe, Video-Abnahme, Läuft, Senden mit 8-MB-Chunked-Upload bis 300 MB & Share Target, Web Push via `pywebpush`/VAPID), Tailscale Serve + Multi-Origin-Passkeys & unsignierte native Android-Debug-APK (`android-app/`, optionaler Opt-in-`NotificationListenerService`) |
 | **M66** | **Hardware-gebundene Agent-Authentifizierung** | Mittel | Phase 1 Umgesetzt (Phase 2 Geplant) | Phase 1: FIDO2/WebAuthn USB/NFC (YubiKey/Nitrokey), 4 Schutzstufen, Dynamic-Linking Action-Hash & Audit-Records; Phase 2: OpenBao Transit KMS + Secret-freie Worker-Container |
 | **M67** | **Host-seitige Zustandsführung & Prompt-Kompression** | Mittel | Umgesetzt | Schlanker Step-Prompt aus Host-Zustand + deterministischer Antwort-Prüfung (Ergänzung zu OmniRoute/Dispatch-Budgets) |
 | **M68** | **Compliance-Inventar, DPIA-Register & Replay-Nachweis** | Mittel | Umgesetzt | Tenant-Compliance-Inventar, Art.-35-DPIA-Register, Aufbewahrungsfristen je Log-Typ, getesteter Audit-Replay & 1-Seiten-Policy-Export |
@@ -33,12 +33,12 @@
 | **M124** | **CRM-Abgrenzung & Single-Source-of-Truth-Bereinigung** | Hoch | Teilweise umgesetzt (Phase 1 erledigt) | Phase 1 erledigt: Legacy-Next.js-`frontend/` (Port 3005) entfernt, CI/Tests auf React Next-UI (`ui/`) umgestellt, `/api/crm/*` als `deprecated` markiert (SSOT-Grenze über `scripts/archon_crm_mcp.py`). Phase 2 offen: Auslagerung von `CRM/` in eigenes privates Repo |
 | **M125** | **SCRUM-Mechanik im Projekt- & Task-System** | Mittel | Umgesetzt (20.12.2026) | WAL-SQLite-Engine (`backend/scrum_service.py`, `archon/routers/scrum.py`) + eigener **Scrum**-Modus neben Board/Gantt/Graph in `OperationsKanbanView.tsx` (`ScrumPanel.tsx`): Sprints mit Zielen & Kapazität, Backlog-Zuweisung mit Story-Points, Definition-of-Done-Checkliste & Sprint-Retrospektive |
 | **M126** | **Archon-Module als Hermes-Agent-Plugins veröffentlichen** | Mittel | Geplant | Bestehende Module (AI-Boardroom, Free-Tier-Radar/Watchdog, weitere) als Plugin-Pakete für Hermes Agent bauen und veröffentlichen — als Promotions-Kanal für Archon OS (Publishing auf Plugin-Marktplatz/GitHub, Onboarding-Pfad "Plugin zuerst, Archon OS als Vollsystem"). Umfang, Reihenfolge und Plugin-Architektur (Hermes-Plugin-Spez vs. Archon-Modul-Grenzen, vgl. M123) erst nach Design-Klärung festlegen |
-| **M127** | **Startup-Wizard-Überarbeitung & GitHub-Pakete** | Mittel | Geplant | Setup-/Onboarding-Wizard komplett überarbeiten (moderner Erstlauf: Kern-Checks, Mandant/User, Module-Wahl, Demo-Modus) und daraus abgeleitet verteilbare Installations-/Demo-Pakete für GitHub bauen (Release-Pakete, One-Command-Setup, Demo-Mode wie ZERO-KEY). Wizard-Scope (Schritte, Reihenfolge,Skip-Logik) und Paket-Schnitt (Images vs. Skripte vs. Compose-Bundles) erst nach Design-Klärung festlegen |
+| **M127** | **Startup-Wizard-Überarbeitung & GitHub-Pakete** | Mittel | Umgesetzt (29.12.2026) | Automatischer Erststart-Assistent im Einzelplatz-Betrieb mit Live-Erkennung & 1-Klick-Nachladen (Ollama, Hermes Agent, optional OmniRoute), Tailscale-Zugangskarte und GitHub-Build-Workflow (`.github/workflows/desktop-build.yml`) |
 | **M128** | **Archon Desktop – Stufe A: Lokale Web-App (Solo-Modus)** | Mittel | Geplant | Vorstufe zur Desktop-App: signierter Windows-Installer mit Python-Embedded-Paket + App, uvicorn auf 127.0.0.1, Browser-Start (kein Docker, kein Webview). Solo-Modus als Feature-Flag (Auth/Tenant optional), LLM-Onboarding-Wizard, Code-Signing, Auto-Update, Backup/Restore. Beweist die wiederverwendbaren Bausteine für M129 |
-| **M129** | **Archon Desktop – Stufe B: Echte Windows-Desktop-App** | Hoch | Geplant | Tauri/Electron-Shell + Python-Sidecar + PocketBase-Sidecar + SQLite statt Volume-Stores; Hermes-Runtime als zweiter Sidecar (Prozess-Management, Ports, Crash-Recovery). Michas Tendenz: direkt Weg B. Entscheidung A-vs-B offen; Runtime-Interface-Design (eingebettet/docker/extern) erst nach Design-Klärung |
+| **M129** | **Archon Desktop – Stufe B: Echte Windows-Desktop-App** | Hoch | Umgesetzt (28.12.2026) | Tauri-2-Fenster mit eingebettetem Python 3.13 (ohne Docker, `ARCHON_SOLO_MODE=1`), 4 festen System-Zeitplänen statt n8n & eigenem Datenordner; Installer derzeit **unsigniert** (SmartScreen-Hinweis) |
 | **M130** | **Mehrere Übersichtsansichten über oberes Icon-Tab-Menü** | Mittel | Geplant | Dashboard ist aus der Seitenleiste raus (03.12.2026) und liegt jetzt hinter dem Logo (F5 landet dort). Perspektivisch: oberes Icon-Tab-Menü im Header, über das mehrere Übersichtsansichten erreichbar sind (z. B. Cockpit, Flotten-/Agenten-Übersicht, System-Health, Kosten). Tab-Set, Rollen/Rechte und Verhältnis zum Logo-Einstieg erst nach Design-Klärung |
 | **M131** | **Live-Overlay-Abbau: Store-Regeln → Code/Bausteine, Store leeren** | Mittel | In Arbeit (Kern erledigt 03.12.2026) | Live-Store (`theme_live_overrides.json`) als vierte Styling-Wahrheit abschaffen: Regeln in `themes.css`/Bausteine/Varianten überführen, Store leeren. **Erledigt:** letzte 4 Store-Regeln (Settings-Studio-Layout) nach `themes.css` migriert, Store geleert, localStorage-Overlay geräumt (per `reset_all`). **Offen:** Alt-Bake-Block in `themes.css` (77 Regeln vom 21.11.) enthält Struktur-Selektoren ohne ID-Anker — schrittweise auf `os-*`/ID-Anker umziehen; `custom_studio.css`-Regeln (27.11., 5 Regeln) in `themes.css` konsolidieren |
-| **M132** | **Sprachassistenten-Anbindung („JARVIS“)** | Hoch | Geplant | Push-to-Talk & Wake-Word im UI, lokale STT (faster-whisper) + TTS, Gesprächs-Gateway auf denselben Agenten-Router wie der Telegram-Bot, Voice-Bestätigungen für HITL-Gates |
+| **M132** | **Sprachassistenten-Anbindung („JARVIS“)** | Hoch | Umgesetzt (29.12.2026) | Sprachassistent in `/app/mobil` über OpenRouter (STT/LLM/TTS, 0,50-€-Tagesbudget, freigabe-abgeglichen mit *Jetzt*); lokale Whisper/Piper-Variante optional |
 | **M133** | **Weitere Kommunikationskanäle neben Telegram** | Hoch | Phase 1 Umgesetzt (20.12.2026) | Normalisierte Kanal-Adapter-Schicht (`backend/channel_adapters.py`, `archon/routers/channels.py`) mit SSRF-Schutz, HITL-Gate & WAL-Audit-Protokoll für **Slack, Discord, Matrix, Signal-Bridge & generische Webhooks** (`/api/channels`, `/send`, `/inbound`, `/messages`) |
 | **M134** | **3D-CAD/Modellierung für Agenten über Forma (MCP)** | Mittel | Geplant (Post-1.0) | Forma als Werkzeug: deklaratives `Forma-Pipe`, wasserdichte CSG-Booleans, GLB/STEP/STL/SVG-Export, 4-View-Render ohne GPU — Anbindung als MCP-Server neben Blender, Agenten bauen Gehäuse/Halterungen/Ersatzteile selbst |
 | **M135** | **Frontend-Ladezeiten-Diät & View-basiertes Lazy-Loading** | Sehr hoch | Umgesetzt (Stufe 1+2) | Entzerrung von `static/index.html`: 19 Skripte auf `defer`, 8 Studios/Tabs über `archon_lazy_loader.js` on-demand (über 567 KB vom Initial-Load entfernt) |
@@ -62,9 +62,9 @@
 
 ## Offene Arbeitspakete im Detail
 
-### M2 / M34: Mobile Steuerapp für Android (Geplant – Mittel)
-- **Architektur-Evaluation:** Installierbare Progressive Web App (PWA) vs. schlanker nativer Kotlin/Flutter-Client.
-- **Remote-Konnektivität & Security:** Sicherer Zugriff ohne statische IP (WireGuard / Tailscale / Tunnel mit TLS), Push-Benachrichtigungen für HITL-Freigaben, Sprachnotizen und Kamera-Beleg-Scan direkt ins ERP.
+### M2 / M34: Mobile Steuerapp für Android (Umgesetzt – 29.12.2026)
+- **Mobile PWA (`/app/mobil`):** Ansichten *Jetzt*, *Freigabe*, *Video-Abnahme*, *Läuft* und *Senden* (8-MB-Chunked-Upload bis 300 MB, Share Target, Materialschutz, Diktat) sowie **Web Push** via `pywebpush`/VAPID mit sparsamen Payloads.
+- **Native Android-Debug-APK (`android-app/`):** Unsignierte Debug-APK für den eigenen Betrieb inkl. Hintergrundabruf wartender Freigaben und optionalem, standardmäßig ausgeschaltetem `NotificationListenerService` (Variante B, Opt-in). Remote-Anbindung privat über Tailscale Serve (kein Funnel) und `ARCHON_PASSKEY_ORIGINS` (siehe `MOBILE_ZUGANG_GUIDE.md` und `ANDROID_APK_GUIDE.md`).
 
 ### M66: Hardware-gebundene Agent-Authentifizierung („Agent Authenticator“) (Phase 1 Umgesetzt · Phase 2 Geplant – Mittel)
 - **Phase 1 (Umgesetzt):** Herstellerunabhängiger **FIDO2 / WebAuthn (CTAP2)**-Authenticator (`backend/agent_authenticator.py`, `/api/auth/agent-authenticator/*`, React `AgentAuthenticatorPanel`, [ADR-006](../adr/ADR-006-hardware-agent-authenticator-fido2.md)). Unterstützt USB- und NFC-Hardware-Keys (YubiKey, Nitrokey, SoloKeys, Token2) sowie Plattform-Passkeys mit 4 wählbaren Schutzstufen (`off` / `guard` / `strict` / `paranoid`), optionalem **Hardware-Key-Only-Modus** (`authenticatorAttachment: "cross-platform"`), kryptografischem **Dynamic Linking** (`action_hash` über Ziel/Tool/Betrag) und signierten Action-Records in `audit_log.py`.
@@ -169,10 +169,9 @@
 - **Ausgangslage (micha, 03.12.2026):** Bestehende Archon-Module — ausdrücklich genannt: AI-Boardroom, Free-Tier-Radar (Internet-Watchdog), weitere nach Auswahl — sollen als Plugin-Pakete für Hermes Agent gebaut und veröffentlicht werden. Doppeltes Ziel: (a) die Module eigenständig nutzbar machen, (b) Archon OS über die Plugins **promoten** (Onboarding-Pfad „Plugin zuerst, Archon OS als Vollsystem").
 - **Offen (Design-Klärung vor Umsetzung):** Plugin-Schnittstellen-Spez (Hermes-Plugin-Manifest vs. Archon-Modul-Code, Grenzen vgl. M123), Reihenfolge der Module, Backend-Anbindung der Plugins (lokal vs. Cloud-Endpoint), Lizenz/Distribution (GitHub/Marktplatz) und Promo-Material. Kein Architektur-Entwurf vor dieser Klärung.
 
-### M127: Startup-Wizard-Überarbeitung & GitHub-Pakete (Geplant – Mittel)
+### M127: Startup-Wizard-Überarbeitung & GitHub-Pakete (Umgesetzt – 29.12.2026)
 
-- **Ausgangslage (micha, 03.12.2026):** Der bestehende Setup-/Onboarding-Wizard wird komplett überarbeitet (moderner Erstlauf: Kern-Checks, Mandant/User-Anlage, Modul-Auswahl, Demo-Modus-Zugang). Daraus abgeleitet: verteilbare Installations-/Demo-Pakete für GitHub (Release-Pakete, One-Command-Setup, Zero-Key-Demo als Einstieg).
-- **Offen (Design-Klärung vor Umsetzung):** Wizard-Scope (Schritte, Reihenfolge, Skip-Logik), Paket-Schnitt (Docker-Images vs. Skripte vs. Compose-Bundles), Verhältnis zu M126 (Plugins als weiterer Einstiegspfad). Kein Architektur-Entwurf vor dieser Klärung.
+- **Umgesetzt:** Automatischer Setup-Wizard beim Erststart im Einzelplatz-Betrieb (`ARCHON_SOLO_MODE=1`) mit Status-Erkennung und 1-Klick-Nachladen für Ollama, Hermes Agent und optional OmniRoute, Tailscale-Zugangskarte in Wizard/Einstellungen sowie Multi-Plattform-Build-Workflow (`.github/workflows/desktop-build.yml`, Windows/Linux/macOS als `workflow_dispatch`-Artefakt).
 
 ### M128: Archon Desktop – Stufe A: Lokale Web-App (Geplant – Mittel)
 
@@ -182,13 +181,10 @@
 - **Grobe Schätzung:** 3–5 Wochen (1 Entwickler, fokussiert). Große Unbekannte: Tiefe der Hermes-Runtime-Container-Kopplung im Archon-Code (in ~½ Tag messbar).
 - **Offen (Design-Klärung vor Umsetzung):** Solo-Modus-Schnitt (was bleibt von Auth/Mandanten?), Runtime-Interface (eingebettet/Docker/extern/nicht vorhanden), Feature-Umfang Stufe A vs. B, Free-vs-Bezahlt-Zielbild.
 
-### M129: Archon Desktop – Stufe B: Echte Windows-Desktop-App (Geplant – Hoch)
+### M129: Archon Desktop – Stufe B: Echte Windows-Desktop-App (Umgesetzt – 28.12.2026)
 
-- **Ausgangslage (micha, 03.12.2026):** Micha tendiert direkt zu Weg B (Entscheidung A-vs-B bleibt offen, fällt später). **Tauri/Electron-Shell** als Fenster + **Python-Sidecar** + **PocketBase-Sidecar** (Go-Binary bündelbar) + **SQLite statt Volume-Stores**; Hermes-Runtime als zweiter Python-Sidecar eingebettet — Prozess-Management, Portwahl, Crash-Recovery nötig. WebView2 ist auf Win10/11 vorinstalliert. Ziel: reine Windows-App für Solonutzer ohne technisches Verständnis, keine Multi-User-Variante.
-- **Bedingungen:** Alle aus M128 (Signing, Auto-Update, Backup, Solo-Modus, LLM-Wizard) plus Sidecar-Orchestrierung; ehrlicher Funktionsumfang — Multi-Tenant, Enterprise-Audit, Container-Monitoring entfallen oder werden optional („Connectors").
-- **Grobe Schätzung:** +6–10 Wochen ggü. M128; Vollparität incl. eingebetteter Agenten-Runtime + n8n/AnythingLLM-Connectors +2–3 Monate. Laufender Mehraufwand zwei Betriebsarten: ~15–20 %.
-- **Nicht empfohlen (verworfen):** Weg C — Docker Desktop hinterm Installer (WSL2-Zwang, vhdx-Wachstum, Support-Hölle für Laien).
-- **Offen (Design-Klärung vor Umsetzung):** Sidecar- vs. Single-Process-Architektur, Tauri vs. Electron (Größe/Memory), Update-Mechanik der Sidecars, Verhältnis zu M126/M127 (Plugin-/Wizard-Einstiege als Promo-Kanäle), Lizenz-/Vertriebsmodell.
+- **Umgesetzt (`v0.7.4.1`, Tauri 2):** Native Windows-Desktop-App mit eingebettetem Python 3.13, eigenem isolierten Datenordner (`ARCHON_SOLO_MODE=1`), festem Port, Studio-Grunddesign, Archon-Startscreen-Logo und 4 festen System-Zeitplänen statt n8n (`backend/workflow_scheduler.py`).
+- **Ehrlicher Status:** Der Windows-Installer ist derzeit **unsigniert** (Windows SmartScreen warnt beim ersten Ausführen); Code-Signing und Auto-Update sind noch offen.
 
 ### M130: Mehrere Übersichtsansichten über oberes Icon-Tab-Menü (Geplant – Mittel)
 
@@ -207,17 +203,10 @@
 
 ---
 
-### M132: Sprachassistenten-Anbindung „JARVIS" (Geplant – Hoch)
+### M132: Sprachassistenten-Anbindung „JARVIS“ (Umgesetzt – 29.12.2026)
 
-- **Ausgangslage (micha, 04.12.2026):** Der Telegram-Bot beweist, dass ein externer Kanal denselben Agenten-Router bedienen kann. Gewünscht ist dieselbe Anbindung als **Sprachassistent** — also sprechen statt tippen, mit Antwort in Sprache.
-- **Scope (Vorschlag, Stufen):**
-  1. **Push-to-Talk im UI** (Mikrofon-Button im Header, Aufnahme → STT → Chat-Eingabe) — kleinster Nutzen, keine neue Infrastruktur.
-  2. **Lokale STT/TTS**: `faster-whisper` (GPU/CPU) für Erkennung, `piper`/System-TTS für Antwort; DSGVO-konform ohne Cloud.
-  3. **Gesprächs-Gateway** (`backend/voice_gateway.py`): Session-Begriff, Dialog-Kontext, Unterbrechen (Barge-in), Timeout; Routing auf den bestehenden Agenten-Router mit denselben Policy-/Budget-Gates.
-  4. **Wake-Word** optional (`openWakeWord`) — bewusst unter einem Schalter, weil Dauer-Mikrofon ein Datenschutz-Thema ist.
-- **Harte Vorgaben:** Kein Kanal darf Gates umgehen — HITL-Freigaben bleiben bestätigungspflichtig, auch per Sprache (Ansage + „Freigeben"/„Ablehnen" als **zweiter** Bestätigungsschritt, nie allein durch die Erkennung).
-- **Offen (Klärung vor Bau):** Wo läuft STT (Client-Browser vs. Server)? Wie wird ein Sprecher einem Multi-User-Konto zugeordnet (Stimme ≠ Identität — Vorschlag: Konto-Login + Sprach-Bestätigung, keine Sprecher-Identifikation)? Braucht es eine eigene „JARVIS"-Stimme/Persona im SOUL-System?
-- **Abhängigkeit:** M133 (gemeinsames Kanal-Modell) — Voice ist ein Kanal unter mehreren, nicht ein Sonderfall.
+- **Umgesetzt in `v0.7.4.2` (`/app/mobil`):** Sprachassistent **Jarvis** über OpenRouter (STT/LLM/TTS) mit hartem **0,50-€-Tagesbudget** und identischer Freigabe-Ansicht wie *Jetzt*. Die Gesprächs-Wartezeit in `backend/voice_gateway.py` stammt aus einer gemeinsamen Quelle.
+- **Ehrliche Grenzen:** Der Standardpfad nutzt OpenRouter (nicht lokal; bei strengem Zero-Egress nicht aktiv). Freigaben mit Passkey-Pflicht laufen weiterhin über die WebAuthn-Prüfung mit Content-Hash-Bindung. Lokales Wake-Word / Offline-Piper-TTS sind optional geblieben.
 
 ### M133: Weitere Kommunikationskanäle neben Telegram (Geplant – Hoch)
 

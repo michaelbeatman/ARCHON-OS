@@ -107,8 +107,8 @@
         "BusinessApplication"
       ],
       "operatingSystem": "Linux, Windows, macOS (Docker amd64 / arm64)",
-      "softwareVersion": "0.7.4.1",
-      "dateModified": "2026-12-28",
+      "softwareVersion": "0.7.4.2",
+      "dateModified": "2026-12-29",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://michaelbeatman.github.io/ARCHON-OS/ko/",
       "codeRepository": "https://github.com/michaelbeatman/ARCHON-OS",
@@ -136,7 +136,7 @@
         ]
       },
       "featureList": [
-        "AI Boardroom의사결정은 비판 역할의 반대 심문과 종합을 갖춘 독립된 다관점 토론으로 진행되며, OKR부터 Pre-Mortem까지 80개 프레임워크를 활용합니다.",
+        "AI Boardroom의사결정은 비판 역할의 반대 심문과 종합을 갖춘 독립된 다관점 토론으로 진행되며, OKR부터 Pre-Mortem까지 82개 프레임워크를 활용합니다.",
         "Zero-Egress 및 GDPR재무, 인사, 계약, CRM 데이터는 인터넷 경로가 없는 격리된 Docker 네트워크의 로컬 모델에 머뭅니다. 페일 클로즈는 활성화 후에만 적용됩니다. Zero-Egress는 기본값이 꺼져 있으며 로컬 모델 또는 EU 공급자가 필요합니다.",
         "Atomic BudgetBank & 서명된 Warrant토큰 및 비용 예산은 실행 전에 트랜잭션으로 예약됩니다(BEGIN IMMEDIATE). 권한 있는 도구는 시간 제한 HMAC-SHA256 Warrant가 필요합니다.",
         "패스키 / WebAuthn HITL고위험 승인(결제, 예산 초과, 파괴적 작업)은 Windows Hello, Touch ID 또는 하드웨어 패스키의 암호화 서명을 요구합니다. 모델은 승인을 위조할 수 없습니다. 등록하지 않으면 해당 사용자는 기능이 꺼집니다. 운영 전에 활성화하세요.",
@@ -147,7 +147,7 @@
         {
           "@type": "PropertyValue",
           "name": "Specialist profiles",
-          "value": 72
+          "value": 73
         },
         {
           "@type": "PropertyValue",
@@ -157,7 +157,7 @@
         {
           "@type": "PropertyValue",
           "name": "Boardroom frameworks",
-          "value": 80
+          "value": 82
         },
         {
           "@type": "PropertyValue",
@@ -363,7 +363,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.4.1 &middot; Zero-Egress &middot; MIT Open Source</span></div>
+        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>v0.7.4.2 &middot; Zero-Egress &middot; MIT Open Source</span></div>
         <h1>Zero-Egress 기능을 갖춘 GDPR 대응 멀티 에이전트 운영체제(준수 여부는 구성에 따라 다름), 비즈니스와 당신을 위해 개발.</h1>
         <p class="hero-lead">Archon OS는 Hermes Agent를 GDPR 준수 여부는 구성에 따라 달라지는 에이전트 운영체제로 확장합니다: 8개 도메인의 72개 전문가 프로필, 페일 클로즈 로컬 Zero-Egress 라우팅, Atomic BudgetBank 비용 상한, WebAuthn 패스키 승인, 구조화된 AI Boardroom 토론, GoBD 대응 SHA-256 감사 로그. 당신의 문서, 당신의 Obsidian Vault, 당신의 모델. Zero-Egress는 구현되었습니다.</p>
         <div class="btnrow">
@@ -374,10 +374,10 @@
         </div>
         <div class="hero-cmd-wrap"><code class="hero-cmd" id="quickstart-cmd">git clone https://github.com/michaelbeatman/ARCHON-OS.git &amp;&amp; cd ARCHON-OS &amp;&amp; (test -f install.sh &amp;&amp; ./install.sh || powershell -ExecutionPolicy Bypass -File setup.ps1) &amp;&amp; docker compose up -d &amp;&amp; curl -fsS http://localhost:8501/livez</code></div>
         <div class="badges">
-          <span class="badge">v0.7.4.1 &middot; pre-1.0</span>
+          <span class="badge">v0.7.4.2 &middot; pre-1.0</span>
           <span class="badge">GDPR / EU AI Act: 설정에 따른 준수 운영</span>
-          <span class="badge">72 전문가 · 8개 도메인</span>
-          <span class="badge">80개 의사결정 프레임워크</span>
+          <span class="badge">73 전문가 · 8개 도메인</span>
+          <span class="badge">82개 의사결정 프레임워크</span>
           <span class="badge">Passkey 승인(HITL)</span>
           <span class="badge">SHA-256 이벤트 체인</span>
           <span class="badge">아토믹 BudgetBank</span>
@@ -472,7 +472,7 @@
   <g class="arch-node">
     <rect x="16" y="116" width="132" height="72" rx="10"/>
     <text class="arch-node-title" x="82" y="148" text-anchor="middle">작업 / 에이전트</text>
-    <text class="arch-node-sub" x="82" y="168" text-anchor="middle">72 Profiles · MCP</text>
+    <text class="arch-node-sub" x="82" y="168" text-anchor="middle">73 Profiles · MCP</text>
   </g>
 
   <g class="arch-node arch-node-silver">
@@ -520,7 +520,7 @@
 
     <h2 class="sec">주요 기능</h2>
     <div class="feats" data-reveal>
-      <div class="feat"><h3>AI Boardroom</h3><p>의사결정은 비판 역할의 반대 심문과 종합을 갖춘 독립된 다관점 토론으로 진행되며, OKR부터 Pre-Mortem까지 80개 프레임워크를 활용합니다.</p></div>
+      <div class="feat"><h3>AI Boardroom</h3><p>의사결정은 비판 역할의 반대 심문과 종합을 갖춘 독립된 다관점 토론으로 진행되며, OKR부터 Pre-Mortem까지 82개 프레임워크를 활용합니다.</p></div>
       <div class="feat"><h3>OmniRoute 비용 관리</h3><p>중앙 스위치보드가 모든 요청을 로컬(Ollama, LM Studio) 또는 클라우드 모델로 라우팅합니다. 예산은 디스패치 전에 검사되고 모델별·작업별로 배분됩니다.</p></div>
       <div class="feat"><h3>Zero-Egress 및 GDPR</h3><p>재무, 인사, 계약, CRM 데이터는 인터넷 경로가 없는 격리된 Docker 네트워크의 로컬 모델에 머뭅니다. 페일 클로즈는 활성화 후에만 적용됩니다. Zero-Egress는 기본값이 꺼져 있으며 로컬 모델 또는 EU 공급자가 필요합니다.</p></div>
       <div class="feat"><h3>감사 로그, EU AI Act &amp; GoBD</h3><p>SHA-256 해시 체인 로그가 모든 디스패치(공급자, 모델, 호스트)를 위변조 탐지 가능하게 기록하며, EU AI Act 위험 등록부와 원클릭 GoBD 절차 문서 내보내기를 제공합니다.</p></div>
@@ -578,7 +578,7 @@
     </div>
 
     <h2 class="sec">심층 기술 가이드 및 디렉터리 (HTML)</h2>
-<div class="hub-grid" data-reveal><a class="hub-card" href="../architecture/"><span class="hub-kicker">01 / 시스템</span><strong>아키텍처 &amp; 스택 (EN)</strong><span>OmniRoute, PolicyEngine, Atomic BudgetBank, Effect-Ledger, 3× SQLite WAL.</span></a><a class="hub-card" href="../gdpr-zero-egress/"><span class="hub-kicker">02 / 컴플라이언스</span><strong>GDPR &amp; Zero-Egress (EN)</strong><span>Fail-closed Docker 격리, EU AI Act 위험 등록부 및 GoBD 감사 내보내기.</span></a><a class="hub-card" href="../compare/"><span class="hub-kicker">03 / 비교 평가</span><strong>프레임워크 비교 (EN)</strong><span>Archon OS vs. LangGraph, CrewAI, AutoGen, n8n, Dify 기능 비교표.</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>80 프레임워크</strong><span>다각도 토론 방법론을 검색·필터링할 수 있는 HTML 카탈로그.</span></a><a class="hub-card" href="../specialists/"><span class="hub-kicker">05 / 플릿</span><strong>72 전문가 프로필 (EN)</strong><span>8개 도메인의 72개 전문 에이전트 역할과 가드레일 디렉터리.</span></a><a class="hub-card" href="../second-brain/"><span class="hub-kicker">06 / 2nd Brain</span><strong>RAG, 인사 파일 &amp; 자기 진화 (EN)</strong><span>Obsidian Vault, ChromaDB 벡터 지식 DB, 에이전트 성과·학습 기록 및 스킬 자동 합성.</span></a></div>
+<div class="hub-grid" data-reveal><a class="hub-card" href="../architecture/"><span class="hub-kicker">01 / 시스템</span><strong>아키텍처 &amp; 스택 (EN)</strong><span>OmniRoute, PolicyEngine, Atomic BudgetBank, Effect-Ledger, 3× SQLite WAL.</span></a><a class="hub-card" href="../gdpr-zero-egress/"><span class="hub-kicker">02 / 컴플라이언스</span><strong>GDPR &amp; Zero-Egress (EN)</strong><span>Fail-closed Docker 격리, EU AI Act 위험 등록부 및 GoBD 감사 내보내기.</span></a><a class="hub-card" href="../compare/"><span class="hub-kicker">03 / 비교 평가</span><strong>프레임워크 비교 (EN)</strong><span>Archon OS vs. LangGraph, CrewAI, AutoGen, n8n, Dify 기능 비교표.</span></a><a class="hub-card" href="boardroom-frameworks/"><span class="hub-kicker">04 / Boardroom</span><strong>82 프레임워크</strong><span>다각도 토론 방법론을 검색·필터링할 수 있는 HTML 카탈로그.</span></a><a class="hub-card" href="../specialists/"><span class="hub-kicker">05 / 플릿</span><strong>73 전문가 프로필 (EN)</strong><span>8개 도메인의 72개 전문 에이전트 역할과 가드레일 디렉터리.</span></a><a class="hub-card" href="../second-brain/"><span class="hub-kicker">06 / 2nd Brain</span><strong>RAG, 인사 파일 &amp; 자기 진화 (EN)</strong><span>Obsidian Vault, ChromaDB 벡터 지식 DB, 에이전트 성과·학습 기록 및 스킬 자동 합성.</span></a></div>
 
     <section class="b2b-section-wrap">
       <div class="wrap b2b-section"><h2 class="sec">규제 환경에서의 활용</h2><p><strong>구매:</strong> 공급업체 비교와 계약 초안은 Passkey 승인을 거치며, 예산 상한이 지출을 억제합니다. <strong>관리회계:</strong> 모든 호출을 공급자, 모델, 비용과 함께 해시 체인에 기록 — GoBD 내보내기는 한 번의 클릭. <strong>컴플라이언스:</strong> TOM 매트릭스, EU AI Act 위험 등록부, § 201 StGB 동의 게이트는 설정이며 부가 기능이 아닙니다.</p><p><strong>경제성:</strong> 라이선스 0 €(MIT). 인프라, 설정, 운영은 사용자의 책임입니다. Zero-Egress는 구현되었습니다. 기본 설정은 정직한 상태에 문서화되어 있습니다.</p></div>

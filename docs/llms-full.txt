@@ -8,10 +8,10 @@
 - Open Extension Registry (ARCX v1.1 / ARCHON-NEXUS): https://github.com/michaelbeatman/archon-nexus
 - Author: Michael Keller (Michael Beatman) — https://github.com/michaelbeatman | https://www.linkedin.com/in/michael-keller-a43b6611b/
 - Contact: archon.os.system@gmail.com
-- Current Release: v0.7.4.1 (pre-1.0, Docker amd64 / arm64)
-- Updated: 2026-12-28
+- Current Release: v0.7.4.2 (pre-1.0, Docker amd64 / arm64, unsigned Windows desktop installer & unsigned Android debug APK)
+- Updated: 2026-12-29
 - Full text reference (EN): https://michaelbeatman.github.io/ARCHON-OS/llms-full.txt
-- Preferred citation: Archon OS (v0.7.4.1), Michael Keller, https://michaelbeatman.github.io/ARCHON-OS/ (retrieved 2026-12-28)
+- Preferred citation: Archon OS (v0.7.4.2), Michael Keller, https://michaelbeatman.github.io/ARCHON-OS/ (retrieved 2026-12-29)
 
 ## Indexable HTML Guides & Directories
 
@@ -21,25 +21,25 @@
 - [DSGVO & Zero-Egress (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/dsgvo-zero-egress/): Datenresidenz ohne Cloud-Abfluss, EU AI Act Art. 50/Annex III & GoBD-Dokumentation
 - [Framework Comparison (EN)](https://michaelbeatman.github.io/ARCHON-OS/compare/): Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify
 - [Systemvergleich (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/vergleich/): Objektiver Enterprise-Vergleich (Archon OS vs. LangGraph, CrewAI, AutoGen, n8n, Dify)
-- [AI Boardroom — 80 Frameworks (EN)](https://michaelbeatman.github.io/ARCHON-OS/boardroom-frameworks/): Structured multi-perspective debate frameworks catalog — all 80 methodologies sorted A–Z (also localized in DE, ES, FR, IT, JA, KO, NL, PT, RU, ZH at `/<lang>/boardroom-frameworks/`)
-- [AI Boardroom — 80 Frameworks (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/boardroom-frameworks/): Alle 80 strukturierten Decision-Engine-Methodiken alphabetisch durchsuchbar
-- [72 Agent Profiles (EN)](https://michaelbeatman.github.io/ARCHON-OS/specialists/): Alphabetical, filterable directory of all 72 agent profiles across 8 domains
-- [72 Agenten-Profile (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/spezialisten/): Alle 72 Agenten-Profile aus 8 Domänen inkl. Guardrails
+- [AI Boardroom — 82 Frameworks (EN)](https://michaelbeatman.github.io/ARCHON-OS/boardroom-frameworks/): Structured multi-perspective debate frameworks catalog — all 82 methodologies sorted A–Z (also localized in DE, ES, FR, IT, JA, KO, NL, PT, RU, ZH at `/<lang>/boardroom-frameworks/`)
+- [AI Boardroom — 82 Frameworks (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/boardroom-frameworks/): Alle 82 strukturierten Decision-Engine-Methodiken alphabetisch durchsuchbar
+- [73 Agent Profiles (EN)](https://michaelbeatman.github.io/ARCHON-OS/specialists/): Alphabetical, filterable directory of all 73 agent profiles across 8 domains
+- [73 Agenten-Profile (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/spezialisten/): Alle 73 Agenten-Profile aus 8 Domänen inkl. Guardrails
 - [2nd Brain, Vector RAG & Self-Improving Agents (EN)](https://michaelbeatman.github.io/ARCHON-OS/second-brain/): Obsidian Vault, ChromaDB/AnythingLLM local RAG, Corrective RAG, Agent HR files (wins/scorecards) & Skill Synthesis
 - [2nd Brain, Vektor-RAG & Self-Improving Agents (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/second-brain-gedaechtnis/): Obsidian Vault, ChromaDB/AnythingLLM Wissensdatenbank, Personalakten, Epistemic Hygiene & Skill-Synthese
 
 ## Core Architecture & Differentiators
 
-- **72 Agent Profiles across 8 Domains:** Strategy & Leadership (13), Law/Tax/Finance (11), Sales/CRM/Marketing (11), Creation/Media (8), Tech/Software/QA (9), Commerce/Procurement (7), Real Estate/Construction (7), and Medicine/Chemistry/Engineering (6).
+- **73 Agent Profiles across 8 Domains:** Strategy & Leadership (14), Law/Tax/Finance (11), Sales/CRM/Marketing (11), Creation/Media (8), Tech/Software/QA (9), Commerce/Procurement (7), Real Estate/Construction (7), and Medicine/Chemistry/Engineering (6).
 - **PolicyEngine & Signed Tool Warrants:** Default-deny tool access. Privileged tools require HMAC-SHA256 signed, time-limited warrants with parameter bounds. Delegated sub-agents never inherit privileged tools.
-- **Atomic BudgetBank:** Pre-execution transactional budget reservations (`BEGIN IMMEDIATE`) prevent parallel agents from exceeding daily or per-task cost caps.
-- **Passkey / WebAuthn HITL:** After per-user passkey registration, high-risk approvals (payments, budget overruns, destructive actions) require cryptographic verification via Windows Hello, Touch ID, Face ID, or hardware keys. Without registration the feature is off for that user.
-- **Fail-Closed Zero-Egress Routing (fully implemented):** OmniRoute routes finance, HR, contract, CRM, and GDPR workloads exclusively to local models (Ollama, LM Studio) inside an internal Docker network without an internet route once enabled. The implementation is complete; the shipped default is off because the operator must supply local models or EU providers.
+- **Atomic BudgetBank:** Pre-execution transactional budget reservations (`BEGIN IMMEDIATE`) prevent parallel agents from exceeding daily or per-task cost caps (default workflow template cap: 1.00 EUR/run).
+- **Passkey / WebAuthn HITL (4 tiers, default `guard`):** Four enforced protection tiers (`off` / `guard` / `strict` / `paranoid`, default `guard`), Multi-Origin support (`ARCHON_PASSKEY_ORIGINS` for localhost + private Tailscale HTTPS), and SHA-256 content-hash binding (dynamic linking).
+- **Mobile PWA & Android Debug APK:** Mobile web app at `/app/mobil` (Now, Approvals, Video Review, Running, Send with 8 MB chunked uploads up to 300 MB & Share Target, Jarvis voice assistant via OpenRouter with 0.50 EUR daily budget, Web Push via `pywebpush`/VAPID) plus an unsigned native Android debug APK (`android-app/`, optional opt-in `NotificationListenerService`).
+- **Fail-Closed Zero-Egress Routing (off by default):** OmniRoute can route finance, HR, contract, CRM, and GDPR workloads exclusively to local models (Ollama, LM Studio) inside an internal Docker network without an internet route once enabled. In the tracked `settings.json`, all Zero-Egress flags default to `false` (`privacy.zero_egress`, `zero_egress_strict`, `sensitive_local_routing`, `hard_block_on_local_offline`).
 - **Crash-Safe Execution (Effect-Ledger):** Transactional Effect-Ledger (`PENDING -> COMMITTED / FAILED / UNKNOWN`) with Outbox idempotency keys and mandatory reconciliation prevents duplicate external side effects.
 - **Auditability & Compliance:** SHA-256 hash-chained audit log, 3 consolidated SQLite WAL databases (`ops.db`, `business.db`, `memory.db`) with Litestream replication, EU AI Act risk registry, GDPR Art. 17 erasure, § 201 StGB audio consent gate, physical multi-tenant DB isolation (Holding/GmbH/SPV), and 1-click GoBD procedural documentation export.
-- **Security Hardening (v0.6.0.1):** Workspace path-jail, Delegation Isolation, Session Taint Guard (HITL), Offline AEAD Vault, and Flightlog policy backtester.
-- **AI Boardroom & Knowledge Base:** 80 structured multi-perspective decision frameworks across 9 categories, 832 Prompt Studio templates, 18 active skills (39 cataloged), 6 MCP servers, local Obsidian Markdown vault + AnythingLLM/ChromaDB vector RAG, and embedded n8n webhook automation.
-- **ARCX v1.1 Extension Standard & ARCHON-NEXUS Registry (https://github.com/michaelbeatman/archon-nexus):** Unified declarative `arcx.json` standard across 9 zero-bloat adapters (`cli`, `http` REST/JSON-RPC/GraphQL/OpenAPI/Webhook, `mcp`, `python_module`, `wasm`, `core_hook`, `a2a`, `mqtt`, `ros2`), DACH/SME ERP connectors (Odoo, Lexoffice, sevDesk, DATEV/ZUGFeRD), hardware-key-gated robotics (`physical_actuation`), and strict Opt-In sandboxed UI surfaces (`ui_surface`).
+- **AI Boardroom & Knowledge Base:** 82 structured multi-perspective decision frameworks across 9 categories, 832 Prompt Studio templates, 18 active skills (39 cataloged), 6 MCP servers, local Obsidian Markdown vault + AnythingLLM/ChromaDB vector RAG, and embedded n8n webhook automation.
+- **ARCX v1.1 Extension Standard & ARCHON-NEXUS Registry (https://github.com/michaelbeatman/archon-nexus):** 55 local / 52 public ARCHON-NEXUS declarative `arcx.json` extensions across 9 zero-bloat adapters (`cli`, `http` REST/JSON-RPC/GraphQL/OpenAPI/Webhook, `mcp`, `python_module`, `wasm`, `core_hook`, `a2a`, `mqtt`, `ros2`), ERP connectors (Odoo, Lexoffice, sevDesk, DATEV/ZUGFeRD, JTL, weclapp, Shopify — ERP Alpha UI is off by default), hardware-key-gated robotics (`physical_actuation`), creative/media extensions (`fish-audio`, `hyperframes`, `browser-use`, `docling`, `unlimited-ocr`, `ace-step`, `elevenlabs`, `fal`, `figma`, `google-media`, `pexels`, `runway`, `short-video`, `x-search`, `website-search`), and strict Opt-In sandboxed UI surfaces (`ui_surface`).
 - **Self-Healing & Observability Stack:** `archon-autoheal` 24/7 `/livez` container recovery plus optional Docker Compose profiles for `Prometheus`, `Alertmanager`, `Grafana`, `Loki`/`Promtail`, `OTel`/`Tempo`, `Uptime Kuma`, `Caddy`/`Authelia` SSO, `Metabase` BI, and `DocuSeal` e-signature.
 
 ## Quick Start
@@ -63,12 +63,12 @@ A GDPR-capable multi-agent operating system with Zero-Egress (compliance depends
 
 ### hero.subline
 
-72 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented.
+73 specialist agents get work done in your operation - with hard budget caps, passkey approvals (4 tiers, default guard) and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is implemented and off by default.
 
 ### faq.what
 
 Q: What is Archon OS?
-A: Archon OS is a self-hosted, MIT-licensed Agentic Operating System built on Hermes Agent. It organizes 72 specialist AI roles across 8 domains with pre-execution budget reservations, Zero-Egress local LLM routing, WebAuthn Passkey approvals, and a SHA-256 hash-chained audit log.
+A: Archon OS is a self-hosted, MIT-licensed Agentic Operating System built on Hermes Agent. It organizes 73 specialist AI roles across 8 domains with pre-execution budget reservations, optional Zero-Egress local LLM routing, WebAuthn Passkey approvals (4 tiers, default guard), mobile PWA (/app/mobil) with optional unsigned Android debug APK, and a SHA-256 hash-chained audit log.
 
 ### faq.leaks
 

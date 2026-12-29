@@ -1,7 +1,7 @@
 # ARCHON AGENTIC OS 2026
 ## Offizielles System-Handbuch, Modul-Referenz & Praxisführer
 
-> **System-Version:** v0.7.4.3 (Studio-Look als festes Grunddesign; zuvor in v0.7.4.2: Mobile PWA, Android-APK, Passkey-Schutzstufen, 15 neue ARCX-Bausteine & UI-Überarbeitung)  
+> **System-Version:** v0.7.4.3 (Studio-Look als festes Grunddesign; zuvor in v0.7.4.2: Mobile PWA, Android-APK, Passkey-Schutzstufen, 15 neue ARCX-Bausteine)  
 > **Klassifizierung:** Intern / Technisches Handbuch (frühe Version vor 1.0)  
 > **Stand:** 29. Dezember 2026  
 > **Geltungsbereich:** Gesamtes Archon OS Ökosystem (73 Agenten-Profile, 82 Boardroom-Frameworks, 3 konsolidierte Domänen-Datenbanken `ops.db`/`business.db`/`memory.db`, 55 lokale / 52 ARCHON-NEXUS ARCX-Bausteine, Workflow-DAG-Engine mit Mermaid-Export, Kanban + SCRUM-Engine, AI-Boardroom inkl. War-Room/Trading-Desk/VC-Simulation, React-19-UI `ui/` unter `/app/`, Mobile PWA `/app/mobil` + unsignierte Android-Debug-APK, `wasmtime`-Tool-Sandbox, A2A-Ingress, Multi-Kanal-Adapter, FIDO2/WebAuthn Hardware Agent Authenticator M66 mit 4 Schutzstufen, Standard `guard`, Zero-Egress ab Werk aus & Governance-ADRs 001–006)

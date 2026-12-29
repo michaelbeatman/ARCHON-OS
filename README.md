@@ -47,10 +47,11 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 ### Current Release State (`v0.7.4.3`, 2026-12-29)
 
-The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.4.2` and recent releases:
+The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.4.3` and recent releases:
 
+- **Studio Look Restored & Fixes (new in `v0.7.4.3`):** the hand-tuned Studio look is the base design again, now built directly into the UI components, with the familiar sidebar and tile tabs; the UI overhaul packages 1–4 and the quick search from `v0.7.4.2` were withdrawn. Fixes for org-chart relations, dunning text, report templates, and two wrong API endpoints.
 - **Mobile PWA (`/app/mobil`), Jarvis & Unsigned Android Debug APK (new in `v0.7.4.2`):** Mobile web app with *Now*, *Approvals*, *Video Review*, *Running*, and *Send* (8 MB chunked uploads up to 300 MB & Share Target), **Jarvis** voice assistant via OpenRouter (0.50 EUR daily budget), **Web Push** (`pywebpush`/VAPID), and an **unsigned native Android debug APK** (`android-app/`, optional opt-in `NotificationListenerService` for self-hosted use). Guides: [MOBILE_ZUGANG_GUIDE.md](docs/system/MOBILE_ZUGANG_GUIDE.md) · [ANDROID_APK_GUIDE.md](docs/system/ANDROID_APK_GUIDE.md).
-- **Multi-Origin Passkeys, 4 Enforced Protection Tiers & UI Overhaul (`v0.7.4.2`):** `ARCHON_PASSKEY_ORIGINS` for localhost + private Tailscale HTTPS (no Funnel), SHA-256 content-hash binding, 4 enforced passkey tiers (`off`/`guard`/`strict`/`paranoid`, default **`guard`**), price-surcharge rule, **1.00 EUR** default workflow cost cap, Tailscale Setup-Wizard/Settings card, **15 new ARCX extensions** (**55 local / 52 in ARCHON-NEXUS**), and UI overhaul packages 1–4 (clean base design, unified components, calm 1-line sidebar, underline tabs, dashboard hierarchy, global `Ctrl+K` quick search).
+- **Multi-Origin Passkeys, 4 Enforced Protection Tiers & 15 New ARCX Extensions (`v0.7.4.2`):** `ARCHON_PASSKEY_ORIGINS` for localhost + private Tailscale HTTPS (no Funnel), SHA-256 content-hash binding, 4 enforced passkey tiers (`off`/`guard`/`strict`/`paranoid`, default **`guard`**), price-surcharge rule, **1.00 EUR** default workflow cost cap, Tailscale Setup-Wizard/Settings card, and **15 new ARCX extensions** (**55 local / 52 in ARCHON-NEXUS**).
 - **Native Windows Desktop App, Solo Scheduler & Companion Installer (`v0.7.4.1`):** Standalone Tauri 2 desktop installer (**currently unsigned**, so Windows SmartScreen will prompt on first launch; no Docker required) with embedded Python 3.13, isolated data folder (`ARCHON_SOLO_MODE=1`), Archon start-screen logo, automatic first-run Setup Wizard with live status and 1-click installation for **Ollama**, **Hermes Agent**, and optional **OmniRoute**, plus 4 built-in system cron schedules replacing n8n in solo mode.
 - **MCP Control, YouTube Radar, Verified ARCX Connectors & Server Mode (`v0.7.4`):** Archon can be controlled over MCP, the YouTube radar shows real trends with sorting, all 40 ARCX extensions were audited/repaired (real Odoo/Lexware/sevDesk/DATEV/Shopify/weclapp/JTL/Claude Code/Codex/Higgsfield/local media bridges), and server deployments get HTTPS and passkeys. Permission approvals and package installs now always require a passkey.
 - **Human Interaction, Short-Video Template & Shared Daily Budget (`v0.7.3`):** The first Operations tab and a dashboard tile collect every task that is waiting for you. The built-in short-video workflow (9:16) covers research with sources, script, per-scene voice recording, clip collection, and title/description behind four approval stops; **automatic video editing and YouTube upload are not included yet**. Research can use OpenRouter web search, DuckDuckGo, Wikipedia, and YouTube titles. One daily budget now covers chat, workflows, and web search (default 2.00 USD per day; `ARCHON_BUDGET_OVERRIDE` is off by default).
@@ -219,11 +220,11 @@ flowchart LR
     UI <-->|Webhooks| N8N["n8n Automation & RSS Watchdog"]
 ```
 
-### The 4 Navigation Pillars (`ui/` under `/app/`, Quick Search: `Ctrl+K`)
-1. **Arbeit:** *Übersicht* (Dashboard), *Projekte & Kanban*, *Chat*, *Workflows*, *Eingang*, *Agenten-Kader* (73 profiles, 3-tier SOUL), *Ergebnisse* (Showroom).
-2. **Wissen:** *Web-Radar*, *Recherche*, *Zentralbibliothek* (Obsidian Vault + AnythingLLM/Chroma RAG + HR files), *Boardroom* (82 decision frameworks).
-3. **Wirtschaft** *(ALPHA, off by default via `erp_alpha`)*: *Adressen & CRM*, *Artikel & Leistungen*, *Vorgänge & Verträge*, *Rechnungswesen*.
-4. **System:** *Plugins* (55 local / 52 ARCHON-NEXUS ARCX extensions), *Autonomie & Freigaben*, *Budgets* (Token Guard & BudgetBank), *Protokolle* (Live Audit & telemetry).
+### The 4 Navigation Pillars (`ui/` under `/app/`)
+1. **Operative Steuerung:** *Operations* (projects, chat, Kanban), *Eingang*, *Agenten-Kader* (73 profiles, 3-tier SOUL), *Showroom*.
+2. **Kognition & Wissen:** *Internet-Watchdog*, *Research Lab*, *Zentralbibliothek* (Obsidian Vault + AnythingLLM/Chroma RAG + HR files), *AI-Boardroom* (82 decision frameworks).
+3. **Wirtschaft & ERP** *(ALPHA, off by default via `erp_alpha`)*: *Adressen & CRM*, *Artikel & Leistungen*, *Vorgänge & Verträge*, *Rechnungswesen*.
+4. **Infrastruktur & Governance:** *Plugins* (55 local / 52 ARCHON-NEXUS ARCX extensions), *Autonomie & Freigaben*, *Token Guard* (budgets & BudgetBank), *Telemetrie & Logs* (Live Audit & telemetry).
 
 ### Mobile App (`/app/mobil`) & Private Remote Access
 Use the mobile PWA at **`/app/mobil`** (*Jetzt*, *Freigabe*, *Video-Abnahme*, *Läuft*, *Senden* with 8 MB chunked uploads up to 300 MB & Share Target, Jarvis voice assistant via OpenRouter with a 0.50 EUR daily budget, and Web Push via `pywebpush`/VAPID) or the **unsigned Android debug APK** (`android-app/`, optional opt-in `NotificationListenerService`) privately over Tailscale Serve (never Funnel). See [MOBILE_ZUGANG_GUIDE.md](docs/system/MOBILE_ZUGANG_GUIDE.md), [ANDROID_APK_GUIDE.md](docs/system/ANDROID_APK_GUIDE.md), and [PASSKEY_HITL_GUIDE.md](docs/system/PASSKEY_HITL_GUIDE.md).

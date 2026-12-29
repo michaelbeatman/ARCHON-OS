@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -129,6 +130,37 @@ def test_one_item_per_gate_and_material_workspace(env):
         _approve(client, old)
         assert _items(client) == []
         assert client.get(f"/api/needs-me/for-you/{old}").status_code == 409
+
+
+def test_change_request_brings_a_new_card_instead_of_ending_the_run(env):
+    with TestClient(env["app"]) as client:
+        run_id = env["wt_mod"].launch_workflow_run(
+            "kurzvideo_pilot", inputs={"topic": "Tee", "audience": "Alle"}, execute=True
+        )["run_id"]
+        _wait_for_gate(env["dres"], run_id, "kv_plan_gate", env["wf_db"])
+        (item,) = _items(client)
+        assert client.get(f"/api/needs-me/for-you/{item['id']}").json()["can_change"] is True
+
+        def decide(**extra):
+            body = {"task_id": item["id"], "content_hash": item["content_hash"], **extra}
+            return client.post("/api/decisions/decide", json=body, headers=HEAD)
+
+        assert decide(decision="approve", change_request="kürzer").status_code == 400
+        res = decide(decision="reject", change_request="Bitte für Anfänger")
+        assert res.status_code == 200, res.text
+        assert res.json()["kanban_status"] == "done"
+
+        for _ in range(100):
+            listed = _items(client)
+            if listed and listed[0]["id"] != item["id"]:
+                break
+            time.sleep(0.1)
+        (fresh,) = listed
+        assert fresh["node_id"] == "kv_plan_gate" and fresh["id"] != item["id"]
+        facts = client.get(f"/api/needs-me/for-you/{fresh['id']}").json()["gate_context"]["facts"]
+        assert {"label": "Dein Änderungswunsch", "value": "Bitte für Anfänger"} in facts
+        decided = client.get("/api/needs-me/for-you").json()["decided"]
+        assert [(d["id"], d["outcome"]) for d in decided] == [(item["id"], "geaendert")]
 
 
 def test_apply_hook_without_literal_match_swaps_first_sentence():

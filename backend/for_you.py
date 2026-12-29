@@ -420,6 +420,41 @@ def list_for_you() -> List[Dict[str, Any]]:
     return items
 
 
+def list_decided(limit: int = 30) -> List[Dict[str, Any]]:
+    """Zuletzt getroffene Entscheidungen, neueste zuerst."""
+    from backend import operations_api as api
+
+    out = []
+    for tid, entry in ((api._load_kanban_meta() or {}).get("tasks") or {}).items():
+        decision = (entry or {}).get("decision") if isinstance(entry, dict) else None
+        if not isinstance(decision, dict) or not decision.get("entschieden_am"):
+            continue
+        if str(decision.get("status") or "") not in ("freigegeben", "abgelehnt"):
+            continue
+        out.append(
+            {
+                "id": str(tid),
+                "title": _topic_from_title(str(decision.get("titel") or tid)),
+                "typ": str(decision.get("typ") or ""),
+                "outcome": "geaendert" if decision.get("wunsch") else decision["status"],
+                "wish": str(decision.get("wunsch") or ""),
+                "by": str(decision.get("entschieden_von") or ""),
+                "at": str(decision["entschieden_am"]),
+            }
+        )
+    return sorted(out, key=lambda d: d["at"], reverse=True)[:limit]
+
+
+def _can_change(run_id: str, node_id: str) -> bool:
+    from backend.gate_change import GateChangeError, ensure_changeable
+
+    try:
+        ensure_changeable(run_id, node_id)
+    except GateChangeError:
+        return False
+    return True
+
+
 def _upload_meta(session: Optional[Dict[str, Any]], context: Dict[str, Any], script: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Titel, Beschreibung und Hashtags fuer YouTube; nur, wenn es ein Video gibt."""
     from backend.short_video_upload import load_meta
@@ -457,6 +492,7 @@ def load_gate(task_id: str) -> Dict[str, Any]:
         ]
         return {
             "item": item,
+            "can_change": _can_change(item["run_id"], item["node_id"]),
             "gate_context": context,
             "hooks": extra["script"]["einstiege"],
             "hook_index": (session or {}).get("hook_index"),

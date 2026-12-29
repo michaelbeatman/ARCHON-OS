@@ -471,7 +471,6 @@ def load_telegram_messages() -> List[Dict[str, Any]]:
                     sec_status = "safe"
                     sec_flags = []
                     try:
-                        import sys
                         sys_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
                         if sys_dir not in sys.path:
                             sys.path.insert(0, sys_dir)
@@ -548,7 +547,6 @@ def load_telegram_messages() -> List[Dict[str, Any]]:
                     sec_status = "safe"
                     sec_flags = []
                     try:
-                        import sys
                         sys_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
                         if sys_dir not in sys.path:
                             sys.path.insert(0, sys_dir)
@@ -609,7 +607,6 @@ def load_telegram_messages() -> List[Dict[str, Any]]:
                     sec_status = "safe"
                     sec_flags = []
                     try:
-                        import sys
                         sys_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
                         if sys_dir not in sys.path:
                             sys.path.insert(0, sys_dir)

@@ -1,5 +1,6 @@
 /** Ansicht „Human Interaction“ (`/api/needs-me/for-you`, `backend/for_you.py`). */
 import { apiFetch } from "./client";
+import type { ApprovalRequestItem } from "./approvals";
 import type { WorkflowGateContext } from "./kanban";
 
 export type ForYouAction = "entscheiden" | "freigeben" | "aufnehmen" | "clips" | "abnehmen";
@@ -50,6 +51,8 @@ export interface ForYouScene {
 
 export interface ForYouGate {
   item: ForYouItem;
+  /** Vor diesem Haltepunkt arbeitet ein Agent, der eine neue Fassung liefern kann. */
+  can_change?: boolean;
   gate_context: WorkflowGateContext;
   hooks: string[];
   hook_index: number | null;
@@ -120,7 +123,28 @@ export interface AttentionItem {
   created_at: string;
 }
 
-export const fetchForYou = () => apiFetch<{ items: ForYouItem[]; attention?: AttentionItem[] | null; uploads?: VideoUpload[]; topics?: TopicOverview }>(BASE, { timeoutMs: 15_000 });
+/** Getroffene Entscheidung für den Bereich „Erledigt“. */
+export interface DecidedItem {
+  id: string;
+  title: string;
+  typ: string;
+  outcome: "freigegeben" | "abgelehnt" | "geaendert";
+  wish: string;
+  by: string;
+  at: string;
+}
+
+export interface ForYouOverview {
+  items: ForYouItem[];
+  attention?: AttentionItem[] | null;
+  /** Offene Freigaben, die nicht schon in `items` stehen. */
+  approvals?: ApprovalRequestItem[];
+  decided?: DecidedItem[];
+  uploads?: VideoUpload[];
+  topics?: TopicOverview;
+}
+
+export const fetchForYou = () => apiFetch<ForYouOverview>(BASE, { timeoutMs: 15_000 });
 
 export const fetchForYouGate = (taskId: string) => apiFetch<ForYouGate>(gateUrl(taskId), { timeoutMs: 20_000 });
 
@@ -169,13 +193,14 @@ export const decideTopic = (id: string, action: "start" | "park" | "discard") =>
 export const decideForYou = (
   taskId: string,
   decision: "approve" | "reject",
-  opts?: { contentHash?: string; passkeyProofToken?: string | null },
+  opts?: { contentHash?: string; passkeyProofToken?: string | null; changeRequest?: string },
 ) =>
   apiFetch<{ status?: string; ergebnis?: string }>("/api/decisions/decide", {
     method: "POST",
     body: {
       task_id: taskId,
       decision,
+      ...(opts?.changeRequest ? { change_request: opts.changeRequest } : {}),
       ...(opts?.contentHash ? { content_hash: opts.contentHash } : {}),
       ...(opts?.passkeyProofToken ? { passkey_proof_token: opts.passkeyProofToken } : {}),
     },

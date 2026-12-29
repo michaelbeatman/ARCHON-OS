@@ -261,18 +261,24 @@ def _gate_session(gate: Mapping[str, Any]) -> dict[str, Any]:
 
 @router.get("/for-you")
 def api_for_you(request: Request) -> dict[str, Any]:
-    from archon.routers.operations_approvals import list_open_requests
+    from archon.routers.operations_approvals import _enrich_approval_items, list_open_requests
 
     actor = require_approver(request)
     items = for_you.list_for_you()
-    attention: list[dict[str, Any]] | None
+    attention: list[dict[str, Any]] | None = None
+    approvals: list[dict[str, Any]] = []
     try:
-        attention = for_you.human_inbox(actor, list_open_requests())["attention"]
+        requests = list_open_requests()
+        inbox = for_you.human_inbox(actor, requests)
+        attention = inbox["attention"]
+        # Dieselbe Freigabe steht oft in zwei Quellen; hier zaehlt sie nur einmal.
+        extra = {d["id"] for d in inbox["decisions"] if d["kind"] == "approval"}
+        approvals = _enrich_approval_items([r for r in requests if r.get("id") in extra])
     except Exception as exc:
         # Die Freigaben selbst duerfen daran nicht scheitern; None heisst "unbekannt", nicht "leer".
         logger.error("[ForYou] Haengende Aufgaben nicht lesbar: %s", exc)
-        attention = None
-    return {"status": "success", "items": items, "total": len(items), "attention": attention, "uploads": short_video_upload.list_uploads(),
+    return {"status": "success", "items": items, "total": len(items), "attention": attention, "approvals": approvals,
+            "decided": for_you.list_decided(), "uploads": short_video_upload.list_uploads(),
             "topics": topic_suggestions.overview()}
 
 

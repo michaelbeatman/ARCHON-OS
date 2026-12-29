@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { VoiceOverStudioModal } from "@/views/operations/VoiceOverStudioModal";
 import { CopyButton } from "@/views/operations/WorkflowScriptReview";
 import { errorText } from "./errorText";
-import { PartProgress } from "./ForYouView";
+import { PartProgress } from "./PartProgress";
 
 const VIDEO_TYPES = "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm";
 const FLOW_URL = "https://labs.google/fx/tools/flow";
@@ -44,10 +44,10 @@ function SceneRow({
   const [over, setOver] = useState(false);
 
   return (
-    <li className="space-y-3 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4">
+    <li className="space-y-3 rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-sm font-bold text-[var(--ds-text-primary)]">Szene {scene.nr}</h4>
-        {scene.zeit && <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{scene.zeit}</span>}
+        {scene.zeit && <span className="text-xs text-[var(--ds-text-muted)]">{scene.zeit}</span>}
         <span className="ml-auto flex flex-wrap gap-1.5">
           <StateMark done={scene.recorded} label="Stimme" />
           <StateMark done={Boolean(scene.clip)} label="Clip" />
@@ -58,7 +58,7 @@ function SceneRow({
         <div className="order-2 min-w-0 space-y-2">
           <p className="break-words text-base leading-relaxed text-[var(--ds-text-primary)]">{scene.text}</p>
           <Button onClick={onRecord}>
-            <Mic className="h-4 w-4 text-[var(--ds-danger)]" />
+            <Mic className="h-4 w-4" />
             {scene.recorded ? "Anhören oder neu aufnehmen" : "Aufnehmen"}
           </Button>
         </div>
@@ -70,7 +70,7 @@ function SceneRow({
                 <span className="text-xs font-semibold text-[var(--ds-text-secondary)]">Prompt für Google Flow</span>
                 <CopyButton text={scene.flow_prompt} label="Prompt kopieren" />
               </div>
-              <p className="select-text break-words font-mono font-sans! text-xs leading-relaxed text-[var(--ds-text-primary)]">
+              <p className="select-text break-words text-xs leading-relaxed text-[var(--ds-text-primary)]">
                 {scene.flow_prompt}
               </p>
             </div>
@@ -188,13 +188,13 @@ export function MaterialWorkspace({
 
   return (
     <div className="space-y-4" onDragOver={(e) => e.preventDefault()} onDrop={onDropAll}>
-      <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4">
+      <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4">
         {gate.item.parts.map((part) => (
           <PartProgress key={part.action} part={part} />
         ))}
         <div className="flex w-full flex-wrap gap-2">
           <Button onClick={() => setStudioOpen(true)}>
-            <Mic className="h-4 w-4 text-[var(--ds-danger)]" />
+            <Mic className="h-4 w-4" />
             Aufnahme-Studio öffnen
           </Button>
           <Button disabled={busyScene !== null} onClick={() => manyRef.current?.click()}>

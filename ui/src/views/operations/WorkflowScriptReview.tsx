@@ -143,7 +143,7 @@ function ScriptBody({
         <h3 className="min-w-0 flex-1 break-words text-sm font-bold text-[var(--ds-text-primary)]">
           {script.titel}
         </h3>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono font-sans! text-xs font-semibold text-[var(--ds-accent)]">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ds-bg-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ds-text-secondary)]">
           <Clock className="h-3 w-3" />
           {script.dauer_sekunden} Sek.
         </span>
@@ -152,7 +152,7 @@ function ScriptBody({
       {/* Gesamter Sprechtext als Fliestext */}
       <div className="space-y-1.5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-success)] dark:text-[var(--ds-success)]">
+          <span className="text-xs font-bold text-[var(--ds-text-primary)]">
             Gesamter Sprechtext
           </span>
           <CopyButton text={fullSpeech} label="Sprechtext kopieren" />
@@ -165,7 +165,7 @@ function ScriptBody({
       {/* Drei Einstiege */}
       {!hideHooks && script.einstiege.length > 0 && (
         <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
-          <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+          <div className="text-xs font-bold text-[var(--ds-text-muted)]">
             Einstiege (1 = Start, 2 &amp; 3 = Alternativen)
           </div>
           <div className="space-y-2">
@@ -175,7 +175,7 @@ function ScriptBody({
                 className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]/40 p-2.5"
               >
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <span className="inline-block font-mono font-sans! text-xs font-semibold uppercase text-[var(--ds-accent)]">
+                  <span className="inline-block text-xs font-semibold text-[var(--ds-text-primary)]">
                     {idx === 0 ? "Start-Einstieg" : `Alternative ${idx}`}
                   </span>
                   <p className="select-text break-words text-xs leading-relaxed text-[var(--ds-text-primary)]">
@@ -191,7 +191,7 @@ function ScriptBody({
 
       {/* Szenen mit Zeit, Untertitel und eingeklapptem Google-Flow-Prompt */}
       <div className="space-y-2">
-        <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+        <div className="text-xs font-bold text-[var(--ds-text-muted)]">
           Szenen ({script.szenen.length})
         </div>
         <div className="space-y-2.5">
@@ -201,11 +201,11 @@ function ScriptBody({
               className="min-w-0 space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-semibold text-[var(--ds-text-primary)]">
+                <span className="rounded-md bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--ds-text-primary)]">
                   {szene.zeit || `Szene ${idx + 1}`}
                 </span>
                 {szene.untertitel && (
-                  <span className="min-w-0 break-words text-xs font-semibold text-[var(--ds-accent)]">
+                  <span className="min-w-0 break-words text-xs font-semibold text-[var(--ds-text-primary)]">
                     Untertitel: {szene.untertitel}
                   </span>
                 )}
@@ -224,7 +224,7 @@ function ScriptBody({
                     </span>
                   </summary>
                   <div className="mt-2 space-y-2 border-t border-[var(--ds-border)] pt-2">
-                    <p className="select-text break-words font-mono font-sans! text-xs leading-relaxed text-[var(--ds-text-primary)]">
+                    <p className="select-text break-words text-xs leading-relaxed text-[var(--ds-text-primary)]">
                       {szene.flow_prompt}
                     </p>
                     <CopyButton text={szene.flow_prompt} label="Prompt kopieren" />
@@ -239,7 +239,7 @@ function ScriptBody({
       {/* Quellen als anklickbare Adressen */}
       {sources.length > 0 && (
         <div className="space-y-1.5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
-          <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+          <div className="text-xs font-bold text-[var(--ds-text-muted)]">
             Quellen ({sources.length})
           </div>
           <ul className="space-y-1.5">
@@ -249,12 +249,12 @@ function ScriptBody({
                   href={src.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex max-w-full flex-wrap items-center gap-1 break-all text-[var(--ds-accent)] underline decoration-dotted underline-offset-2 hover:decoration-solid"
+                  className="inline-flex max-w-full flex-wrap items-center gap-1 break-all text-[var(--ds-text-primary)] underline decoration-dotted underline-offset-2 hover:decoration-solid"
                 >
                   <ExternalLink className="h-3 w-3 shrink-0" />
                   <span className="font-medium">{src.title}</span>
                   {src.domain && (
-                    <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
+                    <span className="text-xs text-[var(--ds-text-muted)]">
                       ({src.domain})
                     </span>
                   )}
@@ -319,7 +319,7 @@ export function WorkflowScriptReview({
       {isFinalGate && packageText && (
         <div className="space-y-1.5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-success)] dark:text-[var(--ds-success)]">
+            <span className="text-xs font-bold text-[var(--ds-text-primary)]">
               Titel, Beschreibung und Hashtags
             </span>
             <CopyButton text={packageText} label="Paket kopieren" />
@@ -356,7 +356,7 @@ export function WorkflowScriptReview({
           </details>
         ) : (
           <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3">
-            <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-success)] dark:text-[var(--ds-success)]">
+            <div className="text-xs font-bold text-[var(--ds-text-primary)]">
               Skript
             </div>
             <MarkdownView text={scriptRawText} className="text-xs text-[var(--ds-text-primary)]" />
@@ -367,7 +367,7 @@ export function WorkflowScriptReview({
       {/* Weitere Vorgaengerergebnisse (z. B. aeltere Laeufe oder andere Vorlagen) */}
       {!isFinalGate && packageText && (
         <div className="space-y-1.5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
-          <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+          <div className="text-xs font-bold text-[var(--ds-text-muted)]">
             Upload-Paket
           </div>
           <MarkdownView text={packageText} className="text-xs text-[var(--ds-text-primary)]" />
@@ -382,7 +382,7 @@ export function WorkflowScriptReview({
             key={nid}
             className="space-y-1.5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3"
           >
-            <div className="font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+            <div className="text-xs font-bold text-[var(--ds-text-muted)]">
               Ergebnis: {nid}
             </div>
             <MarkdownView text={txt} className="text-xs text-[var(--ds-text-primary)]" />

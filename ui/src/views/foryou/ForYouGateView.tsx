@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Check } from "lucide-react";
-import { Button } from "@/components/ui";
+import { ArrowRight, RotateCcw } from "lucide-react";
+import { Button, Chip, Hint, Input, Pane } from "@/components/ui";
 import {
   decideForYou,
   exportVoice,
@@ -13,11 +13,12 @@ import {
 import { decisionProof } from "@/lib/api/decisionProof";
 import { cn } from "@/lib/cn";
 import { WorkflowScriptReview } from "@/views/operations/WorkflowScriptReview";
-import { ActionBadge } from "./actionKinds";
+import { Facts } from "./CardPane";
 import { errorText } from "./errorText";
 import { FinalVideo } from "./FinalVideo";
 import { MaterialWorkspace } from "./MaterialWorkspace";
 import { UploadFields } from "./UploadFields";
+import { isVideo } from "./waiting";
 
 type Confirm = "reject" | "skip" | null;
 
@@ -25,24 +26,16 @@ type Confirm = "reject" | "skip" | null;
 function HookChoice({ hooks, value, onChange }: { hooks: string[]; value: number | null; onChange: (i: number) => void }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-bold text-[var(--ds-text-primary)]">Mit welchem Satz soll das Video beginnen?</legend>
+      <legend className="mb-2 text-[13.5px] font-semibold">Wähle den Einstieg</legend>
       {hooks.map((hook, idx) => (
         <label
           key={idx}
           className={cn(
-            "flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm leading-relaxed text-[var(--ds-text-primary)] transition",
-            value === idx
-              ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]"
-              : "border-[var(--ds-border)] bg-[var(--ds-bg-surface)] hover:bg-[var(--ds-bg-subtle)]",
+            "flex cursor-pointer items-start gap-3 rounded-[10px] border-[1.5px] px-3 py-2.5 text-[13.5px] leading-relaxed transition-colors hover:bg-[var(--ds-bg-subtle)]",
+            value === idx ? "border-[var(--ds-text-primary)]" : "border-[var(--ds-border)]",
           )}
         >
-          <input
-            type="radio"
-            name="for-you-hook"
-            checked={value === idx}
-            onChange={() => onChange(idx)}
-            className="mt-1 h-4 w-4 shrink-0 accent-violet-600"
-          />
+          <input type="radio" name="for-you-hook" checked={value === idx} onChange={() => onChange(idx)} className="mt-1 h-4 w-4 shrink-0 accent-[var(--ds-text-primary)]" />
           <span className="min-w-0 break-words">{hook}</span>
         </label>
       ))}
@@ -52,17 +45,16 @@ function HookChoice({ hooks, value, onChange }: { hooks: string[]; value: number
 
 export function ForYouGateView({
   taskId,
-  onBack,
   onDone,
 }: {
   taskId: string;
-  onBack: () => void;
   onDone: (notice: string) => void;
 }) {
   const [gate, setGate] = useState<ForYouGate | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [hook, setHook] = useState<number | null>(null);
+  const [wish, setWish] = useState("");
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [upload, setUpload] = useState<UploadMeta | null>(null);
 
@@ -129,125 +121,118 @@ export function ForYouGateView({
     }
   };
 
-  // In der Fußleiste, damit die Meldung auch bei gescrollter Seite sichtbar ist.
-  const errorBox = error && (
-    <p role="alert" className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3 text-sm text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
-      {error}
-    </p>
-  );
+  const change = async () => {
+    if (!item || !wish.trim()) return;
+    setError("");
+    setBusy("Wunsch wird übergeben …");
+    try {
+      await decideForYou(taskId, "reject", { contentHash: item.content_hash, changeRequest: wish.trim() });
+      onDone("Dein Wunsch ist übergeben. Die neue Fassung erscheint hier, sobald sie fertig ist.");
+    } catch (e) {
+      setError(errorText(e));
+      setBusy("");
+    }
+  };
+
+  if (!gate || !item) {
+    return (
+      <Pane className="h-full min-h-[280px] p-5" data-testid="for-you-gate">
+        {error ? <Hint tone="bad">{error}</Hint> : <p className="text-sm text-[var(--ds-text-muted)]">Lade die Aufgabe …</p>}
+      </Pane>
+    );
+  }
+
+  const facts = (gate.gate_context.facts ?? []).filter((f) => item.step === 1 || f.label === "Dein Änderungswunsch" || f.label === "Preisvergleich");
+  const isFinal = item.actions.includes("abnehmen");
+  const missing = !blocked
+    ? ""
+    : needsHook
+      ? "Wähle zuerst einen Einstieg."
+      : !isMaterial
+        ? "Das Video braucht einen Titel."
+        : `Noch offen: ${item.parts
+            .filter((p) => p.done < p.total)
+            .map((p) => `${p.total - p.done} × ${p.label}`)
+            .join(", ")}.`;
 
   return (
-    <div className="@container mx-auto w-full max-w-4xl space-y-4 p-3 pb-4" data-testid="for-you-gate">
-      <Button variant="ghost" size="sm" onClick={onBack}>
-        <ArrowLeft className="h-4 w-4" />
-        Zurück zur Übersicht
-      </Button>
+    <Pane className="flex h-full min-h-[480px] flex-col overflow-hidden" data-testid="for-you-gate">
+      <div className="@container min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+        <header>
+          <Chip>
+            {isVideo(item) ? "Video" : "Ablauf"} · Schritt {item.step} von {item.steps_total}
+          </Chip>
+          <h2 className="mt-2 text-lg font-semibold break-words">{item.topic || item.title}</h2>
+          <p className="text-[13.5px] text-[var(--ds-text-muted)]">{item.instruction}</p>
+        </header>
 
-      {!gate && errorBox}
-      {!gate && !error && <p className="p-4 text-sm text-[var(--ds-text-muted)]">Lade die Aufgabe …</p>}
+        <Facts entries={facts.map((f) => [f.label, f.value] as const)} />
+        {needsHook ? <HookChoice hooks={gate.hooks} value={hook} onChange={setHook} /> : null}
 
-      {gate && item && (
-        <>
-          <header className="space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {item.actions.map((action) => (
-                <ActionBadge key={action} action={action} />
-              ))}
-              <span className="text-xs text-[var(--ds-text-muted)]">
-                Haltepunkt {item.step} von {item.steps_total}
-              </span>
-            </div>
-            <h2 className="break-words text-xl font-bold text-[var(--ds-text-primary)]">{item.topic || item.title}</h2>
-            <p className="text-sm leading-relaxed text-[var(--ds-text-secondary)]">{item.instruction}</p>
-          </header>
+        {isMaterial ? (
+          <MaterialWorkspace gate={gate} onChanged={load} onMessage={setError} />
+        ) : (
+          <>
+            {isFinal ? <FinalVideo gate={gate} onChanged={load} onMessage={setError} onBusy={setBusy} /> : null}
+            {upload ? <UploadFields value={upload} onChange={setUpload} /> : null}
+            <WorkflowScriptReview gateContext={gate.gate_context} hideHooks={needsHook} hidePackage={upload !== null} />
+          </>
+        )}
+      </div>
 
-          {item.step === 1 && (gate.gate_context.facts?.length ?? 0) > 0 && (
-            <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4 text-sm sm:grid-cols-[max-content_1fr]">
-              {gate.gate_context.facts?.map((fact) => (
-                <div key={fact.label} className="contents">
-                  <dt className="text-[var(--ds-text-muted)]">{fact.label}</dt>
-                  <dd className="min-w-0 break-words font-semibold text-[var(--ds-text-primary)]">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          {needsHook && <HookChoice hooks={gate.hooks} value={hook} onChange={setHook} />}
-
-          {isMaterial ? (
-            <MaterialWorkspace gate={gate} onChanged={load} onMessage={setError} />
-          ) : (
-            <>
-              {item.actions.includes("abnehmen") && (
-                <FinalVideo gate={gate} onChanged={load} onMessage={setError} onBusy={setBusy} />
-              )}
-              {upload && <UploadFields value={upload} onChange={setUpload} />}
-              <WorkflowScriptReview gateContext={gate.gate_context} hideHooks={needsHook} hidePackage={upload !== null} />
-            </>
-          )}
-        </>
-      )}
-
-      {gate && item && (
-        <div className="sticky bottom-0 space-y-2 border-t border-[var(--ds-border)] bg-[var(--ds-bg-page)] py-3">
-          {errorBox}
-          {confirm ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--ds-text-primary)]">
-              <span className="min-w-0 flex-1 basis-60 font-medium">
-                {confirm === "reject"
-                  ? "Ablehnen beendet den ganzen Lauf. Wirklich ablehnen?"
-                  : "Ohne vollständige Stimme und Clips weitermachen? Das Fehlende musst du später selbst einfügen."}
-              </span>
-              <Button
-                variant={confirm === "reject" ? "danger" : "primary"}
-                size="md"
-                onClick={() => void (confirm === "reject" ? finish("reject") : finish("approve", true))}
-              >
-                {confirm === "reject" ? "Ja, Lauf beenden" : "Ja, ohne weitermachen"}
-              </Button>
-              <Button size="md" onClick={() => setConfirm(null)}>
-                Abbrechen
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="success" size="md" disabled={blocked || Boolean(busy)} onClick={() => void finish("approve")}>
-                <Check className="h-4 w-4" />
-                {busy ||
-                  (isMaterial
-                    ? "Fertig, weiter"
-                    : item.actions.includes("entscheiden")
-                      ? "Mit diesem Einstieg weiter"
-                      : item.actions.includes("abnehmen")
-                        ? upload?.enabled
-                          ? "Abnehmen und privat hochladen"
-                          : "Abnehmen"
-                        : "Freigeben")}
-              </Button>
-              {isMaterial && !item.ready && (
-                <Button size="md" disabled={Boolean(busy)} onClick={() => setConfirm("skip")}>
-                  Bewusst überspringen
-                </Button>
-              )}
-              <Button variant="ghost" size="md" disabled={Boolean(busy)} onClick={() => setConfirm("reject")}>
-                Ablehnen
-              </Button>
-              {blocked && (
-                <span className="text-xs text-[var(--ds-text-muted)]">
-                  {needsHook
-                    ? "Wähle zuerst einen Einstieg."
-                    : !isMaterial
-                      ? "Das Video braucht einen Titel."
-                      : `Noch offen: ${item.parts
-                        .filter((p) => p.done < p.total)
-                        .map((p) => `${p.total - p.done} × ${p.label}`)
-                        .join(", ")}.`}
+      {/* Meldungen stehen in der Fußleiste, damit sie auch bei gescrolltem Inhalt sichtbar sind. */}
+      <div className="shrink-0 space-y-2 border-t border-[var(--ds-border)] px-4 py-3">
+        {error ? <Hint tone="bad">{error}</Hint> : null}
+        {confirm ? (
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            <span className="min-w-0 flex-1 basis-60 font-medium">
+              {confirm === "reject"
+                ? "Ablehnen beendet den ganzen Lauf. Wirklich ablehnen?"
+                : "Ohne vollständige Stimme und Clips weitermachen? Das Fehlende musst du später selbst einfügen."}
+            </span>
+            <Button onClick={() => setConfirm(null)}>Abbrechen</Button>
+            <Button variant={confirm === "reject" ? "danger" : "primary"} onClick={() => void (confirm === "reject" ? finish("reject") : finish("approve", true))}>
+              {confirm === "reject" ? "Ja, Lauf beenden" : "Ja, ohne weitermachen"}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="ghost" disabled={Boolean(busy)} onClick={() => setConfirm("reject")}>
+              Ablehnen
+            </Button>
+            {gate.can_change ? (
+              <>
+                <span className="min-w-44 flex-1 basis-44">
+                  <Input
+                    value={wish}
+                    maxLength={1000}
+                    onChange={(e) => setWish(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void change();
+                    }}
+                    placeholder="Änderungswunsch eintippen"
+                    aria-label="Änderungswunsch"
+                  />
                 </span>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+                <Button disabled={!wish.trim() || Boolean(busy)} onClick={() => void change()}>
+                  <RotateCcw className="h-4 w-4" />
+                  Ändern lassen
+                </Button>
+              </>
+            ) : null}
+            {isMaterial && !item.ready ? (
+              <Button disabled={Boolean(busy)} onClick={() => setConfirm("skip")}>
+                Bewusst überspringen
+              </Button>
+            ) : null}
+            <Button variant="primary" disabled={blocked || Boolean(busy)} title={missing || undefined} onClick={() => void finish("approve")}>
+              {busy || (isMaterial ? "Fertig, weiter" : isFinal ? (upload?.enabled ? "Abnehmen und privat hochladen" : "Abnehmen") : "Freigeben und weiter")}
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            {missing ? <span className="w-full text-right text-xs text-[var(--ds-text-muted)]">{missing}</span> : null}
+          </div>
+        )}
+      </div>
+    </Pane>
   );
 }

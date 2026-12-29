@@ -35,6 +35,8 @@ class _DecisionTurn:
     dec: Dict[str, Any] = field(default_factory=dict)
     typ: Any = None
     ziel: str = ""
+    # Änderungswunsch an einem Workflow-Haltepunkt: diese Fassung ist abgelehnt, eine neue folgt.
+    wish: str = ""
 
 
 def _four_eyes_claim_error(turn: _DecisionTurn, dec_local: dict) -> Optional[dict]:
@@ -404,6 +406,7 @@ async def _write_decision_receipt(
                     if isinstance(audit_ereignis, dict) else "",
                     "decision_hash": entscheidungs_hash,
                     "creator": str(dec.get("created_by") or ""),
+                    "wunsch": turn.wish,
                 },
             },
             timeout=_decision_api._DECISION_SELF_API_TIMEOUT_S,

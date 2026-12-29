@@ -46,13 +46,13 @@ export function UploadList({
 
   return (
     <section className="space-y-2" data-testid="upload-list">
-      <h2 className="text-sm font-bold text-[var(--ds-text-primary)]">{title}</h2>
+      <h2 className="text-[13.5px] font-semibold text-[var(--ds-text-primary)]">{title}</h2>
       {error && (
         <p role="alert" className="text-sm text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
           {error}
         </p>
       )}
-      <ul className="divide-y divide-[var(--ds-border)] rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)]">
+      <ul className="divide-y divide-[var(--ds-border)] rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)]">
         {uploads.map((video) => {
           const status = busy === video.run_id ? "uploading" : video.status;
           return (

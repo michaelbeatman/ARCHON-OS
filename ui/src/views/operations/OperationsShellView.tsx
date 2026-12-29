@@ -175,7 +175,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
       };
     }
     const map: Record<string, { title: string; subtitle: string }> = {
-      foryou: { title: t("ui.ops.tab_human", "Human Interaction"), subtitle: "Das wartet auf dich" },
+      foryou: { title: t("ui.ops.tab_human", "Human Interaction"), subtitle: "Alles, was auf dich wartet" },
       projects: { title: t("nav.operations", "Operations"), subtitle: t("view.operations.shell_subtitle", "Projekte, Aufgaben & operative Steuerung") },
       chat: { title: t("ui.ops.tab_chat", "Master Chat"), subtitle: "Direktkommunikation mit Orchestrator & Spezialisten" },
       kanban: { title: t("ui.ops.tab_kanban", "Kanban"), subtitle: "Aufgaben-Board, Delegation & Qualitäts-Gates" },
@@ -223,7 +223,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
 
       <div className="relative mt-3 min-h-0 flex-1">
         <section className={paneClass("foryou")} aria-label={t("ui.ops.tab_human", "Human Interaction")}>
-          <ForYouView />
+          <ForYouView active={tab === "foryou"} />
         </section>
 
         <section className={paneClass("projects")} aria-label={t("ui.ops.tab_operations", "Projekte")}>

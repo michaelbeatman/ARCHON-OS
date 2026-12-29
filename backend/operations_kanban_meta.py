@@ -27,7 +27,7 @@ from archon.core.provider_registry import get_provider
 # `POST /api/decisions/decide` nach Vier-Augen + HITL-Proof + Audit-Erfolg.
 _DECISION_SETTLEMENT_FIELDS = frozenset({
     "entschieden_von", "entschieden_am", "decision_id", "audit_event_id",
-    "decision_hash", "ergebnis_status", "ergebnis", "decided_by", "clear",
+    "decision_hash", "ergebnis_status", "ergebnis", "decided_by", "clear", "wunsch",
 })
 _DECIDED_STATUS_VALUES = frozenset({
     "freigegeben", "abgelehnt", "approved", "rejected", "genehmigt",
@@ -292,6 +292,7 @@ def persist_kanban_meta(body: KanbanMetaSaveRequest) -> Dict[str, Any]:
                     "status",
                     "entschieden_von",
                     "entschieden_am",
+                    "wunsch",
                     "kanal",
                 ):
                     if k in dec_in:

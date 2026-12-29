@@ -44,7 +44,7 @@ export function FinalVideo({
   return (
     <section className="space-y-3" data-testid="final-video">
       {gate.video ? (
-        <div className="flex flex-col gap-4 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4 @xl:flex-row">
+        <div className="flex flex-col gap-4 rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4 @xl:flex-row">
           <video
             key={url}
             src={url}
@@ -55,7 +55,7 @@ export function FinalVideo({
             aria-label="Fertiges Video"
           />
           <div className="min-w-0 flex-1 space-y-3">
-            <h3 className="text-base font-bold text-[var(--ds-text-primary)]">Dein fertiges Video</h3>
+            <h3 className="text-[14px] font-semibold text-[var(--ds-text-primary)]">Dein fertiges Video</h3>
             {note && <p className="text-sm leading-relaxed text-[var(--ds-text-secondary)]">{note}</p>}
             <a
               href={url}
@@ -75,7 +75,7 @@ export function FinalVideo({
       )}
 
       {gate.scenes.length > 0 && (
-        <details className="group rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-bg-surface)]">
+        <details className="group rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)]">
           <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-semibold text-[var(--ds-text-primary)]">
             <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
             Stimme oder Clips ändern

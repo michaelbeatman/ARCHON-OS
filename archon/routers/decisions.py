@@ -827,6 +827,43 @@ def _resume_decided_workflow(run_id: str, node_id: str, decision: str) -> str:
         return f" | Workflow-Resume nicht gestartet: {e}"
 
 
+def _change_wish(body: dict, decision: str) -> str:
+    """Liest den Änderungswunsch und prüft ihn, bevor die Entscheidung beansprucht wird."""
+    raw = str(body.get("change_request") or "").strip()
+    if not raw:
+        return ""
+    from backend.for_you import GATE_TYP
+    from backend.gate_change import GateChangeError, clean_wish, ensure_changeable
+    from backend.operations_api import _load_kanban_meta
+
+    if decision != "reject":
+        raise HTTPException(status_code=400, detail="Ein Änderungswunsch lässt sich nicht gleichzeitig freigeben.")
+    meta = (_load_kanban_meta() or {}).get("tasks") or {}
+    dec = (meta.get(str(body.get("task_id") or "")) or {}).get("decision") or {}
+    if dec.get("typ") != GATE_TYP:
+        raise HTTPException(status_code=409, detail="Änderungswünsche gehen nur bei Schritten eines Ablaufs.")
+    run_id, _, node_id = str(dec.get("ref_id") or "").partition(":")
+    try:
+        ensure_changeable(run_id, node_id)
+        return clean_wish(raw)
+    except GateChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+async def _rerun_with_wish(run_id: str, node_id: str, wish: str) -> str:
+    """Setzt den Schritt mit dem Wunsch zurück und lässt den Lauf weiterarbeiten."""
+    from backend.gate_change import apply_change
+    from backend.workflow_dag_runner import schedule_workflow_resume
+
+    try:
+        await asyncio.to_thread(apply_change, run_id, node_id, wish)
+        schedule_workflow_resume(run_id=run_id)
+    except Exception as exc:
+        logger.error("[Decision] Änderungswunsch für %s nicht umgesetzt: %s", run_id, exc)
+        return f" | FEHLER beim Änderungswunsch: {exc}"
+    return f" | Neue Fassung für `{run_id}` angestoßen, die Freigabe kommt danach noch einmal."
+
+
 def _finalize_decided_assets(run_id: str, decision: str) -> str:
     """HITL-Sackgasse schliessen: der DAG-Resume allein setzt die Content-Assets
     nicht auf approved/scheduled. Sie blieben auf 'review' und wurden nie
@@ -861,6 +898,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
         raise HTTPException(status_code=400, detail="decision muss approve oder reject sein")
     if not task_id:
         raise HTTPException(status_code=400, detail="task_id fehlt")
+    wish = await asyncio.to_thread(_change_wish, body, decision)
 
     global _APP_LOOP
     _decision_api._APP_LOOP = asyncio.get_running_loop()
@@ -868,7 +906,7 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
 
     fn_self_api = getattr(app_main, "_decision_self_api", _decision_self_api)
     turn = _DecisionTurn(
-        request=request, body=body, task_id=task_id, decision=decision, von=von, self_api=fn_self_api
+        request=request, body=body, task_id=task_id, decision=decision, von=von, self_api=fn_self_api, wish=wish
     )
 
     try:
@@ -889,14 +927,18 @@ async def api_decide_decision(request: Request, body: PassthroughBody = Body(...
 
     fn_stat = getattr(app_main, "_decision_kanban_status", _decision_kanban_status)
     typ = turn.typ = dec.get("typ")
-    ziel = turn.ziel = fn_stat(typ, decision)
+    # Mit Wunsch ist diese Karte erledigt; die neue Fassung bekommt eine eigene.
+    ziel = turn.ziel = "done" if wish else fn_stat(typ, decision)
 
     patch_fehler = await _patch_decided_status(turn)
     ergebnis = await _run_decided_followup(turn, app_main)
     if typ == "workflow_hitl_gate":
         run_id, _, node_id = str(dec.get("ref_id") or "").partition(":")
-        ergebnis += _resume_decided_workflow(run_id, node_id, decision)
-        if run_id:
+        if wish:
+            ergebnis += await _rerun_with_wish(run_id, node_id, wish)
+        else:
+            ergebnis += _resume_decided_workflow(run_id, node_id, decision)
+        if run_id and not wish:
             ergebnis += _finalize_decided_assets(run_id, decision)
 
     # Effekt-Verifikation und Quittung: erst nach Folgeprüfung, Kanban-Zielstatus

@@ -126,10 +126,21 @@ def _write(path: Path, data: Dict[str, Any]) -> Dict[str, Any]:
 def load_meta(session: Dict[str, Any], package: str, fallback_title: str) -> Dict[str, Any]:
     """Gespeicherte Angaben, sonst der Vorschlag aus dem Upload-Paket."""
     saved = _read(_meta_path(session))
-    if saved:
+    if saved.get("title"):
         return saved
     draft = parse_package(package)
-    return {**clean_meta(draft["title"] or fallback_title, draft["description"], draft["hashtags"]), "enabled": True}
+    return {
+        **clean_meta(draft["title"] or fallback_title, draft["description"], draft["hashtags"]),
+        "enabled": bool(saved.get("enabled", True)),
+    }
+
+
+def forget_texts(session: Dict[str, Any]) -> None:
+    """Verwirft Titel und Texte vor dem Upload, damit der neue Vorschlag gilt."""
+    path = _meta_path(session)
+    saved = _read(path)
+    if saved and not saved.get("video_id"):
+        _write(path, {"enabled": bool(saved.get("enabled", True))})
 
 
 def save_meta(session: Dict[str, Any], run_id: str, meta: Dict[str, Any]) -> Dict[str, Any]:

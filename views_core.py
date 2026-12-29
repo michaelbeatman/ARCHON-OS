@@ -40,6 +40,7 @@ router = APIRouter(prefix="/api/views", tags=["views_core"])
 
 # Pfad-SSOT: archon.core.runtime ist die einzige Wahrheit für Host/Docker-Pfade.
 from archon.core import runtime as _runtime  # noqa: E402
+from backend.document_author import report_author  # noqa: E402
 
 WORKSPACE_DIR = _runtime.WORKSPACE_DIR
 MEMORY_DIR = _runtime.MEMORY_DIR
@@ -807,7 +808,9 @@ def _scan_showroom_reports(vault_dir: str, reports_dir: str) -> list:
                 "mtime": stat.st_mtime,
                 "date": datetime.datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M"),
                 "size": stat.st_size,
-                "path": str(ep)
+                "path": str(ep),
+                "author": report_author(ep),
+                "project": ep.parent.parent.name,
             })
 
     # 2. Scanne builds/reports (begrenzt)
@@ -828,7 +831,8 @@ def _scan_showroom_reports(vault_dir: str, reports_dir: str) -> list:
                     "mtime": stat.st_mtime,
                     "date": datetime.datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M"),
                     "size": stat.st_size,
-                    "path": str(fpath)
+                    "path": str(fpath),
+                    "author": report_author(fpath),
                 })
 
     reports.sort(key=lambda x: x["mtime"], reverse=True)  # type: ignore[arg-type, return-value]

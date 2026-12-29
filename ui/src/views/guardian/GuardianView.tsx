@@ -1,56 +1,72 @@
-import { LineIcon } from "@/components/ui/LineIcon";
-import { useCallback, useMemo, useState } from "react";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
-import { Badge, Card, PageHeader, PageShell, Skeleton, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { useCallback, useEffect, useState } from "react";
+import { Gauge, Puzzle, ShieldCheck, Wallet } from "lucide-react";
+import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
+import { apiFetch, type RoleBudgetEntry, type RoleBudgetPolicyPayload, type RoleBudgetsResponse } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { CacheClearCard } from "@/views/guardian/CacheClearCard";
-import { ErrorBanner } from "@/views/guardian/Feedback";
-import { GuardianBudgetsPanel } from "@/views/guardian/GuardianBudgetsPanel";
-import { GuardianConfigPanel } from "@/views/guardian/GuardianConfigPanel";
-import { GuardianOverviewPanel } from "@/views/guardian/GuardianOverviewPanel";
-import { GuardianPluginsPanel } from "@/views/guardian/GuardianPluginsPanel";
-import { GuardianStatsCards, GuardianStatusStrip } from "@/views/guardian/GuardianStatsCards";
-import { useGuardian } from "@/views/guardian/useGuardian";
-import {
-  SUB_TABS,
-  TIMEFRAMES,
-  type GuardianSubTab,
-  type TimeframeDef,
-} from "@/views/guardian/shared";
+import { isPaused } from "@/views/org/budgetReason";
+import { ROLE_BUDGETS_API } from "@/views/org/shared";
+import { useOrgActions } from "@/views/org/useOrgActions";
+import { BudgetTab } from "./BudgetTab";
+import { ErrorBanner } from "./Feedback";
+import { GuardianPluginsPanel } from "./GuardianPluginsPanel";
+import { LimitsTab } from "./LimitsTab";
+import { classifyError, type GuardianSubTab } from "./shared";
+import { UsageTab } from "./UsageTab";
+import { useGuardian } from "./useGuardian";
+
+const TABS: ReadonlyArray<TabItem<GuardianSubTab>> = [
+  { id: "overview", label: "Verbrauch", icon: <Gauge className="h-5 w-5" /> },
+  { id: "budgets", label: "Budgets", icon: <Wallet className="h-5 w-5" /> },
+  { id: "limits", label: "Grenzen", icon: <ShieldCheck className="h-5 w-5" /> },
+  { id: "plugins", label: "Module", icon: <Puzzle className="h-5 w-5" /> },
+];
 
 export function GuardianView() {
   const { t } = useI18n();
   const guardian = useGuardian();
   const [subTab, setSubTab] = useState<GuardianSubTab>("overview");
+  const [budgets, setBudgets] = useState<RoleBudgetsResponse | null>(null);
+  const [loadingBudgets, setLoadingBudgets] = useState(true);
+  const [budgetsError, setBudgetsError] = useState<string | null>(null);
 
-  const tabs = useMemo<ReadonlyArray<TabItem<GuardianSubTab>>>(
-    () => {
-      const iconMap: Record<GuardianSubTab, string> = {
-        overview: "/static/img/cadre_icons/guardian_overview.png",
-        budgets: "/static/img/cadre_icons/finance_analytics.png",
-        limits: "/static/img/cadre_icons/guardian_limits.png",
-        plugins: "/static/img/cadre_icons/guardian_sessions.png",
-      };
-      return SUB_TABS.map((def) => ({
-        id: def.id,
-        label: t(def.labelKey, def.labelFallback),
-        title: t(def.titleKey, def.titleFallback),
-        icon: <LineIcon src={iconMap[def.id]} alt="" className="h-10 w-10 object-contain" />,
-        badge:
-          def.id === "plugins"
-            ? guardian.plugins.filter((plugin) => plugin.enabled).length || undefined
-            : undefined,
-      }));
+  const loadBudgets = useCallback(async () => {
+    setLoadingBudgets(true);
+    setBudgetsError(null);
+    try {
+      setBudgets(await apiFetch<RoleBudgetsResponse>(ROLE_BUDGETS_API, { timeoutMs: 12_000 }));
+    } catch (err) {
+      setBudgetsError(`Budgets nicht erreichbar: ${classifyError(err).message}`);
+    }
+    setLoadingBudgets(false);
+  }, []);
+  useEffect(() => {
+    void loadBudgets();
+  }, [loadBudgets]);
+
+  const actions = useOrgActions((next) => setBudgets(next));
+  const saveBudget = useCallback(
+    async (payload: RoleBudgetPolicyPayload) => {
+      const result = await actions.saveBudget(payload);
+      if (result.ok) void loadBudgets();
+      return result.ok;
     },
-    [t, guardian.plugins],
+    [actions, loadBudgets],
   );
 
   const reload = useCallback(() => {
     void guardian.reload(true);
-  }, [guardian]);
+    void loadBudgets();
+  }, [guardian, loadBudgets]);
 
-  const healthy = !guardian.statsError && !guardian.configError;
+  const roles: ReadonlyArray<RoleBudgetEntry> = budgets?.roles ?? [];
+  const paused = roles.filter(isPaused).length;
+  const degraded = Boolean(guardian.statsError || guardian.configError);
+  const subtitle: Record<GuardianSubTab, string> = {
+    overview: degraded ? "Teilweise nicht erreichbar" : paused ? pausedText(paused) : "Alles im grünen Bereich",
+    budgets: paused ? pausedText(paused) : "Wie viel jeder Agent verbrauchen darf",
+    limits: "Schutz vor hohen Kosten und Endlosschleifen",
+    plugins: "Zusätze des Wächters ein- und ausschalten",
+  };
 
   return (
     <PageShell
@@ -59,161 +75,39 @@ export function GuardianView() {
       header={
         <PageHeader
           title={t("nav.guardian", "Token Guard")}
-          subtitle={t(
-            "ui.guardian.header_overview_subtitle",
-            "Kostenkontrolle, Schleifenschutz und Echtzeit-Telemetrie aller Agenten",
-          )}
-          badge={
-            <span className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-mono font-sans! font-bold",
-                  healthy
-                    ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
-                    : "bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)]",
-                )}
-              >
-                {healthy ? (
-                  <ShieldCheck className="w-2.5 h-2.5" />
-                ) : (
-                  <ShieldAlert className="w-2.5 h-2.5" />
-                )}
-                {healthy
-                  ? t("view.guardian.status_active", "Wächter aktiv")
-                  : t("view.guardian.status_degraded", "Teilweise nicht erreichbar")}
-              </span>
-              <Badge tone="neutral" className="text-xs">
-                {t("view.guardian.tf_label_total", "Gesamt")}: {guardian.stats?.timeframe ?? guardian.timeframe}
-              </Badge>
-            </span>
-          }
+          subtitle={subtitle[subTab]}
           actions={
-            <>
-          <div className="inline-flex items-center gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border-subtle)]">
-            {TIMEFRAMES.map((frame: TimeframeDef) => (
-              <button
-                key={frame.id}
-                type="button"
-                onClick={() => guardian.setTimeframe(frame.id)}
-                aria-selected={guardian.timeframe === frame.id}
-                className={cn(
-                  "px-2.5 py-1 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors cursor-pointer",
-                  guardian.timeframe === frame.id
-                    ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-subtle)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent",
-                )}
-              >
-                {t(frame.labelKey, frame.labelFallback)}
-              </button>
-            ))}
-          </div>
-            <SyncHeaderButton
-              onClick={reload}
-              disabled={guardian.refreshing}
-              spinning={guardian.refreshing}
-              title={t("view.guardian.refresh_title", "Guardian-Telemetrie jetzt aktualisieren")}
-            />
-            </>
+            <SyncHeaderButton onClick={reload} disabled={guardian.refreshing} spinning={guardian.refreshing} title={t("view.guardian.refresh_title", "Jetzt aktualisieren")} />
           }
-          tabs={
-            <Tabs
-              variant="tiles"
-              items={tabs}
-              value={subTab}
-              onChange={setSubTab}
-              aria-label={t("nav.guardian", "Token Guard")}
-              className="pb-2.5"
-            />
-          }
+          tabs={<Tabs variant="tiles" items={TABS} value={subTab} onChange={setSubTab} aria-label={t("nav.guardian", "Token Guard")} />}
         />
       }
     >
-      <div className="flex-1 min-h-0 archon-scroll overflow-y-auto px-4 pt-3 pb-4 space-y-3">
-        {guardian.error && <ErrorBanner error={guardian.error} t={t} />}
-
-        {guardian.loading && !guardian.stats ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-          </div>
-        ) : (
-          <GuardianStatsCards
-            t={t}
-            stats={guardian.stats}
-            config={guardian.config}
-            plugins={guardian.plugins}
-            loading={guardian.loading}
-          />
-        )}
-
-        <GuardianStatusStrip t={t} stats={guardian.stats} />
-
-        {guardian.statsError && !guardian.stats && (
-          <ErrorBanner error={guardian.statsError} t={t} title={t("view.guardian.stats_error", "Telemetrie nicht erreichbar")} />
-        )}
-        {guardian.configError && !guardian.config && (
-          <ErrorBanner error={guardian.configError} t={t} title={t("view.guardian.config_error", "Guardian-Konfiguration nicht erreichbar")} />
-        )}
-
-        {subTab === "overview" && (
-          <div className="grid grid-cols-1 xl:grid-cols-3 items-start">
-            <div className="xl:col-span-2 min-w-0">
-              <GuardianOverviewPanel t={t} stats={guardian.stats} loading={guardian.loading} />
-            </div>
-            <div className="space-y-3 min-w-0">
-              <GuardianConfigPanel
-                t={t}
-                config={guardian.config}
-                loading={guardian.loading}
-                onSaved={reload}
-              />
-              <CacheClearCard t={t} onCleared={reload} />
-            </div>
-          </div>
-        )}
-
-        {subTab === "budgets" && <GuardianBudgetsPanel />}
-
-        {subTab === "limits" && (
-          <div className="grid grid-cols-1 xl:grid-cols-3 items-start">
-            <div className="xl:col-span-2 min-w-0">
-              <GuardianConfigPanel
-                t={t}
-                config={guardian.config}
-                loading={guardian.loading}
-                onSaved={reload}
-              />
-            </div>
-            <div className="space-y-3 min-w-0">
-              <Card className="p-3 space-y-1.5">
-                <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  {t("view.guardian.throttle_title", "Globaler Task-Drossler & Hardwareschutz (Asyncio Semaphore)")}
-                </p>
-                <p className="text-xs text-[var(--text-muted)] leading-snug">
-                  {t(
-                    "view.guardian.throttle_desc",
-                    "Begrenzt die Anzahl gleichzeitig rechnender autonomer Agenten-Tasks und LLM-Aufrufe. Verhindert plötzliche 99% CPU-Spitzen, Pufferüberläufe und System-Einfrieren. Überschüssige Tasks warten geordnet in der FIFO-Warteschlange.",
-                  )}
-                </p>
-              </Card>
-              <CacheClearCard t={t} onCleared={reload} />
-            </div>
-          </div>
-        )}
-
-        {subTab === "plugins" && (
-          <GuardianPluginsPanel
-            t={t}
-            plugins={guardian.plugins}
-            loading={guardian.loading}
-            onChanged={reload}
-          />
-        )}
+      <div className="flex h-full min-h-0 flex-1 flex-col gap-3 px-5 pt-1 pb-3">
+        {guardian.statsError && !guardian.stats ? <ErrorBanner error={guardian.statsError} t={t} title={t("view.guardian.stats_error", "Verbrauchsdaten nicht erreichbar")} /> : null}
+        {guardian.configError && !guardian.config ? <ErrorBanner error={guardian.configError} t={t} title={t("view.guardian.config_error", "Einstellungen nicht erreichbar")} /> : null}
+        <div className="min-h-0 flex-1">
+          {subTab === "overview" && (
+            <UsageTab stats={guardian.stats} config={guardian.config} loading={guardian.loading} roles={roles} timeframe={guardian.timeframe} onTimeframe={guardian.setTimeframe} />
+          )}
+          {subTab === "budgets" && (
+            <BudgetTab
+              roles={roles}
+              totals={budgets ? { tokens: budgets.total_tokens_today, cost: budgets.total_cost_eur_today } : null}
+              loading={loadingBudgets}
+              error={budgetsError}
+              onSave={saveBudget}
+              onReload={() => void loadBudgets()}
+            />
+          )}
+          {subTab === "limits" && <LimitsTab t={t} config={guardian.config} loading={guardian.loading} onSaved={reload} />}
+          {subTab === "plugins" && <GuardianPluginsPanel t={t} plugins={guardian.plugins} loading={guardian.loading} onChanged={reload} />}
+        </div>
       </div>
     </PageShell>
   );
+}
+
+function pausedText(n: number): string {
+  return n === 1 ? "1 Agent ist pausiert" : `${n} Agenten sind pausiert`;
 }

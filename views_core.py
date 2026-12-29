@@ -485,6 +485,16 @@ async def boardroom_vc_suggest(request: Request, body: VcSuggestBody):
         raise HTTPException(status_code=502, detail=str(exc)[:300])
 
 
+@router.post("/budgets/{agent_id}/resume", dependencies=[Depends(forbid_viewer_writes)])
+def resume_role_budget(request: Request, agent_id: str):
+    """Hebt eine ausdrückliche Pause auf. Ein erreichtes Limit sperrt weiterhin."""
+    require_admin_or_503(request)
+    from backend.role_budget_engine import get_role_usage_today, set_role_budget_status
+
+    set_role_budget_status(agent_id, "active")
+    return {"status": "success", "usage": get_role_usage_today(agent_id)}
+
+
 # =========================================================================
 # 3. VIEW: SHOWROOM (/api/views/showroom)
 # =========================================================================

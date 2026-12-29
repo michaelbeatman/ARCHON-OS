@@ -1,55 +1,11 @@
 import type { I18nParams } from "@/lib/i18n";
-import type { BadgeTone } from "@/components/ui";
 import { ApiError, type GuardianBudget, type GuardianLimits, type GuardianTimeframe } from "@/lib/api";
 
 export const GUARDIAN_API = "/api/guardian";
 
 export type TFn = (key: string, fallback?: string, params?: I18nParams) => string;
 
-/* -------------------------------------------------------------------------- */
-/* Sub-tabs (mirrors `setGuardianSubTab` in static/js/guardian.js)            */
-/* -------------------------------------------------------------------------- */
-
 export type GuardianSubTab = "overview" | "budgets" | "limits" | "plugins";
-
-export interface SubTabDef {
-  id: GuardianSubTab;
-  labelKey: string;
-  labelFallback: string;
-  titleKey: string;
-  titleFallback: string;
-}
-
-export const SUB_TABS: ReadonlyArray<SubTabDef> = [
-  {
-    id: "overview",
-    labelKey: "view.guardian.tab_overview",
-    labelFallback: "Übersicht",
-    titleKey: "ui.guardian.header_overview_title",
-    titleFallback: "Token Guard — Übersicht",
-  },
-  {
-    id: "budgets",
-    labelKey: "view.guardian.tab_budgets",
-    labelFallback: "Budget-Kontrolle",
-    titleKey: "ui.guardian.header_budgets_title",
-    titleFallback: "Token Guard — Rollen-Budgets & Concurrency",
-  },
-  {
-    id: "limits",
-    labelKey: "view.guardian.tab_throttle",
-    labelFallback: "Drosselung",
-    titleKey: "ui.guardian.header_concurrency_title",
-    titleFallback: "Token Guard — Task-Drosselung",
-  },
-  {
-    id: "plugins",
-    labelKey: "view.guardian.plugins_title",
-    labelFallback: "Erweiterungen & Module",
-    titleKey: "view.guardian.plugins_title",
-    titleFallback: "Erweiterungen & Module",
-  },
-];
 
 /* -------------------------------------------------------------------------- */
 /* Timeframes                                                                 */
@@ -201,42 +157,6 @@ export const LIMIT_FIELDS: ReadonlyArray<LimitFieldDef> = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Formatting                                                                 */
-/* -------------------------------------------------------------------------- */
-
-export function formatInt(value: number | undefined): string {
-  const n = Number(value ?? 0);
-  if (!Number.isFinite(n)) return "0";
-  return Math.round(n).toLocaleString();
-}
-
-export function formatCost(value: number | undefined, digits = 2): string {
-  const n = Number(value ?? 0);
-  return `$${(Number.isFinite(n) ? n : 0).toFixed(digits)}`;
-}
-
-/** Chart/X-axis: 1_234_567 → "1.2M", 12_300 → "12.3k". */
-export function compactNumber(value: number | undefined): string {
-  const n = Number(value ?? 0);
-  if (!Number.isFinite(n) || n <= 0) return "0";
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
-  return String(Math.round(n));
-}
-
-/** `2026-11-30` → `30.11.` */
-export function shortDate(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return iso;
-  return `${match[3]}.${match[2]}.`;
-}
-
-export function shortSessionId(id: string | undefined): string {
-  if (!id) return "—";
-  return id.length > 18 ? `${id.slice(0, 16)}…` : id;
-}
-
-/* -------------------------------------------------------------------------- */
 /* Plugin categories                                                          */
 /* -------------------------------------------------------------------------- */
 
@@ -253,41 +173,6 @@ export function pluginCategories(plugins: ReadonlyArray<{ category?: string }>):
     out.push(category);
   }
   return out.sort((a, b) => a.localeCompare(b));
-}
-
-export function pluginTone(enabled: boolean | undefined): BadgeTone {
-  return enabled ? "success" : "neutral";
-}
-
-/* -------------------------------------------------------------------------- */
-/* Trend bars                                                                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Maps a bar's share of the maximum onto one of ten Tailwind height classes.
- * Inline `style={{…}}` is forbidden in this codebase and a computed percentage
- * has no static class equivalent, so the bar is quantised into buckets.
- */
-const BAR_HEIGHT_CLASSES: ReadonlyArray<string> = [
-  "h-[2px]",
-  "h-[10%]",
-  "h-[20%]",
-  "h-[30%]",
-  "h-[40%]",
-  "h-[50%]",
-  "h-[60%]",
-  "h-[70%]",
-  "h-[85%]",
-  "h-full",
-];
-
-export function barHeightClass(value: number, max: number): string {
-  if (!Number.isFinite(value) || value <= 0 || !Number.isFinite(max) || max <= 0) {
-    return BAR_HEIGHT_CLASSES[0] ?? "h-[2px]";
-  }
-  const ratio = Math.min(1, value / max);
-  const index = Math.min(BAR_HEIGHT_CLASSES.length - 1, Math.max(1, Math.round(ratio * (BAR_HEIGHT_CLASSES.length - 1))));
-  return BAR_HEIGHT_CLASSES[index] ?? "h-[2px]";
 }
 
 /* -------------------------------------------------------------------------- */
@@ -404,9 +289,5 @@ export function buildLimitPayload(
     payload[field.key] = num;
   }
   return { payload, invalidField: null, invalidReason: null };
-}
-
-export function limitFieldLabel(field: LimitFieldDef, t: TFn): string {
-  return t(field.labelKey, field.labelFallback);
 }
 

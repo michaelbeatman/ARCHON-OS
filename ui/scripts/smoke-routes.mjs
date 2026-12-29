@@ -305,7 +305,7 @@ async function main() {
     // Der gewählte Reiter bleibt nach dem Neuladen offen.
     for (const [view, tabId, index] of [
       ["operations", "kanban", 3],
-      ["autonomie", "audit", 3],
+      ["autonomie", "audit", 4],
     ]) {
       await page.goto(`${baseUrl}/app/${view}`, { waitUntil: "networkidle" });
       await page.locator('main [role="tab"]').nth(index).click({ timeout: 5000 });

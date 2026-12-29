@@ -1,31 +1,18 @@
-/* Autonomie-Module + Gedächtnis-Konsolidierung nativ (P5c, 14.12.2026).
- *
- * Ersetzt die Classic-Funktionen loadAutonomyModulesSettings /
- * saveAutonomyModulesSettings (system_settings.js) inkl. der
- * enrichAutonomyCardsAndThresholds-Ebene (Erklärtexte entfallen).
+/**
+ * Die 36 Autonomie-Module: Felder, Standardwerte und Speicherform.
  *
  * Verträge:
- *   GET|POST /api/settings/autonomy-modules   → {settings:{<gruppe>:{...}}} / {status}
+ *   GET|POST /api/settings/autonomy-modules    → {settings:{<gruppe>:{...}}} / {status}
  *   GET|POST /api/settings/memory-consolidation → {config:{...}}
  *   POST     /api/system/consolidate-memory {force:true} → {summary}
- *
- * Die Felddefinitionen unten spiegeln Loader- und Saver-Semantik des
- * Classic (Typen, Defaults, bool-Default-an vs. -aus, Fix-Konstanten wie
- * log_simulated_diffs/default_policy/hash_algorithm/throttle_action).
  */
 
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui";
-import { apiFetch } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
-import { Banner, Busy, CheckRow, Field, LoadingBlock, Panel } from "../settings/SettingsKit";
+export type Rec = Record<string, unknown>;
 
-type Rec = Record<string, unknown>;
+export const asRec = (v: unknown): Rec => (v !== null && typeof v === "object" ? (v as Rec) : {});
 
-const asRec = (v: unknown): Rec => (v !== null && typeof v === "object" ? (v as Rec) : {});
-
-type FieldType = "bool" | "int" | "float" | "text" | "domains";
-interface FieldDef {
+export type FieldType = "bool" | "int" | "float" | "text" | "domains";
+export interface FieldDef {
   key: string;
   label: string;
   type: FieldType;
@@ -49,7 +36,7 @@ const F = (key: string, label: string, def: number): FieldDef => ({ key, label, 
 const T = (key: string, label: string, def: string): FieldDef => ({ key, label, type: "text", def });
 const D = (key: string, label: string, def: string): FieldDef => ({ key, label, type: "domains", def });
 
-const AREAS: AreaDef[] = [
+export const AREAS: AreaDef[] = [
   {
     title: "Bereich 2: Kernel-, Resilienz-, Sandbox- & Debugger-Steuerung (Paket A — Module 2 bis 6)",
     groups: [
@@ -58,7 +45,6 @@ const AREAS: AreaDef[] = [
         title: "Concurrency & Deadlock-Supervisor",
         fields: [
           B("auto_deadlock_recovery", "Auto-Recovery"),
-          I("max_concurrent_agents", "Max Worker", 4),
           I("queue_timeout_seconds", "Queue-Limit (s)", 60),
           I("stagnation_threshold_seconds", "Stagnation (s)", 45),
         ],
@@ -69,9 +55,8 @@ const AREAS: AreaDef[] = [
         fields: [
           B("loop_detection_enabled", "Loop-Guard"),
           B("token_clipper_enabled", "Clipper"),
-          I("max_identical_turns", "Max Identisch", 3),
+          I("max_identical_turns", "Max Identisch", 5),
           F("jaccard_similarity_threshold", "Jaccard-Limit", 0.9),
-          I("max_steps_per_task", "Max Schritte", 15),
         ],
       },
       {
@@ -447,11 +432,8 @@ const AREAS: AreaDef[] = [
   },
 ];
 
-const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
-
 /** Anzeige-Wert aus geladenen Settings (Loader-Semantik: bool !== false bzw. !!). */
-function displayValue(group: Rec, field: FieldDef): string | boolean {
+export function displayValue(group: Rec, field: FieldDef): string | boolean {
   const raw = group[field.key];
   if (field.type === "bool") {
     return field.boolDefault ? raw !== false : raw === true;
@@ -464,7 +446,7 @@ function displayValue(group: Rec, field: FieldDef): string | boolean {
 }
 
 /** Save-Payload exakt wie saveAutonomyModulesSettings (Parse-Defaults + Fix-Konstanten). */
-function buildPayload(settings: Rec, form: Rec): Rec {
+export function buildPayload(settings: Rec, form: Rec): Rec {
   const payload: Rec = {};
   for (const area of AREAS) {
     for (const group of area.groups) {
@@ -510,273 +492,91 @@ function buildPayload(settings: Rec, form: Rec): Rec {
   return payload;
 }
 
-export function AutonomyModulesPanel() {
-  const { t } = useI18n();
-  const [settings, setSettings] = useState<Rec>({});
-  const [form, setForm] = useState<Rec>({});
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+/** Klartext je Modul: Name, was es tut, Hauptschalter. */
+export const MODULES: Record<string, [name: string, hint: string, toggle: string]> = {
+  concurrency: ["Hänger lösen", "Startet festgefahrene Aufgaben neu", "auto_deadlock_recovery"],
+  circuit_breaker: ["Endlosschleifen stoppen", "Bricht gleiche Schritte hintereinander ab", "loop_detection_enabled"],
+  task_self_healer: ["Fehler selbst reparieren", "Mehrere Versuche, mit Rücknahme im Code", "enabled"],
+  ephemeral_sandbox: ["Code abgeschottet ausführen", "In einem eigenen Behälter ohne Zugriff auf den Rest", "enabled"],
+  time_travel_snapshots: ["Schritte aufzeichnen", "Mit Sicherung vor jeder Änderung", "tracing_enabled"],
+  consensus_gate: ["Wichtiges von drei prüfen lassen", "Ab der eingestellten Priorität entscheidet ein Gremium mit", "enabled"],
+  war_room: ["Vorher durchspielen", "Sucht, was schiefgehen kann", "enabled"],
+  sla_contracts: ["Übergaben prüfen", "Unvollständiges geht zurück", "enabled"],
+  inbox_watcher: ["Eingang beobachten", "Mit Tagesstart am Morgen", "enabled"],
+  fleet_and_hygiene: ["Dienste pflegen", "Neustart bei Ausfall, Schlüssel schwärzen, Sicherungen", "auto_container_restart"],
+  semantic_cache: ["Antworten merken", "Ähnliche Fragen kosten nichts doppelt", "enabled"],
+  map_reduce: ["Große Aufgaben aufteilen", "Teile laufen gleichzeitig", "enabled"],
+  speculative_hedger: ["Langsame Antworten absichern", "Fragt nach kurzer Zeit ein zweites Modell", "enabled"],
+  context_compactor: ["Lange Gespräche kürzen", "Fasst Älteres zusammen", "enabled"],
+  write_batcher: ["Schreibzugriffe bündeln", "Schont die Datenbank", "enabled"],
+  hybrid_search: ["Wörter und Sinn zusammen suchen", "Findet mehr als eine Suche allein", "enabled"],
+  knowledge_graph: ["Wissensnetz aufbauen", "Merkt sich, was zusammengehört", "enabled"],
+  corrective_rag: ["Schlechte Treffer nachsuchen", "Formuliert die Suche neu", "enabled"],
+  core_memory_tier: ["Wichtiges immer dabei", "Feste Merksätze in jeder Anweisung", "enabled"],
+  citation_pinning: ["Quellen nennen", "Jede Aussage mit Beleg", "enabled"],
+  structured_outputs: ["Antworten in fester Form", "Repariert fehlerhafte Formate", "enabled"],
+  durable_checkpointing: ["Nach Abbruch weitermachen", "Speichert Zwischenstände", "enabled"],
+  idempotency_guard: ["Nichts doppelt ausführen", "Sperrt gleiche Aktionen für eine Weile", "enabled"],
+  dry_run_shadow: ["Probelauf für alles", "Aktionen werden nur vorgespielt, nichts geschieht wirklich", "enabled"],
+  dead_letter_queue: ["Gescheitertes aufheben", "Versucht es später erneut", "enabled"],
+  pii_scrubber: ["Persönliches schwärzen", "Bevor etwas an ein Modell geht", "enabled"],
+  egress_firewall: ["Netz begrenzen", "Nur erlaubte Adressen", "enabled"],
+  agent_rbac_jail: ["Agenten einsperren", "Kein Zugriff auf Schlüssel und System", "enabled"],
+  output_policy_linter: ["Antworten prüfen", "Hält gefährliche Befehle zurück", "enabled"],
+  execution_receipts: ["Quittungen führen", "Fälschungssicher verkettet", "enabled"],
+  zero_egress_governance: ["Heikles bleibt im Haus", "Vertrauliches nur an das lokale Modell", "sensitive_local_routing"],
+  prompt_optimizer: ["Anweisungen verbessern", "Lernt aus Fehlern", "enabled"],
+  eval_regression_suite: ["Vor Änderungen testen", "Hält Verschlechterungen auf", "enabled"],
+  bandit_router: ["Passendes Modell wählen", "Lernt, welches sich bewährt", "enabled"],
+  ephemeral_teams: ["Teams auf Zeit", "Bildet für eine Aufgabe ein Team", "enabled"],
+  resource_backpressure: ["Rechner schonen", "Bremst bei hoher Last", "enabled"],
+};
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const data = await apiFetch<Rec>("/api/settings/autonomy-modules");
-        if (!alive) return;
-        const s = asRec(data.settings);
-        setSettings(s);
-        // Formular mit Anzeige-Werten vorbefüllen (Loader-Semantik)
-        const initial: Rec = {};
-        for (const area of AREAS) {
-          for (const group of area.groups) {
-            const g = asRec(s[group.key]);
-            const vals: Rec = {};
-            for (const field of group.fields) vals[field.key] = displayValue(g, field);
-            initial[group.key] = vals;
-          }
-        }
-        setForm(initial);
-      } catch (err) {
-        if (alive) setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        if (alive) setIsLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+/** Die sieben Bereiche in einfachen Worten, in der Reihenfolge von AREAS. */
+export const AREA_INFO: ReadonlyArray<{ title: string; hint: string }> = [
+  { title: "Stabil laufen", hint: "Hänger erkennen, reparieren, Sicherungen" },
+  { title: "Teamarbeit", hint: "Prüfer, Streitfälle, Tagesstart" },
+  { title: "Tempo und Kosten", hint: "Zwischenspeicher, parallele Arbeit" },
+  { title: "Gedächtnis", hint: "Suche, Wissensnetz, Quellen, Aufräumen nachts" },
+  { title: "Zuverlässigkeit", hint: "Wiederaufnahme, keine doppelten Aktionen" },
+  { title: "Datenschutz", hint: "Persönliches schwärzen, Netz begrenzen" },
+  { title: "Dazulernen", hint: "Bessere Anweisungen, Modellwahl" },
+];
 
-  const setField = (groupKey: string, fieldKey: string, value: string | boolean) => {
-    setForm((prev) => ({
-      ...prev,
-      [groupKey]: { ...(asRec(prev[groupKey]) as Rec), [fieldKey]: value },
-    }));
+export type PresetId = "careful" | "balanced" | "free";
+
+/**
+ * Drei Stufen. Sie ändern nur, wie oft nachgefragt und doppelt geprüft wird,
+ * nie Datenschutz oder Abschottung. „Ausgewogen“ entspricht den Standardwerten.
+ */
+export const PRESETS: Record<PresetId, { title: string; hint: string; summary: string; values: Record<string, Record<string, string | boolean>> }> = {
+  careful: {
+    title: "Vorsichtig",
+    hint: "fragt öfter, prüft doppelt",
+    summary: "Gremium schon ab Priorität 2, Durchspielen vor wichtigen Aufgaben, Unvollständiges geht zurück, höchstens 2 Reparaturversuche.",
+    values: preset("2", true, true, "2", "3"),
+  },
+  balanced: {
+    title: "Ausgewogen",
+    hint: "empfohlen",
+    summary: "Gremium ab Priorität 3, Unvollständiges geht zurück, höchstens 3 Reparaturversuche.",
+    values: preset("3", false, true, "3", "5"),
+  },
+  free: {
+    title: "Selbstständig",
+    hint: "fragt nur bei Wichtigem",
+    summary: "Gremium ab Priorität 3, Unvollständiges wird durchgelassen, bis zu 5 Reparaturversuche.",
+    values: preset("3", false, false, "5", "7"),
+  },
+};
+
+function preset(priority: string, preMortem: boolean, reject: boolean, attempts: string, identical: string) {
+  return {
+    consensus_gate: { enabled: true, min_priority: priority },
+    war_room: { auto_pre_mortem: preMortem },
+    sla_contracts: { auto_reject_incomplete: reject },
+    task_self_healer: { max_attempts: attempts },
+    circuit_breaker: { max_identical_turns: identical },
+    prompt_optimizer: { auto_apply_patches: false },
   };
-
-  const save = async () => {
-    setSaving(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const payload = buildPayload(settings, form);
-      const data = await apiFetch<Rec>("/api/settings/autonomy-modules", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      if (data.status !== "success") throw new Error(t("view.approvals.autonomy_save_unconfirmed", "Speichern nicht bestätigt"));
-      setSettings(payload);
-      setNotice(t("view.approvals.autonomy_saved", "Alle 36 Autonomie-, Resilienz- & Enterprise-Module gespeichert!"));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (isLoading) return <LoadingBlock t={t} />;
-
-  return (
-    <div className="space-y-3">
-      <Panel
-        title={t("view.approvals.autonomy_title", "Autonomie-, Resilienz- & Enterprise-Module (36 Subsysteme)")}
-        description={t("view.approvals.autonomy_desc", "Alle Modul-Schwellenwerte werden gebündelt gespeichert (Classic-Saver-Semantik inkl. Fix-Konstanten).")}
-        actions={
-          <Button size="sm" variant="primary" onClick={() => void save()} disabled={saving}>
-            <Busy pending={saving}>{t("view.approvals.autonomy_save", "Alle Module speichern")}</Busy>
-          </Button>
-        }
-      >
-        {error && <Banner tone="danger" title={error} onDismiss={() => setError(null)} />}
-        {notice && <Banner tone="success" title={notice} onDismiss={() => setNotice(null)} />}
-        <div className="space-y-5">
-          {AREAS.map((area) => (
-            <section key={area.title} className="space-y-2.5">
-              <h3 className="font-mono font-sans! text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">{area.title}</h3>
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                {area.groups.map((group) => {
-                  const current = asRec(form[group.key]);
-                  return (
-                    <div key={group.key} className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30 p-3">
-                      <h4 className="text-xs font-bold">{group.title}</h4>
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {group.fields.map((field) => {
-                          const val = current[field.key];
-                          if (field.type === "bool") {
-                            return (
-                              <CheckRow
-                                key={field.key}
-                                id={`aut-${group.key}-${field.key}`}
-                                checked={val === true}
-                                onChange={(next) => setField(group.key, field.key, next)}
-                                label={field.label}
-                                disabled={saving}
-                              />
-                            );
-                          }
-                          return (
-                            <Field key={field.key} label={field.label} htmlFor={`aut-${group.key}-${field.key}`}>
-                              <input
-                                id={`aut-${group.key}-${field.key}`}
-                                type={field.type === "int" || field.type === "float" ? "number" : "text"}
-                                step={field.type === "float" ? "0.01" : undefined}
-                                className={inputCls}
-                                value={String(val ?? "")}
-                                disabled={saving}
-                                onChange={(e) => setField(group.key, field.key, e.target.value)}
-                              />
-                            </Field>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-        </div>
-      </Panel>
-    </div>
-  );
-}
-
-export function MemoryConsolidationPanel() {
-  const { t } = useI18n();
-  const [enabled, setEnabled] = useState(false);
-  const [time, setTime] = useState("03:00");
-  const [retention, setRetention] = useState("14");
-  const [similarity, setSimilarity] = useState("0.92");
-  const [pruneLogs, setPruneLogs] = useState(true);
-  const [lastRun, setLastRun] = useState<{ date: string; count: number } | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [triggerBusy, setTriggerBusy] = useState(false);
-
-  const load = async () => {
-    try {
-      const data = await apiFetch<Rec>("/api/settings/memory-consolidation");
-      const cfg = asRec(data.config);
-      setEnabled(cfg.enabled === true);
-      if (typeof cfg.schedule_time === "string" && cfg.schedule_time) setTime(cfg.schedule_time);
-      if (cfg.retention_days !== undefined && cfg.retention_days !== null) setRetention(String(cfg.retention_days));
-      if (cfg.archive_threshold_similarity !== undefined && cfg.archive_threshold_similarity !== null) {
-        setSimilarity(String(cfg.archive_threshold_similarity));
-      }
-      setPruneLogs(cfg.auto_prune_temporary_logs !== false);
-      if (typeof cfg.last_run === "string" && cfg.last_run) {
-        setLastRun({ date: cfg.last_run, count: Number(cfg.last_pruned_records_count || 0) });
-      }
-    } catch {
-      /* Karte bleibt im Leerzustand — Speichern meldet Fehler ehrlich */
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void load();
-    // nur beim Mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const save = async () => {
-    setSaving(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const r = await fetch("/api/settings/memory-consolidation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          enabled,
-          schedule_time: time || "03:00",
-          retention_days: parseInt(retention, 10) || 14,
-          archive_threshold_similarity: parseFloat(similarity) || 0.92,
-          auto_prune_temporary_logs: pruneLogs,
-        }),
-      });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      setNotice(t("view.approvals.memory_saved", "Konsolidierungs-Einstellungen gespeichert."));
-      void load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const trigger = async () => {
-    setTriggerBusy(true);
-    setError(null);
-    try {
-      const r = await fetch("/api/system/consolidate-memory", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ force: true }),
-      });
-      const d = (await r.json().catch(() => ({}))) as Rec;
-      if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : `HTTP ${r.status}`);
-      setNotice(typeof d.summary === "string" && d.summary ? d.summary : t("view.approvals.memory_consolidated", "Gedächtnis-Konsolidierung erfolgreich!"));
-      void load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setTriggerBusy(false);
-    }
-  };
-
-  if (isLoading) return <LoadingBlock t={t} />;
-
-  return (
-    <Panel
-      title={t("view.approvals.memory_title", "Nächtliche Gedächtnis-Konsolidierung (Sleep-Cycle)")}
-      description={t("view.approvals.memory_desc", "Dedupliziert ähnliche Erinnerungen per Cosine-Schwelle und bereinigt abgelaufene Roh-Logs.")}
-      actions={
-        <div className="flex flex-wrap gap-1.5">
-          <Button size="sm" variant="secondary" onClick={() => void trigger()} disabled={triggerBusy}>
-            <Busy pending={triggerBusy}>{t("view.approvals.memory_trigger", "Jetzt manuell konsolidieren")}</Busy>
-          </Button>
-          <Button size="sm" variant="primary" onClick={() => void save()} disabled={saving}>
-            <Busy pending={saving}>{t("view.approvals.memory_save", "Speichern")}</Busy>
-          </Button>
-        </div>
-      }
-    >
-      <div className="space-y-3">
-        {error && <Banner tone="danger" title={error} onDismiss={() => setError(null)} />}
-        {notice && <Banner tone="success" title={notice} onDismiss={() => setNotice(null)} />}
-        <div className="flex flex-wrap items-center gap-3">
-          <CheckRow id="cfg-memory-consolidation-enabled" checked={enabled} onChange={setEnabled} label={t("view.approvals.memory_enabled", "Konsolidierung aktiviert")} disabled={saving} />
-          {lastRun && (
-            <span className="rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)]">
-              {t("view.approvals.memory_last_run", "Letzter Lauf: {date} ({count} bereinigt)", { date: lastRun.date, count: lastRun.count })}
-            </span>
-          )}
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Field label={t("view.approvals.memory_time", "Ausführungszeit")} htmlFor="cfg-memory-consolidation-time">
-            <input id="cfg-memory-consolidation-time" type="text" placeholder="03:00" className={inputCls} value={time} disabled={saving} onChange={(e) => setTime(e.target.value)} />
-          </Field>
-          <Field label={t("view.approvals.memory_retention", "Aufbewahrungs-Frist (Tage)")} htmlFor="cfg-memory-consolidation-retention">
-            <input id="cfg-memory-consolidation-retention" type="number" min="1" className={inputCls} value={retention} disabled={saving} onChange={(e) => setRetention(e.target.value)} />
-          </Field>
-          <Field label={t("view.approvals.memory_similarity", "Pruning-Schwelle (Cosine-Similarity)")} htmlFor="cfg-memory-consolidation-similarity">
-            <input id="cfg-memory-consolidation-similarity" type="number" step="0.01" min="0" max="1" className={inputCls} value={similarity} disabled={saving} onChange={(e) => setSimilarity(e.target.value)} />
-          </Field>
-        </div>
-        <CheckRow
-          id="cfg-memory-consolidation-prune-logs"
-          checked={pruneLogs}
-          onChange={setPruneLogs}
-          label={t("view.approvals.memory_prune_logs", "Unkritische Heartbeat-Logs & alte Traces sofort freigeben")}
-          disabled={saving}
-        />
-      </div>
-    </Panel>
-  );
 }

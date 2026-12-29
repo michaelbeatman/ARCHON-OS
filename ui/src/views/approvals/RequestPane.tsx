@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { KeyRound } from "lucide-react";
+import { HelpCircle, KeyRound } from "lucide-react";
 import { Button, Chip, Fold, Hint, Input, Pane } from "@/components/ui";
 import { apiFetch, type ApprovalActionResponse, type ApprovalRequestItem } from "@/lib/api";
 import { longWhen, toMillis } from "@/lib/messageTime";
+import { FIELD_CLASS } from "@/views/operations/NewTaskParts";
 import { approveRequest } from "./approveRequest";
 import { formatAmount } from "./shared";
 
@@ -74,12 +75,18 @@ export function RequestPane({
   request,
   nameOf = (id) => id,
   tools,
+  why,
+  inlineReason,
   onDone,
 }: {
   request: OpenRequest;
   nameOf?: (id: string) => string;
   /** Weitere Knöpfe links in der Leiste. */
   tools?: ReactNode;
+  /** Warum gefragt wird, in einem Satz. */
+  why?: string;
+  /** Feld für den Ablehnungsgrund steht direkt unter den Angaben. */
+  inlineReason?: boolean;
   onDone: (notice: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -128,6 +135,7 @@ export function RequestPane({
             {String(request.status).startsWith("escalated") ? <Chip tone="warn">Wartet schon lange</Chip> : null}
           </div>
         ) : null}
+        {why ? <Hint icon={<HelpCircle className="h-4 w-4" />}>{why}</Hint> : null}
         <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-[max-content_minmax(0,1fr)]">
           {factsOf(request, nameOf).map(([label, value]) => (
             <div key={label} className="contents">
@@ -136,6 +144,12 @@ export function RequestPane({
             </div>
           ))}
         </dl>
+        {inlineReason ? (
+          <label className="block space-y-1">
+            <span className="block text-[13px] font-semibold">Grund (bei Ablehnung Pflicht)</span>
+            <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={2000} placeholder="Der Agent liest das." className={FIELD_CLASS} />
+          </label>
+        ) : null}
         <Fold label="Rohdaten">
           <pre className="max-h-72 overflow-auto rounded-[10px] bg-[var(--ds-bg-subtle)] p-3 font-mono text-xs whitespace-pre-wrap select-text">
             {JSON.stringify({ ...request, payload_json: undefined, inhalt: payloadOf(request) }, null, 2)}
@@ -166,7 +180,7 @@ export function RequestPane({
           <div className="flex flex-wrap items-center gap-2">
             {tools}
             <span className="ml-auto flex gap-2">
-              <Button disabled={busy} onClick={() => setDenying(true)}>
+              <Button disabled={busy || (inlineReason && !reason.trim())} onClick={() => (inlineReason ? void deny() : setDenying(true))}>
                 {rights ? "Verbieten" : "Ablehnen"}
               </Button>
               <Button variant="primary" disabled={busy} onClick={() => void allow()}>

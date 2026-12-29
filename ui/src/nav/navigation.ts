@@ -170,7 +170,7 @@ export const NAV_PILLARS: NavPillar[] = [
         id: "approval-policies",
         path: "/autonomie",
         title: "Autonomie & Freigaben",
-        subtitle: "Schwellen, Regeln & Module",
+        subtitle: "Regeln & Module",
         icon: ShieldAlert,
       },
       {

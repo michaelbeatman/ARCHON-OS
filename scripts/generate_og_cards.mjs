@@ -40,6 +40,25 @@ function buildHomeHtml(lang) {
   <h1>${HOME_TITLES[lang]}</h1><div class="faces"></div></body></html>`;
 }
 
+// Bilder für die Links zum Teilen (site/i18n/share.json), Aufruf einzeln über den Namen.
+const SHARE = JSON.parse(fs.readFileSync(path.join(SITE, "i18n", "share.json"), "utf8"));
+
+function buildShareHtml(card) {
+  const art = fs.readFileSync(path.join(IMG_DIR, `${card.art}.webp`)).toString("base64");
+  const top = card.h1.split("<br>").length === 2 ? 160 : 118;
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
+  @font-face { font-family: 'Geist'; src: url(data:font/woff2;base64,${geistB64}) format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #fff; color: #0c0c0e; font-family: 'Geist', sans-serif; }
+  .art { position: absolute; ${card.artCss}; -webkit-mask-image: linear-gradient(to right, transparent 5%, #000 45%); }
+  .name { position: absolute; left: 64px; top: 48px; font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+  h1 { position: absolute; left: 64px; top: ${top}px; font-size: 82px; line-height: 1.04; font-weight: 700; letter-spacing: -.04em; white-space: nowrap; }
+  .band { position: absolute; inset: 430px 0 0 0; background: ${card.color}; color: ${card.ink}; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+  .band b { flex: 1; font-size: 33px; line-height: 1.15; font-weight: 650; letter-spacing: -.02em; border-left: 4px solid currentColor; padding: 6px 0 6px 20px; }
+  </style></head><body><img class="art" src="data:image/webp;base64,${art}"><div class="name">Archon OS</div>
+  <h1>${card.h1}</h1><div class="band">${card.facts.map((f) => `<b>${f}</b>`).join("")}</div></body></html>`;
+}
+
 async function main() {
   const browser = await chromium.launch();
   const page = await browser.newPage({
@@ -61,6 +80,13 @@ async function main() {
     const outPath = path.join(IMG_DIR, `og-card-${lang}.png`);
     await page.screenshot({ path: outPath, type: "png" });
     console.log("Generated", outPath);
+  }
+
+  for (const [slug, card] of Object.entries(SHARE)) {
+    if (only.length && !only.includes(slug)) continue;
+    await page.setContent(buildShareHtml(card), { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: path.join(IMG_DIR, `share-${slug}.png`), type: "png" });
   }
 
   // Keep og-card.png and social-preview.png in sync with the English card

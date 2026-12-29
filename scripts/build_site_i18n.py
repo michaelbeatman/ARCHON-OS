@@ -903,6 +903,51 @@ def build_llms_txt(base_url: str, version: str) -> str:
 """
 
 
+def render_share_pages(base_url: str) -> dict[Path, str]:
+    """Links zum Teilen mit eigenem Vorschaubild (site/i18n/share.json), führen auf die deutsche Startseite."""
+    pages: dict[Path, str] = {}
+    for slug, card in json.loads((I18N / "share.json").read_text(encoding="utf-8")).items():
+        url = f"{base_url.rstrip('/')}/de/{slug}/"
+        img = f"{base_url.rstrip('/')}/assets/img/share-{slug}.png"
+        title = card["h1"].replace("<br>", " ")
+        # Weiterleitung nur per Skript: LinkedIn führt keins aus und liest deshalb diese Vorschau.
+        pages[SITE / "de" / slug / "index.html"] = f"""<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} | Archon OS</title>
+<meta name="description" content="{card["description"]}">
+<meta name="robots" content="noindex, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Archon OS">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="{url}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{card["description"]}">
+<meta property="og:image" content="{img}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Archon OS: {title}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{img}">
+<link rel="icon" type="image/webp" href="../../archon_hand.webp">
+<link rel="stylesheet" href="../../assets/home.css">
+<script>location.replace("../" + location.search);</script>
+</head>
+<body>
+<main class="wrap" style="padding-block: 4rem">
+<h1>{card["h1"]}</h1>
+<p style="margin-block: 1.5rem">{card["description"]}</p>
+<p><a class="btn primary" href="../">Zu Archon OS</a></p>
+</main>
+</body>
+</html>
+"""
+    return pages
+
+
 def main(argv: list[str]) -> int:
     check_only = "--check" in argv
     base_url = BASE_URL
@@ -921,7 +966,12 @@ def main(argv: list[str]) -> int:
 
     rendered = {lang: render(template, lang, catalogs[lang], base_url) for lang in LANGS}
 
+    share_pages = render_share_pages(base_url)
+
     if check_only:
+        for path, html in share_pages.items():
+            if not path.is_file() or path.read_text(encoding="utf-8") != html:
+                errors.append(f"{path} ist nicht aktuell (Generator ausführen)")
         for lang, html in rendered.items():
             path = output_path(lang)
             if not path.is_file() or path.read_text(encoding="utf-8") != html:
@@ -939,6 +989,10 @@ def main(argv: list[str]) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(html, encoding="utf-8")
         print(f"  {lang:>2} -> {path.relative_to(ROOT)} ({len(html)} Bytes)")
+
+    for path, html in share_pages.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(html, encoding="utf-8")
 
     # Build Phase 3 SEO/GEO subpages if module is available
     subpage_pairs: list[tuple[str, str]] = []

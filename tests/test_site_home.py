@@ -57,3 +57,14 @@ def test_local_files_and_anchors_exist(page: tuple[str, str]) -> None:
     assert not missing
     ids = set(re.findall(r'id="([^"]+)"', html))
     assert set(re.findall(r'href="#([^"]+)"', html)) <= ids
+
+
+def test_share_links_have_their_own_preview() -> None:
+    pages = build.render_share_pages(build.BASE_URL)
+    assert len(pages) == 4
+    for path, html in pages.items():
+        slug = path.parent.name
+        assert path.read_text(encoding="utf-8") == html
+        assert (build.SITE / "assets" / "img" / f"share-{slug}.png").is_file()
+        assert f'og:url" content="{build.BASE_URL.rstrip("/")}/de/{slug}/"' in html
+        assert "canonical" not in html and "http-equiv" not in html

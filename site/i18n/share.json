@@ -1,0 +1,54 @@
+{
+  "kosten": {
+    "h1": "Du setzt das Limit.<br>Archon hält sich dran.",
+    "facts": [
+      "Limit je Tag",
+      "Limit je Monat",
+      "Limit je Projekt"
+    ],
+    "description": "Feste Ausgabengrenzen je Tag, Monat und Projekt. Archon prüft sie vor jedem Aufruf. Kostenlos und Open Source.",
+    "color": "#f0605a",
+    "ink": "#fff",
+    "art": "davinci_vault_light",
+    "artCss": "right:-90px;top:-150px;width:680px;opacity:.6"
+  },
+  "datenschutz": {
+    "h1": "Lokale KI.<br>Kundendaten können<br>im Haus bleiben.",
+    "facts": [
+      "Auf deinem Rechner",
+      "Löschfunktion eingebaut",
+      "Zero Egress zuschaltbar"
+    ],
+    "description": "Archon OS läuft auf deinem eigenen Rechner und arbeitet auch mit lokaler KI. Kostenlos und Open Source.",
+    "color": "#0f5f63",
+    "ink": "#fff",
+    "art": "davinci_wheel_light",
+    "artCss": "right:-190px;top:-60px;width:760px;opacity:.55"
+  },
+  "freigaben": {
+    "h1": "Erst fragt Archon.<br>Dann entscheidest du.",
+    "facts": [
+      "E-Mails",
+      "Zahlungen über deiner Grenze",
+      "Per Finger, Gesicht oder PIN"
+    ],
+    "description": "Bei E-Mails, größeren Zahlungen und anderen heiklen Schritten wartet Archon auf dein Ja. Kostenlos und Open Source.",
+    "color": "#0b559f",
+    "ink": "#fff",
+    "art": "davinci_creation",
+    "artCss": "right:-250px;top:-70px;width:960px;opacity:.5"
+  },
+  "technik": {
+    "h1": "72 Spezialisten.<br>80 Methoden.<br>0 € Lizenzkosten.",
+    "facts": [
+      "Open Source",
+      "MIT-Lizenz",
+      "Windows oder eigener Server"
+    ],
+    "description": "Archon OS bringt 72 KI-Spezialisten auf deinen eigenen Rechner. Kostenlos und Open Source.",
+    "color": "#f08a00",
+    "ink": "#0c0c0e",
+    "art": "davinci_vertical_light",
+    "artCss": "right:-40px;top:-60px;width:620px;opacity:.6"
+  }
+}

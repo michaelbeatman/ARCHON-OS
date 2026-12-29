@@ -218,8 +218,6 @@ body {
 #root .kader-name { width: auto !important; max-width: none !important; flex: 1 1 0; min-width: 0 !important; }
 #root .kader-name > div { width: auto !important; max-width: 100% !important; margin: 0 !important; }
 @container kaderkopf (max-width: 1250px) {
-  .kader-zeile > :first-child { width: 208px; }
-  .kader-zeile h1 { font-size: var(--fs-lg) !important; }
   .kader-tabs [role="tablist"] { gap: 2px; }
   .kader-tabs [role="tab"] { min-width: 40px; padding-inline: 4px; }
   .kader-tabs [role="tab"]:not(.is-active) > span {

@@ -141,6 +141,7 @@ export function BoardroomView() {
                 onClick={() => void history.reload()}
                 spinning={history.isLoading}
                 title={t("ui.boardroom.sync_title", "Boardroom-Historie aktualisieren (Sync)")}
+                className="-mt-4"
               />
             </>
           }

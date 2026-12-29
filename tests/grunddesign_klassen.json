@@ -43,9 +43,6 @@
  "ui/src/components/ui/MarkdownView.tsx": {
   "text-[14px]": 1
  },
- "ui/src/components/ui/PageHeader.tsx": {
-  "h-12": 1
- },
  "ui/src/components/ui/PageShell.tsx": {
   "light:bg-white!": 1
  },

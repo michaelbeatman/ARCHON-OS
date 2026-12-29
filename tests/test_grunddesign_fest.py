@@ -27,6 +27,13 @@ STILE = {
     "ui/src/styles/global.css": ["@custom-variant light (&:where(:root:not(.dark), :root:not(.dark) *));"],
     "ui/src/styles/app.css": [".os-modal.archon-modal-surface { border-radius: var(--archon-radius-lg); padding: 0; }"],
     "ui/src/styles/runtime-parity.css": ["body { padding: 0; }", "#root > div > main { padding: 0 !important; }"],
+    "ui/src/components/ui/PageHeader.tsx": ["fontSize: compactTitle ? 27 : 28,", "fontWeight: boldTitle ? 700 : 500,"],
+    "ui/src/views/profiles/AgentProfilesView.tsx": ["compactTitle boldTitle"],
+    "ui/src/views/showroom/ShowroomView.tsx": ['title={menuTitle("/showroom")} boldTitle'],
+    "ui/src/views/boardroom/BoardroomView.tsx": ['className="-mt-4"'],
+    "ui/src/views/org/ProjectCard.tsx": ["[&]:border!"],
+    "ui/src/views/settings/PasskeyPanel.tsx": ["[&_.os-banner_p:first-child]:text-base!"],
+    "ui/src/views/settings/SystemSettingsModal.tsx": ["m-[11px]", "px-3! pt-4! pb-2!", "[&>:first-child]:p-2!"],
     "ui/src/views/dashboard/DashboardView.tsx": ["padding:0;max-width:1440px;margin:0;", "min-width:100%;"],
 }
 

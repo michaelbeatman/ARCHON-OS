@@ -56,7 +56,7 @@ export function ProjectCard({ project, t, lang, active, onOpen }: ProjectCardPro
   return (
     <Card
       className={cn(
-        "transition-colors cursor-pointer",
+        "[&]:border! transition-colors cursor-pointer",
         active
           ? "border-[var(--accent-primary)] shadow-[var(--shadow-sm)]"
           : "hover:border-[var(--border-strong)]",

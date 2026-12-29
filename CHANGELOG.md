@@ -12,6 +12,8 @@
 - **Avatare bleiben, wie sie gewählt wurden:** Der Profil-Abgleich überschreibt sie nicht mehr mit dem Projektstand. Verstellte, unpassende und doppelt vergebene Bilder sind korrigiert.
 - **Dialog „Neue Aufgabe“:** neu gestaltet; Budget, Freigabe, „Wartet auf“, „Wiederholen“, Denkaufwand und Anhänge wirken jetzt beim Ausführen.
 - **Sicherungstest:** prüft auch die laufenden Kopien ohne falschen Alarm und nennt Ungeprüftes offen.
+- **Plugin-Studio speichert wieder:** Einschalten, Speichern, Schlüssel speichern und Testlauf scheiterten mit „Input should be a valid dictionary“. Derselbe Fehler ist in Scrum, Marktradar und den Workflow-Ergebnissen behoben.
+- **Neue Studio-Regeln fest eingebaut:** fette Titel in Agenten-Kader und Showroom, Rahmen um die Projektkarten, SYNC im AI-Boardroom auf Höhe der Reiter, gleichmäßige Abstände in den Systemeinstellungen.
 - **Organigramm:** Beziehungen lassen sich ziehen und Vorgesetzte bearbeiten; Kreisbeziehungen werden abgelehnt.
 - **Korrekturen:** Bearbeiteter Mahntext wird übernommen, Bausteine der Berichtsvorlagen lassen sich umsortieren, wirkungslose Schaltflächen sind angeschlossen, „Neue Aufgabe“ und die Systemübersicht rufen die richtigen API-Adressen auf.
 

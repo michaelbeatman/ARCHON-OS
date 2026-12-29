@@ -3,37 +3,33 @@
  *
  * Exakte Originalmaße aus `static/js/operations_kanban.js` (`w-44` = 176px × 168px):
  * - Punktraster-Canvas mit geschwungenen SVG-Bézier-Verbindungslinien
- * - Runde Porträt-Avatare (`w-11 h-11`), Role-Badges, 6×6-Ports oben/unten
- * - Pointer-Drag-&-Drop (Klick ohne Drag > 4px öffnet direkt das Agenten-Detail-Modal)
- * - „Öffnen“ öffnet das Detail-Modal; „+ Aufgabe“ öffnet das Neue-Aufgabe-Modal (`opsnewtask`)
+ * - Runde Porträt-Avatare (`w-11 h-11`), Role-Badges, interaktive Ports oben/unten
+ * - Port-zu-Port-Drag erstellt Berichtslinien; Klick auf eine Linie entfernt sie
+ * - Pointer-Drag-&-Drop verschiebt Knoten (Klick ohne Drag > 4px öffnet das Miniprofil-Modal)
+ * - „Öffnen“ öffnet das Detail-Modal inkl. Vorgesetzten-Verwaltung; „+ Aufgabe“ öffnet `opsnewtask`
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Eye, Network, Plus, UserCheck, X } from "lucide-react";
+import { Eye, Network, Plus } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import type { OrgHierarchyData, OrgHierarchyNode } from "@/lib/api";
+import { NodeDetailModal } from "./NodeDetailModal";
+import {
+  addHierarchyLink,
+  removeHierarchyLink,
+  resolvePortConnection,
+  sanitizeLinks,
+  superiorMap,
+  type OrgHierarchyLink,
+  type PortSide,
+} from "./orgHierarchyLinks";
 import type { TFn } from "./shared";
+
+export { sanitizeLinks, superiorMap };
+export type { OrgHierarchyLink };
 
 export const CARD_W = 176;
 export const CARD_H = 168;
-
-/** Entfernt doppelte Links und Selbstverweise — der Server filtert genauso. */
-export function sanitizeLinks(
-  links: ReadonlyArray<{ from: string; to: string }>,
-): Array<{ from: string; to: string }> {
-  const seen = new Set<string>();
-  const out: Array<{ from: string; to: string }> = [];
-  for (const link of links) {
-    const from = String(link?.from ?? "").trim();
-    const to = String(link?.to ?? "").trim();
-    if (!from || !to || from === to) continue;
-    const key = `${from}→${to}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ from, to });
-  }
-  return out;
-}
 
 /** Gruppiert Knoten nach `tier` (1–3), aufsteigend; fehlendes Tier → 3. */
 export function groupNodesByTier(
@@ -53,19 +49,6 @@ export function groupNodesByTier(
       tier,
       nodes: [...list].sort((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id)),
     }));
-}
-
-/** Vorgesetzte je Knoten-ID aus den Links (`to` berichtet an `from`). */
-export function superiorMap(
-  links: ReadonlyArray<{ from: string; to: string }>,
-): Map<string, string[]> {
-  const map = new Map<string, string[]>();
-  for (const link of links) {
-    const list = map.get(link.to) ?? [];
-    if (!list.includes(link.from)) list.push(link.from);
-    map.set(link.to, list);
-  }
-  return map;
 }
 
 /** Auto-Layout-Fallback, falls Knoten keine gültigen x/y-Koordinaten haben. */
@@ -111,31 +94,64 @@ function roleBadgeMeta(node: OrgHierarchyNode): { label: string; cls: string } {
   return { label: "Specialist", cls: "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] border-[var(--ds-border)]" };
 }
 
+function bezierPath(x1: number, y1: number, x2: number, y2: number): string {
+  const midY = y1 + (y2 - y1) * 0.5;
+  return `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+}
+
 export interface HierarchyTreeProps {
   t: TFn;
   lang: string;
   hierarchyData: OrgHierarchyData | null;
   nodesOverride?: OrgHierarchyNode[] | null;
+  linksOverride?: OrgHierarchyLink[] | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onNodesChange?: (next: OrgHierarchyNode[]) => void;
+  onLinksChange?: (next: OrgHierarchyLink[]) => void;
+}
+
+interface ActiveConnection {
+  sourceId: string;
+  sourcePort: PortSide;
+  startX: number;
+  startY: number;
+  curX: number;
+  curY: number;
+  hoverTargetId: string | null;
 }
 
 export function HierarchyTree({
   t,
   hierarchyData,
   nodesOverride,
+  linksOverride,
   selectedId,
   onSelect,
   onNodesChange,
+  onLinksChange,
 }: HierarchyTreeProps) {
   const nodes = useMemo(
     () => ensureNodePositions(nodesOverride ?? hierarchyData?.nodes ?? []),
     [nodesOverride, hierarchyData?.nodes],
   );
-  const links = useMemo(() => sanitizeLinks(hierarchyData?.links ?? []), [hierarchyData?.links]);
+  const links = useMemo(
+    () => sanitizeLinks(linksOverride ?? hierarchyData?.links ?? []),
+    [linksOverride, hierarchyData?.links],
+  );
   const [brokenAvatars, setBrokenAvatars] = useState<Set<string>>(() => new Set());
   const [detailNodeId, setDetailNodeId] = useState<string | null>(null);
+  const [hoveredLinkKey, setHoveredLinkKey] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState<ActiveConnection | null>(null);
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const linksRef = useRef(links);
+  linksRef.current = links;
+  const onLinksChangeRef = useRef(onLinksChange);
+  onLinksChangeRef.current = onLinksChange;
+  const connectingRef = useRef<ActiveConnection | null>(null);
+
   const dragRef = useRef<{
     id: string;
     startX: number;
@@ -162,6 +178,16 @@ export function HierarchyTree({
     return m;
   }, [links]);
 
+  const flashNotice = useCallback((msg: string) => {
+    setLinkNotice(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!linkNotice) return;
+    const timer = window.setTimeout(() => setLinkNotice(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [linkNotice]);
+
   useEffect(() => {
     if (!detailNodeId) return;
     const onKey = (ev: KeyboardEvent) => {
@@ -170,6 +196,107 @@ export function HierarchyTree({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [detailNodeId]);
+
+  const applyAddLink = useCallback(
+    (from: string, to: string) => {
+      const cb = onLinksChangeRef.current;
+      if (!cb) return;
+      const res = addHierarchyLink(linksRef.current, from, to);
+      if (res.error === "cycle") {
+        flashNotice("Kreisverbindung nicht erlaubt — dieser Knoten liegt bereits in derselben Berichtslinie.");
+        return;
+      }
+      if (res.error === "duplicate") {
+        flashNotice("Diese Verbindung existiert bereits.");
+        return;
+      }
+      if (res.error === "self") return;
+      cb(res.links);
+    },
+    [flashNotice],
+  );
+
+  const applyRemoveLink = useCallback((from: string, to: string) => {
+    const cb = onLinksChangeRef.current;
+    if (!cb) return;
+    cb(removeHierarchyLink(linksRef.current, from, to));
+  }, []);
+
+  /** Konvertiert Client-Koordinaten in Canvas-Koordinaten. */
+  const toCanvasPoint = useCallback((clientX: number, clientY: number) => {
+    const el = canvasRef.current;
+    if (!el) return { x: clientX, y: clientY };
+    const rect = el.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }, []);
+
+  /** Findet die Ziel-Knoten-ID unter dem Zeiger (Port oder Karte). */
+  const findTargetNodeId = useCallback((clientX: number, clientY: number, excludeId: string): string | null => {
+    const hits = document.elementsFromPoint(clientX, clientY);
+    for (const hit of hits) {
+      const targetEl = (hit as HTMLElement).closest?.("[data-node-id]") as HTMLElement | null;
+      const id = targetEl?.dataset.nodeId;
+      if (id && id !== excludeId) return id;
+    }
+    return null;
+  }, []);
+
+  // Globale Pointer-Listener während eines aktiven Port-Drags
+  useEffect(() => {
+    if (!connecting) return;
+
+    const handleMove = (ev: PointerEvent) => {
+      const active = connectingRef.current;
+      if (!active) return;
+      const pt = toCanvasPoint(ev.clientX, ev.clientY);
+      const hoverTargetId = findTargetNodeId(ev.clientX, ev.clientY, active.sourceId);
+      const next: ActiveConnection = { ...active, curX: pt.x, curY: pt.y, hoverTargetId };
+      connectingRef.current = next;
+      setConnecting(next);
+    };
+
+    const handleUp = (ev: PointerEvent) => {
+      const active = connectingRef.current;
+      connectingRef.current = null;
+      setConnecting(null);
+      if (!active) return;
+      const targetId = findTargetNodeId(ev.clientX, ev.clientY, active.sourceId);
+      if (!targetId) return;
+      const resolved = resolvePortConnection(active.sourceId, active.sourcePort, targetId);
+      if (resolved) applyAddLink(resolved.from, resolved.to);
+    };
+
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
+    return () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+    };
+  }, [connecting !== null, toCanvasPoint, findTargetNodeId, applyAddLink]);
+
+  const handlePortPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>, node: OrgHierarchyNode, port: PortSide) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (!onLinksChange) return;
+      const startX = node.x + CARD_W / 2;
+      const startY = port === "out" ? node.y + CARD_H : node.y;
+      const next: ActiveConnection = {
+        sourceId: node.id,
+        sourcePort: port,
+        startX,
+        startY,
+        curX: startX,
+        curY: startY,
+        hoverTargetId: null,
+      };
+      connectingRef.current = next;
+      setConnecting(next);
+    },
+    [onLinksChange],
+  );
 
   const canvasSize = useMemo(() => {
     let maxX = 960;
@@ -197,7 +324,7 @@ export function HierarchyTree({
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>, node: OrgHierarchyNode) => {
-      if ((e.target as HTMLElement).closest("button")) return;
+      if ((e.target as HTMLElement).closest("button,[data-port]")) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       dragRef.current = {
         id: node.id,
@@ -255,14 +382,22 @@ export function HierarchyTree({
 
   return (
     <div className="relative w-full h-[calc(100vh-215px)] min-h-[580px] overflow-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-base)] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px]">
-      <div className="relative min-w-full min-h-full" style={{ width: canvasSize.w, height: canvasSize.h }}>
-        {/* SVG Bézier-Verbindungslinien */}
-        <svg
-          width={canvasSize.w}
-          height={canvasSize.h}
-          className="absolute inset-0 pointer-events-none"
-          aria-hidden="true"
+      {linkNotice && (
+        <div
+          role="status"
+          className="sticky top-3 left-3 z-30 w-fit max-w-md ml-3 px-3 py-1.5 rounded-lg border border-[#d42a2b]/40 bg-[var(--surface-card)] text-xs font-medium text-[var(--text-primary)] shadow-md"
         >
+          {linkNotice}
+        </div>
+      )}
+
+      <div
+        ref={canvasRef}
+        className="relative min-w-full min-h-full"
+        style={{ width: canvasSize.w, height: canvasSize.h }}
+      >
+        {/* SVG Bézier-Verbindungslinien */}
+        <svg width={canvasSize.w} height={canvasSize.h} className="absolute inset-0 pointer-events-none">
           {links.map((lk) => {
             const p = nodeById.get(lk.from);
             const c = nodeById.get(lk.to);
@@ -271,19 +406,54 @@ export function HierarchyTree({
             const y1 = p.y + CARD_H;
             const x2 = c.x + CARD_W / 2;
             const y2 = c.y;
-            const midY = y1 + (y2 - y1) * 0.5;
-            const d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+            const d = bezierPath(x1, y1, x2, y2);
+            const key = `${lk.from}->${lk.to}`;
+            const isHovered = hoveredLinkKey === key;
+            const fromLabel = p.person_name || p.name || p.id;
+            const toLabel = c.person_name || c.name || c.id;
             return (
-              <path
-                key={`${lk.from}->${lk.to}`}
-                d={d}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.6}
-                className="text-zinc-500/75 dark:text-zinc-400/75"
-              />
+              <g key={key}>
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={isHovered ? "#d42a2b" : "currentColor"}
+                  strokeWidth={isHovered ? 2.6 : 1.6}
+                  className={isHovered ? "" : "text-zinc-500/75 dark:text-zinc-400/75"}
+                />
+                {onLinksChange && (
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth={14}
+                    className="pointer-events-stroke cursor-pointer"
+                    onMouseEnter={() => setHoveredLinkKey(key)}
+                    onMouseLeave={() => setHoveredLinkKey((cur) => (cur === key ? null : cur))}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      applyRemoveLink(lk.from, lk.to);
+                    }}
+                  >
+                    <title>{`Verbindung entfernen: ${fromLabel} → ${toLabel}`}</title>
+                  </path>
+                )}
+              </g>
             );
           })}
+
+          {connecting && (
+            <path
+              d={
+                connecting.sourcePort === "out"
+                  ? bezierPath(connecting.startX, connecting.startY, connecting.curX, connecting.curY)
+                  : bezierPath(connecting.curX, connecting.curY, connecting.startX, connecting.startY)
+              }
+              fill="none"
+              stroke="#d42a2b"
+              strokeWidth={2.2}
+              strokeDasharray="6 4"
+            />
+          )}
         </svg>
 
         {/* Agenten-Kacheln (1:1 Originalmaß: w-44 = 176px × 168px) */}
@@ -294,23 +464,41 @@ export function HierarchyTree({
           const avatarSrc = node.avatar || `/static/avatars/${encodeURIComponent(node.id)}.png`;
           const avatarOk = !brokenAvatars.has(node.id);
           const isSelected = selectedId === node.id || detailNodeId === node.id;
+          const isConnectTarget = connecting?.hoverTargetId === node.id;
           const tasks = Number(node.active_tasks ?? 0);
 
           return (
             <div
               key={node.id}
+              data-node-id={node.id}
               onPointerDown={(e) => handlePointerDown(e, node)}
               onPointerMove={handlePointerMove}
               onPointerUp={() => handlePointerUp(node.id)}
               style={{ left: node.x, top: node.y, width: CARD_W, height: CARD_H }}
               className={`absolute select-none rounded-2xl bg-[var(--ds-bg-surface)] border transition-shadow cursor-pointer flex flex-col justify-between shadow-sm hover:shadow-md hover:border-[var(--ds-accent)] ${
-                isSelected ? "border-[var(--ds-accent)] ring-2 ring-[var(--ds-accent)]/25" : "border-[var(--ds-border)]"
+                isConnectTarget
+                  ? "border-[#d42a2b] ring-2 ring-[#d42a2b]/40 shadow-md"
+                  : isSelected
+                    ? "border-[var(--ds-accent)] ring-2 ring-[var(--ds-accent)]/25"
+                    : "border-[var(--ds-border)]"
               }`}
             >
-              {/* Oberer Port */}
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[var(--surface-card)] border-2 border-slate-400 flex items-center justify-center shadow-xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
-              </span>
+              {/* Oberer Port (Eingang: berichtet an Vorgesetzten) */}
+              <button
+                type="button"
+                data-port="in"
+                data-node-id={node.id}
+                onPointerDown={(e) => handlePortPointerDown(e, node, "in")}
+                title="Eingang (zieht zu Vorgesetztem)"
+                aria-label={`Eingangsport von ${displayName}`}
+                className={`absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[var(--surface-card)] border-2 flex items-center justify-center shadow-xs transition-transform ${
+                  onLinksChange
+                    ? "cursor-crosshair border-slate-400 hover:border-[#d42a2b] hover:scale-125"
+                    : "border-slate-400 pointer-events-none"
+                } ${isConnectTarget ? "border-[#d42a2b] scale-125" : ""}`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-500 pointer-events-none" />
+              </button>
 
               {/* Kopfzeile: Badge + Tasks */}
               <div className="px-2 py-1 border-b border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono font-sans!">
@@ -333,16 +521,22 @@ export function HierarchyTree({
                       className="w-11 h-11 rounded-full object-cover border-2 border-[var(--border-subtle)] shadow-xs bg-zinc-100 pointer-events-none"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-full bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] dark:text-[var(--ds-accent)] flex items-center justify-center text-xs font-bold border-2 border-[var(--border-subtle)]">
+                    <div className="w-11 h-11 rounded-full bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] flex items-center justify-center text-xs font-bold border-2 border-[var(--border-subtle)]">
                       {initialsOf(displayName)}
                     </div>
                   )}
                   <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[var(--surface-card)]" />
                 </div>
-                <p className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate w-full px-0.5" title={displayName}>
+                <p
+                  className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate w-full px-0.5"
+                  title={displayName}
+                >
                   {displayName}
                 </p>
-                <p className="text-xs font-mono font-sans! text-[var(--text-muted)] leading-tight truncate w-full px-0.5" title={subtitle}>
+                <p
+                  className="text-xs font-mono font-sans! text-[var(--text-muted)] leading-tight truncate w-full px-0.5"
+                  title={subtitle}
+                >
                   {subtitle || "Spezialist"}
                 </p>
               </div>
@@ -373,10 +567,22 @@ export function HierarchyTree({
                 </button>
               </div>
 
-              {/* Unterer Port */}
-              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[var(--surface-card)] border-2 border-slate-400 flex items-center justify-center shadow-xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
-              </span>
+              {/* Unterer Port (Ausgang: Vorgesetzter von Unterstelltem) */}
+              <button
+                type="button"
+                data-port="out"
+                data-node-id={node.id}
+                onPointerDown={(e) => handlePortPointerDown(e, node, "out")}
+                title="Ausgang (zieht zu Unterstelltem)"
+                aria-label={`Ausgangsport von ${displayName}`}
+                className={`absolute -bottom-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[var(--surface-card)] border-2 flex items-center justify-center shadow-xs transition-transform ${
+                  onLinksChange
+                    ? "cursor-crosshair border-slate-400 hover:border-[#d42a2b] hover:scale-125"
+                    : "border-slate-400 pointer-events-none"
+                } ${isConnectTarget ? "border-[#d42a2b] scale-125" : ""}`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-500 pointer-events-none" />
+              </button>
             </div>
           );
         })}
@@ -384,157 +590,21 @@ export function HierarchyTree({
 
       {/* Agenten-Knoten Detail-Modal (öffnet bei Card-Klick oder „Öffnen“) */}
       {detailNode && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setDetailNodeId(null)}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-2xl p-5 space-y-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                {!brokenAvatars.has(detailNode.id) ? (
-                  <img
-                    src={detailNode.avatar || `/static/avatars/${encodeURIComponent(detailNode.id)}.png`}
-                    alt={detailNode.person_name || detailNode.name || detailNode.id}
-                    className="w-14 h-14 rounded-full object-cover border-2 border-[var(--border-subtle)] shrink-0"
-                  />
-                ) : (
-                  <div className="w-14 h-14 rounded-full bg-[var(--ds-bg-subtle)] text-[var(--ds-accent)] flex items-center justify-center text-sm font-bold shrink-0">
-                    {initialsOf(detailNode.person_name || detailNode.name || detailNode.id)}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-[var(--text-primary)] truncate">
-                    {detailNode.person_name || detailNode.name || detailNode.id}
-                  </h3>
-                  <p className="text-xs font-mono font-sans! text-[var(--text-muted)] truncate">
-                    {detailNode.name || detailNode.role || detailNode.id}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span className="px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-xs font-mono font-sans!">
-                      ID: {detailNode.id}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-xs font-mono font-sans!">
-                      Tier {detailNode.tier ?? 3}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] text-xs font-mono font-sans!">
-                      {detailNode.active_tasks ?? 0} aktive Tasks
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailNodeId(null)}
-                className="p-1.5 rounded-lg hover:bg-[var(--surface-muted)] text-[var(--text-muted)] cursor-pointer"
-                title="Schließen"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xs bg-[var(--surface-base)] rounded-xl p-3 border border-[var(--border-subtle)]">
-              <div>
-                <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)] block">Domäne / Kategorie</span>
-                <span className="font-medium text-[var(--text-primary)]">{detailNode.category || "—"}</span>
-              </div>
-              <div>
-                <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)] block">Modell / Provider</span>
-                <span className="font-mono font-sans! text-xs text-[var(--text-primary)]">
-                  {detailNode.model || "Standard"} {detailNode.provider ? `(${detailNode.provider})` : ""}
-                </span>
-              </div>
-            </div>
-
-            {/* Berichtslinien */}
-            <div className="space-y-2 text-xs">
-              <div>
-                <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)] flex items-center gap-1 mb-1">
-                  <ArrowUpRight className="w-3 h-3" /> Berichtet an (Vorgesetzte)
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(superiors.get(detailNode.id) ?? []).length === 0 ? (
-                    <span className="text-xs text-[var(--text-muted)]">Oberste Führungsebene (Apex)</span>
-                  ) : (
-                    (superiors.get(detailNode.id) ?? []).map((pid) => {
-                      const pn = nodeById.get(pid);
-                      return (
-                        <button
-                          key={pid}
-                          type="button"
-                          onClick={() => openNodeDetail(pid)}
-                          className="px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:border-[#d42a2b] text-xs font-medium cursor-pointer"
-                        >
-                          {pn?.person_name || pn?.name || pid}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <span className="text-xs font-mono font-sans! uppercase text-[var(--text-muted)] flex items-center gap-1 mb-1">
-                  <ArrowDownRight className="w-3 h-3" /> Direktberichte (Unterstellte)
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(subordinates.get(detailNode.id) ?? []).length === 0 ? (
-                    <span className="text-xs text-[var(--text-muted)]">Keine direkt unterstellten Agenten</span>
-                  ) : (
-                    (subordinates.get(detailNode.id) ?? []).map((cid) => {
-                      const cn = nodeById.get(cid);
-                      return (
-                        <button
-                          key={cid}
-                          type="button"
-                          onClick={() => openNodeDetail(cid)}
-                          className="px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-base)] hover:border-[#d42a2b] text-xs font-medium cursor-pointer"
-                        >
-                          {cn?.person_name || cn?.name || cid}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
-              <a
-                href="/app/agenten-kader"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--surface-muted)] text-xs font-medium text-[var(--text-primary)]"
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                Im Agenten-Kader öffnen
-              </a>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDetailNodeId(null)}
-                  className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--surface-muted)] text-xs font-medium cursor-pointer"
-                >
-                  Schließen
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const id = detailNode.id;
-                    setDetailNodeId(null);
-                    openNewTaskForNode(id);
-                  }}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#d42a2b] hover:bg-[#b82223] text-white text-xs font-semibold cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Neue Aufgabe
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <NodeDetailModal
+          detailNode={detailNode}
+          nodes={nodes}
+          links={links}
+          nodeById={nodeById}
+          superiors={superiors.get(detailNode.id) ?? []}
+          subordinates={subordinates.get(detailNode.id) ?? []}
+          avatarBroken={brokenAvatars.has(detailNode.id)}
+          initials={initialsOf(detailNode.person_name || detailNode.name || detailNode.id)}
+          onClose={() => setDetailNodeId(null)}
+          onOpenNode={openNodeDetail}
+          onOpenNewTask={openNewTaskForNode}
+          onAddSuperior={onLinksChange ? applyAddLink : undefined}
+          onRemoveLink={onLinksChange ? applyRemoveLink : undefined}
+        />
       )}
     </div>
   );

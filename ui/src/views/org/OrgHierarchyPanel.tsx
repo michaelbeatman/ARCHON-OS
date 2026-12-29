@@ -22,7 +22,7 @@ import type {
   OrgHierarchySavePayload,
 } from "@/lib/api";
 import { Banner, ConfirmReset, ErrorBanner } from "./Feedback";
-import { alignNodesToGrid, HierarchyTree } from "./HierarchyTree";
+import { alignNodesToGrid, HierarchyTree, sanitizeLinks, type OrgHierarchyLink } from "./HierarchyTree";
 import { TeamCards } from "./TeamCards";
 import type { OrgError } from "./errors";
 import type { TFn } from "./shared";
@@ -63,23 +63,38 @@ export function OrgHierarchyPanel({
   const [mode, setMode] = useState<HierarchyMode>("tree");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draftNodes, setDraftNodes] = useState<OrgHierarchyNode[] | null>(null);
+  const [draftLinks, setDraftLinks] = useState<OrgHierarchyLink[] | null>(null);
+  const [dirty, setDirty] = useState(false);
   const [confirmStep, setConfirmStep] = useState<"idle" | "armed">("idle");
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
 
   useEffect(() => {
     setDraftNodes(hierarchyData?.nodes ?? null);
+    setDraftLinks(hierarchyData?.links ?? null);
+    setDirty(false);
   }, [hierarchyData]);
 
-  /** Speichert den aktuellen (ggf. per Drag-&-Drop geaenderten) Stand. */
+  const handleNodesChange = useCallback((next: OrgHierarchyNode[]) => {
+    setDraftNodes(next);
+    setDirty(true);
+  }, []);
+
+  const handleLinksChange = useCallback((next: OrgHierarchyLink[]) => {
+    setDraftLinks(next);
+    setDirty(true);
+  }, []);
+
+  /** Speichert den aktuellen (ggf. per Drag-&-Drop oder Modal geänderten) Stand. */
   const handleSave = useCallback(async () => {
     if (!hierarchyData) return;
     const payload: OrgHierarchySavePayload = {
       nodes: draftNodes ?? hierarchyData.nodes,
-      links: hierarchyData.links,
+      links: sanitizeLinks(draftLinks ?? hierarchyData.links),
       canvas_width: hierarchyData.canvas_width,
       canvas_height: hierarchyData.canvas_height,
     };
     const ok = await onSave(payload);
+    if (ok) setDirty(false);
     setNotice(
       ok
         ? {
@@ -97,7 +112,7 @@ export function OrgHierarchyPanel({
             ),
           },
     );
-  }, [hierarchyData, onSave, t]);
+  }, [draftLinks, draftNodes, hierarchyData, onSave, t]);
 
   const handleConfirmReset = useCallback(async () => {
     const next = await onReset();
@@ -143,13 +158,18 @@ export function OrgHierarchyPanel({
             : t("ui.org.hierarchy_default", "Standard-Hierarchie")}
         </Badge>
 
+        {dirty && <Badge tone="warning">Ungespeichert</Badge>}
+
         <div className="flex-1" />
 
         {mode === "tree" && (
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => setDraftNodes((prev) => alignNodesToGrid(prev ?? hierarchyData?.nodes ?? []))}
+            onClick={() => {
+              setDraftNodes((prev) => alignNodesToGrid(prev ?? hierarchyData?.nodes ?? []));
+              setDirty(true);
+            }}
             disabled={!hierarchyData}
             title="Alle Knoten sauber am 20px-Raster ausrichten"
           >
@@ -228,9 +248,11 @@ export function OrgHierarchyPanel({
           lang={lang}
           hierarchyData={hierarchyData}
           nodesOverride={draftNodes}
+          linksOverride={draftLinks}
           selectedId={selectedId}
           onSelect={setSelectedId}
-          onNodesChange={setDraftNodes}
+          onNodesChange={handleNodesChange}
+          onLinksChange={handleLinksChange}
         />
       )}
     </div>

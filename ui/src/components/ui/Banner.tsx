@@ -17,19 +17,19 @@ export interface BannerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
 
 const TONE_CLASSES: Record<BannerTone, { box: string; icon: React.ReactNode }> = {
   info: {
-    box: "border-[color-mix(in_srgb,var(--ds-info)_45%,transparent)] bg-[var(--ds-info-soft)] text-[var(--ds-info)]",
+    box: "border-[color-mix(in_srgb,var(--ds-info)_30%,transparent)] border-l-[3px] border-l-[var(--ds-info)] bg-[var(--ds-info-soft)] text-[var(--ds-info)]",
     icon: <Info className="h-4 w-4 shrink-0" aria-hidden />,
   },
   success: {
-    box: "border-[color-mix(in_srgb,var(--ds-success)_45%,transparent)] bg-[var(--ds-success-soft)] text-[var(--ds-success)]",
+    box: "border-[color-mix(in_srgb,var(--ds-success)_30%,transparent)] border-l-[3px] border-l-[var(--ds-success)] bg-[var(--ds-success-soft)] text-[var(--ds-success)]",
     icon: <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />,
   },
   warning: {
-    box: "border-[color-mix(in_srgb,var(--ds-warning)_45%,transparent)] bg-[var(--ds-warning-soft)] text-[var(--ds-warning)]",
+    box: "border-[color-mix(in_srgb,var(--ds-warning)_30%,transparent)] border-l-[3px] border-l-[var(--ds-warning)] bg-[var(--ds-warning-soft)] text-[var(--ds-warning)]",
     icon: <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />,
   },
   danger: {
-    box: "border-[color-mix(in_srgb,var(--ds-danger)_45%,transparent)] bg-[var(--ds-danger-soft)] text-[var(--ds-danger)]",
+    box: "border-[color-mix(in_srgb,var(--ds-danger)_30%,transparent)] border-l-[3px] border-l-[var(--ds-danger)] bg-[var(--ds-danger-soft)] text-[var(--ds-danger)]",
     icon: <AlertOctagon className="h-4 w-4 shrink-0" aria-hidden />,
   },
 };
@@ -43,7 +43,7 @@ export function Banner({ tone = "info", title, description, action, onDismiss, c
   return (
     <div
       role={tone === "danger" || tone === "warning" ? "alert" : "status"}
-      className={cn("os-banner flex items-start gap-2.5 rounded-[var(--ds-radius-md)] border px-3 py-2.5", t.box, className)}
+      className={cn("os-banner flex w-full items-start gap-2.5 rounded-[var(--ds-radius-md)] border p-3", t.box, className)}
       {...props}
     >
       <span className="mt-0.5">{t.icon}</span>

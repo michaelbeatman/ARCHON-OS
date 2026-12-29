@@ -22,16 +22,28 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
     "bg-[var(--ds-accent-soft)] text-[var(--ds-accent)] border-[var(--ds-accent)]/30",
 };
 
-export function Badge({ className, tone = "neutral", ...props }: BadgeProps) {
+const DOT_CLASSES: Record<BadgeTone, string> = {
+  neutral: "bg-[var(--ds-text-muted)]",
+  success: "bg-[var(--ds-success)]",
+  warning: "bg-[var(--ds-warning)]",
+  danger: "bg-[var(--ds-danger)]",
+  info: "bg-[var(--ds-info)]",
+  accent: "bg-[var(--ds-accent)]",
+};
+
+export function Badge({ className, tone = "neutral", children, ...props }: BadgeProps) {
   return (
     <span
       data-testid="ui.badge"
       className={cn(
-        "font-mono font-sans! os-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] border text-xs font-semibold leading-none whitespace-nowrap",
+        "os-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] border text-xs font-medium leading-none whitespace-nowrap",
         TONE_CLASSES[tone],
         className,
       )}
       {...props}
-    />
+    >
+      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", DOT_CLASSES[tone])} aria-hidden />
+      {children}
+    </span>
   );
 }

@@ -248,3 +248,35 @@ body {
 #root #view-mission-control > div:nth-child(2) {
   margin: 0 !important;
 }
+
+/* UI-Paket 1 (A8 & F1): Ruhige Chat-Blasen (beide 14 px, Nutzer hellgrau, Antwort ohne Kasten)
+   und uebernommene Grunddesign-Praeferenzen (14 px Markdown, ruhige Sidebar) rein ueber Tokens. */
+.os-markdown {
+  font-size: 14px;
+}
+
+.os-chat-bubble {
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: none;
+}
+
+.os-chat-bubble-user {
+  font-size: 14px;
+  background-color: var(--ds-bg-subtle);
+  color: var(--ds-text-primary);
+  border: 1px solid var(--ds-border);
+}
+
+.os-chat-bubble-assistant {
+  font-size: 14px;
+  background-color: transparent;
+  color: var(--ds-text-primary);
+  border: none;
+  box-shadow: none;
+}
+
+#archon-sidebar-footer,
+#archon-sidebar-identity {
+  border-color: var(--ds-border);
+}

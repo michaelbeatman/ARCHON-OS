@@ -99,6 +99,19 @@ STRICT_WRITE_ONLY_PREFIXES: Tuple[str, ...] = (
     "/api/v2/workflows/dag/run",
 )
 
+# Reine Statusabfragen der Oberflaeche: Ein Seitenaufruf holt mehrere davon
+# gleichzeitig. Im engen Topf sperrten sie nach wenigen Klicks auch Anlegen und
+# Pruefen eines Passkeys. Nur exakt diese Pfade und nur lesend; Anmelden,
+# Passkey-Schritte und alle Aenderungen bleiben im engen Topf.
+LIGHT_READ_PATHS = frozenset({
+    "/api/auth/status",
+    "/api/auth/me",
+    "/api/auth/users",
+    "/api/auth/passkey/config",
+    "/api/auth/passkey/mobile-access",
+    "/api/auth/agent-authenticator/policy",
+})
+
 # Muss immer antworten bzw. wird nicht als "Nutzung" gezaehlt.
 EXEMPT_PREFIXES: Tuple[str, ...] = (
     "/health",
@@ -300,6 +313,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     @staticmethod
     def _strict(path: str, method: str = "POST") -> bool:
+        if method in ("GET", "HEAD") and path in LIGHT_READ_PATHS:
+            return False
         if method in ("GET", "HEAD") and any(path.startswith(p) for p in STRICT_WRITE_ONLY_PREFIXES):
             return False
         return any(path.startswith(p) for p in STRICT_PREFIXES)
@@ -348,7 +363,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Strict-Bucket (20/min) beliebig umgehen. Jetzt: verifizierte Session
         # (siehe _verified_principal), sonst konstanter anon-Bucket pro IP.
         _principal = _verified_principal(request)
-        bucket_key = (self._client_key(request), _principal, "strict" if strict else "default")
+        # Anmeldung und Passkey haben ihren eigenen engen Topf, sonst leeren ihn
+        # Chat und Update-Pruefungen mit und man kommt nicht mehr hinein.
+        kind = "default" if not strict else "auth" if path.startswith("/api/auth") else "strict"
+        bucket_key = (self._client_key(request), _principal, kind)
 
         with self._lock:
             bucket = self._buckets.get(bucket_key)

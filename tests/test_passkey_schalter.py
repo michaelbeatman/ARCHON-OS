@@ -119,3 +119,31 @@ def test_mit_bauartliste_bleibt_der_nachweis_pflicht(normal, monkeypatch):
     monkeypatch.setenv("ARCHON_PASSKEY_AAGUID_ALLOWLIST", w.AAGUID.hex())
     with pytest.raises(ValueError, match="Attestation"):
         _registrieren("u1")
+
+
+# --- Bremse: Statusabfragen duerfen Anlegen und Testen nicht aussperren ---
+
+def test_statusabfragen_sperren_die_passkey_schritte_nicht():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from utils.rate_limit import LIGHT_READ_PATHS, RateLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(RateLimitMiddleware, default_limit=600, strict_limit=20)
+
+    @app.api_route("/{path:path}", methods=["GET", "POST"])
+    def ok(path: str):
+        return {"ok": True}
+
+    client = TestClient(app)
+    for _ in range(10):
+        for path in sorted(LIGHT_READ_PATHS):
+            assert client.get(path).status_code == 200
+    while client.post("/api/chat").status_code == 200:
+        pass
+    assert client.post("/api/auth/passkey/register/options").status_code == 200
+    codes = [client.post("/api/auth/login").status_code for _ in range(25)]
+    assert codes.count(200) <= 20 and codes[-1] == 429
+    assert client.post("/api/auth/passkey/config").status_code == 429
+    assert client.get("/api/auth/irgendwas").status_code == 429

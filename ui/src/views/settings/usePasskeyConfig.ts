@@ -38,6 +38,8 @@ export interface UsePasskeyConfig {
   targetUserId: string;
   setTargetUserId: (userId: string) => void;
   isLoading: boolean;
+  /** False until the server answered: "no passkey" must never be shown for "could not load". */
+  isLoaded: boolean;
   isSaving: boolean;
   error: SettingsError | null;
   message: string | null;
@@ -66,6 +68,7 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
   const [config, setConfig] = useState<PasskeyConfig>(EMPTY_PASSKEY_CONFIG);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<SettingsError | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -86,7 +89,9 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
         `${PASSKEY_CONFIG_API}?user_id=${encodeURIComponent(targetUserId)}`,
       );
       setConfig({ ...EMPTY_PASSKEY_CONFIG, ...data });
+      setIsLoaded(true);
     } catch (err) {
+      setIsLoaded(false);
       setError(toSettingsError(friendlyPasskeyError(err), "Passkey-Konfiguration konnte nicht geladen werden."));
       setConfig(EMPTY_PASSKEY_CONFIG);
     } finally {
@@ -240,6 +245,7 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
     targetUserId,
     setTargetUserId: setSelectedUserId,
     isLoading,
+    isLoaded,
     isSaving,
     error,
     message,

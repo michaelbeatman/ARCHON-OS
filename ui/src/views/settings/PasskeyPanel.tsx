@@ -69,7 +69,7 @@ export function PasskeyPanel({
       actions={
         <>
           <Badge tone={config.has_credentials ? "success" : "neutral"}>
-            {credentials.length} {t("view.settings.passkey_count", "Passkeys")}
+            {state.isLoaded ? credentials.length : "?"} {t("view.settings.passkey_count", "Passkeys")}
           </Badge>
           <Button size="xs" variant="ghost" onClick={() => void state.reload()} disabled={state.isLoading}>
             {t("view.settings.reload", "Neu laden")}
@@ -119,6 +119,13 @@ export function PasskeyPanel({
 
       {state.isLoading ? (
         <LoadingBlock t={t} label={t("view.settings.passkey_loading", "Lädt Passkey-Konfiguration…")} />
+      ) : !state.isLoaded ? (
+        <p className="text-xs leading-snug text-[var(--status-warning)]">
+          {t(
+            "view.settings.passkey_not_loaded",
+            "Deine Passkeys konnten gerade nicht geladen werden. Es ist nichts gelöscht. Bitte die Seite in einer Minute neu laden.",
+          )}
+        </p>
       ) : (
         <div className="space-y-3">
           <CheckRow

@@ -20,6 +20,7 @@ const TITLE: Record<SettingsErrorKind, { key: string; fallback: string }> = {
   admin_required: { key: "view.settings.err_title_admin", fallback: "Admin-Session erforderlich (503)" },
   not_found: { key: "view.settings.err_title_notfound", fallback: "Nicht gefunden (404)" },
   bad_request: { key: "view.settings.err_title_bad_input", fallback: "Eingabe abgelehnt (400/422)" },
+  rate_limited: { key: "view.settings.err_title_rate", fallback: "Kurz zu viele Anfragen (429)" },
   network: { key: "view.settings.err_title_network", fallback: "Verbindungsfehler" },
   unknown: { key: "view.settings.err_title_unknown", fallback: "Unerwarteter Fehler" },
 };
@@ -47,6 +48,10 @@ const HINT: Record<SettingsErrorKind, { key: string; fallback: string }> = {
     key: "view.settings.err_hint_bad_input",
     fallback: "Der Server hat die Eingaben abgelehnt — Werte prüfen und erneut senden.",
   },
+  rate_limited: {
+    key: "view.settings.err_hint_rate",
+    fallback: "Es wurde nichts geändert. Bitte eine Minute warten und dann neu laden.",
+  },
   network: {
     key: "view.settings.err_hint_network",
     fallback: "Der Server ist nicht erreichbar oder die Anfrage wurde abgebrochen.",
@@ -66,7 +71,7 @@ export function errorHint(kind: SettingsErrorKind, t: TFn): string {
 
 /** Permission walls get the warning palette, real failures the danger one. */
 export function errorTone(kind: SettingsErrorKind): "warning" | "danger" {
-  return kind === "unauthenticated" || kind === "forbidden" || kind === "admin_required"
+  return kind === "unauthenticated" || kind === "forbidden" || kind === "admin_required" || kind === "rate_limited"
     ? "warning"
     : "danger";
 }

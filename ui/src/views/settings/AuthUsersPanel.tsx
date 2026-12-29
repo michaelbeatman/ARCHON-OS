@@ -46,7 +46,7 @@ export function AuthModePanel({ state, t }: { state: UseAuthPasskey; t: TFn }) {
           "Multi-User aktiv (Login erforderlich)",
         )}
       />
-      {!state.isAdmin && (
+      {state.me && !state.isAdmin && (
         <p className="text-xs leading-snug text-[var(--text-muted)]">
           {t(
             "view.settings.auth_admin_only",

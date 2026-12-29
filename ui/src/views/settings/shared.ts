@@ -151,6 +151,7 @@ export type SettingsErrorKind =
   | "admin_required"
   | "not_found"
   | "bad_request"
+  | "rate_limited"
   | "network"
   | "unknown";
 
@@ -167,6 +168,7 @@ export function classifyStatus(status: number): SettingsErrorKind {
   if (status === 503) return "admin_required";
   if (status === 404) return "not_found";
   if (status === 400 || status === 422) return "bad_request";
+  if (status === 429) return "rate_limited";
   return "unknown";
 }
 

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Fingerprint, IdCard, LayoutDashboard, MessageSquare, Monitor, RefreshCw, Store, Workflow, Wrench, X } from "lucide-react";
+import { Fingerprint, IdCard, LayoutDashboard, MessageSquare, Monitor, Plus, RefreshCw, ScrollText, Store, Workflow, Wrench } from "lucide-react";
 import { menuTitle } from "@/nav/navigation";
 import { apiFetch } from "@/lib/api";
-import { PageHeader, PageShell, Skeleton, Tabs, type TabItem } from "@/components/ui";
+import { Button, Chip, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { openDialog } from "@/lib/navigate";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { Banner, ErrorBanner, GateBanner } from "@/views/profiles/Feedback";
+import { ErrorBanner, GateBanner } from "@/views/profiles/Feedback";
+import { AgentLogDialog } from "@/views/profiles/AgentLogDialog";
 import { HeaderAvatarOverlay } from "@/views/profiles/HeaderAvatarOverlay";
 import { ProfileActionBar } from "@/views/profiles/ProfileActionBar";
-import { ProfileActivityPanel } from "@/views/profiles/ProfileActivityPanel";
 import { ProfileChatTab } from "@/views/profiles/ProfileChatTab";
 import { ProfileDeleteDialog } from "@/views/profiles/ProfileDeleteDialog";
 import { ProfileBotScreenTab } from "@/views/profiles/ProfileBotScreenTab";
@@ -21,23 +22,24 @@ import { ProfilePersonalakteTab } from "@/views/profiles/ProfilePersonalakteTab"
 import { ProfileSkillsTab } from "@/views/profiles/ProfileSkillsTab";
 import { ProfileSoulTab } from "@/views/profiles/ProfileSoulTab";
 import { useAgentProfiles, type SaveProfilePayload } from "@/views/profiles/useAgentProfiles";
+import { useAgentLog } from "@/views/profiles/useAgentLog";
+import { usePersonalakte } from "@/views/profiles/usePersonalakte";
 import { useSoul } from "@/views/profiles/useSoul";
 import {
   EMPTY_FILTER,
   isLockedProfile,
+  normalizeStatus,
+  personLabel,
+  roleName,
   type ProfileFilterState,
 } from "@/views/profiles/shared";
 
 /**
- * Agenten-Kader — native 8-Tab-Shell (Paket 5a).
+ * Agenten-Kader: links die Agenten, rechts der gewählte mit acht Reitern.
  *
- * Layout: Kopf (KPIs + „Neues Profil"), Tab-Leiste, links die Kader-Liste
- * (immer sichtbar), rechts das Detail mit den Tabs Übersicht /
- * Personalakte / SOUL / Fähigkeiten / Chat / BotScreen / Marktplatz /
- * Operations. Alle Detail-Tabs bleiben gemountet (versteckt statt
- * Unmount), damit Drafts Tab-Wechsel überleben (§3.3) — Lazy-Mount beim
- * ersten Besuch. BotScreen/Marktplatz/Operations sind ehrlich als
- * „folgt in Paket 5c" markiert (keine Fake-Buttons).
+ * Alle Reiter bleiben nach dem ersten Besuch gemountet (versteckt statt Unmount),
+ * damit Entwürfe den Wechsel überleben. Die Fußleiste speichert alles zusammen:
+ * Übersicht, SOUL und Personalakte.
  */
 type ShellTab = "overview" | "personalakte" | "soul" | "skills" | "chat" | "botscreen" | "marketplace" | "operations";
 
@@ -64,6 +66,25 @@ export function AgentProfilesView() {
   const tab: ShellTab = profileLocked ? "overview" : chosenTab;
 
   const soul = useSoul(dataId);
+  const akte = usePersonalakte(dataId);
+  const log = useAgentLog(dataId, 24);
+  const [logOpen, setLogOpen] = useState(false);
+
+  // Sprung von außen, zum Beispiel vom Dashboard: ?agent=<id>
+  const { profiles, select } = controller;
+  useEffect(() => {
+    const follow = () => {
+      const wanted = new URLSearchParams(window.location.search).get("agent");
+      const hit = wanted ? profiles.find((p) => p.id === wanted) : undefined;
+      if (!hit) return;
+      select(hit.id);
+      setFilter({ ...EMPTY_FILTER, status: isLockedProfile(hit) ? "inactive" : "active" });
+      window.history.replaceState(null, "", window.location.pathname);
+    };
+    follow();
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, [profiles, select]);
 
   // Live laufende Gateway-Profile laden (wie Legacy isProfileDeployedActive -> "Aktiv (1)")
   useEffect(() => {
@@ -98,7 +119,7 @@ export function AgentProfilesView() {
     setFilter((current) => ({ ...current, ...patch }));
   }, []);
 
-  const resetFilters = useCallback(() => setFilter(EMPTY_FILTER), []);
+  const resetFilters = useCallback(() => setFilter((current) => ({ ...EMPTY_FILTER, status: current.status })), []);
 
   const onTabChange = useCallback((next: ShellTab) => {
     setTab(next);
@@ -111,10 +132,19 @@ export function AgentProfilesView() {
   }, []);
 
   const handleSave = useCallback(
-    (payload: SaveProfilePayload) => {
-      void controller.save(payload).then((res) => {
-        if (res.ok) setAvatarDraft(null);
-      });
+    async (payload: SaveProfilePayload) => {
+      const before = controller.profiles.find((p) => p.id === payload.id);
+      const newModel =
+        before &&
+        (before.model !== payload.model || before.provider !== payload.provider || (before.reasoning_level ?? "high") !== payload.reasoning_level);
+      // Das Modell hat einen eigenen Weg bis in die Hermes-Konfiguration.
+      if (newModel) {
+        const set = await controller.setModel(payload.id, payload.provider, payload.model, payload.reasoning_level);
+        if (!set.ok) return false;
+      }
+      const res = await controller.save(payload);
+      if (res.ok) setAvatarDraft(null);
+      return res.ok;
     },
     [controller],
   );
@@ -133,13 +163,6 @@ export function AgentProfilesView() {
       void controller.uploadAvatar(profileId, dataUrl).then((res) => {
         if (res.ok) setAvatarDraft(null);
       });
-    },
-    [controller],
-  );
-
-  const handleModelCommit = useCallback(
-    (profileId: string, provider: string, model: string, reasoningLevel: string) => {
-      void controller.setModel(profileId, provider, model, reasoningLevel);
     },
     [controller],
   );
@@ -182,18 +205,54 @@ export function AgentProfilesView() {
 
   const editorHandleRef = useRef<ProfileEditorHandle | null>(null);
   const [editorState, setEditorState] = useState<EditorState>({ dirty: false, invalid: true });
-  // Kurze Meldungen passen unter die Überschrift, lange stehen darunter als Box.
-  const shortNotice = controller.notice && controller.notice.length <= 60 ? controller.notice : null;
-  const longNotice = shortNotice ? null : controller.notice;
   const handleNewProfile = () => {
     controller.createDraft();
     onTabChange("overview");
   };
 
-  // Der große Avatar hängt aus dem Kopf in die Arbeitsfläche. Die Übersicht rückt dafür ihre
-  // erste Zeile ein, alle anderen Reiter beginnen darunter.
-  const paneClass = (id: ShellTab) =>
-    tab !== id ? "hidden" : cn("flex min-h-0 flex-1 flex-col overflow-hidden", id !== "overview" && "pt-9");
+  const [savingAll, setSavingAll] = useState(false);
+  const [savedAt, setSavedAt] = useState(0);
+  useEffect(() => {
+    if (!savedAt) return;
+    const timer = window.setTimeout(() => setSavedAt(0), 3000);
+    return () => window.clearTimeout(timer);
+  }, [savedAt]);
+  const busy = controller.busy || savingAll;
+  const dirty = editorState.dirty || soul.dirty || akte.dirty;
+
+  /** Speichert alle geänderten Teile. Beim ersten Fehler geht der betroffene Reiter auf. */
+  const saveAll = async () => {
+    setSavingAll(true);
+    try {
+      const parts: Array<[ShellTab, boolean, () => Promise<boolean>]> = [
+        ["overview", editorState.dirty, async () => (await editorHandleRef.current?.save()) ?? false],
+        ["soul", soul.dirty, soul.save],
+        ["personalakte", akte.dirty, akte.save],
+      ];
+      for (const [part, changed, save] of parts) {
+        if (changed && !(await save())) {
+          onTabChange(part);
+          return;
+        }
+      }
+      setSavedAt(Date.now());
+    } finally {
+      setSavingAll(false);
+    }
+  };
+  const resetAll = () => {
+    editorHandleRef.current?.reset();
+    setAvatarDraft(null);
+    soul.reset();
+    akte.reset();
+  };
+
+  const selected = controller.selected;
+  const live = Boolean(selected && liveActiveIds.has(selected.id));
+  const state = profileLocked ? "Pausiert" : live ? "Arbeitet" : selected && normalizeStatus(selected.status) === "standby" ? "Bereit im Hintergrund" : "Bereit";
+  const errorCount = log.data?.errors ?? 0;
+  const status = savedAt ? "Gespeichert" : controller.notice;
+  const paneClass = (id: ShellTab) => (tab !== id ? "hidden" : "flex min-h-0 flex-1 flex-col overflow-hidden");
 
   return (
     <PageShell
@@ -203,25 +262,10 @@ export function AgentProfilesView() {
         <PageHeader
           className="kader-kopf relative z-20 overflow-visible border-b-0"
           compactTitle
-          boldTitle
           title={menuTitle("/agenten-kader")}
           subtitle={
-            // Zeile immer belegen, damit die Überschrift beim Melden nicht springt.
-            <span id="agent-status-message" role="status" className="flex min-h-4 items-center gap-1 text-[var(--ds-success)]">
-              {shortNotice && (
-                <>
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span className="truncate" title={shortNotice}>{shortNotice}</span>
-                  <button
-                    type="button"
-                    onClick={controller.dismissNotice}
-                    aria-label={t("ui.common.close", "Schließen")}
-                    className="shrink-0 cursor-pointer opacity-70 hover:opacity-100"
-                  >
-                    <X className="h-3 w-3" aria-hidden />
-                  </button>
-                </>
-              )}
+            <span id="agent-status-message" role="status" className={status ? "text-[var(--ds-success)]" : undefined} title={status ?? undefined}>
+              {status ?? `${counts.total} Agenten · ${counts.active + counts.standby} bereit`}
             </span>
           }
           onHelp={() => openContextHelp("agent_profiles")}
@@ -230,7 +274,7 @@ export function AgentProfilesView() {
             <HeaderAvatarOverlay
               profile={controller.selected}
               avatarDraft={avatarDraft}
-              busy={controller.busy}
+              busy={busy}
               t={t}
               onAvatarDraftChange={setAvatarDraft}
               onAvatarUpload={handleAvatar}
@@ -253,22 +297,20 @@ export function AgentProfilesView() {
               disabled={controller.refreshing}
               title={t("view.agent_profiles.reload_hint", "Profilliste neu laden")}
               aria-label="Sync"
-              className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1.5 py-1 hover:opacity-80 disabled:opacity-50"
+              className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-1 px-1.5 py-1 text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)] disabled:opacity-50"
             >
-              <RefreshCw className={cn("h-6 w-6", controller.refreshing && "animate-spin")} strokeWidth={1.75} aria-hidden />
-              <span className="text-xs font-bold tracking-wider text-[var(--ds-text-secondary)] uppercase">
-                SYNC
-              </span>
+              <RefreshCw className={cn("h-5 w-5", controller.refreshing && "animate-spin")} strokeWidth={1.75} aria-hidden />
+              <span className="text-xs">Sync</span>
             </button>
           }
         />
       }
     >
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden gap-2 p-2 light:bg-white">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ds-bg-surface)] px-5 pt-1">
 
-      {/* Fehler und Rückfragen direkt unter der Überschrift, über dem Katalog. Verschiebt nie das Layout. */}
-      {(controller.loadError || (controller.modelsError && !controller.loadError) || controller.gate || controller.actionError || longNotice) && (
-        <div className="absolute left-4 top-2 z-50 flex max-h-full w-[250px] flex-col gap-2 overflow-y-auto rounded-[var(--ds-radius-md)] bg-[var(--ds-bg-surface)] drop-shadow-xl">
+      {/* Fehler und Rückfragen liegen darüber und verschieben nie das Layout. */}
+      {(controller.loadError || (controller.modelsError && !controller.loadError) || controller.gate || controller.actionError) && (
+        <div className="absolute top-1 right-5 z-50 flex max-h-full w-[min(440px,90%)] flex-col gap-2 overflow-y-auto rounded-[12px] bg-[var(--ds-bg-surface)] drop-shadow-xl">
           {controller.loadError && (
             <ErrorBanner
               error={controller.loadError}
@@ -295,82 +337,71 @@ export function AgentProfilesView() {
               onDismiss={controller.dismissError}
             />
           )}
-          {longNotice && (
-            <Banner
-              tone="warning"
-              title={longNotice}
-              onDismiss={controller.dismissNotice}
-            />
-          )}
         </div>
       )}
 
-      {/* Arbeitsbereich: 3-Spalten-Legacy-Layout (250px Katalog | Editor | Aktivitäts-Log) */}
-      <div className="flex min-h-0 flex-1 flex-row overflow-hidden">
-        <div className="flex w-[250px] shrink-0 min-h-0 min-w-0 flex-col gap-2 -mt-2">
-          <div className="flex items-center justify-between gap-1.5">
-            <h2 className="font-mono font-sans! font-bold uppercase tracking-wider text-[var(--ds-text-muted)] mt-2 h-6 w-[88px] text-[18px]/[24px] light:text-[var(--ds-label)]">
-              {t("view.agent_profiles.catalog", "Katalog")}
-            </h2>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col">
-            {controller.loading && controller.profiles.length === 0 ? (
-              <div className="space-y-2">
-                <Skeleton className="h-8 w-full" />
-                <div className="grid grid-cols-1 gap-2">
-                  {Array.from({ length: 6 }).map((_, index) => (
-                    <Skeleton key={index} className="h-[54px] w-full" />
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <ProfileGrid
-                profiles={controller.profiles}
-                loading={controller.loading}
-                filter={filter}
-                counts={counts}
-                liveActiveIds={liveActiveIds}
-                selectedId={controller.selectedId}
-                busy={controller.busy}
-                t={t}
-                onFilterChange={patchFilter}
-                onResetFilters={resetFilters}
-                onSelect={controller.select}
-                onToggleFavorite={handleFavorite}
-                onActivateProfile={(id) => void controller.setStatus(id, "active")}
-              />
-            )}
-          </div>
+      <div className="flex min-h-0 flex-1 gap-5 overflow-hidden max-md:flex-col max-md:overflow-y-auto">
+        <div className="flex min-h-0 w-[236px] shrink-0 flex-col pb-2 max-md:max-h-[320px] max-md:w-full">
+          <ProfileGrid
+            profiles={controller.profiles}
+            loading={controller.loading}
+            filter={filter}
+            counts={counts}
+            liveActiveIds={liveActiveIds}
+            selectedId={controller.selectedId}
+            busy={busy}
+            t={t}
+            onFilterChange={patchFilter}
+            onResetFilters={resetFilters}
+            onSelect={controller.select}
+            onToggleFavorite={handleFavorite}
+            onActivateProfile={(id) => void controller.setStatus(id, "active")}
+          />
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <section className={paneClass("overview")} aria-label={t("view.agent_profiles.tab_overview", "Übersicht")}>
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden lg:grid-cols-[40%_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
-              <div className="h-full min-h-0 min-w-0 overflow-hidden">
-                <ProfileEditorPanel
-                  profile={controller.selected}
-                  models={controller.models}
-                  busy={controller.busy}
-                  t={t}
-                  handleRef={editorHandleRef}
-                  onSave={handleSave}
-                  onToggleFavorite={handleFavorite}
-                  onStateChange={setEditorState}
-                  avatarDraft={avatarDraft}
-                  externalAvatarError={avatarError}
-                  onModelCommit={handleModelCommit}
-                  onToggleInactive={(id, nextStatus) => void controller.setStatus(id, nextStatus)}
-                />
-              </div>
-              <div className="flex h-56 min-h-0 min-w-0 flex-col overflow-hidden lg:h-full">
-                <ProfileActivityPanel profileId={dataId} t={t} />
-              </div>
+          {/* Zweite Zeile: der versetzte Avatar ragt links hinein. */}
+          {selected ? (
+            <div className="flex h-[50px] shrink-0 items-start gap-2 pl-[130px]">
+              <p className="min-w-0 flex-1 truncate pt-1.5 text-[13.5px] text-[var(--ds-text-muted)]" title={selected.description ?? undefined}>
+                {roleName(selected)}
+                {selected.description ? ` · ${selected.description}` : ""}
+              </p>
+              <Chip tone={live ? "ok" : "neutral"} className="mt-1 self-start! py-1">{state}</Chip>
+              {!profileLocked ? (
+                <>
+                  <Button onClick={() => setLogOpen(true)} title="Was dieser Agent getan hat, Fehler zuerst">
+                    <ScrollText className="h-4 w-4" />
+                    Protokoll
+                    {errorCount ? (
+                      <span className="rounded-full bg-[var(--ds-danger)] px-2 text-xs leading-5 font-semibold text-white">{errorCount} Fehler</span>
+                    ) : null}
+                  </Button>
+                  <Button onClick={() => openDialog("openNewTaskModal", { args: [], assignee: selected.id })}>
+                    <Plus className="h-4 w-4" />
+                    Aufgabe geben
+                  </Button>
+                </>
+              ) : null}
             </div>
+          ) : null}
+          <section className={paneClass("overview")} aria-label={t("view.agent_profiles.tab_overview", "Übersicht")}>
+            <ProfileEditorPanel
+              profile={controller.selected}
+              busy={busy}
+              t={t}
+              handleRef={editorHandleRef}
+              onSave={handleSave}
+              onStateChange={setEditorState}
+              avatarDraft={avatarDraft}
+              externalAvatarError={avatarError}
+              onActivate={(id) => void controller.setStatus(id, "active")}
+            />
           </section>
 
           {visited.has("personalakte") && (
             <section className={paneClass("personalakte")} aria-label={t("view.agent_profiles.tab_personalakte", "Personalakte")}>
-              <ProfilePersonalakteTab profileId={dataId} t={t} />
+              <ProfilePersonalakteTab profileId={dataId} akte={akte} t={t} />
             </section>
           )}
 
@@ -384,8 +415,7 @@ export function AgentProfilesView() {
             <section className={paneClass("skills")} aria-label={t("view.agent_profiles.tab_skills", "Fähigkeiten")}>
               <ProfileSkillsTab
                 profile={controller.selected}
-                busy={controller.busy}
-                t={t}
+                busy={busy}
                 onAssignSkill={(profileId, skillName) => void controller.assignSkill(profileId, skillName)}
                 onPatchToolsSkills={(profile, patch) => void controller.patchToolsSkills(profile, patch)}
               />
@@ -408,6 +438,7 @@ export function AgentProfilesView() {
             <section className={paneClass("marketplace")} aria-label={t("view.agent_profiles.tab_marketplace", "Marktplatz")}>
               <ProfileMarketplaceTab
                 profileId={controller.selectedId}
+                agentName={selected ? personLabel(selected) : "Diesem Agenten"}
                 profileSkills={controller.selected?.skills ?? []}
                 busy={controller.busy}
                 t={t}
@@ -419,7 +450,7 @@ export function AgentProfilesView() {
 
           {visited.has("operations") && (
             <section className={paneClass("operations")} aria-label={t("view.agent_profiles.tab_operations", "Operations")}>
-              <ProfileOperationsTab profile={profileLocked ? null : controller.selected} t={t} />
+              <ProfileOperationsTab profile={profileLocked ? null : controller.selected} scorecard={akte.scorecard} />
             </section>
           )}
         </div>
@@ -433,19 +464,20 @@ export function AgentProfilesView() {
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleteTarget(null)}
       />
-      </div>
+      {logOpen && selected && dataId ? <AgentLogDialog profileId={dataId} name={personLabel(selected)} onClose={() => setLogOpen(false)} /> : null}
 
       <ProfileActionBar
         profile={controller.selected}
-        editor={editorState}
-        busy={controller.busy}
+        editor={{ dirty, invalid: editorState.dirty && editorState.invalid }}
+        busy={busy}
         t={t}
         onNew={handleNewProfile}
-        onSave={() => editorHandleRef.current?.save()}
-        onReset={() => editorHandleRef.current?.reset()}
+        onSave={() => void saveAll()}
+        onReset={resetAll}
         onToggleStatus={(id, next) => void controller.setStatus(id, next)}
         onDelete={setDeleteTarget}
       />
+      </div>
     </PageShell>
   );
 }

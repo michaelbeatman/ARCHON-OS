@@ -6,7 +6,7 @@ import type { KanbanComment, KanbanEvent } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMoment, parseTimestamp } from "@/views/operations/format";
 
-const EVENT_TEXT: Record<string, string> = {
+export const EVENT_TEXT: Record<string, string> = {
   created: "Aufgabe angelegt",
   task_edited: "Angaben geändert",
   bulk_assignee_changed: "Agent geändert",

@@ -543,6 +543,24 @@ def api_get_agent_activity(agent_id: str):
     }
 
 
+@router.get("/api/v1/agent/{agent_id}/log")
+def api_get_agent_log(agent_id: str, hours: int = 24):
+    """Protokoll eines Agenten als einzelne Einträge: Fehler mit Ursache, Aufgaben, Läufe, Verbrauch."""
+    from backend.agent_log import agent_log
+    from backend.agent_scorecard_engine import agent_scorecard_engine
+    from backend.operations_api import _get_kanban_connection
+    from utils.path_jail import PathJailError, safe_identifier
+
+    try:
+        clean_id = safe_identifier(agent_id, "agent_id")
+    except PathJailError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _require_bekannte_agent_id(clean_id)
+    return agent_log(
+        clean_id, max(1, min(hours, 24 * 90)), _get_kanban_connection, agent_scorecard_engine._get_memory_conn
+    )
+
+
 @router.get("/api/v1/agent/{agent_id}/projects")
 def api_get_agent_projects(agent_id: str):
     """Liefert die spezifische Projekthistorie (Beteiligungen) fuer einen bestimmten Agenten."""

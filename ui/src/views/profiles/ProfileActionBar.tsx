@@ -1,6 +1,6 @@
 /**
  * ProfileActionBar — die eine Leiste am unteren Rand des Agentenkaders:
- * Speichern links, Kennzahlen in der Mitte, Löschen ganz rechts.
+ * Speichern links (für alle Reiter), Kennzahlen in der Mitte, Löschen ganz rechts.
  *
  * Die Breite zählt am Container, nicht am Fenster: wird es eng, bleiben von
  * den Knöpfen nur die Symbole (Name als Tooltip), danach rücken die
@@ -59,7 +59,7 @@ export function ProfileActionBar({
       id="agent-action-bar"
       role="toolbar"
       aria-label={t("view.agent_profiles.action_bar", "Profil-Aktionen und Kennzahlen")}
-      className="@container shrink-0 bg-[var(--ds-bg-surface)] px-4 py-2"
+      className="@container shrink-0 border-t border-[var(--ds-border)] bg-[var(--ds-bg-surface)] py-2.5"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 @3xl:flex-nowrap">
         <div className="flex shrink-0 items-center gap-1.5">
@@ -70,7 +70,7 @@ export function ProfileActionBar({
             disabled={busy}
           />
           <BarButton
-            variant="primary"
+            variant={editor.dirty ? "primary" : "secondary"}
             icon={<Save className={icon} />}
             label={busy ? t("ui.agent_profiles.saving", "Speichere…") : t("ui.agent_profiles.save", "Speichern")}
             title={
@@ -100,13 +100,13 @@ export function ProfileActionBar({
             label={
               asleep
                 ? t("view.agent_profiles.activate", "Aktivieren")
-                : t("view.agent_profiles.deactivate", "Inaktivieren (Zzz)")
+                : t("view.agent_profiles.deactivate", "Pausieren")
             }
             onClick={() => profile && onToggleStatus(profile.id, asleep ? "active" : "inactive")}
             disabled={fixed}
           />
           <BarButton
-            variant="danger"
+            className="text-[var(--ds-danger)]!"
             icon={<Trash2 className={icon} />}
             label={t("ui.agent_profiles.delete", "Löschen")}
             onClick={() => profile && onDelete(profile.id)}

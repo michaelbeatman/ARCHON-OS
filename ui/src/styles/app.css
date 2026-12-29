@@ -217,9 +217,10 @@ body {
 #root .kader-media > div { width: auto !important; max-width: 100% !important; min-width: 0; }
 #root .kader-name { width: auto !important; max-width: none !important; flex: 1 1 0; min-width: 0 !important; }
 #root .kader-name > div { width: auto !important; max-width: 100% !important; margin: 0 !important; }
-@container kaderkopf (max-width: 1250px) {
-  .kader-tabs [role="tablist"] { gap: 2px; }
-  .kader-tabs [role="tab"] { min-width: 40px; padding-inline: 4px; }
+#root .kader-tabs [role="tablist"] { gap: 2px; }
+#root .kader-tabs [role="tab"] { min-width: 52px; padding-inline: 5px; }
+@container kaderkopf (max-width: 1120px) {
+  #root .kader-tabs [role="tab"] { min-width: 40px; padding-inline: 4px; }
   .kader-tabs [role="tab"]:not(.is-active) > span {
     position: absolute;
     width: 1px;

@@ -159,9 +159,9 @@ export const STATUS_OPTIONS: ReadonlyArray<{
   labelKey: string;
   labelFallback: string;
 }> = [
-  { value: "active", labelKey: "ui.agent_profiles.status_active", labelFallback: "Aktiv" },
-  { value: "standby", labelKey: "ui.agent_profiles.status_ready_standby", labelFallback: "Bereit (Standby)" },
-  { value: "inactive", labelKey: "ui.agent_profiles.status_inactive", labelFallback: "Inaktiv" },
+  { value: "active", labelKey: "view.agent_profiles.state_ready", labelFallback: "Bereit" },
+  { value: "standby", labelKey: "view.agent_profiles.state_standby", labelFallback: "Bereit, wartet im Hintergrund" },
+  { value: "inactive", labelKey: "view.agent_profiles.state_paused", labelFallback: "Pausiert" },
 ];
 
 export function normalizeStatus(value: unknown): ProfileStatus {
@@ -178,6 +178,15 @@ export function normalizeStatus(value: unknown): ProfileStatus {
  */
 export const REASONING_LEVELS = ["off", "minimal", "low", "medium", "high", "max"] as const;
 export type ReasoningLevel = (typeof REASONING_LEVELS)[number];
+
+export const REASONING_TEXT: Record<ReasoningLevel, string> = {
+  off: "Aus",
+  minimal: "Minimal",
+  low: "Niedrig",
+  medium: "Mittel",
+  high: "Hoch",
+  max: "Maximal",
+};
 
 export function normalizeReasoning(value: unknown): ReasoningLevel {
   const raw = typeof value === "string" ? value.toLowerCase().trim() : "";
@@ -281,6 +290,11 @@ export function displayName(profile: AgentProfile): string {
   const role = (profile.name ?? "").trim();
   if (person && role) return `${person} — ${role}`;
   return person || role || profile.id;
+}
+
+/** Nur der Name der Person, sonst die Stelle. */
+export function personLabel(profile: AgentProfile): string {
+  return (profile.person_name ?? "").trim() || roleName(profile);
 }
 
 /** Kurzer Rollenname (ohne Personenpraefix) fuer kompakte Karten. */

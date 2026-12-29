@@ -9,9 +9,11 @@
  *   (getrimmter) Text blockiert das Speichern lokal, BEVOR ein Request
  *   rausgeht (Live-Datenverlust-Bug §1.6.1).
  * - Scorecard: `GET /api/operations/agents/{id}/scorecard`.
- * - Operator-Notes: `POST …/operator-notes {notes}` (kein Admin-Check).
+ * - Beurteilung (früher „Operator-Notizen“): eigener Abschnitt in derselben Akte.
+ *   Beim Speichern geht er zusätzlich an `POST …/operator-notes`, weil Agenten ihn
+ *   von dort lesen.
  *
- * Drafts (Akte + Notes) werden pro Profil-ID gestasht (§3.3).
+ * Ungespeicherte Entwürfe bleiben pro Profil-ID erhalten.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
@@ -23,6 +25,21 @@ interface AkteResponse {
   status?: string;
   markdown?: string;
   file_path?: string;
+}
+
+const NOTES_HEADING = "## Operator-Beurteilung & Arbeitsanweisungen";
+const NOTES_SECTION = /^## Operator-Beurteilung[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m;
+
+/** Text des Abschnitts „Operator-Beurteilung“, `null` ohne Abschnitt. */
+export function notesOf(markdown: string): string | null {
+  const hit = NOTES_SECTION.exec(markdown);
+  return hit ? (hit[1] ?? "").trim() : null;
+}
+
+/** Hängt gespeicherte Notizen an, wenn die Akte den Abschnitt noch nicht hat. */
+export function withNotes(markdown: string, notes: string): string {
+  if (!notes.trim() || notesOf(markdown) !== null) return markdown;
+  return `${markdown.trimEnd()}\n\n${NOTES_HEADING}\n${notes.trim()}\n`;
 }
 
 export function usePersonalakte(profileId: string | null) {
@@ -38,13 +55,8 @@ export function usePersonalakte(profileId: string | null) {
   const [scorecard, setScorecard] = useState<ScorecardData | null>(null);
   const [scorecardLoading, setScorecardLoading] = useState(false);
   const [scorecardError, setScorecardError] = useState<ProfileError | null>(null);
-  const [notesDraft, setNotesDraft] = useState("");
-  const [notesSaving, setNotesSaving] = useState(false);
-  const [notesError, setNotesError] = useState<ProfileError | null>(null);
-  const [notesNotice, setNotesNotice] = useState<string | null>(null);
 
   const draftsRef = useRef<Map<string, string>>(new Map());
-  const notesRef = useRef<Map<string, string>>(new Map());
   const prevIdRef = useRef<string | null>(null);
   const aliveRef = useRef(true);
 
@@ -65,7 +77,6 @@ export function usePersonalakte(profileId: string | null) {
       if (!aliveRef.current || prevIdRef.current !== id) return;
       const data = parseScorecard(res?.scorecard);
       setScorecard(data);
-      setNotesDraft((cur) => notesRef.current.get(id) ?? data.operatorNotes ?? cur);
     } catch (e) {
       if (!aliveRef.current || prevIdRef.current !== id || isAbort(e)) return;
       setScorecardError(describeError(e));
@@ -76,16 +87,9 @@ export function usePersonalakte(profileId: string | null) {
   }, []);
 
   useEffect(() => {
-    const prev = prevIdRef.current;
-    if (prev && prev !== profileId) {
-      draftsRef.current.set(prev, draft);
-      notesRef.current.set(prev, notesDraft);
-    }
     prevIdRef.current = profileId;
     setError(null);
     setNotice(null);
-    setNotesError(null);
-    setNotesNotice(null);
     // Nie die Werte des vorherigen Agenten unter dem neuen Namen zeigen.
     setScorecard(null);
     if (!profileId) {
@@ -119,18 +123,20 @@ export function usePersonalakte(profileId: string | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, loadScorecard]);
 
+  // Notizen, die nur in der Datenbank stehen, erscheinen als Abschnitt der Akte.
+  const notes = scorecard?.operatorNotes ?? "";
+  useEffect(() => {
+    if (!profileId || loading || !markdown || !notes.trim()) return;
+    const merged = withNotes(markdown, notes);
+    if (merged === markdown) return;
+    setMarkdown(merged);
+    if (!draftsRef.current.has(profileId)) setDraft(merged);
+  }, [loading, markdown, notes, profileId]);
+
   const patchDraft = useCallback(
     (value: string) => {
       setDraft(value);
       if (profileId) draftsRef.current.set(profileId, value);
-    },
-    [profileId],
-  );
-
-  const patchNotes = useCallback(
-    (value: string) => {
-      setNotesDraft(value);
-      if (profileId) notesRef.current.set(profileId, value);
     },
     [profileId],
   );
@@ -142,7 +148,7 @@ export function usePersonalakte(profileId: string | null) {
       setError({
         kind: "invalid",
         status: 0,
-        message: "Leere Personalakte — Speichern blockiert (würde die bestehende Akte löschen).",
+        message: "Die Akte ist leer. Speichern würde den bisherigen Inhalt löschen und ist deshalb gesperrt.",
         code: "personalakte_empty_guard",
       });
       return false;
@@ -151,15 +157,22 @@ export function usePersonalakte(profileId: string | null) {
     setError(null);
     setNotice(null);
     try {
+      await apiFetch(operatorNotesApi(profileId), {
+        method: "POST",
+        body: { notes: notesOf(draft) ?? "" },
+        timeoutMs: 30_000,
+      });
+      // Zuletzt die Akte: ihr Wortlaut gilt, auch für den Abschnitt der Beurteilung.
       await apiFetch(personalakteApi(profileId), {
         method: "POST",
         body: { markdown: draft },
         timeoutMs: 60_000,
       });
       if (!aliveRef.current) return false;
+      draftsRef.current.delete(profileId);
       setMarkdown(draft);
       setNotFound(false);
-      setNotice("Personalakte gespeichert.");
+      void loadScorecard(profileId);
       return true;
     } catch (e) {
       if (!aliveRef.current || isAbort(e)) return false;
@@ -168,35 +181,18 @@ export function usePersonalakte(profileId: string | null) {
     } finally {
       if (aliveRef.current) setSaving(false);
     }
-  }, [draft, profileId, saving]);
+  }, [draft, loadScorecard, profileId, saving]);
 
-  const saveNotes = useCallback(async (): Promise<boolean> => {
-    if (!profileId || notesSaving) return false;
-    setNotesSaving(true);
-    setNotesError(null);
-    setNotesNotice(null);
-    try {
-      await apiFetch(operatorNotesApi(profileId), {
-        method: "POST",
-        body: { notes: notesDraft },
-        timeoutMs: 30_000,
-      });
-      if (!aliveRef.current) return false;
-      setNotesNotice("Operator-Notizen gespeichert.");
-      return true;
-    } catch (e) {
-      if (!aliveRef.current || isAbort(e)) return false;
-      setNotesError(describeError(e));
-      return false;
-    } finally {
-      if (aliveRef.current) setNotesSaving(false);
-    }
-  }, [notesDraft, notesSaving, profileId]);
+  const reset = useCallback(() => {
+    if (profileId) draftsRef.current.delete(profileId);
+    setDraft(markdown);
+    setError(null);
+  }, [markdown, profileId]);
 
   const copyDraft = useCallback(async (): Promise<boolean> => {
     try {
       await navigator.clipboard.writeText(draft);
-      setNotice("Personalakte in Zwischenablage kopiert.");
+      setNotice("Kopiert.");
       return true;
     } catch {
       setError({ kind: "unknown", status: 0, message: "Kopieren nicht möglich (Browser-Berechtigung)." });
@@ -219,12 +215,8 @@ export function usePersonalakte(profileId: string | null) {
     scorecard,
     scorecardLoading,
     scorecardError,
-    notesDraft,
-    notesSaving,
-    notesError,
-    notesNotice,
-    patchNotes,
-    saveNotes,
+    dirty: !loading && draft !== markdown,
+    reset,
     clearError: () => setError(null),
     clearNotice: () => setNotice(null),
   };

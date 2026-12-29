@@ -1,14 +1,18 @@
 import { useMemo } from "react";
 import { Search, Star, X } from "lucide-react";
-import { Badge, Button, EmptyState, Input, Select, Skeleton } from "@/components/ui";
+import { Avatar, Button, Dot, EmptyState, Input, ListRow, Select, Skeleton, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { AgentProfile } from "@/lib/api";
-import { ProfileCard } from "@/views/profiles/ProfileCard";
 import {
   availableDomains,
+  personLabel,
   filterProfiles,
+  normalizeStatus,
+  profileAvatarUrl,
+  roleName,
   sortProfiles,
   type ProfileFilterState,
+  type StatusFilter,
   type TFn,
 } from "@/views/profiles/shared";
 
@@ -17,8 +21,8 @@ export interface ProfileGridProps {
   loading: boolean;
   filter: ProfileFilterState;
   counts: { total: number; active: number; standby: number; inactive: number; favorites: number };
-  /** Live laufende Profile aus /api/v1/gateway/list (wie Legacy isProfileDeployedActive). */
-  liveActiveIds?: ReadonlySet<string>;
+  /** Gerade arbeitende Agenten aus /api/v1/gateway/list. */
+  liveActiveIds: ReadonlySet<string>;
   selectedId: string | null;
   busy: boolean;
   t: TFn;
@@ -26,9 +30,10 @@ export interface ProfileGridProps {
   onResetFilters: () => void;
   onSelect: (profileId: string) => void;
   onToggleFavorite: (profileId: string) => void;
-  onActivateProfile?: (profileId: string) => void;
+  onActivateProfile: (profileId: string) => void;
 }
 
+/** Linke Spalte im Agenten-Kader: suchen, eingrenzen, auswählen. */
 export function ProfileGrid({
   profiles,
   loading,
@@ -46,174 +51,129 @@ export function ProfileGrid({
 }: ProfileGridProps) {
   const domains = useMemo(() => availableDomains(profiles), [profiles]);
   const visible = useMemo(() => {
-    const base = filterProfiles(profiles, {
-      ...filter,
-      status: filter.status === "work" ? "all" : filter.status,
-      favoritesOnly: false,
-    });
-    const gated =
-      filter.status === "work"
-        ? base.filter((p) => (liveActiveIds ? liveActiveIds.has(p.id) : p.id === "default"))
-        : base;
-    return sortProfiles(gated);
+    const base = filterProfiles(profiles, { ...filter, status: filter.status === "work" ? "all" : filter.status });
+    return sortProfiles(filter.status === "work" ? base.filter((p) => liveActiveIds.has(p.id)) : base);
   }, [profiles, filter, liveActiveIds]);
 
-  const workCount = liveActiveIds ? profiles.filter((p) => liveActiveIds.has(p.id)).length : 1;
-  const activeCount = counts.active + counts.standby;
-
-  const filtersDirty =
-    filter.query.trim() !== "" || filter.domain !== "all" || filter.status !== "all" || filter.favoritesOnly;
+  const working = profiles.filter((p) => liveActiveIds.has(p.id)).length;
+  const narrowed = filter.query.trim() !== "" || filter.domain !== "all" || filter.favoritesOnly;
 
   return (
-    /* flex-1 statt Höhe: füllt die Spalte bis zur Leiste, auch wenn eine
-       CSS-Studio-Regel hier eine feste Höhe setzt. */
-    <div className="flex min-h-0 flex-1 flex-col gap-2 h-full p-2">
-      {/* Suche */}
-      <div className="relative min-w-0">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="relative">
         <Input
           value={filter.query}
           onChange={(event) => onFilterChange({ query: event.target.value })}
-          placeholder={t("view.agent_profiles.suche_placeholder", "Suchen…")}
-          aria-label={t("view.agent_profiles.suche_placeholder", "Agent, Person oder Domäne suchen…")}
-          className="text-xs"
-          leadingIcon={<Search className="w-3.5 h-3.5" />}
+          placeholder="Suchen"
+          aria-label={t("view.agent_profiles.suche_placeholder", "Agent, Person oder Bereich suchen")}
+          leadingIcon={<Search className="h-4 w-4" />}
         />
-        {filter.query && (
+        {filter.query ? (
           <button
             type="button"
             onClick={() => onFilterChange({ query: "" })}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-[var(--radius-xs)] p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-            aria-label={t("ui.agent_profiles.remove", "Entfernen")}
+            className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-1 text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]"
+            aria-label="Suche leeren"
           >
-            <X className="w-3 h-3" />
+            <X className="h-3.5 w-3.5" />
           </button>
-        )}
+        ) : null}
       </div>
-
-      {/* Domänen-Select (wie Legacy) */}
-      {domains.length > 1 && (
-        <Select
-          value={filter.domain}
-          onChange={(e) => onFilterChange({ domain: e.target.value })}
-          aria-label={t("view.agent_profiles.alle_domaenen", "Alle Domänen")}
-          className="text-xs"
+      <div className="flex items-center gap-1.5">
+        <div className="min-w-0 flex-1">
+          <Select className="w-full" value={filter.domain} onChange={(e) => onFilterChange({ domain: e.target.value })} aria-label="Bereich">
+            <option value="all">Alle Bereiche</option>
+            {domains.map((domain) => (
+              <option key={domain} value={domain}>
+                {domain}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-pressed={filter.favoritesOnly}
+          onClick={() => onFilterChange({ favoritesOnly: !filter.favoritesOnly })}
+          title={filter.favoritesOnly ? "Alle zeigen" : `Nur Favoriten (${counts.favorites})`}
+          aria-label="Nur Favoriten"
         >
-          <option value="all">{t("view.agent_profiles.alle_domaenen", "Alle Domänen")}</option>
-          {domains.map((domain) => (
-            <option key={domain} value={domain}>
-              {domain}
-            </option>
-          ))}
-        </Select>
-      )}
-
-      {/* Kompakte 3er-Leiste wie Legacy: Aktiv (1) | Favoriten | Alle (73) */}
-      <div className="flex items-center justify-between gap-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-0.5 text-xs">
-        <button
-          type="button"
-          onClick={() => onFilterChange({ status: "work", favoritesOnly: false })}
-          aria-pressed={filter.status === "work"}
-          title="Gerade laufende / aktive Agenten-Gateways"
-          className={cn(
-            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
-            filter.status === "work"
-              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          Work ({workCount})
-        </button>
-        <button
-          type="button"
-          onClick={() => onFilterChange({ status: "active", favoritesOnly: false })}
-          aria-pressed={filter.status === "active"}
-          title="Alle freigeschalteten / aktiven Profile"
-          className={cn(
-            "flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap",
-            filter.status === "active"
-              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          {t("ui.agent_profiles.status_active", "Aktiv")} ({activeCount})
-        </button>
-        <button
-          type="button"
-          onClick={() => onFilterChange({ status: "inactive", favoritesOnly: false })}
-          aria-pressed={filter.status === "inactive"}
-          title={t("ui.agent_profiles.status_inactive", "Inaktive Profile (Schlafmodus)")}
-          className={cn(
-            "font-mono font-sans! flex-1 rounded-[var(--radius-sm)] px-2 py-1 font-bold transition-colors cursor-pointer whitespace-nowrap",
-            filter.status === "inactive"
-              ? "border border-[var(--text-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          Zzz ({counts.inactive})
-        </button>
-      </div>
-      {filtersDirty && (
-        <Button size="xs" variant="ghost" onClick={onResetFilters} className="self-start">
-          {t("ui.agent_profiles.reset", "Zurücksetzen")}
+          <Star className={cn("h-4 w-4 shrink-0", filter.favoritesOnly && "fill-current")} />
         </Button>
-      )}
-
-      {/* Ergebniszahl */}
-      <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-        <span className="select-text">
-          {t("view.agent_profiles.ergebnisse", "{shown} von {total} Profilen", {
-            shown: visible.length,
-            total: counts.total,
-          })}
-        </span>
-        {loading && <span>{t("ui.agent_profiles.cadre_loading", "Lade Agenten-Kader…")}</span>}
       </div>
-
-      {/* Kartenraster */}
-      <div className="min-h-0 flex-1 overflow-y-auto archon-scroll pr-0.5">
+      <Tabs<StatusFilter>
+        aria-label="Zustand"
+        className="w-full [&>button]:flex-1 [&>button]:px-1!"
+        items={[
+          { id: "work", label: `Arbeitet ${working}`, title: "Agenten, die gerade laufen" },
+          { id: "active", label: `Bereit ${counts.active + counts.standby}`, title: "Agenten, die Aufgaben annehmen" },
+          { id: "inactive", label: `Pausiert ${counts.inactive}`, title: "Agenten, die nichts annehmen" },
+        ]}
+        value={filter.status}
+        onChange={(status) => onFilterChange({ status })}
+      />
+      <div className="archon-scroll -mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
         {loading && profiles.length === 0 ? (
-          <div className="grid grid-cols-1 gap-2">
+          <div className="space-y-2 pt-1">
             {Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton key={index} className="h-[54px] w-full" />
+              <Skeleton key={index} className="h-[46px] w-full" />
             ))}
           </div>
         ) : visible.length === 0 ? (
           <EmptyState
-            title={
-              profiles.length === 0
-                ? t("ui.agent_profiles.cadre_empty", "Keine Agentenprofile vorhanden.")
-                : t("ui.agent_profiles.search_empty", "Keine Profile gefunden.")
-            }
-            description={
-              filtersDirty
-                ? t("view.agent_profiles.filter_hint", "Filter lockern oder zurücksetzen, um mehr Profile zu sehen.")
-                : undefined
-            }
+            title={profiles.length === 0 ? "Noch keine Agenten" : "Kein Agent gefunden"}
+            action={narrowed ? <Button onClick={onResetFilters}>Filter zurücksetzen</Button> : undefined}
           />
         ) : (
-          <div className="grid grid-cols-1">
-            {visible.map((profile) => (
-              <ProfileCard
-                key={profile.id}
-                profile={profile}
-                active={profile.id === selectedId}
-                busy={busy}
-                t={t}
-                onSelect={() => onSelect(profile.id)}
-                onToggleFavorite={() => onToggleFavorite(profile.id)}
-                onActivate={onActivateProfile ? () => onActivateProfile(profile.id) : undefined}
-              />
-            ))}
-          </div>
+          visible.map((profile) => {
+            const paused = normalizeStatus(profile.status) === "inactive";
+            const live = liveActiveIds.has(profile.id);
+            const name = personLabel(profile);
+            return (
+              <div key={profile.id} className="agent-card group relative">
+                <ListRow
+                  bordered={false}
+                  selected={profile.id === selectedId}
+                  onClick={() => onSelect(profile.id)}
+                  title={
+                    <span title={`${name} · ${profile.id}`}>
+                      <Dot tone={live ? "ok" : "neutral"} className="mr-1.5 align-middle" title={live ? "Arbeitet" : paused ? "Pausiert" : "Bereit"} />
+                      {name}
+                    </span>
+                  }
+                  sub={roleName(profile)}
+                  lead={<Avatar src={profileAvatarUrl(profile)} name={name} size={30} />}
+                  className="pr-9"
+                />
+                {paused ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onActivateProfile(profile.id)}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-[8px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2 py-1 text-xs font-semibold opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-50"
+                  >
+                    Aktivieren
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onToggleFavorite(profile.id)}
+                    aria-pressed={Boolean(profile.is_favorite)}
+                    aria-label={profile.is_favorite ? `${name} aus Favoriten nehmen` : `${name} zu Favoriten`}
+                    className={cn(
+                      "absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-1 focus-visible:opacity-100",
+                      !profile.is_favorite && profile.id !== selectedId && "opacity-0 group-hover:opacity-100",
+                    )}
+                  >
+                    <Star className={cn("h-3.5 w-3.5", profile.is_favorite && "fill-current")} />
+                  </button>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
-
-      {filter.favoritesOnly && visible.length > 0 && (
-        <Badge tone="warning" className="self-start text-xs">
-          <Star className="w-2.5 h-2.5 fill-current" />
-          {t("view.agent_profiles.kpi_favorites", "Favoriten")}
-        </Badge>
-      )}
     </div>
   );
 }

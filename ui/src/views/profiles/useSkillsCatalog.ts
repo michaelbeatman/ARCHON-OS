@@ -101,7 +101,27 @@ export function useSkillsCatalog() {
     }
   }, []);
 
-  return { skills, loading, error, reload, detail, detailLoading, detailNotWired, detailError, loadDetail };
+  /** Speichert den Skill oder holt das Original zurück; Fehler stehen danach in `detailError`. */
+  const write = useCallback(
+    async (skillId: string, draft: Pick<SkillDef, "name" | "category" | "tags" | "description" | "content"> | null): Promise<boolean> => {
+      setDetailError(null);
+      try {
+        await apiFetch(draft ? skillDetailApi(skillId) : `${skillDetailApi(skillId)}/reset`, {
+          method: "POST",
+          body: draft ?? undefined,
+          timeoutMs: 30_000,
+        });
+        await Promise.all([reload(), loadDetail(skillId)]);
+        return true;
+      } catch (e) {
+        if (aliveRef.current && !isAbort(e)) setDetailError(describeError(e));
+        return false;
+      }
+    },
+    [loadDetail, reload],
+  );
+
+  return { write, skills, loading, error, reload, detail, detailLoading, detailNotWired, detailError, loadDetail };
 }
 
 export type SkillsCatalogController = ReturnType<typeof useSkillsCatalog>;

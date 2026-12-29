@@ -48,8 +48,8 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
 
   if (error) {
     return (
-      <p id="agent-scorecard-light" role="alert" className="truncate text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
-        {t("view.agent_profiles.sc_error", "Scorecard nicht erreichbar")}: {error}
+      <p id="agent-scorecard-light" role="alert" className="truncate text-xs text-[var(--ds-danger)]">
+        {t("view.agent_profiles.sc_error", "Kennzahlen nicht erreichbar")}: {error}
       </p>
     );
   }
@@ -57,25 +57,16 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
   return (
     <section
       id="agent-scorecard-light"
-      aria-label={t("view.agent_profiles.sc_title", "Scorecard")}
-      className="grid grid-cols-6 gap-1.5"
+      aria-label={t("view.agent_profiles.sc_title", "Kennzahlen")}
+      className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1"
     >
       {scorecardKpis(scorecard, t)
         .filter((kpi) => LIGHT_KPIS.has(kpi.id))
         .map((kpi) => (
-          <div
-            key={kpi.id}
-            title={kpi.hint}
-            className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-1.5 py-0.5 shadow-[var(--ds-shadow-raised)]"
-          >
-            <p className="truncate text-xs text-[var(--text-muted)]">{kpi.label}</p>
-            <p
-              className={cn(
-                "truncate text-xs",
-                kpi.value === undefined ? "text-[var(--text-muted)]" : " font-bold text-[var(--text-primary)]",
-              )}
-            >
-              {kpi.value ?? (scorecard ? t("view.agent_profiles.sc_no_data", "keine Daten") : "…")}
+          <div key={kpi.id} title={kpi.hint} className="min-w-0">
+            <p className="truncate text-[11px] text-[var(--ds-text-muted)]">{kpi.label}</p>
+            <p className={cn("truncate text-[12.5px]", kpi.value === undefined ? "text-[var(--ds-text-muted)]" : "font-semibold")}>
+              {kpi.value ?? (scorecard ? "noch keine" : "…")}
             </p>
           </div>
         ))}

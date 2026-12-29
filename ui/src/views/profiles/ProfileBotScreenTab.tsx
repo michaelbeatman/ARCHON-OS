@@ -1,266 +1,184 @@
-/**
- * ProfileBotScreenTab — BotScreen + PbD im Agenten-Kader (Paket 5c).
- *
- * Ehrlich gegen die echten Backends (`/api/operations/bot-screen/*`):
- * Ohne CUA-Runtime meldet der Status immer `active:false` /
- * `computer_use_unavailable` — die Karte zeigt genau das, kein
- * Fake-Desktop und keine Cursor-Demo (`testCadreAgentCursor` wird nicht
- * nachgebaut). „Anweisung ausführen" erzeugt echt einen Task
- * (`POST /api/operations/tasks`, Erfolg nur mit `task_id`, Status
- * `review`). Interact antwortet `simulated` (als solche etikettiert) und
- * 409 nach Abbruch. Autorisierung/A11y sind lokale UI-Gates ohne
- * Backend-Toggle — als solche gekennzeichnet.
- */
 import { useRef, useState } from "react";
-import { Expand, OctagonX, Play, Send } from "lucide-react";
-import { Badge, Button, Input, Select } from "@/components/ui";
-import { Banner, ErrorBanner } from "@/views/profiles/Feedback";
-import { ProfilePbDPanel } from "@/views/profiles/ProfilePbDPanel";
+import { ChevronDown, Expand, Hand, Info, OctagonX, Play, RefreshCw, Send } from "lucide-react";
+import { ActionMenu, Button, Chip, Hint, Input, Pane } from "@/components/ui";
+import { FIELD_CLASS, TaskField, TaskSelect } from "@/views/operations/NewTaskParts";
 import { PRIORITY_OPTIONS } from "@/views/operations/shared";
+import { ErrorBanner } from "@/views/profiles/Feedback";
+import { ProfilePbDPanel } from "@/views/profiles/ProfilePbDPanel";
 import { useBotScreen } from "@/views/profiles/useBotScreen";
 import type { TFn } from "@/views/profiles/shared";
 
+function InstructionForm({ profileId, bot }: { profileId: string; bot: ReturnType<typeof useBotScreen> }) {
+  const [text, setText] = useState("");
+  const [title, setTitle] = useState("");
+  const [priority, setPriority] = useState("0");
+  const [more, setMore] = useState(false);
+  const send = () =>
+    void bot.sendInstruction(profileId, text, title || undefined, Number(priority)).then((ok) => {
+      if (ok) setText("");
+    });
+  return (
+    <section className="space-y-2.5 border-t border-[var(--ds-border)] pt-4" aria-label="Anweisung geben">
+      <h2 className="text-[14px] font-semibold">Oder eine Anweisung geben</h2>
+      <div className="flex items-end gap-2">
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={2}
+          aria-label="Anweisung"
+          placeholder="Was soll der Agent dort tun?"
+          disabled={bot.busy}
+          className={`${FIELD_CLASS} h-auto! min-h-[60px] flex-1 resize-y py-2!`}
+        />
+        <Button variant="primary" disabled={bot.busy || !text.trim()} onClick={send}>
+          <Send className="h-4 w-4" />
+          Senden
+        </Button>
+      </div>
+      <button type="button" onClick={() => setMore((v) => !v)} className="flex cursor-pointer items-center gap-1 text-[13px] text-[var(--ds-text-muted)]">
+        <ChevronDown className={more ? "h-3.5 w-3.5 rotate-180" : "h-3.5 w-3.5"} />
+        Titel und Dringlichkeit
+      </button>
+      {more ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TaskField label="Titel" htmlFor="bot-title">
+            <input id="bot-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional" className={FIELD_CLASS} />
+          </TaskField>
+          <TaskSelect id="bot-priority" label="Dringlichkeit" value={priority} options={PRIORITY_OPTIONS} onChange={setPriority} />
+        </div>
+      ) : null}
+      {bot.taskError ? <Hint tone="bad">{bot.taskError}</Hint> : null}
+      {bot.taskNotice ? <Hint tone="ok">{bot.taskNotice}</Hint> : null}
+      <p className="text-xs text-[var(--ds-text-muted)]">Daraus wird eine Aufgabe, die zuerst auf deine Freigabe wartet.</p>
+    </section>
+  );
+}
+
+/**
+ * Reiter „BotScreen“: links der Bildschirm, rechts vormachen oder anweisen.
+ *
+ * Solange keine Steuerung angeschlossen ist, meldet der Server `active:false`; die
+ * Fläche sagt das offen und Klicks kommen als simuliert zurück. „Agent-Autorisierung“
+ * und „A11y“ sperren nur diese Ansicht, der Server kennt dafür keinen Schalter.
+ */
 export function ProfileBotScreenTab({ profileId, t }: { profileId: string | null; t: TFn }) {
   const bot = useBotScreen();
-  const [reason, setReason] = useState("");
   const [url, setUrl] = useState("");
-  const [instruction, setInstruction] = useState("");
-  const [taskTitle, setTaskTitle] = useState("");
-  const [priority, setPriority] = useState("2");
-  const [keyText, setKeyText] = useState("");
+  const [reason, setReason] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [keys, setKeys] = useState("");
   const [authorized, setAuthorized] = useState(true);
-  const [a11yFlag, setA11yFlag] = useState(false);
+  const [a11y, setA11y] = useState(false);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
 
+  if (!profileId) return null;
   const state = bot.state;
-  const unavailable = !state || state.active !== true;
-  const aborted = state?.aborted === true;
+  const live = state?.active === true;
 
   const toggleFullscreen = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await surfaceRef.current?.requestFullscreen();
     } catch {
-      /* Fullscreen ist Komfort — Fehler sichtbar ignorieren */
+      /* Vollbild ist nur Komfort */
     }
-  };
-
-  const doInteract = async (parts: { action: string; x?: number; y?: number; text?: string }) => {
-    if (!authorized) {
-      bot.clearError();
-      return;
-    }
-    await bot.interact(parts.action, parts.x, parts.y, parts.text);
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3 mt-8 h-[792px]">
-      {/* Statuskarte */}
-      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label="BotScreen-Status">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-bold text-[var(--text-primary)]">
-            {t("view.agent_profiles.bs_title", "BotScreen (virtueller Desktop)")}
-          </span>
-          {unavailable ? (
-            <Badge tone="warning">{t("view.agent_profiles.bs_unavailable", "Status nicht verfügbar")}</Badge>
-          ) : (
-            <Badge tone="success">{t("view.agent_profiles.bs_active", "Aktiv")}</Badge>
-          )}
-          {state?.simulated && <Badge tone="neutral">simulated</Badge>}
-          {state?.takeoverRequested && <Badge tone="accent">{t("view.agent_profiles.bs_takeover_active", "Übernahme angefordert")}</Badge>}
-          {aborted && <Badge tone="danger">{t("view.agent_profiles.bs_aborted", "Notfall-Abbruch aktiv")}</Badge>}
-          <Button size="xs" variant="ghost" className="ml-auto" disabled={bot.loading} onClick={() => void bot.load()}>
-            {t("ui.common.refresh_title", "Aktualisieren")}
-          </Button>
-        </div>
-        {state ? (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_reason", "Grund")}</dt>
-              <dd className="font-mono font-sans!  text-[var(--text-secondary)]">{state.reason ?? "—"}</dd>
+    <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+      <section className="flex min-h-[380px] flex-col gap-3" aria-label="Bildschirm">
+        <div ref={surfaceRef} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)]">
+          <div className="flex items-center gap-1.5 border-b border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2 py-1.5">
+            <Button variant="ghost" size="icon" title="Aktualisieren" aria-label="Aktualisieren" disabled={bot.loading} onClick={() => void bot.load()}>
+              <RefreshCw className="h-4 w-4 shrink-0" />
+            </Button>
+            <div className="min-w-0 flex-1">
+              <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={state?.currentUrl ?? "Adresse für die Übernahme, zum Beispiel https://…"} aria-label="Adresse" />
             </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_agent", "Agent")}</dt>
-              <dd className="truncate text-[var(--text-secondary)]">{state.agentName ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_url", "URL")}</dt>
-              <dd className="font-mono font-sans! truncate text-[var(--text-secondary)]">{state.currentUrl ?? "—"}</dd>
-            </div>
-            <div className="col-span-full">
-              <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_reason_detail", "Detail")}</dt>
-              <dd className="text-[var(--text-secondary)]">{state.reasonDetail ?? t("view.agent_profiles.bs_no_runtime", "Keine CUA-Runtime angebunden — der Desktop ist nicht verfügbar.")}</dd>
-            </div>
-            {state.takeoverReason && (
-              <div className="col-span-full">
-                <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_takeover_reason", "Übernahme-Grund")}</dt>
-                <dd className="text-[var(--text-secondary)]">{state.takeoverReason}</dd>
-              </div>
-            )}
-          </dl>
-        ) : bot.loading ? (
-          <p className="font-mono font-sans!  text-xs text-[var(--text-muted)]">…</p>
-        ) : null}
-        {bot.error && (
-          <ErrorBanner error={bot.error} t={t} title={t("view.agent_profiles.bs_error", "BotScreen-Aktion fehlgeschlagen")} onDismiss={bot.clearError} />
-        )}
-        {bot.notice && <Banner tone="info" title={bot.notice} onDismiss={bot.clearNotice} />}
-      </section>
-
-      {/* Simulierte Fläche + lokale Gates */}
-      <section className="space-y-2" aria-label={t("view.agent_profiles.bs_surface", "Simulierte Fläche")}>
-        <div
-          ref={surfaceRef}
-          className="relative flex min-h-[140px] items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-muted)]"
-        >
+            <ActionMenu
+              trigger={<Button variant="ghost">Schalter</Button>}
+              items={[
+                { label: `Agent-Autorisierung: ${authorized ? "an" : "aus"}`, onClick: () => setAuthorized((v) => !v) },
+                { label: `A11y-Beobachtung: ${a11y ? "an" : "aus"}`, onClick: () => setA11y((v) => !v) },
+              ]}
+            />
+            <Button variant="ghost" size="icon" title="Vollbild" aria-label="Vollbild" onClick={() => void toggleFullscreen()}>
+              <Expand className="h-4 w-4 shrink-0" />
+            </Button>
+          </div>
           <button
             type="button"
             disabled={bot.busy || !authorized}
-            onClick={() => void doInteract({ action: "click", x: 400, y: 300 })}
-            className="cursor-pointer px-3 py-2 text-center disabled:opacity-50"
-            title={t("view.agent_profiles.bs_surface_hint", "Klick wird als simulierte Interaktion an das Backend geschickt")}
+            onClick={() => void bot.interact("click", 400, 300)}
+            className="flex min-h-[200px] flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 p-6 text-center disabled:cursor-not-allowed"
           >
-            <span className="block text-xs font-bold text-[var(--text-primary)]">
-              {t("view.agent_profiles.bs_surface_title", "Simulierte Fläche")}
+            <span className="flex flex-wrap items-center justify-center gap-1.5">
+              <Chip tone={live ? "ok" : "warn"}>{live ? "Bildschirm verbunden" : "Noch kein Bildschirm angeschlossen"}</Chip>
+              {state?.simulated ? <Chip>simuliert</Chip> : null}
+              {state?.takeoverRequested ? <Chip tone="warn">Übernahme angefordert</Chip> : null}
+              {state?.aborted ? <Chip tone="bad">Not-Aus ist aktiv</Chip> : null}
             </span>
-            <span className="mt-0.5 block text-xs text-[var(--text-muted)]">
-              {authorized
-                ? t("view.agent_profiles.bs_surface_hint2", "Klick senden — Antwort kommt als 'simulated' zurück (keine echte Steuerung).")
-                : t("view.agent_profiles.bs_local_blocked", "Lokal blockiert: Autorisierung ist aus (nur UI-Gate, kein Backend-Toggle).")}
+            <span className="max-w-md text-[13px] leading-relaxed text-[var(--ds-text-muted)]">
+              {!authorized
+                ? "Die Agent-Autorisierung ist aus. Klicks und Tasten sind gesperrt."
+                : live
+                  ? (state?.agentName ?? "")
+                  : "Du kannst schon vormachen und Anweisungen geben. Klicks auf diese Fläche werden nur nachgespielt, bis die echte Steuerung angeschlossen ist."}
             </span>
+            {state?.takeoverReason ? <span className="text-[13px]">Grund: {state.takeoverReason}</span> : null}
           </button>
-          <Button size="xs" variant="secondary" className="absolute right-2 top-2" onClick={() => void toggleFullscreen()}>
-            <Expand className="h-3 w-3" />
-            Fullscreen
-          </Button>
+          <div className="flex items-center gap-1.5 border-t border-[var(--ds-border)] p-2">
+            <div className="min-w-0 flex-1">
+              <Input value={keys} onChange={(e) => setKeys(e.target.value)} placeholder="Taste oder Text senden" aria-label="Taste oder Text" disabled={!authorized} />
+            </div>
+            <Button disabled={!authorized || bot.busy || !keys.trim()} onClick={() => void bot.interact("key", undefined, undefined, keys.trim()).then(() => setKeys(""))}>
+              Tippen
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={authorized}
-              onChange={(e) => setAuthorized(e.target.checked)}
-              className="h-3.5 w-3.5 rounded accent-[var(--accent-primary)]"
-            />
-            {t("view.agent_profiles.bs_authorized", "Agent-Autorisierung (lokales UI-Gate)")}
-          </label>
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={a11yFlag}
-              onChange={(e) => setA11yFlag(e.target.checked)}
-              className="h-3.5 w-3.5 rounded accent-[var(--accent-primary)]"
-            />
-            {t("view.agent_profiles.bs_a11y_flag", "A11y-Observation (lokales Flag — keine CUA-Observation)")}
-          </label>
-          <span className="inline-flex items-center gap-1.5">
-            <Input
-              value={keyText}
-              onChange={(e) => setKeyText(e.target.value)}
-              placeholder={t("view.agent_profiles.bs_key_ph", "Taste/Text …")}
-              aria-label={t("view.agent_profiles.bs_key_ph", "Taste/Text …")}
-              className="h-7 w-40 text-xs"
-              disabled={!authorized}
-            />
-            <Button size="xs" variant="secondary" disabled={!authorized || bot.busy || !keyText.trim()} onClick={() => void doInteract({ action: "key", text: keyText.trim() })}>
-              {t("view.agent_profiles.bs_key_send", "Senden")}
+        {bot.error ? <ErrorBanner error={bot.error} t={t} title="Das ging nicht" onDismiss={bot.clearError} /> : null}
+        {bot.notice ? <Hint icon={<Info />}>{bot.notice}</Hint> : null}
+        {asking ? (
+          <Pane className="flex flex-wrap items-center gap-2 p-3">
+            <div className="min-w-[200px] flex-1">
+              <Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Warum übernimmst du? Zum Beispiel: Captcha" aria-label="Grund der Übernahme" />
+            </div>
+            <Button
+              variant="primary"
+              disabled={bot.busy || !reason.trim()}
+              onClick={() => {
+                void bot.requestTakeover(reason, url, profileId);
+                setAsking(false);
+              }}
+            >
+              Übernehmen
+            </Button>
+            <Button variant="ghost" onClick={() => setAsking(false)}>
+              Abbrechen
+            </Button>
+          </Pane>
+        ) : null}
+        <div className="flex flex-wrap gap-2 pb-1">
+          <Button disabled={bot.busy} onClick={() => setAsking(true)}>
+            <Hand className="h-4 w-4" />
+            Selbst übernehmen
+          </Button>
+          <Button disabled={bot.busy || !state?.takeoverRequested} onClick={() => void bot.resume()}>
+            <Play className="h-4 w-4" />
+            Agent fortsetzen
+          </Button>
+          <span className="ml-auto">
+            <Button variant="danger" disabled={bot.busy} onClick={() => void bot.abort()}>
+              <OctagonX className="h-4 w-4" />
+              Not-Aus
             </Button>
           </span>
         </div>
       </section>
-
-      {/* Takeover / Resume / Abort */}
-      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label={t("view.agent_profiles.bs_takeover_title", "Übernahme")}>
-        <div className="flex flex-wrap items-end gap-1.5">
-          <label className="min-w-[180px] flex-1">
-            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
-              {t("view.agent_profiles.bs_takeover_reason_label", "Grund (Pflicht)")}
-            </span>
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("view.agent_profiles.bs_takeover_reason_ph", "z. B. Captcha erkannt")} disabled={bot.busy} />
-          </label>
-          <label className="min-w-[160px] flex-1">
-            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">URL (optional)</span>
-            <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" disabled={bot.busy} />
-          </label>
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={bot.busy || !reason.trim()}
-            onClick={() => void bot.requestTakeover(reason, url, profileId ?? undefined)}
-          >
-            {t("view.agent_profiles.bs_takeover_btn", "Übernahme anfordern")}
-          </Button>
-          <Button size="sm" variant="secondary" disabled={bot.busy || !state?.takeoverRequested} onClick={() => void bot.resume()}>
-            <Play className="h-3.5 w-3.5" />
-            {t("view.agent_profiles.bs_resume", "Agent fortsetzen")}
-          </Button>
-          <Button size="sm" variant="danger" disabled={bot.busy} onClick={() => void bot.abort()}>
-            <OctagonX className="h-3.5 w-3.5" />
-            {t("view.agent_profiles.bs_abort", "Notfall-Abbruch")}
-          </Button>
-        </div>
-      </section>
-
-      {/* Anweisung als Task */}
-      <section className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3" aria-label={t("view.agent_profiles.bs_instruction_title", "Anweisung ausführen")}>
-        <p className="text-xs font-bold text-[var(--text-primary)]">
-          {t("view.agent_profiles.bs_instruction_title", "Anweisung ausführen")}
-          <span className="ml-2 font-normal text-[var(--text-muted)]">
-            {t("view.agent_profiles.bs_instruction_hint", "Erzeugt einen echten Task (Status 'review' — Freigabe im Operations-Kanban nötig).")}
-          </span>
-        </p>
-        {bot.taskError && (
-          <p className="font-mono font-sans! rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
-            {bot.taskError}
-          </p>
-        )}
-        {bot.taskNotice && (
-          <p className="rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--ds-success)] dark:text-[var(--ds-success)]" role="status">
-            {bot.taskNotice}
-          </p>
-        )}
-        <textarea
-          value={instruction}
-          onChange={(e) => setInstruction(e.target.value)}
-          rows={3}
-          aria-label={t("view.agent_profiles.bs_instruction_label", "Anweisung")}
-          placeholder={t("view.agent_profiles.bs_instruction_ph", "Anweisung an den Agenten …")}
-          disabled={bot.busy}
-          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
-        />
-        <div className="flex flex-wrap items-end gap-1.5">
-          <label className="min-w-[180px] flex-1">
-            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_task_title", "Titel (optional)")}</span>
-            <Input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} disabled={bot.busy} />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">{t("view.agent_profiles.bs_priority", "Priorität")}</span>
-            <Select value={priority} onChange={(e) => setPriority(e.target.value)} disabled={bot.busy} className="w-36">
-              {PRIORITY_OPTIONS.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={bot.busy || !instruction.trim() || !profileId}
-            onClick={() =>
-              void bot.sendInstruction(profileId ?? "", instruction, taskTitle || undefined, Number(priority)).then((ok) => {
-                if (ok) setInstruction("");
-              })
-            }
-          >
-            <Send className="h-3.5 w-3.5" />
-            {t("view.agent_profiles.bs_instruction_btn", "Anweisung senden")}
-          </Button>
-          {!profileId && <span className="text-xs text-[var(--text-muted)]">{t("view.agent_profiles.bs_no_profile", "Kein Profil gewählt.")}</span>}
-        </div>
-      </section>
-
-      <ProfilePbDPanel profileId={profileId} t={t} />
+      <div className="min-h-0 space-y-4 lg:overflow-y-auto lg:pr-1">
+        <ProfilePbDPanel profileId={profileId} t={t} />
+        <InstructionForm profileId={profileId} bot={bot} />
+      </div>
     </div>
   );
 }

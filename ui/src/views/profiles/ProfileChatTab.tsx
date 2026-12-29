@@ -15,7 +15,7 @@ import { openDialog } from "@/lib/navigate";
 import { createTaskFromAnswer } from "@/views/chat/chatExtras";
 
 import { isRegulatedProfile, useProfileChat } from "@/views/profiles/useProfileChat";
-import { displayName, type TFn } from "@/views/profiles/shared";
+import { personLabel, type TFn } from "@/views/profiles/shared";
 
 export interface ProfileChatTabProps {
   /** Ausgewähltes Profil aus dem Kader. `null` = nichts gewählt. */
@@ -90,7 +90,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
           </span>
         ) : (
           <span className="w-60 max-w-full">
-            <Select
+            <Select className="w-full"
               value={chat.activeSessionId ?? ""}
               onChange={(e) => (e.target.value ? chat.selectSession(e.target.value) : chat.startNewSession())}
               aria-label={t("view.agent_profiles.chat_session", "Sitzung")}
@@ -192,7 +192,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
         uploading={chat.uploading}
         uploadAccept=".txt,.md,.pdf,.csv,.json,.png,.jpg,.jpeg,.py,.js,.html,.ts"
         profiles={chat.profileOption ? [chat.profileOption] : undefined}
-        placeholder={t("view.agent_profiles.chat_placeholder", "Nachricht an {name}", { name: displayName(profile) })}
+        placeholder={t("view.agent_profiles.chat_placeholder", "Nachricht an {name}", { name: personLabel(profile) })}
         emptyTitle={t("view.agent_profiles.chat_start", "Direkt-Chat starten")}
         emptyDescription={t(
           "view.agent_profiles.chat_start_hint",

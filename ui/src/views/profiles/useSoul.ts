@@ -59,7 +59,6 @@ export function useSoul(profileId: string | null) {
   const [pinStatus, setPinStatus] = useState<string | null>(null);
 
   const draftsRef = useRef<Map<string, string>>(new Map());
-  const prevIdRef = useRef<string | null>(null);
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -99,9 +98,6 @@ export function useSoul(profileId: string | null) {
   }, []);
 
   useEffect(() => {
-    const prev = prevIdRef.current;
-    if (prev && prev !== profileId) draftsRef.current.set(prev, draft);
-    prevIdRef.current = profileId;
     setNotice(null);
     setPinPending(null);
     setPinStatus(null);
@@ -128,18 +124,14 @@ export function useSoul(profileId: string | null) {
     setError(null);
     setNotice(null);
     try {
-      const res = await apiFetch<{ status?: string; pin_refreshed?: boolean; soul_sha256?: string }>(soulApi(profileId), {
+      await apiFetch(soulApi(profileId), {
         method: "POST",
         body: { markdown: draft },
         timeoutMs: 60_000,
       });
       if (!aliveRef.current) return false;
+      draftsRef.current.delete(profileId);
       setMarkdown(draft);
-      setNotice(
-        res?.pin_refreshed
-          ? "SOUL gespeichert — EU-AI-Act-Pin wurde mit-refreshed."
-          : "SOUL gespeichert.",
-      );
       void load(profileId);
       return true;
     } catch (e) {
@@ -149,12 +141,12 @@ export function useSoul(profileId: string | null) {
         setError({
           ...described,
           message:
-            "Negativblock fehlt: Die SOUL-Datei muss Marker und exakte Negative-Scope-Zeile dieses Profils enthalten (422). Datei unverändert.",
+            "Die Zeile „Grenzen“ fehlt oder wurde verändert. Sie muss genau so in der SOUL stehen. Es wurde nichts gespeichert.",
         });
       } else if (described.code === "SOUL_PIN_REFRESH_FAILED") {
         setError({
           ...described,
-          message: "SOUL-Pin-Refresh fehlgeschlagen (500) — Save wurde zurückgerollt, Datei unverändert.",
+          message: "Die Prüfsumme der SOUL ließ sich nicht erneuern. Es wurde nichts gespeichert.",
         });
       } else {
         setError(described);
@@ -165,15 +157,21 @@ export function useSoul(profileId: string | null) {
     }
   }, [draft, load, profileId, saving]);
 
+  const reset = useCallback(() => {
+    if (profileId) draftsRef.current.delete(profileId);
+    setDraft(markdown);
+    setError(null);
+  }, [markdown, profileId]);
+
   const applyModeSuccess = useCallback((next: SoulMode, agentMarkdown?: string) => {
     setMode(next);
     setPinPending(null);
-    setPinStatus("Synchronisiert");
-    setNotice(`SOUL-Modus synchronisiert: ${next}`);
+    setPinStatus(null);
+    setNotice("Stufe übernommen.");
     if (typeof agentMarkdown === "string" && agentMarkdown) {
       setMarkdown(agentMarkdown);
       setDraft(agentMarkdown);
-      if (profileId) draftsRef.current.set(profileId, agentMarkdown);
+      if (profileId) draftsRef.current.delete(profileId);
     }
     window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
   }, [profileId]);
@@ -224,13 +222,13 @@ export function useSoul(profileId: string | null) {
 
   const cancelPin = useCallback(() => {
     setPinPending(null);
-    setPinStatus("Abgebrochen (PIN-Refresh erforderlich)");
+    setPinStatus("Nicht geändert, die Bestätigung fehlt.");
   }, []);
 
   const copyDraft = useCallback(async (): Promise<boolean> => {
     try {
       await navigator.clipboard.writeText(draft);
-      setNotice("SOUL-Markdown in Zwischenablage kopiert.");
+      setNotice("Kopiert.");
       return true;
     } catch {
       setError({ kind: "unknown", status: 0, message: "Kopieren nicht möglich (Browser-Berechtigung)." });
@@ -249,7 +247,9 @@ export function useSoul(profileId: string | null) {
     notice,
     pinPending,
     pinStatus,
+    dirty: !loading && draft !== markdown,
     patchDraft,
+    reset,
     save,
     switchMode,
     confirmPin,

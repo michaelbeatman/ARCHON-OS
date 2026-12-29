@@ -1,195 +1,114 @@
-/**
- * ProfilePersonalakteTab — Personalakte (Dossier/Raw), Scorecard,
- * Operator-Notes (Paket 5a).
- *
- * Der Speichern-Schutz ist der Fix für den Live-Datenverlust (§1.6.1):
- * leere Akte wird lokal blockiert und erreicht das Backend nie.
- * `not_found` ist kein Fehler (Backend liefert Platzhalter-Markdown mit
- * Status 200) und wird als solcher angezeigt.
- */
 import { useMemo, useState } from "react";
-import { Copy, Save } from "lucide-react";
-import { Badge, Button, EmptyState, Skeleton } from "@/components/ui";
-import { cn } from "@/lib/cn";
-import { MarkdownView } from "@/components/ui";
+import { Copy } from "lucide-react";
+import { Button, Chip, Hint, MarkdownView, Pane, Skeleton, Tabs } from "@/components/ui";
 import { parseMarkdownBlocks } from "@/views/research/markdown";
-import { Banner, ErrorBanner } from "@/views/profiles/Feedback";
-import { formatCount, type TFn } from "@/views/profiles/shared";
+import { ErrorBanner } from "@/views/profiles/Feedback";
 import { scorecardKpis } from "@/views/profiles/scorecard";
-import { usePersonalakte } from "@/views/profiles/usePersonalakte";
+import type { TFn } from "@/views/profiles/shared";
+import type { PersonalakteController } from "@/views/profiles/usePersonalakte";
+import { STATUS_BADGES } from "@/views/operations/shared";
 
-export function ProfilePersonalakteTab({ profileId, t }: { profileId: string | null; t: TFn }) {
-  const ctrl = usePersonalakte(profileId);
+/** Reiter „Personalakte“: links Beurteilung und Anweisungen in einem Feld, rechts die Leistung. */
+export function ProfilePersonalakteTab({ profileId, akte, t }: { profileId: string | null; akte: PersonalakteController; t: TFn }) {
   const [view, setView] = useState<"dossier" | "raw">("dossier");
-  const blocks = useMemo(() => parseMarkdownBlocks(ctrl.draft), [ctrl.draft]);
+  const [copied, setCopied] = useState(false);
+  const blocks = useMemo(() => parseMarkdownBlocks(akte.draft), [akte.draft]);
+  const sc = akte.scorecard;
 
-  if (!profileId) {
-    return (
-      <div className="flex h-full items-center justify-center p-4 text-center text-xs text-[var(--text-muted)]">
-        {t("view.agent_profiles.pa_no_profile", "Kein Profil ausgewählt — Personalakte wird nicht geladen.")}
-      </div>
-    );
-  }
+  if (!profileId) return null;
 
-  const sc = ctrl.scorecard;
-  const kpis = scorecardKpis(sc, t);
+  const copy = async () => {
+    if (!(await akte.copyDraft())) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  };
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3 mt-8 h-[792px]">
-      {/* Akte-Kopf */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {ctrl.notFound ? (
-          <Badge tone="warning">{t("view.agent_profiles.pa_not_found", "Keine Akte vorhanden (Platzhalter)")}</Badge>
-        ) : (
-          <Badge tone="success">{t("view.agent_profiles.pa_loaded", "Akte geladen")}</Badge>
-        )}
-        {ctrl.filePath && (
-          <span className="font-mono font-sans! min-w-0 truncate text-xs text-[var(--text-muted)]" title={ctrl.filePath}>
-            {ctrl.filePath}
+    <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.75fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+      <section className="flex min-h-[320px] flex-col gap-2.5" aria-label="Beurteilung und Anweisungen">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[14px] font-semibold">Beurteilung und Anweisungen</h2>
+          {akte.notFound ? <Chip tone="warn">Noch keine Akte</Chip> : null}
+          <span className="ml-auto flex items-center gap-2">
+            <Tabs
+              aria-label={t("view.agent_profiles.pa_view_toggle", "Ansicht")}
+              items={[
+                { id: "dossier", label: "Dossier", title: "Lesen" },
+                { id: "raw", label: "Raw", title: "Bearbeiten" },
+              ]}
+              value={view}
+              onChange={setView}
+            />
+            <Button onClick={() => void copy()} disabled={!akte.draft}>
+              <Copy className="h-4 w-4" />
+              {copied ? "Kopiert" : t("ui.common.copy", "Kopieren")}
+            </Button>
           </span>
-        )}
-        <span className="ml-auto flex items-center gap-1.5" role="group" aria-label={t("view.agent_profiles.pa_view_toggle", "Ansicht")}>
-          {(["dossier", "raw"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-              className={cn(
-                "cursor-pointer rounded-[var(--radius-md)] border px-2.5 py-1 text-xs font-semibold transition-colors",
-                view === v
-                  ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
-                  : "border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
-              )}
-            >
-              {v === "dossier" ? t("view.agent_profiles.pa_view_dossier", "Dossier") : t("view.agent_profiles.pa_view_raw", "Raw")}
-            </button>
-          ))}
-        </span>
-      </div>
-
-      {ctrl.error && (
-        <ErrorBanner
-          error={ctrl.error}
-          t={t}
-          title={t("view.agent_profiles.pa_error", "Personalakte fehlgeschlagen")}
-          onDismiss={ctrl.clearError}
-        />
-      )}
-      {ctrl.notice && <Banner tone="success" title={ctrl.notice} onDismiss={ctrl.clearNotice} />}
-
-      {ctrl.loading ? (
-        <Skeleton className="h-40 w-full" />
-      ) : view === "dossier" ? (
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
-          {ctrl.draft.trim() ? (
-            <MarkdownView blocks={blocks} />
-          ) : (
-            <p className="text-xs text-[var(--text-muted)]">{t("view.agent_profiles.pa_empty_hint", "Noch kein Inhalt — im Raw-Modus schreiben.")}</p>
-          )}
         </div>
-      ) : (
-        <textarea
-          value={ctrl.draft}
-          disabled={ctrl.saving}
-          onChange={(e) => ctrl.patchDraft(e.target.value)}
-          rows={14}
-          spellCheck={false}
-          aria-label={t("view.agent_profiles.pa_editor", "Personalakte bearbeiten (Markdown)")}
-          className="font-mono font-sans! min-h-0 w-full flex-1 resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2.5 text-xs leading-relaxed text-[var(--text-primary)] select-text focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
-        />
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={ctrl.saving || ctrl.loading || !ctrl.draft.trim()}
-          onClick={() => void ctrl.save()}
-          title={t("view.agent_profiles.pa_save_hint", "Leere Akte wird blockiert (Schutz vor Datenverlust).")}
-        >
-          <Save className="h-3.5 w-3.5" />
-          {ctrl.saving ? t("ui.agent_profiles.saving", "Speichere…") : t("view.agent_profiles.pa_save", "Personalakte speichern")}
-        </Button>
-        <Button size="sm" variant="secondary" disabled={ctrl.loading || !ctrl.draft} onClick={() => void ctrl.copyDraft()}>
-          <Copy className="h-3.5 w-3.5" />
-          {t("ui.common.copy", "Kopieren")}
-        </Button>
-        <span className="text-xs text-[var(--text-muted)]">
-          {formatCount(ctrl.draft.length)} {t("view.agent_profiles.pa_chars", "Zeichen")}
-        </span>
-      </div>
-
-      {/* Scorecard */}
-      <section className="space-y-2" aria-label={t("view.agent_profiles.sc_title", "Scorecard")}>
-        <h3 className="font-bold uppercase tracking-wide text-[var(--text-muted)] text-[16px]/[1.3333]">
-          {t("view.agent_profiles.sc_title", "Scorecard")}
-        </h3>
-        {ctrl.scorecardError && (
-          <ErrorBanner error={ctrl.scorecardError} t={t} title={t("view.agent_profiles.sc_error", "Scorecard nicht erreichbar")} />
-        )}
-        {ctrl.scorecardLoading && !sc ? (
-          <Skeleton className="h-20 w-full" />
+        {akte.error ? <ErrorBanner error={akte.error} t={t} title="Die Personalakte ging nicht" onDismiss={akte.clearError} /> : null}
+        {akte.loading ? (
+          <Skeleton className="h-40 w-full" />
+        ) : view === "dossier" ? (
+          <Pane className="min-h-0 flex-1 overflow-y-auto p-4 text-[13.5px] leading-relaxed select-text">
+            {akte.draft.trim() ? <MarkdownView blocks={blocks} /> : "Noch kein Inhalt. Unter „Raw“ kannst du schreiben."}
+          </Pane>
         ) : (
-          <>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {kpis.map((kpi) => (
-                <div key={kpi.id} title={kpi.hint} className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
-                  <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{kpi.label}</p>
-                  <p className="font-mono font-sans!  text-xs font-bold text-[var(--text-primary)]">{kpi.value ?? "–"}</p>
-                </div>
-              ))}
-            </div>
-            {!!sc?.projects?.length && (
-              <div className="flex flex-wrap gap-1">
-                {sc.projects.map((p) => (
-                  <Badge key={p} tone="neutral">{p}</Badge>
-                ))}
-              </div>
-            )}
-            {!!sc?.recentTasks?.length && (
-              <ul className="space-y-1">
-                {sc.recentTasks.slice(0, 6).map((task, i) => (
-                  <li key={i} className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] px-2 py-1 text-xs">
-                    <span className="truncate text-[var(--text-secondary)]">{task.title ?? "—"}</span>
-                    {task.status && <Badge tone="neutral">{task.status}</Badge>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!sc && !ctrl.scorecardLoading && !ctrl.scorecardError && (
-              <EmptyState
-                icon={<Save className="h-5 w-5" />}
-                title={t("view.agent_profiles.sc_empty", "Keine Scorecard-Daten")}
-                description={t("view.agent_profiles.sc_empty_hint", "Für dieses Profil liegen noch keine Leistungsdaten vor.")}
-              />
-            )}
-          </>
+          <textarea
+            value={akte.draft}
+            disabled={akte.saving}
+            onChange={(e) => akte.patchDraft(e.target.value)}
+            spellCheck={false}
+            aria-label="Personalakte bearbeiten"
+            className="min-h-0 w-full flex-1 resize-none rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-4 font-mono text-[12.5px] leading-relaxed outline-none focus:border-[var(--ds-text-primary)] disabled:opacity-60"
+          />
         )}
+        {akte.filePath ? (
+          <p className="truncate text-xs text-[var(--ds-text-muted)]" title={akte.filePath}>
+            Liegt in Obsidian unter {akte.filePath.replace(/\\/g, "/").split("/").slice(-3).join("/")}
+          </p>
+        ) : null}
       </section>
 
-      {/* Operator-Notes */}
-      <section className="space-y-1.5" aria-label={t("view.agent_profiles.notes_title", "Operator-Notizen")}>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
-          {t("view.agent_profiles.notes_title", "Operator-Notizen")}
-        </h3>
-        {ctrl.notesError && (
-          <ErrorBanner error={ctrl.notesError} t={t} title={t("view.agent_profiles.notes_error", "Notizen fehlgeschlagen")} />
+      <section className="min-h-0 space-y-4 lg:overflow-y-auto lg:pr-1" aria-label="Leistung">
+        <h2 className="text-[14px] font-semibold">Leistung</h2>
+        {akte.scorecardError ? <Hint tone="bad">Die Leistungswerte sind nicht erreichbar: {akte.scorecardError.message}</Hint> : null}
+        {akte.scorecardLoading && !sc ? (
+          <Skeleton className="h-28 w-full" />
+        ) : (
+          <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+            {scorecardKpis(sc, t).map((kpi) => (
+              <Pane key={kpi.id} title={kpi.hint} className="px-3 py-2.5">
+                <p className="truncate text-xs text-[var(--ds-text-muted)]">{kpi.label}</p>
+                <p className={kpi.value ? "text-[15px] font-semibold" : "text-[13px] text-[var(--ds-text-muted)]"}>{kpi.value ?? "noch keine"}</p>
+              </Pane>
+            ))}
+          </div>
         )}
-        {ctrl.notesNotice && <Banner tone="success" title={ctrl.notesNotice} />}
-        <textarea
-          value={ctrl.notesDraft}
-          disabled={ctrl.notesSaving}
-          onChange={(e) => ctrl.patchNotes(e.target.value)}
-          rows={3}
-          aria-label={t("view.agent_profiles.notes_label", "Operator-Notizen")}
-          placeholder={t("view.agent_profiles.notes_ph", "Interne Beobachtungen zu diesem Profil …")}
-          className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-2 text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
-        />
-        <Button size="sm" variant="secondary" disabled={ctrl.notesSaving} onClick={() => void ctrl.saveNotes()}>
-          <Save className="h-3.5 w-3.5" />
-          {ctrl.notesSaving ? t("ui.agent_profiles.saving", "Speichere…") : t("view.agent_profiles.notes_save", "Notizen speichern")}
-        </Button>
+        {sc?.recentTasks?.length ? (
+          <div>
+            <h3 className="pb-1 text-[13px] font-semibold">Letzte Aufgaben</h3>
+            {sc.recentTasks.slice(0, 6).map((task, i) => (
+              <div key={i} className="flex items-center gap-3 border-b border-[var(--ds-border)] py-2 text-[13.5px] last:border-b-0">
+                <span className="min-w-0 flex-1 truncate">{task.title ?? "Ohne Titel"}</span>
+                {task.status ? (
+                  <Chip tone={task.status === "done" ? "ok" : task.status === "failed" ? "bad" : "neutral"}>
+                    {STATUS_BADGES[task.status]?.fallback ?? task.status}
+                  </Chip>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {sc?.projects?.length ? (
+          <div>
+            <h3 className="pb-1.5 text-[13px] font-semibold">Projekte</h3>
+            <div className="flex flex-wrap gap-1.5">
+              {sc.projects.map((project) => (
+                <Chip key={project}>{project}</Chip>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </section>
     </div>
   );

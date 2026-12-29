@@ -9,7 +9,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       <select
         ref={ref}
         className={cn(
-          "os-select h-8 rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-2.5 text-xs text-[var(--ds-text-primary)] transition-colors cursor-pointer",
+          "os-select h-9 max-w-full rounded-[var(--ds-input-radius,var(--ds-radius-md))] border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-2.5 text-[13px] text-[var(--ds-text-primary)] transition-colors cursor-pointer",
           "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none",
           className,
         )}

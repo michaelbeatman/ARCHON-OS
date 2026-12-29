@@ -6,12 +6,11 @@
  * unverändert; neue Profile sind damit aktuell nicht rekrutierbar).
  */
 import { useEffect, useState } from "react";
-import { Check, Plus, Search, Sparkles, UserPlus } from "lucide-react";
+import { Plus, Search, UserPlus } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { Badge, Button, EmptyState, Input, Select, Skeleton } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { Button, Chip, EmptyState, Hint, Input, ListRow, Pane, Select, Skeleton, Tabs } from "@/components/ui";
 import { describeError } from "@/views/profiles/errors";
-import { Banner, ErrorBanner } from "@/views/profiles/Feedback";
+import { ErrorBanner } from "@/views/profiles/Feedback";
 import type { TFn } from "@/views/profiles/shared";
 import { useMarketplace, type MarketItem } from "@/views/profiles/useMarketplace";
 
@@ -26,6 +25,7 @@ function useDebounced<T>(value: T, ms: number): T {
 
 export function ProfileMarketplaceTab({
   profileId,
+  agentName,
   profileSkills,
   busy,
   t,
@@ -33,6 +33,7 @@ export function ProfileMarketplaceTab({
   onRecruited,
 }: {
   profileId: string | null;
+  agentName: string;
   profileSkills: readonly string[];
   busy: boolean;
   t: TFn;
@@ -101,15 +102,15 @@ export function ProfileMarketplaceTab({
       const newId = res?.profile?.id;
       setRecruitNotice(
         newId
-          ? `Profil „${newId}“ rekrutiert — Kaderliste wurde neu geladen.`
-          : "Rekrutierung vom Server bestätigt — Kaderliste wurde neu geladen.",
+          ? `„${newId}“ ist jetzt im Kader.`
+          : "Der neue Agent ist jetzt im Kader.",
       );
       onRecruited();
     } catch (e) {
       const described = describeError(e);
       if (described.code === "negative_scope_required" || described.message.includes("negative_scope")) {
         setRecruitError(
-          "422 negative_scope_required: Neue Profile können aktuell nicht rekrutiert werden — der Backend-Guard verlangt ein bereits existierendes Zielprofil mit Negative-Scope. Das ist eine bewusste Backend-Grenze (kein UI-Fehler).",
+          "Neue Agenten lassen sich gerade nicht einstellen: Der Server verlangt für jeden Agenten eine Zeile „Grenzen“ und kennt für diese Vorlage noch keine. Es wurde nichts angelegt.",
         );
       } else {
         setRecruitError(described.message);
@@ -124,176 +125,110 @@ export function ProfileMarketplaceTab({
   const sourceValue = mode === "templates" ? templateSource : skillSource;
   const setSource = mode === "templates" ? setTemplateSource : setSkillSource;
 
+  const assigned = Boolean(selected && profileSkills.includes(selected.id));
+  const preview = mode === "templates" ? selected?.systemPrompt : selected?.codePreview;
+
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3 mt-8 h-[792px]">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1" role="group" aria-label={t("view.agent_profiles.mp_mode", "Marktplatz-Modus")}>
-          {(["templates", "skills"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => {
-                setMode(m);
-                setSelected(null);
-              }}
-              className={cn(
-                "cursor-pointer rounded-[var(--radius-md)] border px-2.5 py-1 text-xs font-semibold transition",
-                mode === m
-                  ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
-                  : "border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
-              )}
-            >
-              {m === "templates" ? t("view.agent_profiles.mp_templates", "Talent-Vorlagen") : t("view.agent_profiles.mp_skills", "Skills")}
-            </button>
-          ))}
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Tabs
+          aria-label={t("view.agent_profiles.mp_mode", "Marktplatz")}
+          items={[
+            { id: "templates", label: "Talent-Vorlagen" },
+            { id: "skills", label: "Skills" },
+          ]}
+          value={mode}
+          onChange={(next) => {
+            setMode(next);
+            setSelected(null);
+          }}
+        />
+        <span className="w-56">
+          <Select className="w-full" value={sourceValue} onChange={(e) => setSource(e.target.value)} aria-label={t("view.agent_profiles.mp_source", "Quelle")}>
+            {sources.length === 0 && <option value={sourceValue}>{sourceValue}</option>}
+            {sources.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name || s.id}
+              </option>
+            ))}
+          </Select>
         </span>
-        <Select value={sourceValue} onChange={(e) => setSource(e.target.value)} aria-label={t("view.agent_profiles.mp_source", "Quelle")} className="max-w-[240px]">
-          {sources.length === 0 && <option value={sourceValue}>{sourceValue}</option>}
-          {sources.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name || s.id}
-            </option>
-          ))}
-        </Select>
-        <div className="relative min-w-[180px] flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("view.agent_profiles.mp_search_ph", "Suchen …")}
-            aria-label={t("view.agent_profiles.mp_search_ph", "Suchen …")}
-            className="pl-8"
-          />
+        <div className="min-w-[180px] flex-1">
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Suchen" aria-label="Marktplatz durchsuchen" leadingIcon={<Search className="h-4 w-4" />} />
         </div>
       </div>
 
-      {market.notConfigured && (
-        <div role="alert" className="font-mono font-sans! rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
-          {t("view.agent_profiles.mp_not_configured", "Marktplatz-Backend nicht konfiguriert (503 not_configured) — repo_sync/skill_marketplace nicht importierbar.")}
-        </div>
-      )}
-      {market.error && (
-        <ErrorBanner error={market.error} t={t} title={t("view.agent_profiles.mp_error", "Marktplatz nicht erreichbar")} onDismiss={market.clearError} />
-      )}
-      {recruitError && (
-        <p className="font-mono font-sans! rounded-[var(--radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
-          {recruitError}
-        </p>
-      )}
-      {recruitNotice && <Banner tone="success" title={recruitNotice} onDismiss={() => setRecruitNotice(null)} />}
+      {market.notConfigured ? <Hint tone="warn">Der Marktplatz ist auf diesem Server nicht eingerichtet.</Hint> : null}
+      {market.error ? <ErrorBanner error={market.error} t={t} title="Der Marktplatz ist nicht erreichbar" onDismiss={market.clearError} /> : null}
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
-        <div className="min-h-0 space-y-1 overflow-y-auto pr-1">
+      <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <div className="min-h-0 space-y-1.5 lg:overflow-y-auto lg:pr-1">
           {market.loading && list.length === 0 ? (
             <Skeleton className="h-32 w-full" />
           ) : list.length === 0 ? (
-            <EmptyState
-              icon={mode === "templates" ? <UserPlus className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
-              title={t("view.agent_profiles.mp_empty", "Keine Einträge gefunden")}
-              description={t("view.agent_profiles.mp_empty_hint", "Quelle wechseln oder Suche anpassen.")}
-            />
+            <EmptyState title="Nichts gefunden" description="Wähle eine andere Quelle oder ändere die Suche." />
           ) : (
-            list.map((item) => {
-              const assigned = mode === "skills" && profileSkills.includes(item.id);
-              const active = selected?.id === item.id && (mode === "templates" ? true : true);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => void (mode === "templates" ? pickTemplate(item) : pickSkill(item))}
-                  aria-pressed={active}
-                  className={cn(
-                    "flex w-full cursor-pointer items-start justify-between gap-2 rounded-[var(--radius-md)] border px-2.5 py-2 text-left transition",
-                    active
-                      ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
-                      : "border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]",
-                  )}
-                >
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{item.name || item.id}</span>
-                      {assigned && (
-                        <Badge tone="success">
-                          <Check className="mr-0.5 h-2.5 w-2.5" />
-                          {t("view.agent_profiles.skills_assigned_badge", "zugewiesen")}
-                        </Badge>
-                      )}
-                    </span>
-                    <span className="font-mono font-sans! block truncate text-xs text-[var(--text-muted)]">
-                      {item.id}
-                      {item.category ? ` · ${item.category}` : ""}
-                    </span>
-                    {item.description && <span className="mt-0.5 line-clamp-2 block text-xs text-[var(--text-secondary)]">{item.description}</span>}
-                  </span>
-                </button>
-              );
-            })
+            list.map((item) => (
+              <ListRow
+                key={item.id}
+                selected={selected?.id === item.id}
+                onClick={() => void (mode === "templates" ? pickTemplate(item) : pickSkill(item))}
+                title={item.name || item.id}
+                sub={[item.category, item.description].filter(Boolean).join(" · ")}
+                trail={mode === "skills" && profileSkills.includes(item.id) ? <Chip tone="ok">Zugewiesen</Chip> : null}
+              />
+            ))
           )}
         </div>
 
-        <div className="min-h-0 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
+        <div className="min-h-0 lg:overflow-y-auto lg:pr-1">
           {!selected ? (
-            <p className="text-xs text-[var(--text-muted)]">
-              {t("view.agent_profiles.mp_detail_hint", "Eintrag links anklicken, um Details zu sehen.")}
-            </p>
+            <Pane className="p-4 text-[13px] text-[var(--ds-text-muted)]">Wähle links einen Eintrag, um ihn anzusehen.</Pane>
           ) : (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-bold text-[var(--text-primary)]">{selected.name || selected.id}</span>
-                {selected.category && <Badge tone="neutral">{selected.category}</Badge>}
+            <Pane className="space-y-3 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[15px] font-semibold">{selected.name || selected.id}</h2>
+                {selected.category ? <Chip>{selected.category}</Chip> : null}
               </div>
-              <p className="font-mono font-sans!  text-xs text-[var(--text-muted)]">{selected.id}</p>
-              {selected.description && <p className="text-xs leading-snug text-[var(--text-secondary)]">{selected.description}</p>}
-              {mode === "templates" && selected.systemPrompt && (
-                <pre className="font-mono font-sans! max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
-                  {selected.systemPrompt}
-                </pre>
-              )}
-              {mode === "skills" && selected.codePreview && (
-                <pre className="font-mono font-sans! max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] select-text">
-                  {selected.codePreview}
-                </pre>
-              )}
-              {mode === "templates" ? (
-                <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
-                    {t("view.agent_profiles.mp_recruit_name", "Profilname (optional)")}
-                  </label>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Input value={recruitName} onChange={(e) => setRecruitName(e.target.value)} placeholder={selected.name || selected.id} className="max-w-[240px]" disabled={recruitBusy} />
-                    <Button size="sm" variant="primary" disabled={recruitBusy} onClick={() => void recruit()}>
-                      <UserPlus className="h-3.5 w-3.5" />
-                      {t("view.agent_profiles.mp_recruit_btn", "Profil rekrutieren")}
+              {selected.description ? <p className="text-[13.5px] leading-relaxed">{selected.description}</p> : null}
+              {selected.skills?.length ? <p className="text-[13px] text-[var(--ds-text-muted)]">Bringt mit: {selected.skills.join(", ")}</p> : null}
+              {preview ? (
+                <pre className="max-h-64 overflow-auto rounded-[10px] bg-[var(--ds-bg-subtle)] p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap select-text">{preview}</pre>
+              ) : null}
+              <div className="space-y-2.5 border-t border-[var(--ds-border)] pt-3">
+                <h3 className="text-[13px] font-semibold">Was möchtest du damit tun?</h3>
+                {mode === "templates" ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="min-w-[180px] flex-1">
+                        <Input
+                          value={recruitName}
+                          onChange={(e) => setRecruitName(e.target.value)}
+                          placeholder={`Name, sonst „${selected.name || selected.id}“`}
+                          aria-label="Name des neuen Agenten"
+                          disabled={recruitBusy}
+                        />
+                      </div>
+                      <Button variant="primary" disabled={recruitBusy} onClick={() => void recruit()}>
+                        <UserPlus className="h-4 w-4" />
+                        Als neuen Agenten einstellen
+                      </Button>
+                    </div>
+                    <p className="text-xs text-[var(--ds-text-muted)]">Legt einen weiteren Agenten im Kader an. {agentName} bleibt unverändert.</p>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="primary" disabled={busy || !profileId || assigned} onClick={() => profileId && onAssignSkill(profileId, selected.id)}>
+                      <Plus className="h-4 w-4" />
+                      {assigned ? `${agentName} hat diesen Skill` : `${agentName} zuweisen`}
                     </Button>
-                  </div>
-                  <p className="text-xs leading-snug text-[var(--text-muted)]">
-                    {t(
-                      "view.agent_profiles.mp_recruit_hint",
-                      "Backend-Guard: neue Profile scheitern aktuell an negative_scope_required (422) — Rekrutieren gelingt nur auf Bestandsprofile. Der Guard bleibt unverändert.",
-                    )}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={busy || !profileId || profileSkills.includes(selected.id)}
-                    onClick={() => profileId && onAssignSkill(profileId, selected.id)}
-                    title={t("view.agent_profiles.mp_assign_hint", "POST /api/marketplace/skills/assign {profile_id, skill_name}")}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {profileSkills.includes(selected.id)
-                      ? t("view.agent_profiles.skills_already", "Bereits zugewiesen")
-                      : t("view.agent_profiles.mp_assign_btn", "Diesem Agenten zuweisen")}
-                  </Button>
-                  {!profileId && (
-                    <p className="text-xs text-[var(--text-muted)]">{t("view.agent_profiles.mp_assign_blocked", "Kein Profil gewählt — Zuweisung blockiert.")}</p>
-                  )}
-                </div>
-              )}
-            </div>
+                    <p className="text-xs text-[var(--ds-text-muted)]">Der Skill steht danach im Reiter Fähigkeiten und lässt sich dort wieder entfernen.</p>
+                  </>
+                )}
+                {recruitError ? <Hint tone="bad">{recruitError}</Hint> : null}
+                {recruitNotice ? <Hint tone="ok">{recruitNotice}</Hint> : null}
+              </div>
+            </Pane>
           )}
         </div>
       </div>

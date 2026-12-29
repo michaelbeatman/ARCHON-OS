@@ -83,7 +83,7 @@ export function scorecardKpis(sc: ScorecardData | null, t: TFn): ScorecardKpi[] 
     {
       id: "tasks",
       label: t("view.agent_profiles.sc_tasks_done", "Erledigt"),
-      value: sc?.totalTasks ? `${formatCount(sc.completedTasks ?? 0)} / ${formatCount(sc.totalTasks)}` : undefined,
+      value: sc?.totalTasks ? `${formatCount(sc.completedTasks ?? 0)} von ${formatCount(sc.totalTasks)}` : undefined,
       hint: t("view.agent_profiles.sc_tasks_hint", "Erledigte von allen Kanban-Aufgaben dieses Agenten."),
     },
     {

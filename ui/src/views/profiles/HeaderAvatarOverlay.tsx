@@ -3,7 +3,7 @@ import { BookOpen, Dices, RotateCcw, Upload } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { AgentProfile } from "@/lib/api";
 import { ProfileAvatar } from "@/views/profiles/ProfileAvatar";
-import { roleName, type TFn } from "@/views/profiles/shared";
+import type { TFn } from "@/views/profiles/shared";
 
 const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 
@@ -135,7 +135,7 @@ export function HeaderAvatarOverlay({
         <div
           onClick={() => !busy && fileInputRef.current?.click()}
           className={cn(
-            "relative w-[110px] h-[110px] rounded-full border-[3px] border-[#878787] shadow-md bg-[var(--ds-bg-subtle)] overflow-hidden cursor-pointer flex items-center justify-center transition hover:ring-2 hover:ring-[var(--ds-text-primary)]/20",
+            "relative w-[110px] h-[110px] rounded-full border-2 border-[var(--ds-border-strong)] bg-[var(--ds-bg-subtle)] overflow-hidden cursor-pointer flex items-center justify-center transition hover:ring-2 hover:ring-[var(--ds-text-primary)]/20",
             dragOver && "ring-2 ring-[var(--ds-accent)]",
             busy && "opacity-60 cursor-wait",
           )}
@@ -202,11 +202,8 @@ export function HeaderAvatarOverlay({
       </div>
 
       <div className="kader-name min-w-0 hidden lg:block">
-        <div className="truncate font-black tracking-tight text-[var(--ds-text-primary)] leading-tight text-[30px]">
+        <div className="line-clamp-2 text-[21px] leading-tight font-semibold tracking-tight text-[var(--ds-text-primary)]" title={displayName}>
           {displayName}
-        </div>
-        <div className="truncate font-semibold text-[var(--ds-text-muted)] leading-tight text-[16px]">
-          {roleName(profile)}
         </div>
       </div>
     </div>

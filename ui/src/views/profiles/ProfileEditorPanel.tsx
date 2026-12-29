@@ -1,15 +1,12 @@
-import { cn } from "@/lib/cn";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type RefObject } from "react";
-import { Cpu, UserRound } from "lucide-react";
-import { Badge, Button, Card, EmptyState } from "@/components/ui";
+import { UserRound } from "lucide-react";
+import { Button, EmptyState, Hint } from "@/components/ui";
 import type { AgentProfile } from "@/lib/api";
 import { ProfileEditorFields, type ProfileDraft } from "@/views/profiles/ProfileEditorFields";
 import type { SaveProfilePayload } from "@/views/profiles/useAgentProfiles";
 import {
   DOMAINS,
-  STATUS_OPTIONS,
   isLockedProfile,
-  isProtectedProfile,
   normalizeReasoning,
   normalizeStatus,
   profilePrompt,
@@ -18,7 +15,7 @@ import {
 
 /** Aktionen des Editors für die Leiste am unteren Rand (`ProfileActionBar`). */
 export interface ProfileEditorHandle {
-  save: () => void;
+  save: () => Promise<boolean>;
   reset: () => void;
 }
 
@@ -30,22 +27,17 @@ export interface EditorState {
 
 export interface ProfileEditorPanelProps {
   profile: AgentProfile | null;
-  models: ReadonlyArray<string>;
   busy: boolean;
   t: TFn;
   /** Handle für Speichern/Verwerfen aus der Leiste am unteren Rand. */
   handleRef?: RefObject<ProfileEditorHandle | null>;
-  onSave: (payload: SaveProfilePayload) => void;
-  onToggleFavorite?: (profileId: string) => void;
+  onSave: (payload: SaveProfilePayload) => Promise<boolean>;
   onStateChange: (state: EditorState) => void;
   /** Optionaler Avatar-Draft aus dem Header-Overlay (wird mit Speichern persistiert). */
   avatarDraft?: string | null;
   /** Optionaler Avatar-Fehler aus dem Header-Overlay. */
   externalAvatarError?: string | null;
-  /** Sofort-Save bei Provider-/Modell-/Reasoning-Selects (Live-Verhalten). */
-  onModelCommit?: (profileId: string, provider: string, model: string, reasoningLevel: string) => void;
-  /** Schnell-Umschalten zwischen active und inactive (Schlafmodus). */
-  onToggleInactive?: (profileId: string, nextStatus: "active" | "inactive") => void;
+  onActivate: (profileId: string) => void;
 }
 
 export function draftFrom(profile: AgentProfile): ProfileDraft {
@@ -74,7 +66,6 @@ export function draftFrom(profile: AgentProfile): ProfileDraft {
  */
 export function ProfileEditorPanel({
   profile,
-  models,
   busy,
   t,
   handleRef,
@@ -82,8 +73,7 @@ export function ProfileEditorPanel({
   onStateChange,
   avatarDraft,
   externalAvatarError,
-  onModelCommit,
-  onToggleInactive,
+  onActivate,
 }: ProfileEditorPanelProps) {
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
 
@@ -113,25 +103,14 @@ export function ProfileEditorPanel({
     return (Object.keys(base) as Array<keyof ProfileDraft>).some((key) => base[key] !== draft[key]);
   }, [profile, draft]);
 
-  // Hooks MUESSEN vor dem fruehen Return laufen (React Error #310:
-  // Hook-Reihenfolge aendert sich sonst zwischen "kein Profil" und Profil).
-  const commitModel = useCallback(
-    (patch: Partial<ProfileDraft>) => {
-      if (!profile || !draft || !onModelCommit) return;
-      const next = { ...draft, ...patch };
-      void onModelCommit(profile.id, next.provider, next.model, next.reasoning_level);
-    },
-    [draft, onModelCommit, profile?.id],
-  );
-
   const invalid = !draft || !draft.name.trim() || !draft.person_name.trim() || !draft.model.trim();
   useEffect(() => onStateChange({ dirty, invalid }), [dirty, invalid, onStateChange]);
 
   // Hooks VOR dem Early-Return (kein #310) — die Leiste am unteren Rand löst
   // Speichern/Verwerfen über handleRef aus.
-  const saveDraft = useCallback(() => {
-    if (!profile || !draft) return;
-    onSave({
+  const saveDraft = useCallback(async () => {
+    if (!profile || !draft) return false;
+    return onSave({
       id: profile.id,
       name: draft.name.trim(),
       person_name: draft.person_name.trim(),
@@ -163,90 +142,34 @@ export function ProfileEditorPanel({
 
   if (!profile || !draft) {
     return (
-      <Card className="flex h-full min-h-0 items-center justify-center p-4">
-        <EmptyState
-          icon={<UserRound className="w-5 h-5" />}
-          title={t("view.agent_profiles.editor_empty", "Kein Profil ausgewählt")}
-          description={t(
-            "view.agent_profiles.editor_empty_hint",
-            "Wähle links eine Karte, um Rolle, Modell und System-Prompt zu bearbeiten.",
-          )}
-        />
-      </Card>
+      <EmptyState
+        icon={<UserRound className="h-5 w-5" />}
+        title={t("view.agent_profiles.editor_empty", "Kein Agent ausgewählt")}
+        description="Wähle links einen Agenten, um ihn zu bearbeiten."
+      />
     );
   }
 
-  const locked = isProtectedProfile(profile.id);
-  const statusLabel = STATUS_OPTIONS.find((option) => option.value === draft.status);
+  if (profileLocked) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-[15px] font-semibold">Dieser Agent ist pausiert</p>
+        <p className="max-w-sm text-[13px] text-[var(--ds-text-muted)]">
+          Pausierte Agenten nehmen keine Aufgaben an und lassen sich nicht bearbeiten. Nach dem Aktivieren sind alle Reiter wieder da.
+        </p>
+        <Button variant="primary" disabled={busy} onClick={() => onActivate(profile.id)}>
+          Aktivieren
+        </Button>
+      </div>
+    );
+  }
 
   return (
-    <Card className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 pl-24 pr-3 py-2">
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0 ml-16">
-          {locked && (
-            <Badge tone="info" className="text-[10px]!">
-              {t("view.agent_profiles.system_badge", "System")}
-            </Badge>
-          )}
-          <Badge
-            tone={draft.status === "active" ? "success" : draft.status === "standby" ? "warning" : "neutral"}
-            className={cn("text-[10px]!", locked && "light:text-[var(--ds-label)]!")}
-          >
-            {statusLabel ? t(statusLabel.labelKey, statusLabel.labelFallback) : draft.status}
-          </Badge>
-          <Badge tone="neutral" className="text-[10px]! light:text-[var(--ds-label)]!">
-            <Cpu className="w-2.5 h-2.5" />
-            {draft.model || t("view.agent_profiles.no_model", "kein Modell")}
-          </Badge>
-        </div>
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      {externalAvatarError ? <Hint tone="warn">{externalAvatarError}</Hint> : null}
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1 pb-2">
+        <ProfileEditorFields profileId={profile.id} draft={draft} t={t} onChange={patch} />
       </div>
-
-      {/* Der Editor bleibt in der Shell gemountet (hidden statt Unmount),
-          damit ungespeicherte Eingaben Tab-Wechsel ueberleben (§3.3). */}
-      <div className="flex min-h-0 flex-1 flex-col">
-        {externalAvatarError && (
-          <p className="shrink-0 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1 text-xs text-[var(--status-warning)]">
-            {externalAvatarError}
-          </p>
-        )}
-
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          {profileLocked ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <span className="font-mono font-sans! rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1 text-sm font-black text-[var(--text-muted)]">
-                Zzz
-              </span>
-              <div className="max-w-sm space-y-1">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  Profil ist im Schlafmodus (Inaktiv)
-                </p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Inaktive Profile werden beim Laden übersprungen und sind zur Bearbeitung gesperrt. Aktiviere das Profil, um den Ordner physisch einzulesen und es zu bearbeiten.
-                </p>
-              </div>
-              {onToggleInactive && (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => onToggleInactive(profile.id, "active")}
-                >
-                  Profil jetzt aktivieren
-                </Button>
-              )}
-            </div>
-          ) : (
-            <ProfileEditorFields
-              profileId={profile.id}
-              draft={draft}
-              models={models}
-              t={t}
-              onChange={patch}
-              onCommitModel={onModelCommit ? commitModel : undefined}
-            />
-          )}
-        </div>
-      </div>
-    </Card>
+    </div>
   );
 }

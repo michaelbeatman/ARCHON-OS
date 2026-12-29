@@ -226,12 +226,7 @@ export function ProviderModelPicker({
     setQuery("");
   };
 
-  const labelClass = cn(
-    "uppercase",
-    showMeta
-      ? "font-mono text-xs font-bold tracking-wider text-[var(--ds-text-muted)]"
-      : "text-xs font-semibold tracking-wide text-[var(--text-muted)] light:text-[var(--ds-label)]",
-  );
+  const labelClass = "text-[13px] font-semibold text-[var(--ds-text-primary)]";
   const customQuery = query.trim();
   const hasExact = customQuery && models.some((m) => m.id.toLowerCase() === customQuery.toLowerCase());
 
@@ -251,7 +246,7 @@ export function ProviderModelPicker({
               htmlFor={providerId}
               className={labelClass}
             >
-              Provider
+              Anbieter
             </label>
             {showMeta && catalog && <ProviderHint provider={normProvider} model={model} configured={catalog.configured} />}
           </div>
@@ -262,7 +257,7 @@ export function ProviderModelPicker({
             onChange={(e) => handleProviderChange(e.target.value)}
             className={cn(
               "os-input w-full border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-xs text-[var(--ds-text-primary)] outline-none focus:border-[var(--ds-accent)] focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] rounded-[10px] shadow-[var(--ds-shadow-inset)]",
-              compact ? "h-8" : "h-9",
+              "h-[38px] text-[13.5px]!",
             )}
           >
             {ALL_PROVIDERS.map((p) => (
@@ -300,12 +295,12 @@ export function ProviderModelPicker({
           aria-expanded={open}
           className={cn(
             "os-input flex w-full items-center justify-between gap-2 border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 text-left text-xs text-[var(--ds-text-primary)] transition hover:border-[var(--ds-border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer rounded-[10px] shadow-[var(--ds-shadow-inset)]",
-            compact ? "h-8" : "h-9",
+            "h-[38px] text-[13.5px]!",
           )}
         >
           <span className="flex min-w-0 items-center gap-1.5 truncate">
             <Cpu className="h-3.5 w-3.5 shrink-0 text-[var(--ds-text-muted)]" />
-            <span className="truncate font-mono text-xs">
+            <span className="truncate text-[13.5px]">
               {model || (loading ? "Lade Modelle…" : "Modell wählen…")}
             </span>
           </span>
@@ -370,13 +365,13 @@ export function ProviderModelPicker({
                     className={cn(
                       "flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--ds-radius-md)] px-2 py-1.5 text-left transition",
                       active
-                        ? "bg-[var(--ds-accent)]/12 text-[var(--ds-text-primary)]"
+                        ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-primary)]"
                         : "hover:bg-[var(--ds-bg-subtle)]",
                     )}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        {active && <Check className="h-3 w-3 shrink-0 text-[var(--ds-accent)]" />}
+                        {active && <Check className="h-3 w-3 shrink-0" />}
                         <span className="truncate font-mono text-xs font-semibold text-[var(--ds-text-primary)]">
                           {entry.id}
                         </span>
@@ -384,12 +379,12 @@ export function ProviderModelPicker({
                       <div className="mt-0.5 flex flex-wrap items-center gap-1">
                         {entry.free && (
                           <span className="rounded bg-[var(--ds-bg-subtle)] px-1 py-0.2 font-mono text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
-                            FREE
+                            Gratis
                           </span>
                         )}
                         {entry.reasoning && (
                           <span className="inline-flex items-center gap-0.5 rounded bg-[var(--ds-bg-subtle)] px-1 py-0.2 font-mono text-xs font-bold text-[var(--ds-text-secondary)] dark:text-[var(--ds-text-secondary)]">
-                            <Sparkles className="h-2.5 w-2.5" /> REASONING
+                            <Sparkles className="h-2.5 w-2.5" /> Denkt nach
                           </span>
                         )}
                         {entry.context_length > 0 && (
@@ -413,7 +408,7 @@ export function ProviderModelPicker({
                     onChange({ provider: normProvider, model: customQuery });
                     setOpen(false);
                   }}
-                  className="mt-1 flex w-full cursor-pointer items-center justify-between rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] px-2 py-1.5 text-left text-xs text-[var(--ds-accent)] hover:bg-[var(--ds-bg-subtle)]"
+                  className="mt-1 flex w-full cursor-pointer items-center justify-between rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border)] px-2 py-1.5 text-left text-xs text-[var(--ds-text-primary)] hover:bg-[var(--ds-bg-subtle)]"
                 >
                   <span className="font-mono">Übernehmen: &quot;{customQuery}&quot;</span>
                   <span className="font-mono text-xs">Benutzerdefiniert</span>

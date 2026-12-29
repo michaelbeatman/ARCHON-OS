@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, DollarSign, PlugZap } from "lucide-react";
-import { Badge, formatContext, normalizeProvider, runsLocally, useModelCatalog } from "@/components/ui";
+import { DollarSign, PlugZap } from "lucide-react";
+import { Button, Chip, Dot, formatContext, normalizeProvider, runsLocally, useModelCatalog } from "@/components/ui";
 import type { CatalogModelEntry } from "@/components/ui";
+import { openDialog } from "@/lib/navigate";
 
 interface ProviderStatus {
   configured: boolean;
@@ -14,9 +15,6 @@ interface TestState {
   detail?: string;
 }
 
-const LINK_CLASS =
-  "inline-flex min-w-0 cursor-pointer items-center gap-1 text-xs font-medium text-[var(--ds-text-muted)] underline-offset-2 hover:text-[var(--ds-text-primary)] hover:underline disabled:opacity-50";
-
 function formatDollar(value: number): string {
   const digits = value > 0 && value < 0.01 ? 4 : 2;
   return `${value.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: digits })} $`;
@@ -27,7 +25,7 @@ function priceText(meta: CatalogModelEntry | undefined): string {
   const { input_per_1m: input, output_per_1m: output } = meta;
   if (meta.free || (input === 0 && output === 0)) return "Kostenlos";
   if (typeof input !== "number" || typeof output !== "number") return "Preis unbekannt";
-  return `Ein ${formatDollar(input)} / Aus ${formatDollar(output)} je 1 Mio.`;
+  return `Ein ${formatDollar(input)} · Aus ${formatDollar(output)} je 1 Mio.`;
 }
 
 function useProviderStatus(profileId: string | undefined): Record<string, ProviderStatus> {
@@ -64,7 +62,7 @@ async function testConnection(provider: string, model: string, meta: ProviderSta
     const data = await res.json();
     const ok = Boolean(data?.result?.available ?? (res.ok && data?.status === "ok"));
     const ms = data?.result?.latency_ms;
-    if (ok) return { status: "ok", detail: ms ? `OK (${ms} ms)` : "Erreichbar" };
+    if (ok) return { status: "ok", detail: ms ? `Antwort nach ${ms} ms` : "Erreichbar" };
     return { status: "error", detail: String(data?.result?.error || data?.message || "Nicht erreichbar") };
   } catch {
     return { status: "error", detail: "Netzwerkfehler" };
@@ -72,8 +70,7 @@ async function testConnection(provider: string, model: string, meta: ProviderSta
 }
 
 /**
- * Infozeile unter Provider und Modell: ein Key-Status, Preis, Kontextgröße und
- * die beiden kleinen Aktionen. Preis und Kontext kommen aus demselben Katalog
+ * Kasten unter Anbieter und Modell: Schlüssel, Preis, Kontextgröße und die beiden Aktionen. Preis und Kontext kommen aus demselben Katalog
  * wie die Modellauswahl, damit sich beide nie widersprechen.
  */
 export function ProfileModelInfoRow({
@@ -97,15 +94,15 @@ export function ProfileModelInfoRow({
   const entry = catalog?.models.find((m) => m.id === model || m.id === model.replace(/^~[^/]+\//, ""));
   const configured = ownStatus?.configured ?? catalog?.configured;
   const price = ollamaCloud ? "Preis unbekannt" : priceText(entry);
-  const context = entry && entry.context_length > 0 ? `Kontext ${formatContext(entry.context_length)}` : null;
+  const context = entry && entry.context_length > 0 ? `Kontext ${formatContext(entry.context_length)} Tokens` : null;
 
   const badge = (() => {
-    if (ollamaCloud) return { tone: "neutral" as const, label: "Cloud-Modell" };
-    if (runsLocally(providerKey, model) || ownStatus?.is_local) return { tone: "info" as const, label: "Lokal" };
+    if (ollamaCloud) return { tone: "neutral" as const, label: "Cloud-Modell von Ollama" };
+    if (runsLocally(providerKey, model) || ownStatus?.is_local) return { tone: "ok" as const, label: "Läuft auf diesem Rechner" };
     if (configured === undefined) return null;
     return configured
-      ? { tone: "neutral" as const, label: "Key aktiv" }
-      : { tone: "warning" as const, label: "Key fehlt" };
+      ? { tone: "ok" as const, label: "Schlüssel aktiv" }
+      : { tone: "warn" as const, label: "Schlüssel fehlt" };
   })();
 
   const runTest = async () => {
@@ -114,50 +111,36 @@ export function ProfileModelInfoRow({
   };
 
   return (
-    <div
-      data-testid="profiles.model-info"
-      className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
-    >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ds-text-muted)]">
-        {badge && (
-          <Badge tone={badge.tone} data-testid="profiles.m146.provider-status">
-            {badge.label === "Key fehlt" ? <AlertTriangle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3 text-[var(--ds-success)]" />}
-            {badge.label}
-          </Badge>
-        )}
-        <span className="light:text-[var(--ds-label)]" title="Preis für Eingabe und Ausgabe je 1 Million Tokens">
-          {loading && !entry ? "Preis wird geladen…" : price}
+    <div data-testid="profiles.model-info" className="space-y-3 rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-page)] p-3.5 text-[13.5px]">
+      <div className="flex items-center gap-2">
+        <span className="flex min-w-0 flex-1 items-center gap-2" data-testid="profiles.m146.provider-status">
+          {badge ? <Dot tone={badge.tone} /> : null}
+          <span className="truncate" title={test.detail}>
+            {test.status === "idle" || test.status === "testing" ? (badge?.label ?? "Schlüssel wird geprüft …") : test.detail}
+          </span>
+          {test.status === "ok" ? <Chip tone="ok">Erreichbar</Chip> : null}
+          {test.status === "error" ? <Chip tone="bad">Fehler</Chip> : null}
         </span>
-        {context && <span>· {context}</span>}
-      </div>
-      <div className="ml-auto flex min-w-0 items-center gap-3">
-        <button
-          type="button"
+        <Button
           onClick={() => void runTest()}
           disabled={test.status === "testing"}
           data-testid="profiles.m146.test-connection"
-          className={LINK_CLASS}
-          title={test.detail ?? "Live-Verbindung zum gewählten Provider prüfen"}
+          title="Verbindung zum gewählten Anbieter prüfen"
         >
-          <PlugZap className="h-3 w-3 shrink-0" />
-          <span className="max-w-40 truncate">
-            {test.status === "testing" ? "Teste…" : test.detail ?? "Testen"}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            window.dispatchEvent(
-              new CustomEvent("archon:open-dialog", { detail: { name: "openPriceCatalogForProfileEditor" } }),
-            )
-          }
-          className={LINK_CLASS}
-          title="Preise aller Modelle ansehen"
-        >
-          <DollarSign className="h-3 w-3 shrink-0" />
-          Preiskatalog
-        </button>
+          <PlugZap className="h-4 w-4" />
+          {test.status === "testing" ? "Teste …" : "Testen"}
+        </Button>
       </div>
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1" title="Preis für Eingabe und Ausgabe je 1 Million Tokens">
+          {loading && !entry ? "Preis wird geladen …" : price}
+        </span>
+        <Button onClick={() => openDialog("openPriceCatalogForProfileEditor")} title="Preise aller Modelle ansehen">
+          <DollarSign className="h-4 w-4" />
+          Preiskatalog
+        </Button>
+      </div>
+      {context ? <p className="text-[13px] text-[var(--ds-text-muted)]">{context}</p> : null}
     </div>
   );
 }

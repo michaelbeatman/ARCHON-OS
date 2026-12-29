@@ -11,8 +11,8 @@
  * wie bisher in das aktive Eingabefeld ein (DOM-Insert + Event).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CornerDownLeft, Copy, Layers, Paperclip, RotateCcw, Star, X } from "lucide-react";
-import { Badge, Button, Input, Modal, Select } from "@/components/ui";
+import { CornerDownLeft, Copy, Paperclip, Search, Star, X } from "lucide-react";
+import { Button, Chip, Fold, Hint, Input, Modal, PillFilter, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 
@@ -99,6 +99,28 @@ const THINKING_OPTIONS: Array<{ key: string; labelKey: string; fallback: string;
   { key: "citations", labelKey: "ui.prompt_studio.opt_citations", fallback: "Zitate & Quellen", line: "- Quellen & Belege: Untermauern Sie Fakten, Daten und Kernaussagen mit konkreten Quellenverweisen." },
 ];
 
+type Depth = "schnell" | "normal" | "gruendlich" | "eigene";
+
+const DEPTHS: Record<Exclude<Depth, "eigene">, string[]> = {
+  schnell: [],
+  normal: ["stepbystep"],
+  gruendlich: ["stepbystep", "reasoning", "perspectives", "systematic"],
+};
+
+const FIELD = "w-full resize-y rounded-[10px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-3 py-2 text-[13px] focus:border-[var(--ds-text-primary)] focus:outline-none";
+
+function depthOptions(depth: keyof typeof DEPTHS): Record<string, boolean> {
+  return Object.fromEntries(DEPTHS[depth].map((key) => [key, true]));
+}
+
+/** Vorschau mit fett gesetzten eigenen Eingaben. */
+function boldInputs(text: string, inputs: string[]): React.ReactNode {
+  const needles = [...new Set(inputs.map((v) => v.trim()).filter((v) => v.length > 1))].sort((a, b) => b.length - a.length);
+  if (!needles.length) return text;
+  const pattern = new RegExp(`(${needles.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
+  return text.split(pattern).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+}
+
 export function SurePromptsDialog() {
   const { t } = useI18n();
   const [items, setItems] = useState<CatalogItem[]>([]);
@@ -112,7 +134,7 @@ export function SurePromptsDialog() {
   const [detail, setDetail] = useState<DetailState | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
-  const [options, setOptions] = useState<Record<string, boolean>>({});
+  const [options, setOptions] = useState<Record<string, boolean>>(() => depthOptions("normal"));
   const [examplesCount, setExamplesCount] = useState(0);
   const [optContext, setOptContext] = useState("");
   const [optExamples, setOptExamples] = useState("");
@@ -400,7 +422,7 @@ export function SurePromptsDialog() {
   };
 
   const resetAdvanced = () => {
-    setOptions({});
+    setOptions(depthOptions("normal"));
     setExamplesCount(0);
     setOptContext("");
     setOptExamples("");
@@ -438,25 +460,26 @@ export function SurePromptsDialog() {
     closeDialog();
   };
 
-  const catButton = (id: string, label: string, count: number, extra?: React.ReactNode) => (
-    <button
-      key={id}
-      type="button"
-      onClick={() => setCategory(id)}
-      aria-pressed={category === id}
-      className={cn(
-        "flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs transition",
-        category === id
-          ? "border-[var(--ds-border)] bg-red-600 font-bold text-white shadow-xs"
-          : "border-transparent bg-transparent font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-card)] hover:border-[var(--border)] hover:shadow-2xs",
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-1.5 truncate">
-        {extra}
-        <span className="truncate">{label}</span>
-      </span>
-      <span className="font-mono font-sans! text-xs opacity-80">{count}</span>
-    </button>
+  const depth: Depth =
+    (Object.keys(DEPTHS) as Array<keyof typeof DEPTHS>).find((key) => {
+      const on = THINKING_OPTIONS.filter((o) => options[o.key]).map((o) => o.key);
+      return on.length === DEPTHS[key].length && DEPTHS[key].every((k) => on.includes(k));
+    }) ?? "eigene";
+  const setDepth = (next: Depth) => {
+    if (next !== "eigene") setOptions(depthOptions(next));
+  };
+
+  const fabricCount = items.filter((i) => i.source === "fabric").length;
+  const tab = category === "Favoriten" || category === "Fabric (Alle)" ? category : "all";
+  const department = tab === "all" && category !== "all" ? category : "";
+  const missing = detail?.fields.filter((f) => f.required && !(values[f.id] ?? "").trim()).map((f) => f.label) ?? [];
+  const status = !detail ? "Wähle links eine Vorlage." : missing.length ? `Noch offen: ${missing.join(", ")}` : "Alles ausgefüllt";
+
+  const area = (label: string, value: string, set: (v: string) => void, placeholder: string) => (
+    <label className="block">
+      <span className="mb-1 block text-[13px] font-semibold">{label}</span>
+      <textarea value={value} onChange={(e) => set(e.target.value)} rows={2} placeholder={placeholder} className={FIELD} />
+    </label>
   );
 
   return (
@@ -464,266 +487,205 @@ export function SurePromptsDialog() {
       open
       onClose={closeDialog}
       size="2xl"
-      title={
-        <span className="inline-flex items-center gap-2">
-          <Layers className="h-4 w-4" aria-hidden />
-          {t("ui.prompt_studio.modal_title", "Archon Prompt Studio")}
-        </span>
-      }
-      subtitle={t("ui.prompt_studio.modal_subtitle", "Vereintes Studio: Enterprise-Prompts + Fabric SOP-Analysemuster")}
+      title="Prompt Studio"
+      subtitle={loading ? "Vorlagen werden geladen …" : `${items.length.toLocaleString("de-DE")} Vorlagen`}
       footer={
         <>
-          <Button variant="secondary" size="sm" disabled={!preview} onClick={() => void copyPreview()}>
+          <span className="mr-auto text-xs text-[var(--ds-text-muted)]">{status}</span>
+          <Button variant="secondary" disabled={!preview} onClick={() => void copyPreview()}>
             <Copy className="h-3.5 w-3.5" />
-            {copied ? t("ui.prompt_studio.copied", "Kopiert!") : t("ui.prompt_studio.copy", "Kopieren")}
+            {copied ? "Kopiert" : "Kopieren"}
           </Button>
-          <Button variant="primary" size="sm" disabled={!preview} onClick={applyToChat}>
+          <Button variant="primary" disabled={!preview} onClick={applyToChat}>
             <CornerDownLeft className="h-3.5 w-3.5" />
-            {t("ui.prompt_studio.use_in_chat", "In Chat übernehmen")}
+            In den Chat
           </Button>
         </>
       }
     >
-      <div className="-mx-5 -mt-5 flex h-full min-h-[60vh] flex-col overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] px-4 py-3">
-          <div className="relative w-80 max-w-full flex-1">
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("ui.prompt_studio.search_all_placeholder", "Vorlagen & SOPs durchsuchen…")}
-              aria-label={t("ui.prompt_studio.search_all_placeholder", "Vorlagen & SOPs durchsuchen…")}
-              className="pl-8"
-            />
+      <div className="-mx-5 -my-5 flex h-[68vh] overflow-hidden">
+        <div className="flex w-[260px] shrink-0 flex-col gap-2 border-r border-[var(--ds-border)] p-3">
+          <Input
+            id="sp-search-input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Vorlage suchen"
+            aria-label="Vorlage suchen"
+            leadingIcon={<Search className="h-3.5 w-3.5" />}
+          />
+          <PillFilter<string>
+            items={[
+              { id: "all", label: "Alle" },
+              { id: "Favoriten", label: "Favoriten", count: favorites.size },
+              { id: "Fabric (Alle)", label: "Fabric", count: fabricCount },
+            ]}
+            value={tab}
+            onChange={setCategory}
+            aria-label="Anzeigen"
+          />
+          <Select value={department} onChange={(e) => setCategory(e.target.value || "all")} aria-label="Fachbereich">
+            <option value="">Alle Fachbereiche</option>
+            {categories.map(([cat, count]) => (
+              <option key={cat} value={cat}>
+                {cat} ({count})
+              </option>
+            ))}
+          </Select>
+          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+            {!filtered.length ? <p className="py-6 text-center text-xs text-[var(--ds-text-muted)]">{loading ? "Lädt …" : "Keine Treffer."}</p> : null}
+            {filtered.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => pickItem(item)}
+                aria-pressed={selectedKey === item.key}
+                title={`${item.category} · ${item.source === "fabric" ? "Fabric" : "Studio"}`}
+                className={cn(
+                  "w-full cursor-pointer rounded-[10px] border px-3 py-2 text-left",
+                  selectedKey === item.key ? "border-[var(--ds-text-primary)]" : "border-transparent hover:border-[var(--ds-border)]",
+                )}
+              >
+                <span className="flex items-center justify-between gap-1.5">
+                  <span className="truncate text-[13px] font-semibold">{item.name || item.id}</span>
+                  {favorites.has(item.key) ? <Star className="h-3.5 w-3.5 shrink-0 fill-current" aria-label="Favorit" /> : null}
+                </span>
+                {item.description ? <span className="block truncate text-xs text-[var(--ds-text-muted)]">{item.description}</span> : null}
+              </button>
+            ))}
           </div>
-          <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
-            {loading ? t("ui.prompt_studio.loading", "Lade Vorlagen…") : `${filtered.length} / ${items.length}`}
-          </span>
         </div>
 
-        {loadError && (
-          <p className="mx-4 mt-3 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 font-mono font-sans! text-xs text-[var(--ds-danger)] dark:text-[var(--ds-danger)]" role="alert">
-            {loadError}
-          </p>
-        )}
-
-        <div className="flex min-h-0 flex-1">
-          <div className="flex w-[18%] min-w-[165px] max-w-[215px] shrink-0 flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--surface-muted)]/60 p-2">
-            <div className="mb-1.5 px-2 font-mono font-sans! text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {t("ui.prompt_studio.categories", "Kategorien")}
-            </div>
-            {catButton("all", t("ui.prompt_studio.all_templates", "Alle Vorlagen"), items.length)}
-            {catButton("Favoriten", t("ui.prompt_studio.favorites", "Favoriten"), favorites.size, <Star className="h-3.5 w-3.5 fill-amber-400 text-[var(--ds-warning)]" aria-hidden />)}
-            {catButton("Fabric (Alle)", t("ui.prompt_studio.fabric_all", "Fabric (Alle)"), items.filter((i) => i.source === "fabric").length)}
-            <div className="my-1.5 border-t border-[var(--border)]" />
-            <div className="px-2 py-0.5 font-mono font-sans! text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {t("ui.prompt_studio.departments_az", "Fachbereiche (A–Z)")}
-            </div>
-            {categories.map(([cat, count]) => catButton(cat, cat, count))}
-          </div>
-
-          <div className="flex w-[24%] min-w-[210px] max-w-[290px] shrink-0 flex-col border-r border-[var(--border)] p-2.5">
-            <div className="mb-1.5 flex items-center justify-between px-1 text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              <span>{t("ui.prompt_studio.list_heading", "Vorlagen")}</span>
-              <span>{filtered.length}</span>
-            </div>
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-              {loading ? (
-                <p className="py-10 text-center text-xs text-[var(--text-muted)]">{t("ui.prompt_studio.loading", "Lade Vorlagen…")}</p>
-              ) : filtered.length === 0 ? (
-                <p className="px-2 py-6 text-center text-xs text-[var(--text-muted)]">{t("ui.prompt_studio.no_results", "Keine Treffer für diese Filterung.")}</p>
-              ) : (
-                filtered.map((item) => (
+        <div className="min-w-0 flex-[3] space-y-3 overflow-y-auto p-4">
+          {loadError ? <Hint tone="bad">{loadError}</Hint> : null}
+          {detailLoading ? <p className="py-10 text-center text-[13px] text-[var(--ds-text-muted)]">Lädt …</p> : null}
+          {!detail && !detailLoading ? <p className="py-16 text-center text-[13px] text-[var(--ds-text-muted)]">Wähle links eine Vorlage, dann erscheinen hier die Felder.</p> : null}
+          {detail && !detailLoading ? (
+            <>
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-base font-semibold">{detail.title}</h3>
                   <button
-                    key={item.key}
                     type="button"
-                    onClick={() => void pickItem(item)}
-                    aria-pressed={selectedKey === item.key}
-                    className={cn(
-                      "w-full cursor-pointer rounded-xl border p-2.5 text-left transition",
-                      selectedKey === item.key
-                        ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
-                        : "border-[var(--border)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]",
-                    )}
+                    onClick={() => toggleFavorite(`${detail.source}:${detail.id}`)}
+                    aria-pressed={favorites.has(`${detail.source}:${detail.id}`)}
+                    aria-label="Als Favorit merken"
+                    title="Als Favorit merken"
+                    className="cursor-pointer p-1"
                   >
-                    <span className="flex items-center justify-between gap-1.5">
-                      <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{item.name || item.id}</span>
-                      {favorites.has(item.key) && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-[var(--ds-warning)]" aria-hidden />}
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs text-[var(--text-muted)]">
-                      {item.category} · {item.source === "fabric" ? "Fabric" : "Studio"}
-                    </span>
-                    {item.description && <span className="mt-1 line-clamp-2 block text-xs text-[var(--text-secondary)]">{item.description}</span>}
+                    <Star className={cn("h-4 w-4", favorites.has(`${detail.source}:${detail.id}`) && "fill-current")} />
                   </button>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="min-w-0 flex-1 overflow-y-auto p-3.5">
-            {!detail && !detailLoading && (
-              <div className="flex h-full flex-col items-center justify-center py-16 text-center">
-                <Layers className="mb-3 h-12 w-12 text-[var(--text-muted)]" aria-hidden />
-                <p className="text-xs font-semibold text-[var(--text-muted)]">{t("ui.prompt_studio.empty_title", "Keine Vorlage ausgewählt")}</p>
-                <p className="mt-1 max-w-xs text-xs text-[var(--text-muted)]">
-                  {t("ui.prompt_studio.form_empty_hint", "Wähle links eine Vorlage oder SOP aus, um das Eingabeformular zu öffnen.")}
-                </p>
+                </div>
+                {detail.description ? <p className="text-[13px] text-[var(--ds-text-muted)]">{detail.description}</p> : null}
+                {detail.fallbackUsed ? <Chip tone="warn">Ersatzvorlage, Original nicht erreichbar</Chip> : null}
               </div>
-            )}
-            {detailLoading && <p className="py-10 text-center text-xs text-[var(--text-muted)]">{t("ui.prompt_studio.loading", "Lade Vorlagen…")}</p>}
-            {detail && (
-              <div className="space-y-3.5">
-                <div className="border-b border-[var(--border)] pb-2.5">
-                  <div className="mb-1 flex items-center gap-2">
-                    <Badge tone="neutral">{detail.category}</Badge>
-                    <button
-                      type="button"
-                      onClick={() => toggleFavorite(`${detail.source}:${detail.id}`)}
-                      aria-pressed={favorites.has(`${detail.source}:${detail.id}`)}
-                      title={t("ui.prompt_studio.favorite_title", "Als Favorit speichern / entfernen")}
-                      aria-label={t("ui.prompt_studio.favorite_title", "Als Favorit speichern / entfernen")}
-                      className={cn(
-                        "cursor-pointer rounded-md p-1 transition hover:bg-[var(--surface-muted)]",
-                        favorites.has(`${detail.source}:${detail.id}`) ? "text-[var(--ds-warning)]" : "text-[var(--text-muted)]",
-                      )}
-                    >
-                      <Star className={cn("h-4 w-4", favorites.has(`${detail.source}:${detail.id}`) && "fill-amber-400")} />
-                    </button>
-                    {detail.fallbackUsed && (
-                      <Badge tone="warning">{t("ui.prompt_studio.fallback_badge", "Fallback-Template (Rohtext nicht erreichbar)")}</Badge>
-                    )}
-                  </div>
-                  <h3 className="truncate text-base font-extrabold text-[var(--text-primary)]">{detail.title}</h3>
-                  {detail.description && <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-muted)]">{detail.description}</p>}
-                </div>
 
-                <div className="space-y-2.5 rounded-2xl border border-[var(--ds-border)] bg-[var(--surface-muted)]/50 p-3">
-                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
-                    <span>{t("ui.prompt_studio.form_vars_title", "Formular-Variablen")}</span>
-                    <span className="text-xs font-normal normal-case text-[var(--text-muted)]">{t("ui.prompt_studio.optional_fields_hint", "Optionale leere Felder fallen weg")}</span>
-                  </div>
-                  {detail.fields.map((field) => (
-                    <label key={field.id} className="block">
-                      <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                        {field.label}
-                        {field.required ? " *" : ""}
-                      </span>
-                      {field.type === "multiline" || field.type === "textarea" ? (
-                        <textarea
-                          value={values[field.id] ?? ""}
-                          onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))}
-                          placeholder={field.placeholder}
-                          rows={4}
-                          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-canvas)] p-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--ds-border)] focus:outline-none"
-                        />
-                      ) : field.options ? (
-                        <Select value={values[field.id] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))} className="w-full">
-                          <option value="">—</option>
-                          {field.options.map((o) => (
-                            <option key={o} value={o}>
-                              {o}
-                            </option>
-                          ))}
-                        </Select>
-                      ) : (
-                        <Input value={values[field.id] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))} placeholder={field.placeholder} />
-                      )}
-                    </label>
-                  ))}
-                </div>
-
-                <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
-                    <span className="flex items-center gap-1.5">
-                      <Paperclip className="h-3.5 w-3.5" aria-hidden />
-                      {t("ui.prompt_studio.attachments_title", "Dateianhänge & Dokumenten-Kontext")}
-                    </span>
-                    <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
-                      {attachChars.toLocaleString("de-DE")} / {MAX_ATTACH_CHARS.toLocaleString("de-DE")}
-                    </span>
-                  </div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    accept=".pdf,.docx,.doc,.txt,.csv,.json,.md,.py,.js,.html,.yaml,.yml"
-                    className="hidden"
-                    onChange={(e) => {
-                      void onFiles(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--surface-card)] p-3 text-center transition hover:border-[var(--ds-border)]"
-                  >
-                    <span className="text-xs font-semibold">
-                      {t("ui.prompt_studio.drop_prefix", "Dateien hier ablegen oder")} <span className="underline">{t("ui.prompt_studio.drop_action", "auswählen")}</span>
-                    </span>
-                    <span className="text-xs text-[var(--text-muted)]">{t("ui.prompt_studio.drop_formats", "PDF, DOCX, TXT, CSV, JSON, MD, PY (automatische Text-Extraktion)")}</span>
-                  </button>
-                  {attachments.length > 0 && (
-                    <ul className="space-y-1">
-                      {attachments.map((a, i) => (
-                        <li key={`${a.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface-card)] px-2 py-1 text-xs">
-                          <span className="truncate">{a.name} · {a.text.length.toLocaleString("de-DE")} Zeichen</span>
-                          <button
-                            type="button"
-                            aria-label={`Anhang ${a.name} entfernen`}
-                            onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))}
-                            className="cursor-pointer text-[var(--text-muted)] hover:text-[var(--status-danger)]"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </li>
+              {detail.fields.map((field) => (
+                <label key={field.id} className="block">
+                  <span className="mb-1 block text-[13px] font-semibold">
+                    {field.label}
+                    {field.required ? " *" : ""}
+                  </span>
+                  {field.type === "multiline" || field.type === "textarea" ? (
+                    <textarea
+                      value={values[field.id] ?? ""}
+                      onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))}
+                      placeholder={field.placeholder}
+                      rows={4}
+                      className={FIELD}
+                    />
+                  ) : field.options ? (
+                    <Select value={values[field.id] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))} className="w-full">
+                      <option value="">—</option>
+                      {field.options.map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
                       ))}
-                    </ul>
+                    </Select>
+                  ) : (
+                    <Input value={values[field.id] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))} placeholder={field.placeholder} />
                   )}
-                </div>
+                </label>
+              ))}
 
-                <div className="space-y-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-3">
-                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
-                    <span>{t("ui.prompt_studio.advanced_title", "Erweiterte Optionen & Denk-Modi")}</span>
-                    <button type="button" onClick={resetAdvanced} className="cursor-pointer text-xs font-normal text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                      {t("ui.prompt_studio.reset_advanced", "Zurücksetzen")}
+              {area("Das soll am Ende stimmen", optSuccess, setOptSuccess, "Woran du merkst, dass das Ergebnis gut ist")}
+
+              <div>
+                <span className="mb-1 block text-[13px] font-semibold">Gründlichkeit</span>
+                <PillFilter<Depth>
+                  items={[
+                    { id: "schnell", label: "Schnell" },
+                    { id: "normal", label: "Normal" },
+                    { id: "gruendlich", label: "Gründlich" },
+                  ]}
+                  value={depth}
+                  onChange={setDepth}
+                  aria-label="Gründlichkeit"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept=".pdf,.docx,.doc,.txt,.csv,.json,.md,.py,.js,.html,.yaml,.yml"
+                  className="hidden"
+                  onChange={(e) => {
+                    void onFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
+                  <Paperclip className="h-3.5 w-3.5" aria-hidden />
+                  Anhang hinzufügen
+                </Button>
+                {attachments.length ? (
+                  <p className="text-xs text-[var(--ds-text-muted)]">
+                    {attachChars.toLocaleString("de-DE")} von {MAX_ATTACH_CHARS.toLocaleString("de-DE")} Zeichen
+                  </p>
+                ) : null}
+                {attachments.map((a, i) => (
+                  <div key={`${a.name}-${i}`} className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="truncate">{a.name}</span>
+                    <button type="button" aria-label={`Anhang ${a.name} entfernen`} onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))} className="cursor-pointer p-1">
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
+                ))}
+              </div>
+
+              <Fold label="Weitere Angaben" hint="Stil, Denkweisen, Kontext, Beispiele">
+                <div className="space-y-3 pt-2">
+                  <div className="flex flex-wrap gap-2">
                     {(
                       [
-                        ["analytical", "ui.prompt_studio.preset_analytical", "Analytisch"],
-                        ["creative", "ui.prompt_studio.preset_creative", "Kreativ"],
-                        ["professional", "ui.prompt_studio.preset_professional", "Professionell"],
-                        ["thorough", "ui.prompt_studio.preset_thorough", "Gründlich"],
+                        ["analytical", "Analytisch"],
+                        ["creative", "Kreativ"],
+                        ["professional", "Professionell"],
+                        ["thorough", "Gründlich"],
                       ] as const
-                    ).map(([key, labelKey, fallback]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => applyPreset(key)}
-                        className="cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-2 text-left text-xs font-bold transition hover:border-[var(--border-strong)] hover:shadow-2xs"
-                      >
-                        {t(labelKey, fallback)}
-                      </button>
+                    ).map(([key, label]) => (
+                      <Button key={key} variant="secondary" size="sm" onClick={() => applyPreset(key)}>
+                        {label}
+                      </Button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 text-xs">
+                  <div className="grid grid-cols-2 gap-1.5 text-[13px]">
                     {THINKING_OPTIONS.map((opt) => (
-                      <label key={opt.key} className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-card)] p-1.5 transition hover:shadow-sm">
+                      <label key={opt.key} className="flex cursor-pointer items-center gap-2">
                         <input
                           type="checkbox"
                           checked={Boolean(options[opt.key])}
                           onChange={(e) => setOptions((prev) => ({ ...prev, [opt.key]: e.target.checked }))}
-                          className="rounded accent-red-500"
+                          className="accent-[var(--ds-text-primary)]"
                         />
-                        <span className="leading-tight">{t(opt.labelKey, opt.fallback)}</span>
+                        {t(opt.labelKey, opt.fallback)}
                       </label>
                     ))}
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <label htmlFor="sp-opt-examples-count" className="text-[var(--text-muted)]">
-                      {t("ui.prompt_studio.examples_count", "Anzahl Beispiele:")}
-                    </label>
+                  <label className="flex items-center justify-between gap-2 text-[13px]">
+                    Anzahl Beispiele
                     <input
                       id="sp-opt-examples-count"
                       type="number"
@@ -731,44 +693,30 @@ export function SurePromptsDialog() {
                       max={10}
                       value={examplesCount}
                       onChange={(e) => setExamplesCount(Math.max(0, Math.min(10, Number(e.target.value) || 0)))}
-                      className="w-16 rounded-lg border border-[var(--border)] bg-[var(--surface-card)] px-2 py-1 text-center font-mono font-sans! text-xs focus:border-[var(--ds-border)] focus:outline-none"
+                      className={cn(FIELD, "w-20! text-center")}
                     />
-                  </div>
-                  <div className="space-y-2 border-t border-[var(--border)] pt-2">
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-medium">{t("ui.prompt_studio.label_context", "Zusätzlicher Kontext / Vorwissen:")}</span>
-                      <textarea value={optContext} onChange={(e) => setOptContext(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_context", "Relevanter Hintergrund, Dokumente oder bisherige Konversation…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-[var(--ds-border)] focus:outline-none" />
-                    </label>
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-medium">{t("ui.prompt_studio.label_examples", "Beispiel-Ausgaben / Ziel-Stil:")}</span>
-                      <textarea value={optExamples} onChange={(e) => setOptExamples(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_examples", "Beispiele für das gewünschte Format oder Stilistik…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-[var(--ds-border)] focus:outline-none" />
-                    </label>
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-medium">{t("ui.prompt_studio.label_success", "Erfolgskriterien & Gütemaßstab:")}</span>
-                      <textarea value={optSuccess} onChange={(e) => setOptSuccess(e.target.value)} rows={2} placeholder={t("ui.prompt_studio.ph_success", "Woran wird ein erfolgreiches Ergebnis gemessen (Definition of Done)…")} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs focus:border-[var(--ds-border)] focus:outline-none" />
-                    </label>
-                  </div>
+                  </label>
+                  {area("Kontext und Vorwissen", optContext, setOptContext, "Hintergrund, der wichtig ist")}
+                  {area("Beispiel für den Stil", optExamples, setOptExamples, "So soll es klingen oder aussehen")}
+                  <Button variant="ghost" size="sm" onClick={resetAdvanced}>
+                    Alles zurücksetzen
+                  </Button>
                 </div>
-              </div>
-            )}
-          </div>
+              </Fold>
+            </>
+          ) : null}
+        </div>
 
-          <div className="flex min-w-[260px] flex-1 flex-col bg-[var(--surface-muted)]/40 p-3.5">
-            <div className="flex shrink-0 items-center justify-between gap-2 pb-2.5">
-              <span className="text-xs font-bold uppercase tracking-wide">{t("ui.prompt_studio.preview_live", "Live-Vorschau")}</span>
-              <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
-                {preview ? `${preview.length.toLocaleString("de-DE")} Zeichen` : t("ui.prompt_studio.preview_stats_ready", "Einsatzbereit")}
-                {previewLocal && preview ? ` · ${t("ui.prompt_studio.preview_local", "lokal komponiert")}` : ""}
-              </span>
-            </div>
-            <pre className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-3 font-mono font-sans! text-xs leading-relaxed shadow-2xs select-text">
-              {preview || t("ui.prompt_studio.preview_empty", "Wähle eine Vorlage, um hier die Live-Vorschau zu sehen.")}
-            </pre>
-            <p className="pt-2 text-xs leading-snug text-[var(--text-muted)]">
-              <RotateCcw className="mr-1 inline h-3 w-3" aria-hidden />
-              {t("ui.prompt_studio.preview_hint", "Server-Render (Admin) mit lokalem Fallback — 'In Chat übernehmen' fügt den Text ins aktive Eingabefeld ein.")}
-            </p>
+        <div className="flex min-w-0 flex-[2] flex-col border-l border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-4">
+          <p className="mb-2 text-[13px] font-semibold">So sieht dein Prompt aus</p>
+          <div className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-[13px] leading-relaxed select-text">
+            {preview ? boldInputs(preview, [...Object.values(values), optSuccess, optContext, optExamples]) : <span className="text-[var(--ds-text-muted)]">Die Vorschau füllt sich beim Tippen.</span>}
           </div>
+          {preview ? (
+            <p className="pt-2 text-xs text-[var(--ds-text-muted)]">
+              {preview.length.toLocaleString("de-DE")} Zeichen{previewLocal ? " · im Browser zusammengesetzt" : ""}
+            </p>
+          ) : null}
         </div>
       </div>
     </Modal>

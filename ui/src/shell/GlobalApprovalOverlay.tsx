@@ -93,30 +93,18 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
     );
   }
 
-  // Persistentes Windows-Benachrichtigungs-Badge (~164x52px) am rechten Rand —
-  // verschwindet nie automatisch, sondern bleibt bis zum Klick aktiv.
+  // Kleiner Zähler am rechten Rand, bleibt bis zum Klick sichtbar.
   if (!expanded) {
     return (
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="archon-approval-hint fixed bottom-20 right-0 z-50 flex cursor-pointer items-center gap-2.5 rounded-l-xl border-[var(--ds-border)] bg-[var(--ds-bg-surface)] pl-3.5 pr-3 text-left shadow-2xl transition hover:border-[var(--ds-border)] hover:bg-[var(--ds-bg-subtle)] dark:hover:bg-[var(--ds-bg-subtle)] -ml-24 h-20 w-[300px] border-2 outline-2 outline-solid outline-[#ef233c] light:border-black"
-        title="Offene Freigaben prüfen (bleibt aktiv bis geklickt)"
+        className="archon-approval-hint fixed bottom-20 right-4 z-50 flex cursor-pointer items-center gap-2 rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] py-1.5 pl-3 pr-1.5 text-[13px] font-semibold text-[var(--ds-text-primary)] shadow-lg"
+        title="Offene Freigaben prüfen"
         aria-label={`${items.length} offene Freigabe(n) prüfen`}
       >
-        <span className="relative flex h-3 w-3 shrink-0">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-          <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
-        </span>
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block text-xs font-bold text-[var(--ds-text-primary)]">
-            {items.length} Freigabe{items.length > 1 ? "n" : ""}
-          </span>
-          <span className="block text-xs font-medium text-[var(--ds-warning)] dark:text-[var(--ds-warning)]">
-            Jetzt prüfen ›
-          </span>
-        </span>
-        <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--ds-warning)]" />
+        Freigaben
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ef233c] px-1.5 text-xs text-white">{items.length}</span>
       </button>
     );
   }

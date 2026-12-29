@@ -289,29 +289,6 @@ export function DialogHost() {
           {key === "avatarpicker" && <AvatarLibraryContent seq={seq} />}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setKey(null)}
-        title="Dialog schließen (Esc)"
-        data-testid="shell.dialog-host.close"
-        style={{
-          position: "fixed",
-          top: 14,
-          right: 14,
-          zIndex: 115,
-          padding: "6px 12px",
-          borderRadius: "var(--ds-radius-md, 8px)",
-          border: "1px solid var(--ds-border, #e2e8f0)",
-          background: "var(--ds-bg-surface, #fff)",
-          color: "var(--ds-text-primary, #0f172a)",
-          fontSize: 12,
-          fontWeight: 600,
-          cursor: "pointer",
-          boxShadow: "0 6px 18px rgba(0,0,0,.18)",
-        }}
-      >
-        ✕ Schließen
-      </button>
     </>
   );
 }

@@ -8,8 +8,10 @@
  * `archon:gateway-updated`-Event aktualisiert.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Cpu, OctagonX, Play, RefreshCw, Square } from "lucide-react";
-import { Button, Input, Modal } from "@/components/ui";
+import { OctagonX, Play, RefreshCw, Search, Square } from "lucide-react";
+import { Avatar, Button, Chip, ConfirmDialog, Hint, Input, Modal, PillFilter, Select, Switch } from "@/components/ui";
+import { apiFetch, type HermesProfileSummary } from "@/lib/api";
+import { cn } from "@/lib/cn";
 
 interface GatewayProfile {
   id: string;
@@ -57,6 +59,10 @@ export function GatewayManagerDialog() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [people, setPeople] = useState<HermesProfileSummary[]>([]);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"running" | "auto" | "all">("all");
+  const [confirmStop, setConfirmStop] = useState(false);
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -91,6 +97,9 @@ export function GatewayManagerDialog() {
 
   useEffect(() => {
     void load();
+    void apiFetch<HermesProfileSummary[]>("/api/hermes/profiles")
+      .then((list) => setPeople(Array.isArray(list) ? list : []))
+      .catch(() => setPeople([]));
   }, [load]);
 
   async function post(path: string, body?: Record<string, unknown>, busyKey?: string): Promise<boolean> {
@@ -117,8 +126,9 @@ export function GatewayManagerDialog() {
     }
   }
 
-  async function saveIdleTimeout(): Promise<void> {
-    const v = Math.trunc(Number(idleTimeout));
+  async function saveIdleTimeout(minutes: number): Promise<void> {
+    setIdleTimeout(minutes);
+    const v = Math.trunc(minutes);
     if (!Number.isFinite(v) || v < 1) {
       setError("Ungültige Minutenangabe (mindestens 1).");
       return;
@@ -127,162 +137,125 @@ export function GatewayManagerDialog() {
   }
 
   const runningCount = profiles.filter((p) => p.status === "running").length;
+  const isAuto = (p: GatewayProfile) => Boolean(p.autostart) || p.id === "default";
+  const person = (id: string) => people.find((p) => p.id === id);
+  const nameOf = (id: string) => person(id)?.person_name || person(id)?.name || id;
+  const needle = query.trim().toLowerCase();
+  const visible = profiles
+    .filter((p) => filter === "all" || (filter === "running" ? p.status === "running" : isAuto(p)))
+    .filter((p) => `${p.id} ${nameOf(p.id)}`.toLowerCase().includes(needle))
+    .sort((a, b) => Number(b.status === "running") - Number(a.status === "running") || Number(isAuto(b)) - Number(isAuto(a)) || nameOf(a.id).localeCompare(nameOf(b.id)));
+  const minutes = [...new Set([15, 30, 60, 120, 240, idleTimeout])].sort((a, b) => a - b);
+  const columns = "grid grid-cols-[minmax(0,1fr)_80px_80px_110px] items-center gap-3";
 
   return (
     <Modal
       open
       onClose={closeDialog}
       size="lg"
-      title={
-        <span className="inline-flex items-center gap-2">
-          <Cpu className="w-4 h-4 text-[var(--ds-accent)]" aria-hidden />
-          Gateway Manager
-        </span>
-      }
-      subtitle={loading ? "Lade Profile …" : `${runningCount} aktiv · ${profiles.length} Profile total`}
+      title="Agenten-Gateway"
+      subtitle={loading && !profiles.length ? "Lädt …" : `${runningCount} von ${profiles.length} Agenten ${runningCount === 1 ? "läuft" : "laufen"}`}
       footer={
         <>
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={runningCount <= 1 || busyId !== null}
-            onClick={() => void post("/api/v1/gateway/stop-all", undefined, "__stopall__")}
-          >
-            <OctagonX className="w-3.5 h-3.5" aria-hidden />
-            Alle stoppen (außer Default)
+          <span className="mr-auto text-xs text-[var(--ds-text-muted)]">Agenten mit Autostart bleiben immer an.</span>
+          <Button variant="secondary" disabled={runningCount <= 1 || busyId !== null} onClick={() => setConfirmStop(true)}>
+            <OctagonX className="h-4 w-4" aria-hidden />
+            Alle anderen stoppen
           </Button>
-          <span className="ml-auto text-xs text-[var(--ds-text-muted)] font-mono font-sans!">Archon OS v2.0 · Hermes Control</span>
         </>
       }
     >
       <div id="gateway-manager-modal" className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="text-[var(--text-secondary)] font-medium">Auto-Stop nach Inaktivität:</span>
-          <Input
-            type="number"
-            min={1}
-            max={480}
-            value={idleTimeout}
-            onChange={(e) => setIdleTimeout(Number(e.target.value))}
-            className="w-16 text-center font-mono font-sans!"
-            aria-label="Auto-Stop nach Inaktivität in Minuten"
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-[220px]">
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Agent suchen" aria-label="Agent suchen" leadingIcon={<Search className="h-3.5 w-3.5" />} />
+          </span>
+          <PillFilter<"running" | "auto" | "all">
+            items={[
+              { id: "running", label: "Läuft", count: runningCount },
+              { id: "auto", label: "Autostart", count: profiles.filter(isAuto).length },
+              { id: "all", label: "Alle", count: profiles.length },
+            ]}
+            value={filter}
+            onChange={setFilter}
+            aria-label="Anzeigen"
           />
-          <span className="text-[var(--ds-text-muted)]">Minuten</span>
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={() => void saveIdleTimeout()}
-            disabled={busyId === "__config__"}
-          >
-            Speichern
-          </Button>
-          <span className="ml-auto text-xs text-[var(--ds-text-muted)] italic">Autostart-Profile bleiben immer aktiv</span>
+          <label className="ml-auto flex items-center gap-2 text-[13px]">
+            Stoppt nach
+            <Select
+              value={String(idleTimeout)}
+              disabled={busyId === "__config__"}
+              onChange={(e) => void saveIdleTimeout(Number(e.target.value))}
+              aria-label="Automatisch stoppen nach"
+            >
+              {minutes.map((m) => (
+                <option key={m} value={m}>
+                  {m} Minuten
+                </option>
+              ))}
+            </Select>
+          </label>
           <Button variant="ghost" size="icon" onClick={() => void load()} title="Aktualisieren" aria-label="Aktualisieren">
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} aria-hidden />
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} aria-hidden />
           </Button>
         </div>
 
-        {error && (
-          <div role="alert" className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-3 py-2 text-xs font-mono font-sans! text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
-            {error}
-          </div>
-        )}
+        {error ? <Hint tone="bad">{error}</Hint> : null}
 
-        <div className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-3 py-1.5 text-xs font-bold text-[var(--ds-text-muted)] uppercase tracking-wider border-b border-[var(--ds-border)] font-mono font-sans!">
-          <span>Profil</span>
-          <span className="w-20 text-center">Status</span>
-          <span className="w-20 text-center">Autostart</span>
-          <span className="w-24 text-center">Aktion</span>
+        <div className={cn(columns, "border-b border-[var(--ds-border)] px-2 pb-1 text-xs text-[var(--ds-text-muted)]")}>
+          <span>Agent</span>
+          <span>Zustand</span>
+          <span>Autostart</span>
+          <span />
         </div>
-
-        <div className="space-y-1" aria-live="polite">
-          {loading && profiles.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[var(--ds-text-muted)] font-mono font-sans!">Lade Profile …</div>
-          ) : profiles.length === 0 && !error ? (
-            <div className="py-8 text-center text-xs text-[var(--ds-text-muted)] font-mono font-sans!">Keine Profile gefunden.</div>
-          ) : (
-            profiles.map((p) => {
-              const id = p.id || "";
-              const isDefault = id === "default";
-              const isRunning = p.status === "running";
-              const auto = Boolean(p.autostart) || isDefault;
-              const busy = busyId === id;
-              return (
-                <div
-                  key={id}
-                  className={`grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 px-3 py-2 rounded-xl transition ${
-                    isRunning
-                      ? "bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] border border-[var(--ds-border)] dark:border-[var(--ds-border)]"
-                      : "bg-[var(--ds-bg-subtle)] border border-transparent hover:border-[var(--ds-border)]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${isRunning ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)] animate-pulse" : "bg-[var(--ds-bg-subtle)] dark:bg-slate-600"}`}
-                    />
-                    <span className={`text-xs truncate font-mono font-sans! ${isRunning ? "text-[var(--ds-text-primary)] font-bold" : "text-[var(--text-secondary)] font-semibold"}`}>
-                      {id}
-                      {isDefault && (
-                        <span className="ml-1.5 text-xs font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)] bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--ds-border)] dark:border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)]">
-                          MASTER
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                  <div className="w-20 text-center">
-                    <span
-                      className={`inline-block text-xs font-bold font-mono font-sans! px-2 py-0.5 rounded-full ${
-                        isRunning ? "bg-[var(--ds-bg-subtle)] dark:bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]" : "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-secondary)] "
-                      }`}
-                    >
-                      {isRunning ? "Running" : "Stopped"}
-                    </span>
-                  </div>
-                  <div className="w-20 flex justify-center">
-                    <button
-                      type="button"
-                      disabled={isDefault || busy}
-                      aria-label={`Autostart für ${id} ${auto ? "deaktivieren" : "aktivieren"}`}
-                      aria-pressed={auto}
-                      onClick={() => void post("/api/v1/gateway/autostart", { profile_id: id, autostart: !p.autostart }, id)}
-                      className={`relative w-8 h-4 rounded-full transition-colors ${auto ? "bg-[var(--ds-text-primary)]" : "bg-[var(--ds-bg-subtle)] dark:bg-slate-600"} ${isDefault || busy ? "opacity-50 cursor-default" : "cursor-pointer"}`}
-                    >
-                      <span className={`absolute top-0.5 ${auto ? "translate-x-4" : "translate-x-0.5"} left-0.5 w-3 h-3 bg-[var(--ds-bg-surface)] rounded-full transition-transform`} />
-                    </button>
-                  </div>
-                  <div className="w-24 flex justify-center">
-                    {isDefault ? (
-                      <span className="text-xs text-[var(--ds-text-muted)] font-mono font-sans! italic">immer aktiv</span>
-                    ) : isRunning ? (
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        disabled={busy}
-                        onClick={() => void post("/api/v1/gateway/stop", { profile_id: id }, id)}
-                        className="!text-[var(--ds-danger)] dark:!text-[var(--ds-danger)] hover:!bg-[var(--ds-bg-subtle)]"
-                      >
-                        <Square className="w-3 h-3" aria-hidden />
-                        Stop
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        disabled={busy}
-                        onClick={() => void post("/api/v1/gateway/start", { profile_id: id }, id)}
-                        className="!text-[var(--ds-success)] dark:!text-[var(--ds-success)] hover:!bg-[var(--ds-bg-subtle)]"
-                      >
-                        <Play className="w-3 h-3" aria-hidden />
-                        Start
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
+        <div aria-live="polite">
+          {!visible.length ? <p className="py-6 text-center text-[13px] text-[var(--ds-text-muted)]">{loading ? "Lädt …" : "Niemand gefunden."}</p> : null}
+          {visible.map((p) => {
+            const isDefault = p.id === "default";
+            const isRunning = p.status === "running";
+            const busy = busyId === p.id;
+            return (
+              <div key={p.id} className={cn(columns, "border-b border-[var(--ds-border)] px-2 py-2 last:border-b-0")}>
+                <span className="flex min-w-0 items-center gap-3" title={p.id}>
+                  <Avatar src={person(p.id)?.avatar} name={nameOf(p.id)} size={32} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-semibold">{nameOf(p.id)}</span>
+                    <span className="block truncate text-xs text-[var(--ds-text-muted)]">{isDefault ? "Standard, läuft immer mit" : person(p.id)?.name || p.id}</span>
+                  </span>
+                </span>
+                <span className="text-[13px]">{isRunning ? <Chip tone="ok">Läuft</Chip> : "Aus"}</span>
+                <Switch
+                  checked={isAuto(p)}
+                  disabled={isDefault || busy}
+                  onCheckedChange={(on) => void post("/api/v1/gateway/autostart", { profile_id: p.id, autostart: on }, p.id)}
+                  aria-label={`Autostart für ${nameOf(p.id)}`}
+                  className="[&_button[aria-checked=true]]:bg-[var(--ds-text-primary)]"
+                />
+                {isDefault ? (
+                  <span />
+                ) : (
+                  <Button variant="secondary" size="sm" disabled={busy} onClick={() => void post(`/api/v1/gateway/${isRunning ? "stop" : "start"}`, { profile_id: p.id }, p.id)}>
+                    {isRunning ? <Square className="h-3 w-3" aria-hidden /> : <Play className="h-3 w-3" aria-hidden />}
+                    {isRunning ? "Stoppen" : "Starten"}
+                  </Button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmStop}
+        onClose={() => setConfirmStop(false)}
+        onConfirm={() => {
+          setConfirmStop(false);
+          void post("/api/v1/gateway/stop-all", undefined, "__stopall__");
+        }}
+        title="Alle anderen stoppen?"
+        description="Alle laufenden Agenten außer Default werden angehalten."
+        confirmLabel="Stoppen"
+        tone="danger"
+      />
     </Modal>
   );
 }

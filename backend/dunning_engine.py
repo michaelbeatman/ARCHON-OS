@@ -484,7 +484,7 @@ class DunningEngine:
             "body_text": body_text
         }
 
-    def approve_and_send_dunning(self, dunning_id: str) -> Dict[str, Any]:
+    def approve_and_send_dunning(self, dunning_id: str, body_text: Optional[str] = None) -> Dict[str, Any]:
         """Gibt einen Mahnentwurf frei und aktualisiert den Status der Rechnung (HITL Freigabe)."""
         if not os.path.exists(self.memory_db):
             raise ValueError("Datenbank nicht erreichbar.")
@@ -521,12 +521,21 @@ class DunningEngine:
             if d_dict["status"] == "sent":
                 raise ValueError(f"Mahnentwurf {dunning_id} wurde bereits versendet.")
 
-            # 1. Mahnung auf sent setzen
-            conn.execute("""
-                UPDATE dunning_history
-                SET status = 'sent'
-                WHERE dunning_id = ?
-            """, (dunning_id,))
+            # 1. Mahnung auf sent setzen (inkl. ggf. manuell angepasstem Mahntext)
+            edited_body = body_text.strip() if isinstance(body_text, str) and body_text.strip() else None
+            if edited_body is not None:
+                d_dict["draft_text"] = edited_body
+                conn.execute("""
+                    UPDATE dunning_history
+                    SET status = 'sent', draft_text = ?
+                    WHERE dunning_id = ?
+                """, (edited_body, dunning_id))
+            else:
+                conn.execute("""
+                    UPDATE dunning_history
+                    SET status = 'sent'
+                    WHERE dunning_id = ?
+                """, (dunning_id,))
 
             # 2. Rechnung aktualisieren (BGB § 288 Abs. 5: Pauschale max. 40 EUR einmalig)
             status_map = {1: "dunning_1", 2: "dunning_2", 3: "dunning_3"}

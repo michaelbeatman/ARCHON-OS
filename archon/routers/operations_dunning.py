@@ -32,6 +32,7 @@ class DunningDraftRequest(BaseModel):
 class DunningApproveRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     dunning_id: str = Field(min_length=1, max_length=100)
+    body_text: Optional[str] = Field(default=None, max_length=20_000)
 
 
 class DunningMarkPaidRequest(BaseModel):
@@ -100,7 +101,7 @@ def api_dunning_approve(request: Request, req: DunningApproveRequest):
 
     try:
         from backend.dunning_engine import dunning_engine
-        res = dunning_engine.approve_and_send_dunning(dunning_id)
+        res = dunning_engine.approve_and_send_dunning(dunning_id, body_text=req.body_text)
         return {"status": "success", "result": res}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

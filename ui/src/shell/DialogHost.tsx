@@ -183,8 +183,8 @@ export function DialogHost() {
 
   useEffect(() => {
     const onOpen = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ name?: string; args?: unknown[]; assignee?: string }>).detail;
-      const rawWanted = normalize(detail?.name || "");
+      const detail = (ev as CustomEvent<{ name?: string; id?: string; args?: unknown[]; assignee?: string }>).detail;
+      const rawWanted = normalize(detail?.name || detail?.id || "");
       const wanted = ALIASES[rawWanted] || rawWanted;
       if (!wanted) return;
       const keys = Object.keys(DIALOG_COMPONENTS);

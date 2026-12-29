@@ -243,8 +243,12 @@ export function ChatCore({
         )}
         <button
           type="button"
+          onClick={() =>
+            window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openContextHelp" } }))
+          }
           title="Hilfe"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--secondary)] transition"
+          aria-label="Hilfe"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--secondary)] transition cursor-pointer"
         >
           <HelpCircle className="h-4 w-4" />
         </button>

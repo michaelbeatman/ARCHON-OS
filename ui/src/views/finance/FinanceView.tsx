@@ -333,7 +333,10 @@ export function FinanceView() {
       const r = await fetch("/api/operations/dunning/approve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dunning_id: sStr(draft, "dunning_id") }),
+        body: JSON.stringify({
+          dunning_id: sStr(draft, "dunning_id"),
+          body_text: draftText.trim() || undefined,
+        }),
       });
       if (!r.ok) throw new Error(t("view.finance.dunning_approve_failed", "Freigabe fehlgeschlagen"));
       setNotice(t("view.finance.dunning_approved", "Mahnung erfolgreich freigegeben und versandt!"));

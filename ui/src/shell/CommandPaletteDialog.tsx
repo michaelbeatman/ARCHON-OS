@@ -131,7 +131,7 @@ export function CommandPaletteDialog({ onNavigate }: CommandPaletteDialogProps) 
         keywords: "einstellungen settings passkey tailscale modelle datenschutz",
         onSelect: () => {
           setOpen(false);
-          window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { id: "systemsettings" } }));
+          window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openSystemSettingsModal" } }));
         },
       },
     );

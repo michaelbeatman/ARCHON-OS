@@ -376,6 +376,29 @@ export function ReportTemplateDesigner() {
                 return (
                   <div
                     key={blk.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("application/x-archon-msg-block-idx", String(idx));
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      const rawIdx = e.dataTransfer.getData("application/x-archon-msg-block-idx");
+                      if (!rawIdx) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const fromIdx = Number.parseInt(rawIdx, 10);
+                      if (!Number.isFinite(fromIdx) || fromIdx === idx || fromIdx < 0 || fromIdx >= blocks.length) {
+                        return;
+                      }
+                      setBlocks((prev) => {
+                        const copy = [...prev];
+                        const [moved] = copy.splice(fromIdx, 1);
+                        if (!moved) return prev;
+                        copy.splice(idx, 0, moved);
+                        return copy;
+                      });
+                    }}
                     onClick={() => setSelectedId(blk.id)}
                     className={cn(
                       "space-y-2 rounded-[var(--ds-radius-md)] border bg-[var(--ds-bg-surface)] p-2.5 transition",
@@ -383,7 +406,7 @@ export function ReportTemplateDesigner() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 cursor-grab active:cursor-grabbing" title="Zum Umsortieren ziehen">
                         <GripVertical className="h-3.5 w-3.5 text-[var(--ds-text-muted)]" />
                         {blockIcon(blk.kind)}
                         <span className="text-xs font-semibold text-[var(--ds-text-primary)]">{blk.title}</span>

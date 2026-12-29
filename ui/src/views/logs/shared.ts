@@ -1,5 +1,4 @@
 import type { AuditLogEntry } from "@/lib/api";
-import type { BadgeTone } from "@/components/ui";
 
 export type LogStreamSubTab = "containers" | "profiles" | "audit" | "events" | "comm";
 export type LogLevel = "ALL" | "ERROR" | "WARN";
@@ -37,8 +36,6 @@ export const AUDIT_CATEGORIES: ReadonlyArray<{ id: string; i18nKey: string; fall
 export const POLL_INTERVAL_MS = 2500;
 export const ERROR_RE = /ERROR|FAIL|CRITICAL|EXCEPTION|TRACEBACK/i;
 export const WARN_RE = /WARN|WARNING|CONFLICT/i;
-export const TIMESTAMP_RE = /(\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)/g;
-export const PREFIX_TAG_RE = /^(\[[a-zA-Z0-9_-]+\])(.*)$/;
 
 export function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -49,45 +46,6 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-}
-
-export function classifyAuditTone(category?: string): BadgeTone {
-  switch ((category || "").toLowerCase()) {
-    case "security":
-    case "kanban":
-      return "danger";
-    case "finance":
-      return "success";
-    case "config":
-      return "warning";
-    case "llm_dispatch":
-    case "email":
-    case "operations":
-      return "info";
-    case "api_keys":
-    case "agents":
-      return "accent";
-    default:
-      return "neutral";
-  }
-}
-
-export function formatAuditPayloadSummary(entry: AuditLogEntry): string {
-  if ((entry.category || "").toLowerCase() === "llm_dispatch") {
-    const parsed = entry.payload_parsed || {};
-    const prov = String(entry.provider || parsed.provider || "?");
-    const mod = String(entry.model || parsed.model || "?");
-    const host = String(entry.target_host || parsed.target_host || "?");
-    const ep = String(entry.target_endpoint || parsed.target_endpoint || "");
-    return `${prov} / ${mod} → ${host}${ep ? ` (${ep})` : ""}`;
-  }
-  const raw =
-    typeof entry.payload_json === "string"
-      ? entry.payload_json
-      : typeof entry.payload === "string"
-        ? entry.payload
-        : JSON.stringify(entry.payload ?? {});
-  return raw.length > 64 ? `${raw.slice(0, 64)}...` : raw;
 }
 
 export function formatAuditPayloadPretty(entry: AuditLogEntry): string {

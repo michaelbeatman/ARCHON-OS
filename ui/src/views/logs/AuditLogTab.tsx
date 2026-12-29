@@ -1,311 +1,259 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  CheckCircle2,
-  FileJson,
-  FileSpreadsheet,
-  RefreshCw,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-} from "lucide-react";
-import {
-  ApiError,
-  apiFetch,
-  apiFetchBlob,
-  type AuditLogEntry,
-  type AuditLogResponse,
-  type AuditVerifyResponse,
-} from "@/lib/api";
+import { ArrowRight, Copy, Download, Search, Settings, ShieldCheck } from "lucide-react";
+import { Avatar, Button, Chip, EmptyState, Fold, Hint, Input, Pane, Select } from "@/components/ui";
+import { ApiError, apiFetch, apiFetchBlob, type AuditLogEntry, type AuditLogResponse, type AuditVerifyResponse, type HermesProfileSummary } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { useI18n } from "@/lib/i18n";
-import { Badge, Button, Card, EmptyState, Input, Skeleton } from "@/components/ui";
-import { AuditDetailModal } from "./AuditDetailModal";
-import {
-  AUDIT_CATEGORIES,
-  classifyAuditTone,
-  formatAuditPayloadSummary,
-  triggerBlobDownload,
-} from "./shared";
+import { longWhen, shortWhen, toMillis } from "@/lib/messageTime";
+import { openDialog } from "@/lib/navigate";
+import { auditSentence, categoryLabel } from "./auditText";
+import { AUDIT_CATEGORIES, formatAuditPayloadPretty, triggerBlobDownload } from "./shared";
 
-export function AuditLogTab() {
-  const { t } = useI18n();
+const PAGE = 100;
+const RANGES = [
+  { id: "1", label: "Heute" },
+  { id: "7", label: "Letzte 7 Tage" },
+  { id: "30", label: "Letzte 30 Tage" },
+  { id: "0", label: "Alle Zeit" },
+] as const;
 
-  const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
-  const [auditLoading, setAuditLoading] = useState<boolean>(false);
-  const [auditError, setAuditError] = useState<string | null>(null);
-  const [auditCategory, setAuditCategory] = useState<string>("all");
-  const [auditSearch, setAuditSearch] = useState<string>("");
-  const [debouncedAuditSearch, setDebouncedAuditSearch] = useState<string>("");
-  const [auditVerifyState, setAuditVerifyState] = useState<{
-    status: "idle" | "verifying" | "valid" | "corrupted" | "error";
-    text: string;
-  }>({ status: "idle", text: "Kette ungeprüft" });
-  const [auditExporting, setAuditExporting] = useState<boolean>(false);
-  const [selectedAuditEntry, setSelectedAuditEntry] = useState<AuditLogEntry | null>(null);
+const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? `${fallback} (${err.status}): ${err.message}` : fallback);
+
+function since(days: number): number {
+  if (!days) return 0;
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  return day.getTime() - (days - 1) * 86_400_000;
+}
+
+interface Check {
+  ok: boolean;
+  text: string;
+  at: number;
+}
+
+export function AuditLogTab({ profiles, refreshToken }: { profiles: ReadonlyArray<HermesProfileSummary>; refreshToken: number }) {
+  const [entries, setEntries] = useState<AuditLogEntry[]>([]);
+  const [total, setTotal] = useState(0);
+  const [limit, setLimit] = useState(PAGE);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [category, setCategory] = useState("all");
+  const [range, setRange] = useState("7");
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [check, setCheck] = useState<Check | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [selectedId, setSelectedId] = useState("");
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedAuditSearch(auditSearch.trim()), 280);
+    const timer = window.setTimeout(() => setSearch(query.trim()), 280);
     return () => window.clearTimeout(timer);
-  }, [auditSearch]);
+  }, [query]);
 
-  const fetchAuditEntries = useCallback(
-    async (signal?: AbortSignal) => {
-      setAuditLoading(true);
-      setAuditError(null);
-      const params = new URLSearchParams({ limit: "100" });
-      if (auditCategory && auditCategory !== "all") params.set("category", auditCategory);
-      if (debouncedAuditSearch) params.set("search", debouncedAuditSearch);
-      try {
-        const data = await apiFetch<AuditLogResponse>(
-          `/api/operations/governance/audit-log?${params.toString()}`,
-          { signal },
-        );
-        setAuditEntries(Array.isArray(data.entries) ? data.entries : []);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setAuditError(
-          err instanceof ApiError ? `HTTP ${err.status}: ${err.message}` : "Audit-Log konnte nicht geladen werden.",
-        );
-      } finally {
-        setAuditLoading(false);
-      }
-    },
-    [auditCategory, debouncedAuditSearch],
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetchAuditEntries(controller.signal);
-    return () => controller.abort();
-  }, [fetchAuditEntries]);
-
-  const handleVerifyAuditChain = useCallback(async () => {
-    setAuditVerifyState({ status: "verifying", text: "Prüfe Hash-Kette..." });
+  const load = useCallback(async () => {
+    setLoading(true);
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (category !== "all") params.set("category", category);
+    if (search) params.set("search", search);
     try {
-      const data = await apiFetch<AuditVerifyResponse>("/api/operations/governance/audit-log/verify", {
-        method: "POST",
-      });
-      const ver = data.verification;
-      if (ver?.valid) {
-        setAuditVerifyState({ status: "valid", text: `Kette intakt (${ver.total_records ?? 0} Blöcke)` });
-      } else {
-        setAuditVerifyState({
-          status: "corrupted",
-          text: `Kompromittiert bei #${ver?.corrupted_id ?? "?"}${ver?.reason ? ` (${ver.reason})` : ""}`,
-        });
-      }
+      const data = await apiFetch<AuditLogResponse & { total?: number }>(`/api/operations/governance/audit-log?${params}`);
+      setEntries(data.entries ?? []);
+      setTotal(data.total ?? 0);
+      setError("");
     } catch (err) {
-      setAuditVerifyState({
-        status: "error",
-        text: err instanceof ApiError ? `Verifikation fehlgeschlagen (${err.status})` : "Verifikation fehlgeschlagen",
-      });
+      setError(errorText(err, "Das Audit-Protokoll konnte nicht geladen werden"));
     }
-  }, []);
+    setLoading(false);
+  }, [category, search, limit]);
+  useEffect(() => {
+    void load();
+  }, [load, refreshToken]);
 
-  const handleExportAudit = useCallback(async (format: "json" | "csv") => {
-    setAuditExporting(true);
+  const verify = useCallback(async () => {
+    setChecking(true);
+    try {
+      const data = await apiFetch<AuditVerifyResponse>("/api/operations/governance/audit-log/verify", { method: "POST" });
+      const result = data.verification;
+      setCheck(
+        result?.valid
+          ? { ok: true, text: `Kette unversehrt, ${result.total_records ?? 0} Einträge`, at: Date.now() }
+          : { ok: false, text: `Kette beschädigt bei Eintrag ${result?.corrupted_id ?? "?"}${result?.reason ? ` (${result.reason})` : ""}`, at: Date.now() },
+      );
+    } catch (err) {
+      const corrupted = err instanceof ApiError && err.status === 409;
+      setCheck({ ok: false, text: corrupted ? "Kette beschädigt" : errorText(err, "Prüfung nicht möglich"), at: Date.now() });
+    }
+    setChecking(false);
+  }, []);
+  useEffect(() => {
+    void verify();
+  }, [verify]);
+
+  const exportAs = async (format: string) => {
+    if (!format) return;
     try {
       const blob = await apiFetchBlob(`/api/operations/governance/audit-log/export?format=${format}`);
-      const stamp = Math.floor(Date.now() / 1000);
-      triggerBlobDownload(blob, `archon_gobd_iso27001_audit_${stamp}.${format}`);
+      triggerBlobDownload(blob, `archon_gobd_iso27001_audit_${Math.floor(Date.now() / 1000)}.${format}`);
     } catch (err) {
-      setAuditError(err instanceof ApiError ? `Export fehlgeschlagen: ${err.message}` : "Export fehlgeschlagen");
-    } finally {
-      setAuditExporting(false);
+      setError(errorText(err, "Export fehlgeschlagen"));
     }
-  }, []);
+  };
+
+  const start = since(Number(range));
+  const visible = entries.filter((e) => !start || toMillis(e.timestamp) >= start);
+  const selected = visible.find((e) => String(e.id) === selectedId) ?? visible[0] ?? null;
+  const person = (id: string) => {
+    const profile = profiles.find((p) => p.id === id);
+    return { name: profile?.person_name || profile?.name || (id === "system" ? "System" : id), avatar: profile?.avatar };
+  };
+  const face = (id: string) =>
+    id === "system" ? (
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center">
+        <Settings className="h-4 w-4" />
+      </span>
+    ) : (
+      <Avatar src={person(id).avatar} name={person(id).name} size={28} />
+    );
 
   return (
-    <>
-      <Card className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 shrink-0 -mt-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                  {t("view.log_stream.audit_title", "GoBD / ISO 27001 Audit-Log")}
-                </h2>
-                <Badge
-                  tone={
-                    auditVerifyState.status === "valid"
-                      ? "success"
-                      : auditVerifyState.status === "corrupted" || auditVerifyState.status === "error"
-                        ? "danger"
-                        : "neutral"
-                  }
-                >
-                  {auditVerifyState.text}
-                </Badge>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] truncate">
-                {t(
-                  "view.log_stream.audit_subtitle",
-                  "Lückenlose SHA-256 Hash-Kette für System-, Rollen-, API-Key- & Finanzaktionen",
-                )}
-              </p>
-            </div>
-          </div>
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="w-[260px]">
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen" aria-label="Im Audit suchen" leadingIcon={<Search className="h-3.5 w-3.5" />} />
+        </span>
+        <Select aria-label="Bereich" value={category} onChange={(e) => setCategory(e.target.value)}>
+          {AUDIT_CATEGORIES.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.id === "all" ? "Alle Bereiche" : c.fallback}
+            </option>
+          ))}
+        </Select>
+        <Select aria-label="Zeitraum" value={range} onChange={(e) => setRange(e.target.value)}>
+          {RANGES.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.label}
+            </option>
+          ))}
+        </Select>
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          {check ? (
+            <>
+              <Chip tone={check.ok ? "ok" : "bad"}>{check.text}</Chip>
+              <span className="text-xs text-[var(--ds-text-muted)]">geprüft {shortWhen(check.at)}</span>
+            </>
+          ) : null}
+          <Button variant="secondary" disabled={checking} onClick={() => void verify()}>
+            <ShieldCheck className="h-4 w-4" />
+            {checking ? "Prüft …" : "Jetzt prüfen"}
+          </Button>
+          <span className="flex items-center gap-1">
+            <Download className="h-4 w-4" />
+            <Select aria-label="Export" value="" onChange={(e) => void exportAs(e.target.value)}>
+              <option value="">Export</option>
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </Select>
+          </span>
+        </span>
+      </div>
+      {error ? <Hint tone="bad">{error}</Hint> : null}
 
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Button size="sm" variant="secondary" disabled={auditExporting} onClick={() => void handleExportAudit("json")}>
-              <FileJson className="w-3.5 h-3.5" />
-              JSON
-            </Button>
-            <Button size="sm" variant="secondary" disabled={auditExporting} onClick={() => void handleExportAudit("csv")}>
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              CSV
-            </Button>
-            <Button size="sm" variant="secondary" disabled={auditLoading} onClick={() => void fetchAuditEntries()}>
-              <RefreshCw className={cn("w-3.5 h-3.5", auditLoading && "animate-spin")} />
-              Aktualisieren
-            </Button>
-            <Button
-              size="sm"
-              variant="success"
-              disabled={auditVerifyState.status === "verifying"}
-              onClick={() => void handleVerifyAuditChain()}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Kette verifizieren
-            </Button>
-          </div>
-        </div>
-
-        <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0 -mt-2">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {AUDIT_CATEGORIES.map((cat) => {
-              const active = auditCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setAuditCategory(cat.id)}
-                  className={cn(
-                    "px-2.5 py-1 rounded-[var(--radius-sm)] text-xs font-mono transition-colors cursor-pointer",
-                    active
-                      ? "bg-[var(--text-primary)] text-[var(--surface-canvas)] font-semibold"
-                      : "bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-                  )}
-                >
-                  {t(cat.i18nKey, cat.fallback)}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="w-64 max-w-full">
-            <Input
-              value={auditSearch}
-              onChange={(e) => setAuditSearch(e.target.value)}
-              placeholder={t("view.log_stream.ph_audit_search", "Aktion, Agent, Payload filtern...")}
-              leadingIcon={<Search className="w-3.5 h-3.5" />}
-              className="font-mono"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-auto archon-scroll bg-[var(--surface-canvas)] p-3 select-text">
-          {auditError && (
+      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <Pane className="min-h-0 overflow-y-auto">
+          {!visible.length ? (
             <EmptyState
-              icon={<ShieldAlert className="w-4 h-4 text-[var(--status-danger)]" />}
-              title="Audit-Log konnte nicht geladen werden"
-              description={auditError}
-              action={
-                <Button size="xs" onClick={() => void fetchAuditEntries()}>
-                  Erneut laden
-                </Button>
-              }
+              icon={<ShieldCheck className="h-4 w-4" />}
+              title={loading ? "Lädt …" : "Keine Einträge"}
+              description={loading || !entries.length ? undefined : "In diesem Zeitraum ist nichts passiert."}
             />
-          )}
+          ) : null}
+          {visible.map((entry) => {
+            const who = entry.agent_id || "system";
+            const active = selected?.id === entry.id;
+            return (
+              <button
+                key={String(entry.id)}
+                type="button"
+                onClick={() => setSelectedId(String(entry.id))}
+                aria-pressed={active}
+                className={cn(
+                  "grid w-full cursor-pointer grid-cols-[96px_minmax(0,0.7fr)_minmax(0,1.6fr)_auto] items-center gap-3 border-b border-[var(--ds-border)] px-4 py-2 text-left text-[13px]",
+                  active ? "bg-[var(--ds-bg-subtle)]" : "hover:bg-[var(--ds-bg-subtle)]",
+                )}
+              >
+                <span className="text-[var(--ds-text-muted)]">{shortWhen(toMillis(entry.timestamp))}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  {face(who)}
+                  <span className="truncate">{person(who).name}</span>
+                </span>
+                <span className="truncate">{auditSentence(entry)}</span>
+                <Chip>{categoryLabel(entry.category)}</Chip>
+              </button>
+            );
+          })}
+          {entries.length >= limit && total > entries.length ? (
+            <button type="button" onClick={() => setLimit((v) => v + PAGE)} className="w-full cursor-pointer px-4 py-3 text-left text-[13px] font-semibold">
+              Mehr laden
+            </button>
+          ) : null}
+        </Pane>
+        {selected ? <Detail key={String(selected.id)} entry={selected} who={person(selected.agent_id || "system").name} /> : null}
+      </div>
+    </div>
+  );
+}
 
-          {!auditError && auditLoading && auditEntries.length === 0 && (
-            <div className="space-y-2 p-3">
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
-            </div>
-          )}
+function Detail({ entry, who }: { entry: AuditLogEntry; who: string }) {
+  const [copied, setCopied] = useState(false);
+  const payload = (entry.payload_parsed ?? {}) as Record<string, unknown>;
+  const taskId = typeof payload.task_id === "string" ? payload.task_id : "";
+  const hash = entry.hash || entry.current_hash || "";
+  const facts: ReadonlyArray<[string, string]> = [
+    ["Wer", who],
+    ["Bereich", categoryLabel(entry.category)],
+    ["Aktion", entry.action || entry.event_type || ""],
+    ["Eintrag", `Nr. ${entry.id}`],
+    ["Prüfsumme", hash],
+    ["Vorgänger", entry.prev_hash || "erster Eintrag"],
+  ];
+  const copy = () =>
+    void navigator.clipboard
+      ?.writeText([auditSentence(entry), longWhen(toMillis(entry.timestamp)), ...facts.map(([l, v]) => `${l}: ${v}`), formatAuditPayloadPretty(entry)].join("\n"))
+      .then(() => setCopied(true));
 
-          {!auditError && !auditLoading && auditEntries.length === 0 && (
-            <EmptyState icon={<ShieldCheck className="w-4 h-4" />} title="Keine passenden Audit-Transaktionen gefunden" />
-          )}
-
-          {!auditError && auditEntries.length > 0 && (
-            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-card)] overflow-hidden">
-              <table className="w-full text-left font-mono text-xs border-collapse">
-                <thead>
-                  <tr className="bg-[var(--surface-muted)] border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-xs">
-                    <th className="py-2.5 px-3 font-semibold"># ID</th>
-                    <th className="py-2.5 px-3 font-semibold">
-                      {t("view.log_stream.audit_col_timestamp", "Zeitstempel")}
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold">
-                      {t("view.log_stream.audit_col_category", "Kategorie")}
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold">
-                      {t("view.log_stream.audit_col_agent", "Agent / Initiator")}
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold">
-                      {t("view.log_stream.audit_col_action", "Aktion & Prüfpfad")}
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold">
-                      {t("view.log_stream.audit_col_hash", "SHA-256 Block-Hash")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {auditEntries.map((entry) => {
-                    const hashFull = entry.hash || entry.current_hash || "";
-                    const hashShort = hashFull ? `${hashFull.slice(0, 16)}...` : "GENESIS";
-                    const ts = entry.timestamp ? entry.timestamp.replace("T", " ").slice(0, 19) : "--";
-                    return (
-                      <tr
-                        key={String(entry.id)}
-                        onClick={() => setSelectedAuditEntry(entry)}
-                        title="Klicken für vollständigen GoBD-Revisionsnachweis"
-                        className="hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
-                      >
-                        <td className="py-2.5 px-3 font-bold text-[var(--text-primary)]">#{entry.id}</td>
-                        <td className="py-2.5 px-3 text-xs text-[var(--text-muted)] whitespace-nowrap">{ts}</td>
-                        <td className="py-2.5 px-3">
-                          <Badge tone={classifyAuditTone(entry.category)}>
-                            {(entry.category || "system").toUpperCase()}
-                          </Badge>
-                        </td>
-                        <td className="py-2.5 px-3 font-semibold text-[var(--status-info)]">
-                          {entry.agent_id || "system"}
-                        </td>
-                        <td className="py-2.5 px-3 text-[var(--text-primary)]">
-                          <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-[var(--surface-muted)] font-bold text-xs mr-1.5">
-                            {entry.action || entry.event_type || "--"}
-                          </span>
-                          <span className="text-xs text-[var(--text-muted)]">
-                            {formatAuditPayloadSummary(entry)}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-xs font-semibold text-[var(--status-success)] whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
-                            {hashShort}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+  return (
+    <Pane className="flex min-h-0 flex-col overflow-hidden">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5 text-[13px] select-text">
+        <div>
+          <h2 className="text-[16px] font-semibold">{auditSentence(entry)}</h2>
+          <p className="text-xs text-[var(--ds-text-muted)]">{longWhen(toMillis(entry.timestamp))}</p>
         </div>
-      </Card>
-
-      {selectedAuditEntry && (
-        <AuditDetailModal entry={selectedAuditEntry} onClose={() => setSelectedAuditEntry(null)} />
-      )}
-    </>
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2">
+          {facts.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-[var(--ds-text-muted)]">{label}</dt>
+              <dd className="break-all">{value || "—"}</dd>
+            </div>
+          ))}
+        </dl>
+        <Fold label="Rohdaten anzeigen">
+          <pre className="max-h-64 overflow-auto text-xs break-all whitespace-pre-wrap">{formatAuditPayloadPretty(entry)}</pre>
+        </Fold>
+      </div>
+      <div className="flex shrink-0 gap-2 border-t border-[var(--ds-border)] px-4 py-3">
+        <Button variant="secondary" onClick={copy}>
+          <Copy className="h-4 w-4" />
+          {copied ? "Kopiert" : "Kopieren"}
+        </Button>
+        {taskId ? (
+          <span className="ml-auto">
+            <Button variant="secondary" onClick={() => openDialog("openTaskDetailModal", { args: [taskId] })}>
+              <ArrowRight className="h-4 w-4" />
+              Zur Aufgabe
+            </Button>
+          </span>
+        ) : null}
+      </div>
+    </Pane>
   );
 }

@@ -73,6 +73,8 @@ export interface CommFeedItem {
   task_id?: string | number;
   timestamp?: string;
   message?: string;
+  kind?: string;
+  task_title?: string;
 }
 
 

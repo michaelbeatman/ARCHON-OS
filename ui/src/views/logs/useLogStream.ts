@@ -82,7 +82,7 @@ export function useLogStream(subTab: LogStreamSubTab) {
   }, []);
 
   useEffect(() => {
-    if (subTab !== "profiles" || profiles.length > 0) return;
+    if (profiles.length > 0) return;
     const controller = new AbortController();
     void fetchProfiles(controller.signal);
     return () => controller.abort();

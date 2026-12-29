@@ -1,71 +1,58 @@
-import { LineIcon } from "@/components/ui/LineIcon";
-import { useMemo, useState } from "react";
-import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
-import { useI18n } from "@/lib/i18n";
+import { useEffect, useState } from "react";
+import { Link2, MessagesSquare, ScrollText, Zap } from "lucide-react";
+import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
+import { useTabInUrl } from "@/lib/tabUrl";
 import { AuditLogTab } from "./AuditLogTab";
 import { CommFeedTab } from "./CommFeedTab";
 import { EventsTab } from "./EventsTab";
-import { LogConsolePanel } from "./LogConsolePanel";
-import { StreamSourceSidebar } from "./StreamSourceSidebar";
-import { AVAILABLE_CONTAINERS, type LogStreamSubTab } from "./shared";
+import { ProtocolsTab } from "./ProtocolsTab";
 import { useLogStream } from "./useLogStream";
 
+type Tab = "logs" | "audit" | "events" | "comm";
+
+const TABS: ReadonlyArray<TabItem<Tab>> = [
+  { id: "logs", label: "Protokolle", icon: <ScrollText className="h-5 w-5" /> },
+  { id: "audit", label: "Audit", icon: <Link2 className="h-5 w-5" /> },
+  { id: "events", label: "Ereignisse", icon: <Zap className="h-5 w-5" /> },
+  { id: "comm", label: "Nachrichten", icon: <MessagesSquare className="h-5 w-5" /> },
+];
+
+const SUBTITLES: Record<Tab, string> = {
+  logs: "Was Dienste und Agenten gerade tun",
+  audit: "Lückenloses Protokoll aller wichtigen Schritte",
+  events: "Was etwas ausgelöst hat, und was daraus wurde",
+  comm: "Was die Agenten untereinander schreiben",
+};
+
+const tabFromUrl = (): Tab | null => {
+  const value = new URLSearchParams(window.location.search).get("tab");
+  return TABS.some((t) => t.id === value) ? (value as Tab) : null;
+};
+
 export function LogStreamView() {
-  const { t } = useI18n();
-  const [subTab, setSubTab] = useState<LogStreamSubTab>("containers");
-  const [commCount, setCommCount] = useState<number>(0);
-  const [eventsCount, setEventsCount] = useState<number>(0);
+  const [tab, setTab] = useState<Tab>(() => tabFromUrl() ?? "logs");
+  const [source, setSource] = useState<"containers" | "profiles">("containers");
+  const [refreshToken, setRefreshToken] = useState(0);
+  useEffect(() => {
+    const onPop = () => {
+      const next = tabFromUrl();
+      if (next) setTab(next);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useTabInUrl(tab);
+  // Außerhalb der Protokolle ruht das Abholen der Container-Zeilen.
+  const stream = useLogStream(tab === "logs" ? source : tab === "audit" ? "audit" : tab);
 
-  const stream = useLogStream(subTab);
-
-  const subTabItems = useMemo<ReadonlyArray<TabItem<LogStreamSubTab>>>(
-    () => [
-      {
-        id: "containers",
-        label: t("view.log_stream.tab_containers", "Container"),
-        title: t("view.log_stream.title_tab_containers", "Docker Container Logs"),
-        icon: <LineIcon src="/static/img/cadre_icons/telemetry_containers.png" alt="" className="h-10 w-10 object-contain" />,
-        badge: AVAILABLE_CONTAINERS.length,
-      },
-      {
-        id: "profiles",
-        label: t("view.log_stream.tab_agents", "Agenten"),
-        title: t("view.log_stream.title_tab_agents", "Hermes Agenten Logs"),
-        icon: <LineIcon src="/static/img/cadre_icons/telemetry_agents.png" alt="" className="h-10 w-10 object-contain" />,
-        badge: stream.profiles.length || undefined,
-      },
-      {
-        id: "audit",
-        label: t("view.log_stream.tab_audit", "Audit"),
-        title: t("view.log_stream.title_tab_audit", "GoBD / ISO 27001 Audit-Log"),
-        icon: <LineIcon src="/static/img/cadre_icons/telemetry_audit.png" alt="" className="h-10 w-10 object-contain" />,
-      },
-      {
-        id: "events",
-        label: t("view.log_stream.tab_events", "Events"),
-        title: t("view.log_stream.title_tab_events", "Event-Bus & Workflow-Events"),
-        icon: <LineIcon src="/static/img/cadre_icons/telemetry_eventbus.png" alt="" className="h-10 w-10 object-contain" />,
-        badge: eventsCount || undefined,
-      },
-      {
-        id: "comm",
-        label: t("view.log_stream.tab_comm", "Kommunikation"),
-        title: t("view.log_stream.title_tab_comm", "Agenten-Kommunikation & Funkverkehr"),
-        icon: <LineIcon src="/static/img/cadre_icons/telemetry_comm.png" alt="" className="h-10 w-10 object-contain" />,
-        badge: commCount || undefined,
-      },
-    ],
-    [t, stream.profiles.length, commCount, eventsCount],
-  );
-
-  const activeStreamTitle =
-    subTab === "containers"
-      ? stream.selectedContainer === "all"
-        ? "Alle Container (Multi-Stream)"
-        : `Container: ${stream.selectedContainer}`
-      : `Hermes Profil: ${stream.activeProfile?.person_name || stream.activeProfile?.name || stream.selectedProfileId || "default"}`;
-
-  const activeTabLabel = subTabItems.find((x) => x.id === subTab)?.label ?? "Container";
+  const sync = () => {
+    setRefreshToken((v) => v + 1);
+    if (tab === "logs") {
+      void stream.fetchLogsOnce();
+      void stream.fetchProfiles();
+    }
+    window.dispatchEvent(new CustomEvent("archon:sync"));
+  };
 
   return (
     <PageShell
@@ -73,56 +60,18 @@ export function LogStreamView() {
       padded={false}
       header={
         <PageHeader
-          title={`Telemetrie & Logs — ${activeTabLabel}`}
-          subtitle="Docker-Streams, Hermes Agentenprotokolle, GoBD/ISO-27001 Hash-Chain und Funkverkehr"
-          badge={
-            <Badge
-              tone={stream.liveMode === "live" ? "success" : stream.liveMode === "probing" ? "neutral" : "warning"}
-              title={stream.liveReason || undefined}
-            >
-              {stream.liveMode === "live" && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--ds-success)] animate-pulse" />
-              )}
-              {stream.liveMode === "live"
-                ? "Live"
-                : stream.liveMode === "probing"
-                  ? "…"
-                  : "Polling"}
-            </Badge>
-          }
-          actions={
-            <SyncHeaderButton
-              onClick={() => window.dispatchEvent(new CustomEvent("archon:sync"))}
-              title="Telemetrie & Logs aktualisieren (Sync)"
-            />
-          }
-          tabs={
-            <Tabs
-              variant="tiles"
-              items={subTabItems}
-              value={subTab}
-              onChange={setSubTab}
-              aria-label="Telemetrie & Logs"
-              className="pb-2.5"
-            />
-          }
+          title="Telemetrie & Logs"
+          subtitle={SUBTITLES[tab]}
+          actions={<SyncHeaderButton onClick={sync} title="Neu laden" />}
+          tabs={<Tabs variant="tiles" items={TABS} value={tab} onChange={setTab} aria-label="Telemetrie & Logs" />}
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto gap-2 p-2 light:bg-white">
-
-      {(subTab === "containers" || subTab === "profiles") && (
-        <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
-          <StreamSourceSidebar mode={subTab} stream={stream} />
-          <LogConsolePanel title={activeStreamTitle} stream={stream} />
-        </div>
-      )}
-
-      {subTab === "audit" && <AuditLogTab />}
-
-      {subTab === "events" && <EventsTab onCountChange={setEventsCount} />}
-
-      {subTab === "comm" && <CommFeedTab onCountChange={setCommCount} />}
+      <div className="flex h-full min-h-0 flex-1 flex-col px-5 pt-1 pb-3">
+        {tab === "logs" && <ProtocolsTab stream={stream} source={source} onSource={setSource} />}
+        {tab === "audit" && <AuditLogTab profiles={stream.profiles} refreshToken={refreshToken} />}
+        {tab === "events" && <EventsTab refreshToken={refreshToken} />}
+        {tab === "comm" && <CommFeedTab refreshToken={refreshToken} />}
       </div>
     </PageShell>
   );

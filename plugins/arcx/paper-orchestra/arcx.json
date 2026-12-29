@@ -88,6 +88,6 @@
   "verification": {
     "state": "broken",
     "needs": "",
-    "note": "Der Baustein ruft nur ein Sprachmodell im falschen Format auf."
+    "note": "Das echte Programm von Google braucht ein eigenes Python 3.11, einen Schlüssel von Semantic Scholar und nennt keine Kosten vorab. Es lässt sich deshalb nicht mit Kostengrenze starten."
   }
 }

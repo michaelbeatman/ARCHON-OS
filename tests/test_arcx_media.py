@@ -20,7 +20,7 @@ from tests.test_arcx_no_fakes import MANIFESTS
 MP4, MP3, PNG = b"\x00\x00\x00\x18ftypmp42" + b"x" * 50, b"ID3" + b"x" * 50, b"\x89PNG\r\n" + b"x" * 50
 UUID = "17f20503-6c24-4c16-946b-35dbbce2af2f"
 KEYS = {"ELEVENLABS_API_KEY": "geheim-el", "GEMINI_API_KEY": "geheim-g", "RUNWAYML_API_SECRET": "geheim-r",
-        "FAL_KEY": "geheim-f", "FIGMA_ACCESS_TOKEN": "geheim-fi", "PEXELS_API_KEY": "geheim-p"}
+        "FAL_KEY": "geheim-f", "FIGMA_ACCESS_TOKEN": "geheim-fi", "PEXELS_API_KEY": "geheim-p", "X_BEARER_TOKEN": "geheim-x"}
 GOOGLE = "https://generativelanguage.googleapis.com/v1beta"
 CDN = "https://cdn.example/datei"
 
@@ -288,6 +288,20 @@ async def test_pexels_loads_files_and_names_the_source(run, web):
     assert parse_qs(urlsplit(web.calls[0][1]).query)["query"] == ["Berge"]
     res = await run("pexels", action="videos", query="Berge")
     assert _read(res["video_path"]) == MP4 and "Jo" in res["content"]
+
+
+async def test_x_search_costs_per_post_and_is_never_repeated(run, web):
+    path = "GET https://api.x.com/2/tweets/search/recent"
+    web.answers[path] = {"data": [{"id": "7", "text": "Hallo\nWelt", "created_at": "2026-12-28T10:00:00Z", "public_metrics": {"like_count": 3}}]}
+    res = await run("x-search", query="KI Agenten", count="20", max_cost_eur="0.20")
+    assert res["status"] == "ok" and "- 2026-12-28, 3 Likes: Hallo Welt https://x.com/i/status/7" in res["content"] and _booked(run) == (0.1, 0)
+    asked = parse_qs(urlsplit(web.calls[0][1]).query)
+    assert asked["max_results"] == ["20"] and "expansions" not in asked and web.calls[0][2]["Authorization"] == "Bearer geheim-x"
+    assert (await run("x-search", query="x", count="100"))["error_code"] == "TASK_EUR_BUDGET_EXCEEDED" and len(web.calls) == 1
+    web.answers[path] = {"meta": {"result_count": 0}}
+    assert "nichts" in (await run("x-search", query="x"))["error"] and _booked(run) == (0.1, 0)
+    web.answers[path] = 503
+    assert (await run("x-search", query="x"))["status"] == "error" and len(web.calls) == 3
 
 
 OWN = {k: m for k, m in MANIFESTS.items() if re.match(r"backend\.arcx_(connectors|media|local|higgsfield)\b", m.adapter.module_path)}

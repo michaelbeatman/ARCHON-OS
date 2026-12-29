@@ -71,7 +71,8 @@ def folder(tmp_path, monkeypatch):
 
 def _run(module: str, inputs: dict, settings: dict, folder: Path) -> dict:
     run = importlib.import_module(f"backend.arcx_local.{module}").run_aex
-    return asyncio.run(run(inputs, settings, str(folder), node={"timeout_sec": 40}))
+    extra = {"credentials": {}} if module in ("docling", "omnivoice") else {}
+    return asyncio.run(run(inputs, settings, str(folder), node={"timeout_sec": 40}, **extra))
 
 
 def _recording(folder: Path) -> str:
@@ -230,3 +231,27 @@ def test_unlimited_ocr_with_vllm_says_when_a_page_is_cut_off(server, folder):
     assert json.loads(server.seen[0][1])["skip_special_tokens"] is False
     server.answers["/v1/chat/completions"] = _ocr_answer("")
     assert _run("unlimited_ocr", {"file_path": str(folder / "a.png")}, {"server_url": server.url}, folder)["error_code"] == "NOTHING_FOUND"
+
+
+def _document(folder):
+    (folder / "Angebot.docx").write_bytes(b"PK")
+    return {"file_path": str(folder / "Angebot.docx")}
+
+
+def test_docling_waits_for_the_task_and_saves_markdown(server, folder):
+    server.answers = {
+        "/v1/convert/file/async": (200, {"task_id": "0f3c-41aa-77", "task_status": "pending"}),
+        "/v1/status/poll/0f3c-41aa-77": (200, {"task_status": "success"}),
+        "/v1/result/0f3c-41aa-77": (200, {"document": {"md_content": "# Angebot"}, "status": "partial_success", "errors": []})}
+    res = _run("docling", _document(folder), {"server_url": server.url, "ocr": False}, folder)
+    assert Path(res["markdown_path"]).read_text(encoding="utf-8") == "# Angebot" and "Ein Teil" in res["content"]
+    body = server.body("/v1/convert/file/async")
+    assert b'name="files"; filename="Angebot.docx"' in body and b'name="do_ocr"\r\n\r\nfalse' in body
+
+
+@pytest.mark.parametrize("state,result,code", [
+    ("failure", {}, "CONNECTOR_FAILED"), ("success", {"document": {}, "errors": [{"error_message": "kaputt"}]}, "NOTHING_FOUND")])
+def test_docling_failure_is_an_error(server, folder, state, result, code):
+    server.answers = {"/v1/convert/file/async": (200, {"task_id": "abcdefgh"}), "/v1/status/poll/abcdefgh": (200, {"task_status": state}),
+                      "/v1/result/abcdefgh": (200, result)}
+    assert _run("docling", _document(folder), {"server_url": server.url}, folder)["error_code"] == code

@@ -51,8 +51,8 @@ def run(tmp_path, monkeypatch):
 
 
 async def test_feed_leser_liefert_eintraege(web, run):
-    web.pages["https://www.reddit.com/r/LocalLLaMA/hot/.rss"] = ATOM
-    res = await run("feed-reader", {"source_type": "reddit", "target": "r/LocalLLaMA"})
+    web.pages["https://a.example/atom"] = ATOM
+    res = await run("feed-reader", {"source_type": "rss", "target": "https://a.example/atom"})
     assert res["status"] == "ok" and "Neues Modell (2026-12-28) https://youtu.be/abc" in res["content"]
 
 
@@ -64,7 +64,7 @@ def test_rss_ohne_gefaehrliche_links_und_ohne_dtd(web):
 
 
 @pytest.mark.parametrize("kind,target", [
-    ("reddit", "../admin"), ("youtube_channel", "UCkurz"), ("rss", "http://a.example/feed"), ("rss", "file:///etc/passwd"), ("x", "y")])
+    ("reddit", "LocalLLaMA"), ("youtube_channel", "UCkurz"), ("rss", "http://a.example/feed"), ("rss", "file:///etc/passwd"), ("x", "y")])
 def test_unpassende_eingaben(kind, target):
     with pytest.raises(ValueError):
         feed_url(kind, target)
@@ -112,3 +112,17 @@ async def test_strenger_datenschutz_und_pfadsperre(web, run, monkeypatch, aex_id
 
 def test_ab_werk_aus():
     assert not _load_manifest_by_id("feed-reader").enabled and not _load_manifest_by_id("api-finder").enabled
+
+
+async def test_website_suche_liefert_die_fundstellen(web, run):
+    seite = "https://docs.example.com/.well-known/search"
+    web.pages[f"{seite}?q=Wie+gross"] = "# Search results\n## limits.md (score: 1.000)\n64 MiB"
+    res = await run("website-search", {"website": "https://Docs.example.com/start", "query": "Wie gross"})
+    assert res["status"] == "ok" and "64 MiB" in res["content"] and res["source_url"] == seite
+    web.pages[f"{seite}?q=Wie+gross"] = "<!DOCTYPE html><html>Startseite</html>"
+    assert (await run("website-search", {"website": "docs.example.com", "query": "Wie gross"}))["error_code"] == "NOT_SUPPORTED"
+
+
+@pytest.mark.parametrize("website", ["localhost", "127.0.0.1", "http://[::1]/", "a b.de", "intern"])
+async def test_website_suche_nimmt_nur_oeffentliche_namen(web, run, website):
+    assert (await run("website-search", {"website": website, "query": "Wie gross"}))["error_code"] == "INPUT_INVALID"

@@ -1,4 +1,4 @@
-"""ARCX-Baustein "feed-reader": liest Reddit-, YouTube-Kanal- und RSS/Atom-Feeds ohne API-Schluessel.
+"""ARCX-Baustein "feed-reader": liest YouTube-Kanal- und RSS/Atom-Feeds ohne API-Schluessel.
 
 Texte aus dem Internet laufen durch dieselbe Injection- und Datenschutzpruefung wie die Themenvorschlaege.
 """
@@ -26,10 +26,7 @@ def feed_url(source_type: str, target: str) -> str:
     """Adresse des Feeds. ``ValueError`` mit Klartext, wenn die Eingabe nicht passt."""
     raw = target.strip()
     if source_type == "reddit":
-        name = raw.strip("/").removeprefix("r/")
-        if not re.fullmatch(r"[A-Za-z0-9_]{2,40}", name):
-            raise ValueError("Bitte den Namen eines Subreddits angeben, zum Beispiel LocalLLaMA.")
-        return f"https://www.reddit.com/r/{name}/hot/.rss"
+        raise ValueError("Reddit hat seine Feeds am 13.11.2026 abgeschaltet und bietet keinen Ersatz an.")
     if source_type == "youtube_channel":
         if not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", raw):
             raise ValueError("Bitte die Kanal-ID angeben. Sie beginnt mit UC und hat 24 Zeichen.")
@@ -38,7 +35,7 @@ def feed_url(source_type: str, target: str) -> str:
         if urlsplit(raw).scheme != "https":
             raise ValueError("Bitte eine Feed-Adresse angeben, die mit https:// beginnt.")
         return raw
-    raise ValueError("Unbekannte Quelle. Möglich sind reddit, youtube_channel und rss.")
+    raise ValueError("Unbekannte Quelle. Möglich sind youtube_channel und rss.")
 
 
 def parse_feed(xml_text: str, max_items: int) -> List[Dict[str, str]]:

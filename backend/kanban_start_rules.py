@@ -204,7 +204,11 @@ def create_scheduled_copies(conn: Any, now: datetime.datetime) -> List[str]:
     ist (zum Beispiel auf Freigabe wartet), kommt kein weiterer dazu.
     """
     from backend.kanban_sidecar import update_kanban_meta
-    from backend.operations_kanban_crud import TaskCreateRequest, create_kanban_task_impl
+    from backend.runtime_hooks import resolve_hook
+
+    crud = "backend.operations_kanban_crud"
+    task_request = resolve_hook(crud, "TaskCreateRequest")
+    create_task = resolve_hook(crud, "create_kanban_task_impl")
 
     started: List[str] = []
     for source_id, entry in claim_due_schedules(now):
@@ -213,7 +217,7 @@ def create_scheduled_copies(conn: Any, now: datetime.datetime) -> List[str]:
         if _status(conn, str(entry.get("cron_last_task") or "")) in ("todo", "in_progress", "blocked"):
             logger.info("[KanbanZeitplan] %s uebersprungen: letzter Lauf ist noch offen.", source_id)
             continue
-        created = create_kanban_task_impl(TaskCreateRequest(**entry["cron_request"]), "Zeitplan")
+        created = create_task(task_request(**entry["cron_request"]), "Zeitplan")
         copy_id = str(created["task_id"])
 
         def _remember(meta: Dict[str, Any], source: str = source_id, copy: str = copy_id) -> None:

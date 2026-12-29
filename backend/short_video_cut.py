@@ -123,6 +123,32 @@ def build_filter(frames: List[int], clip_secs: List[float], captions: str) -> st
     return ";".join(parts)
 
 
+def render(paths: List[Path], lengths: List[float], frames: List[int], captions: str, sound: Path, target: Path) -> str:
+    """Setzt Clips, Ton und Untertitel zusammen. Liefert den Fehler von ffmpeg oder einen leeren Text."""
+    part = target.with_name(f".{target.stem}.part.mp4")
+    with tempfile.TemporaryDirectory(prefix="archon_schnitt_") as tmp:
+        file = Path(tmp) / "stimme.ass"
+        file.write_text(captions, encoding="utf-8")
+        # Pfad fuer den Filter: Doppelpunkt und Backslash haben dort eine eigene Bedeutung.
+        ass = file.as_posix().replace(":", "\\\\:")
+        try:
+            ok, err = run_ffmpeg(
+                [
+                    *(arg for p in paths for arg in ("-i", str(p))), "-i", str(sound),
+                    "-filter_complex", build_filter(frames, lengths, ass),
+                    "-map", "[v]", "-map", "[a]", "-t", f"{sum(frames) / FPS:.3f}",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(part),
+                ],
+                timeout=RENDER_TIMEOUT_SEC,
+            )
+            if ok:
+                os.replace(part, target)
+            return "" if ok else str(err or "unbekannter Fehler")
+        finally:
+            part.unlink(missing_ok=True)
+
+
 def _missing(takes: List[Dict[str, Any]], clips: Dict[int, Dict[str, Any]]) -> Tuple[List[int], List[int]]:
     """Szenen ohne Stimme und ohne Clip. Im Studio zusaetzlich angelegte Takes zaehlen nicht."""
     scenes = {int(t["index"]): bool(t.get("audio_file")) for t in takes if _SCENE_TAKE_RE.match(str(t.get("id") or ""))}
@@ -165,29 +191,9 @@ def cut_video(run_id: str) -> Dict[str, Any]:
         total = float(timeline["total_duration_sec"])
         frames = scene_frames(segments, total)
         target = for_you.video_path(session)
-        part = target.with_name(".fertig.part.mp4")
-        with tempfile.TemporaryDirectory(prefix="archon_schnitt_") as tmp:
-            captions = Path(tmp) / "stimme.ass"
-            captions.write_text(build_captions(segments), encoding="utf-8")
-            # Pfad fuer den Filter: Doppelpunkt und Backslash haben dort eine eigene Bedeutung.
-            ass = captions.as_posix().replace(":", "\\\\:")
-            inputs = [arg for p in paths for arg in ("-i", str(p))]
-            try:
-                ok, err = run_ffmpeg(
-                    [
-                        *inputs, "-i", str(sdir / "full_mix.wav"),
-                        "-filter_complex", build_filter(frames, lengths, ass),
-                        "-map", "[v]", "-map", "[a]", "-t", f"{sum(frames) / FPS:.3f}",
-                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-                        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(part),
-                    ],
-                    timeout=RENDER_TIMEOUT_SEC,
-                )
-                if not ok:
-                    raise for_you.ForYouError(f"Der Schnitt ist fehlgeschlagen: {err}")
-                os.replace(part, target)
-            finally:
-                part.unlink(missing_ok=True)
+        err = render(paths, lengths, frames, build_captions(segments), sdir / "full_mix.wav", target)
+        if err:
+            raise for_you.ForYouError(f"Der Schnitt ist fehlgeschlagen: {err}")
 
     stretched = [
         int(s["index"]) for s, count, have in zip(segments, frames, lengths) if count / FPS > have * MAX_SLOWDOWN + 0.1

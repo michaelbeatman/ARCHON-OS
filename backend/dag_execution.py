@@ -543,7 +543,8 @@ async def default_agent_node_executor(node: Dict[str, Any], upstream: Dict[str, 
     # AUFRUFZEIT als Callable uebergeben (S3), damit die 7 Patches auf
     # backend.workflow_dag_runner._update_kanban_task_status weiter greifen.
     from backend.workflow_node_plugins import is_workflow_node_plugin
-    if is_workflow_node_plugin(node_type):
+    # Auch ausgeschaltete Bausteine gehen dorthin und scheitern sichtbar, sonst spielt ein Sprachmodell sie nur nach.
+    if node_type.startswith("aex:") or is_workflow_node_plugin(node_type):
         from backend.workflow_nodes.plugin_nodes import execute_plugin_node
 
         return await execute_plugin_node(

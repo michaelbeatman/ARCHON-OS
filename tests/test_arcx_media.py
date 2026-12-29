@@ -182,6 +182,18 @@ async def test_google_image_with_template_and_refusal(run, web):
     assert res["error_code"] == "MEDIA_FAILED" and "Das darf ich nicht." in res["error"]
 
 
+async def test_google_music_asks_for_no_vocals_and_costs_per_piece(run, web):
+    audio = {"type": "audio", "mime_type": "audio/mpeg", "data": base64.b64encode(MP3).decode()}
+    web.answers[f"POST {GOOGLE}/interactions"] = {"id": "int-1", "status": "completed", "steps": [
+        {"type": "model_output", "content": [{"type": "text", "text": "Songtext"}, audio]}]}
+    res = await run("google-media", action="music", prompt="Ruhiges Klavier")
+    assert res["status"] == "ok" and _read(res["audio_path"]) == MP3 and _booked(run) == (0.04, 0)
+    assert web.sent(f"{GOOGLE}/interactions") == [
+        {"model": "lyria-3-clip-preview", "input": "Ruhiges Klavier\nInstrumental only, no vocals."}]
+    await run("google-media", action="music", prompt="Schlager", music_length="song", instrumental="nein")
+    assert web.sent(f"{GOOGLE}/interactions")[1] == {"model": "lyria-3.5", "input": "Schlager"} and _booked(run) == (0.12, 0)
+
+
 async def test_google_key_never_goes_to_a_foreign_address(run, web):
     web.answers[f"POST {GOOGLE}/interactions"] = _interaction({"type": "video", "uri": "https://boese.example/v1beta/files/f1"})
     res = await run("google-media", prompt="x")
@@ -288,4 +300,4 @@ def test_text_with_a_slash_is_not_blocked_but_a_forbidden_file_is(aex_id):
     assert not [k for k, v in fields.items() if k not in keys and (v.type == "file_path" or re.search("path|file|dir", k))]
     texts = {k: "16:9 / Blick aufs ../Meer" for k in fields if k not in keys}
     assert PolicyEngine._enforce_file_jail(name, texts, keys) is None
-    assert PolicyEngine._enforce_file_jail(name, {**texts, "file_path": "/app/.env"}, keys)["gate"] == "rbac_jail"
+    assert PolicyEngine._enforce_file_jail(name, {**texts, keys[0]: "/app/.env"}, keys)["gate"] == "rbac_jail"

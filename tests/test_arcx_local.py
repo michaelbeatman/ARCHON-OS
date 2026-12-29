@@ -187,3 +187,46 @@ def test_ocr_and_its_failure(server, folder):
     server.answers = {"/parse": (500, b"kaputt")}
     result = _run("liteparse", source, {"server_url": server.url}, folder)
     assert result["status"] == "error" and "unklar" not in result["error"]
+
+
+def test_meeting_names_the_speakers_if_the_server_knows_them(server, folder):
+    parts = [{"start": 0, "text": "Hallo", "speaker": "SPEAKER_01"}, {"start": 61, "text": "Servus", "speaker": "SPEAKER_00"},
+             {"start": 62, "text": "Los", "speaker": "SPEAKER_01"}]
+    server.answers["/v1/audio/transcriptions"] = (200, {"text": "x", "segments": parts})
+    res = _run("speech_to_text", {"file_path": _recording(folder)}, {
+        "server_url": server.url + "/v1/audio/transcriptions", "timestamps": True}, folder)
+    assert res["content"].splitlines() == ["[00:00:00] Sprecher 1: Hallo", "[00:01:01] Sprecher 2: Servus", "[00:01:02] Sprecher 1: Los"]
+
+
+def _ocr_answer(text, reason="stop"):
+    return 200, {"choices": [{"message": {"content": text}, "finish_reason": reason}]}
+
+
+def test_unlimited_ocr_reads_every_page_and_removes_the_marks(server, folder):
+    fitz = pytest.importorskip("fitz")
+    with fitz.open() as pdf:
+        pdf.new_page()
+        pdf.new_page()
+        pdf.save(folder / "scan.pdf")
+    path = "/v1/chat/completions"
+    server.answers[path] = _ocr_answer("title [1, 2, 3, 4]Rechnung\ntext [1, 5, 3, 9]Summe [1] 5 Euro")
+    res = _run("unlimited_ocr", {"file_path": str(folder / "scan.pdf")}, {"server_url": server.url + "/v1", "model": "m"}, folder)
+    assert res["status"] == "ok" and len(server.seen) == 2
+    assert res["content"].startswith("<!-- Seite 1 -->\n## Rechnung") and res["content"].count("Summe [1] 5 Euro") == 2
+    sent = json.loads(server.body(path))
+    assert sent["model"] == "m" and "vllm_xargs" not in sent
+    assert sent["messages"][0]["content"][0]["image_url"]["url"].startswith("data:image/png;base64,iVBOR")
+
+    limit = _run("unlimited_ocr", {"file_path": str(folder / "scan.pdf")}, {"server_url": server.url, "max_pages": 1}, folder)
+    assert limit["error_code"] == "INPUT_INVALID" and len(server.seen) == 2
+
+
+def test_unlimited_ocr_with_vllm_says_when_a_page_is_cut_off(server, folder):
+    (folder / "a.png").write_bytes(b"\x89PNG")
+    mark = "<|ref|>{}<|/ref|><|det|>[[1, 2, 3, 4]]<|/det|>"
+    server.answers["/v1/chat/completions"] = _ocr_answer(f"{mark.format('title')}# Titel\n{mark.format('text')}Wort", "length")
+    res = _run("unlimited_ocr", {"file_path": str(folder / "a.png")}, {"server_url": server.url, "engine": "vllm"}, folder)
+    assert res["content"].startswith("# Titel\n\nWort") and "abgebrochen" in res["content"]
+    assert json.loads(server.seen[0][1])["skip_special_tokens"] is False
+    server.answers["/v1/chat/completions"] = _ocr_answer("")
+    assert _run("unlimited_ocr", {"file_path": str(folder / "a.png")}, {"server_url": server.url}, folder)["error_code"] == "NOTHING_FOUND"

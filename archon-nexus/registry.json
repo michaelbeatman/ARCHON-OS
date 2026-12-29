@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-29T01:32:50+00:00",
+  "generated_at": "2026-12-29T05:00:04+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 44,
+  "count": 46,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -1019,9 +1019,9 @@
     },
     {
       "id": "google-media",
-      "name": "Google Video und Bild",
-      "version": "1.0.0",
-      "description": "Videos mit Gemini Omni und Bilder mit Nano Banana über die Gemini API. Mit Freigabe, Budget und Kostengrenze.",
+      "name": "Google Video, Bild und Musik",
+      "version": "1.1.0",
+      "description": "Videos mit Gemini Omni, Bilder mit Nano Banana und Musik mit Lyria über die Gemini API. Mit Freigabe, Budget und Kostengrenze.",
       "category": "media",
       "license": "MIT",
       "adapter_type": "python_module",
@@ -1061,7 +1061,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/google-media/arcx.json",
       "readme_path": "extensions/google-media/README.md",
-      "sha256": "885767ae15b2feeaca6982f345f7bcc3601b32ee11cfed8b7a65971c4efab2c0"
+      "sha256": "4c1a2f5b2b0423f58800f262a435a3e3a79d30efad96fcb66b1e40f321059f2b"
     },
     {
       "id": "graphify-index",
@@ -1330,8 +1330,8 @@
     {
       "id": "meeting-transcribe",
       "name": "Meeting-Mitschrift",
-      "version": "1.0.0",
-      "description": "Macht aus einer Besprechungsaufnahme eine Mitschrift mit Zeitangaben, über einen Whisper-Server auf deinem Rechner. Wer spricht, erkennt der Baustein nicht.",
+      "version": "1.1.0",
+      "description": "Macht aus einer Besprechungsaufnahme eine Mitschrift mit Zeitangaben, über einen Whisper-Server auf deinem Rechner. Mit einem Server, der Sprecher erkennt, steht vor jeder Zeile, wer spricht.",
       "category": "media",
       "license": "MIT",
       "adapter_type": "python_module",
@@ -1372,7 +1372,7 @@
       "official_vendor": false,
       "manifest_path": "extensions/meeting-transcribe/arcx.json",
       "readme_path": "extensions/meeting-transcribe/README.md",
-      "sha256": "12d2eff24e456b88b5f59a7e00cf88735be3eb40645d14faa3268a842893ee7c"
+      "sha256": "04a92a55bd63599f7dd36921d828e6f55e2a68bae17438e5902bf2ecc64f5b6b"
     },
     {
       "id": "mqtt-iot-bridge",
@@ -1885,6 +1885,48 @@
       "sha256": "0df9e55fbbcbcaa68bdb26f781707c7323c99b4bc9daa1b64234919bc0130cbf"
     },
     {
+      "id": "short-video",
+      "name": "Kurzvideo zusammensetzen",
+      "version": "1.0.0",
+      "description": "Setzt bis zu sechs Clips, eine Stimme und Musik zu einem Kurzvideo im Format 9:16 zusammen, auf Wunsch mit Untertiteln. Läuft mit ffmpeg auf deinem Rechner, ohne Kosten.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🎞️",
+        "banner_color": "#0f766e",
+        "logo_url": "",
+        "docs_url": "https://ffmpeg.org/documentation.html",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://ffmpeg.org",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/short-video/arcx.json",
+      "readme_path": "extensions/short-video/README.md",
+      "sha256": "4c86ebca9f6e5d075731fb68b82d7f1c071511fc92cfc44f3b1f72e40d0760cf"
+    },
+    {
       "id": "suno",
       "name": "Suno Music & Jingle",
       "version": "1.0.0",
@@ -2017,6 +2059,48 @@
       "manifest_path": "extensions/tts/arcx.json",
       "readme_path": "extensions/tts/README.md",
       "sha256": "6239ca03922c004d312d2270f9cd5ec0fcee54003f59877bfe3680e4c3d32f52"
+    },
+    {
+      "id": "unlimited-ocr",
+      "name": "Texterkennung mit KI (Unlimited-OCR)",
+      "version": "1.0.0",
+      "description": "Liest PDF, Scans und Fotos mit Baidus Modell Unlimited-OCR auf deinem Rechner, auch Tabellen und schwierige Seiten. Ohne Cloud und ohne Kosten.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🔎",
+        "banner_color": "#2563eb",
+        "logo_url": "",
+        "docs_url": "https://github.com/baidu/Unlimited-OCR",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://huggingface.co/baidu/Unlimited-OCR",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/unlimited-ocr/arcx.json",
+      "readme_path": "extensions/unlimited-ocr/README.md",
+      "sha256": "3fed91790f2a4470cbae8fd85d50d1e600fb3e52f13146667c6b4acd1fc4cd8b"
     },
     {
       "id": "yue2-music",

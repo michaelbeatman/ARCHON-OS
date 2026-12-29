@@ -17,12 +17,16 @@ _YES = ("ja", "yes", "true", "1")
 
 
 def _timed(answer: Mapping[str, Any]) -> str:
+    """Zeilen mit Uhrzeit. Nennt der Server je Abschnitt einen Sprecher, steht er davor."""
     lines = []
+    voices: Dict[str, int] = {}
     for part in answer.get("segments") or []:
         start = int(float(part.get("start") or 0))
         text = str(part.get("text") or "").strip()
+        speaker = str(part.get("speaker") or "")
+        who = f"Sprecher {voices.setdefault(speaker, len(voices) + 1)}: " if speaker else ""
         if text:
-            lines.append(f"[{start // 3600:02d}:{start // 60 % 60:02d}:{start % 60:02d}] {text}")
+            lines.append(f"[{start // 3600:02d}:{start // 60 % 60:02d}:{start % 60:02d}] {who}{text}")
     return "\n".join(lines)
 
 

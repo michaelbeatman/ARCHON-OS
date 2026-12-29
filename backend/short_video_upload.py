@@ -237,7 +237,11 @@ def upload_video(run_id: str) -> Dict[str, Any]:
     session = for_you._read_session(run_id)
     if not session:
         raise UploadError("Zu diesem Lauf gibt es keine Aufnahme.")
-    path, video = _meta_path(session), for_you.video_path(session)
+    return _upload_once(_meta_path(session), for_you.video_path(session))
+
+
+def _upload_once(path: Path, video: Path) -> Dict[str, Any]:
+    """``path`` haelt den Stand fest, damit dasselbe Video nicht zweimal hochgeladen wird."""
     with _LOCK:
         meta = _read(path)
         if meta.get("video_id"):
@@ -283,11 +287,46 @@ async def execute_upload_node(
     run_id = str(node.get("_dag_run_id") or "")
     out: Dict[str, Any] = {"status": "success", "node_id": node.get("id"), "kanban_task_id": kanban_task_id, "uploaded": False}
     try:
-        out.update(await asyncio.to_thread(_upload_after_approval, run_id, upstream))
+        video = _upstream_video(upstream)
+        if video:
+            out.update(await asyncio.to_thread(_upload_file, video, node, upstream))
+        else:
+            out.update(await asyncio.to_thread(_upload_after_approval, run_id, upstream))
     except (UploadError, for_you.ForYouError, OSError) as exc:
         out["content"] = f"Nicht hochgeladen. {exc}"
     await asyncio.to_thread(kanban_update, kanban_task_id, "done", result=out["content"])
     return out
+
+
+def _upstream_video(upstream: Dict[str, Any]) -> str:
+    """Video eines Vorschritts, zum Beispiel vom Baustein "short-video"."""
+    return next((str(v["video_path"]) for v in upstream.values() if isinstance(v, dict) and v.get("video_path")), "")
+
+
+def _upload_file(raw: str, node: Dict[str, Any], upstream: Dict[str, Any]) -> Dict[str, Any]:
+    from backend.arcx_connectors import ConnectorError, Inputs
+
+    if node.get("hitl_approved") is not True:
+        raise UploadError("Dieser Schritt braucht deine Freigabe.")
+    try:
+        video = Inputs({"file_path": raw}).file()
+    except ConnectorError as exc:
+        raise UploadError(str(exc)) from exc
+    fields = next((v["parsed_output"] for v in upstream.values()
+                   if isinstance(v, dict) and isinstance(v.get("parsed_output"), dict) and v["parsed_output"].get("titel")), None)
+    if not fields:
+        raise UploadError("Es fehlt ein Vorschritt mit Titel, Beschreibung und Hashtags.")
+    clean = clean_meta(str(fields["titel"]), str(fields.get("beschreibung") or ""), str(fields.get("hashtags") or ""))
+    path = video.with_suffix(".upload.json")
+    if not _read(path):
+        _write(path, {**clean, "enabled": True, "status": "waiting"})
+    return _outcome(_upload_once(path, video))
+
+
+def _outcome(result: Dict[str, Any]) -> Dict[str, Any]:
+    if result["status"] == "done":
+        return {"uploaded": True, "content": f"Privat auf YouTube hochgeladen: {result['url']} {result['message']}".strip()}
+    return {"content": f"Nicht hochgeladen. {result['message']}"}
 
 
 def _upload_after_approval(run_id: str, upstream: Dict[str, Any]) -> Dict[str, Any]:
@@ -301,7 +340,4 @@ def _upload_after_approval(run_id: str, upstream: Dict[str, Any]) -> Dict[str, A
         save_meta(session, run_id, load_meta(session, package, title))
     if not _read(_meta_path(session)).get("enabled"):
         return {"content": "Nicht hochgeladen, so hast du es bei der Abnahme gewählt."}
-    result = upload_video(run_id)
-    if result["status"] == "done":
-        return {"uploaded": True, "content": f"Privat auf YouTube hochgeladen: {result['url']} {result['message']}".strip()}
-    return {"content": f"Nicht hochgeladen. {result['message']}"}
+    return _outcome(upload_video(run_id))

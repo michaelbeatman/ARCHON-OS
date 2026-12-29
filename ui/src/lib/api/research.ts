@@ -101,6 +101,7 @@ export interface ResearchHistoryResponse {
  */
 export interface ResearchRunRequest {
   query: string;
+  run_id?: string;
   profile: string;
   engines: string[];
   /** 1..10 */

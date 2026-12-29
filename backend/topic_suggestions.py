@@ -298,12 +298,15 @@ def _set_state(item_id: str, allowed: tuple[str, ...], new_state: str, run_id: s
     return previous
 
 
-def add_idea(topic: str, trend: str, url: str, focus: str) -> str:
+def add_idea(topic: str, trend: str, url: str, focus: str, material: str = "") -> str:
     """Eine selbst gewählte Idee aufs Wartegleis legen; gestartet wird erst auf Knopfdruck."""
     links = [{"title": trend or topic, "url": url}] if url.startswith(("http://", "https://")) else []
-    candidate = {"title": trend or topic, "chance": "mittel", "evidence": ["Von dir aus dem YouTube-Radar übernommen"], "links": links}
+    origin = "Von dir aus einem Dossier übernommen" if material else "Von dir aus dem YouTube-Radar übernommen"
+    candidate = {"title": trend or topic, "chance": "mittel", "evidence": [origin], "links": links}
     item = _item(candidate, {"thema": topic, "blickwinkel": focus}, [])
     item["state"] = "parked"
+    # Als Notiz, damit beim Start derselbe Datenschutzfilter greift wie bei eigenen Notizen.
+    item["notes"] = [{"name": item["topic"], "excerpt": material[:3000]}] if material.strip() else []
     with _LOCK:
         state = _load()
         known = next((i for i in state["items"] if i["topic"].casefold() == item["topic"].casefold() and i["state"] in ("open", "parked")), None)

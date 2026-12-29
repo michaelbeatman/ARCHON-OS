@@ -36,6 +36,7 @@ class ResearchMissionRequest(BaseModel):
     fast_model: Optional[str] = Field(default=None, max_length=200)
     max_rounds: int = Field(default=3, ge=1, le=20)
     max_pages: int = Field(default=4, ge=1, le=100)
+    run_id: str = Field(default="", max_length=64, pattern=r"^[A-Za-z0-9-]*$")
 
 
 @router.get("/providers")
@@ -78,8 +79,10 @@ def api_run_research_mission(payload: ResearchMissionRequest = Body(...)):
     )
     workspace_dir = settings.get("workspace_dir", "/app/agent_workspace")
 
+    from backend import research_progress
     from backend.budget_guard import BudgetStop, stop_if_exhausted
 
+    research_progress.begin(str(data.get("run_id") or ""))
     try:
         # Vor der ersten bezahlten Websuche stoppen, nicht erst beim Modellaufruf.
         stop_if_exhausted()
@@ -91,6 +94,24 @@ def api_run_research_mission(payload: ResearchMissionRequest = Body(...)):
         ))
     except BudgetStop as stop:
         raise HTTPException(status_code=429, detail=stop.as_detail()) from stop
+    except research_progress.ResearchCancelled:
+        return {"status": "cancelled", "query": query}
+    finally:
+        research_progress.finish()
+
+
+@router.get("/progress/{run_id}")
+def api_research_progress(run_id: str):
+    from backend import research_progress
+
+    return {"status": "success", "run": research_progress.snapshot(run_id)}
+
+
+@router.post("/cancel/{run_id}")
+def api_research_cancel(run_id: str):
+    from backend import research_progress
+
+    return {"status": "success", "cancelled": research_progress.cancel(run_id)}
 
 
 def _run_mission(data: Dict[str, Any], common: Dict[str, Any]) -> Any:

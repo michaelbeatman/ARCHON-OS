@@ -406,13 +406,14 @@ class TopicIdeaBody(BaseModel):
     trend: str = Field(default="", max_length=300)
     url: str = Field(default="", max_length=2000)
     focus: str = Field(default="", max_length=240)
+    material: str = Field(default="", max_length=8000)
 
 
 @router.post("/topics")
 def api_topics_add(request: Request, body: TopicIdeaBody) -> dict[str, Any]:
     """Eigene Idee zu den Themen legen (Wartegleis)."""
     require_approver(request)
-    return {"status": "success", "id": topic_suggestions.add_idea(body.topic.strip(), body.trend, body.url, body.focus)}
+    return {"status": "success", "id": topic_suggestions.add_idea(body.topic.strip(), body.trend, body.url, body.focus, body.material)}
 
 
 class TopicActionBody(BaseModel):

@@ -1,27 +1,19 @@
+import { useMemo, useState } from "react";
+import { BookOpen, FileText, FlaskConical, Search } from "lucide-react";
 import { menuTitle } from "@/nav/navigation";
-import { LineIcon } from "@/components/ui/LineIcon";
-import { useCallback, useMemo, useState } from "react";
-import { Microscope } from "lucide-react";
-import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { EmptyState, Input, PageHeader, PageShell, SyncHeaderButton, Tabs } from "@/components/ui";
+import { Hint, IconTile, ListRow, Pane } from "@/components/ui/Flat";
 import type { ResearchRunRequest } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
-import { DossierHistoryPanel } from "@/views/research/DossierHistoryPanel";
-import { DossierReaderPanel } from "@/views/research/DossierReaderPanel";
-import { ResearchErrorBanner } from "@/views/research/Feedback";
-import { ResearchFormPanel, type ResearchDraft } from "@/views/research/ResearchFormPanel";
+import { longWhen, toMillis } from "@/lib/messageTime";
+import { shortTitle } from "@/views/research/dossier";
+import { DossierView } from "@/views/research/DossierView";
+import type { ResearchError } from "@/views/research/errors";
+import { clampDepth, matchesDossierQuery } from "@/views/research/format";
+import { LabForm, type ResearchDraft } from "@/views/research/LabForm";
+import { RunPanel } from "@/views/research/RunPanel";
+import { DEFAULT_DEPTH, DEFAULT_MODEL, DEFAULT_PROFILE, DEFAULT_ROLE, FALLBACK_ENGINE_IDS, type ResearchSubTab } from "@/views/research/shared";
 import { SourcesPanel } from "@/views/research/SourcesPanel";
 import { useResearchLab } from "@/views/research/useResearchLab";
-import {
-  DEFAULT_DEPTH,
-  DEFAULT_MODEL,
-  DEFAULT_PROFILE,
-  DEFAULT_ROLE,
-  FALLBACK_ENGINE_IDS,
-  SUB_TABS,
-  type ResearchSubTab,
-} from "@/views/research/shared";
-import { clampDepth } from "@/views/research/format";
 
 const INITIAL_DRAFT: ResearchDraft = {
   query: "",
@@ -35,67 +27,39 @@ const INITIAL_DRAFT: ResearchDraft = {
   exportObsidian: true,
 };
 
+const TABS: { id: ResearchSubTab; label: string; icon: React.ReactNode }[] = [
+  { id: "labor", label: "Labor", icon: <FlaskConical className="h-6 w-6" /> },
+  { id: "dossiers", label: "Dossiers", icon: <FileText className="h-6 w-6" /> },
+  { id: "quellen", label: "Quellen", icon: <BookOpen className="h-6 w-6" /> },
+];
+
+const COLUMNS = "grid h-full min-h-0 gap-4 overflow-y-auto px-5 pt-1 pb-3 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden";
+
+function Problem({ error, title }: { error: ResearchError | null; title: string }) {
+  return error ? (
+    <Hint tone="bad">
+      {title}: {error.message}
+    </Hint>
+  ) : null;
+}
+
 export function ResearchLabView() {
-  const { t } = useI18n();
   const lab = useResearchLab();
   const [subTab, setSubTab] = useState<ResearchSubTab>("labor");
   const [draft, setDraft] = useState<ResearchDraft>(INITIAL_DRAFT);
-  const [view, setView] = useState<"raw" | "rendered">("rendered");
-  const [activeFilename, setActiveFilename] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
+  const [active, setActive] = useState("");
 
-  const patch = useCallback((next: Partial<ResearchDraft>) => {
-    setDraft((prev) => ({ ...prev, ...next }));
-  }, []);
+  const roleNames = useMemo(() => lab.roles.map((row) => String(row?.name || row?.id || "")).filter(Boolean), [lab.roles]);
+  const ready = lab.providers.filter((p) => p.is_configured !== false).length;
+  const subtitle =
+    subTab === "dossiers"
+      ? `${lab.dossierHistory.length} ${lab.dossierHistory.length === 1 ? "Dossier" : "Dossiers"} gespeichert`
+      : lab.providers.length
+        ? `${ready} von ${lab.providers.length} Suchmaschinen bereit`
+        : "Stand der Suchmaschinen unbekannt";
 
-  const tabs = useMemo<TabItem<ResearchSubTab>[]>(
-    () =>
-      SUB_TABS.map((def) => ({
-        id: def.id,
-        label: t(def.labelKey, def.labelFallback),
-        title: t(def.titleKey, def.titleFallback),
-        icon: (
-          <LineIcon
-            src={
-              def.id === "dossiers"
-                ? "/static/img/cadre_icons/research_dossiers.png"
-                : def.id === "quellen"
-                  ? "/static/img/cadre_icons/research_quellen.png"
-                  : "/static/img/cadre_icons/research_labor.png"
-            }
-            alt=""
-            className="h-10 w-10 object-contain"
-          />
-        ),
-        badge:
-          def.id === "dossiers" && lab.dossierHistory.length
-            ? lab.dossierHistory.length
-            : def.id === "quellen" && lab.providers.length
-              ? lab.providers.length
-              : undefined,
-      })),
-    [t, lab.dossierHistory.length, lab.providers.length],
-  );
-
-  const activeMeta = useMemo(
-    () => SUB_TABS.find((def) => def.id === subTab) ?? SUB_TABS[0]!,
-    [subTab],
-  );
-
-  const roleNames = useMemo(
-    () =>
-      lab.roles
-        .map((row) =>
-          typeof row?.name === "string" && row.name
-            ? row.name
-            : typeof row?.id === "string"
-              ? row.id
-              : "",
-        )
-        .filter((name) => name.length > 0),
-    [lab.roles],
-  );
-
-  const handleStart = useCallback(() => {
+  const start = () => {
     const query = draft.query.trim();
     if (!query || draft.engines.length === 0) return;
     const payload: ResearchRunRequest = {
@@ -109,24 +73,16 @@ export function ResearchLabView() {
       agent_role: draft.agentRole,
       reflect: draft.reflect,
     };
-    setActiveFilename(null);
     void lab.run(payload);
-  }, [draft, lab]);
+  };
 
-  const handleSelectDossier = useCallback(
-    (filename: string) => {
-      setActiveFilename(filename);
-      void lab.loadDossier(filename);
-    },
-    [lab],
-  );
-
-  const reload = useCallback(() => {
-    void lab.reload(true);
-  }, [lab]);
-
-  const enginesReady = lab.providers.length > 0;
-  const healthy = enginesReady && !lab.providersError && !lab.sourcesError;
+  const select = (filename: string) => {
+    setActive(filename);
+    void lab.loadDossier(filename);
+  };
+  const entries = lab.dossierHistory.filter((entry) => matchesDossierQuery(entry, filter));
+  const opened = lab.dossierHistory.find((entry) => entry.filename === lab.dossier?.filename);
+  const result = lab.runResult;
 
   return (
     <PageShell
@@ -135,169 +91,76 @@ export function ResearchLabView() {
       header={
         <PageHeader
           title={menuTitle("/research-lab")}
-          subtitle={t(activeMeta.subtitleKey, activeMeta.subtitleFallback)}
-          badge={
-            <span className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-mono font-sans! font-bold",
-                  healthy
-                    ? "bg-[var(--ds-success-soft)] text-[var(--ds-success)] border-[color-mix(in_srgb,var(--ds-success)_40%,transparent)]"
-                    : "bg-[var(--ds-warning-soft)] text-[var(--ds-warning)] border-[color-mix(in_srgb,var(--ds-warning)_40%,transparent)]",
-                )}
-              >
-                <Microscope className="w-2.5 h-2.5" />
-                {healthy
-                  ? t("ui.research_lab.engines_active", "{count} aktiv", { count: lab.providers.length })
-                  : t("ui.research_lab.status_degraded", "Teilweise nicht erreichbar")}
-              </span>
-              <Badge tone="neutral" className="text-xs">
-                {t("view.research.archive_label", "Archiv:")} {lab.dossierHistory.length}
-              </Badge>
-              {lab.running && (
-                <Badge tone="info" className="text-xs">
-                  {t("ui.research_lab.start_running", "Recherche läuft…")}
-                </Badge>
-              )}
-            </span>
-          }
-          actions={
-            <SyncHeaderButton
-              onClick={reload}
-              disabled={lab.refreshing || lab.running}
-              spinning={lab.refreshing}
-              title={t("ui.research_lab.refresh_title", "Provider, Quellen und Archiv neu laden")}
-            />
-          }
-          tabs={
-            <Tabs
-              variant="tiles"
-              items={tabs}
-              value={subTab}
-              onChange={setSubTab}
-              aria-label={t("nav.research", "Forschungslabor")}
-              className="pb-2.5"
-            />
-          }
+          subtitle={subtitle}
+          actions={<SyncHeaderButton onClick={() => void lab.reload(true)} disabled={lab.refreshing || lab.running} spinning={lab.refreshing} title="Suchmaschinen, Quellen und Archiv neu laden" />}
+          tabs={<Tabs variant="tiles" items={TABS} value={subTab} onChange={setSubTab} aria-label="Research Lab" />}
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto gap-2 p-2 light:bg-white">
-
-      <div className="flex-1 min-h-0 archon-scroll overflow-y-auto pb-4 space-y-3">
-        {lab.error && <ResearchErrorBanner error={lab.error} t={t} />}
-
-        {subTab === "labor" && (
-          <div className="grid grid-cols-1 xl:grid-cols-12 items-start">
-            <div className="xl:col-span-5 min-w-0">
-              <ResearchFormPanel
-                t={t}
-                draft={draft}
-                onChange={patch}
-                providers={lab.providers}
-                roles={roleNames}
-                models={lab.models}
-                running={lab.running}
-                onStart={handleStart}
-              />
-            </div>
-            <div className="xl:col-span-7 min-w-0 xl:h-[calc(100vh-11rem)] flex flex-col">
-              {lab.providersError && (
-                <ResearchErrorBanner
-                  error={lab.providersError}
-                  t={t}
-                  title={t("ui.research_lab.providers_error", "Provider-Status nicht erreichbar")}
-                  className="mb-2"
-                />
-              )}
-              {lab.catalogError && (
-                <ResearchErrorBanner
-                  error={lab.catalogError}
-                  t={t}
-                  title={t("ui.research_lab.catalog_error", "Rollen- oder Modellkatalog nicht erreichbar")}
-                  className="mb-2"
-                />
-              )}
-              {lab.runError && (
-                <ResearchErrorBanner
-                  error={lab.runError}
-                  t={t}
-                  title={t("ui.research_lab.run_failed", "Recherche fehlgeschlagen")}
-                  className="mb-2"
-                />
-              )}
-              <div className="flex-1 min-h-0 flex">
-                <DossierReaderPanel
-                  t={t}
-                  dossier={lab.dossier}
-                  runResult={lab.runResult}
-                  loading={lab.dossierLoading || lab.running}
-                  error={lab.dossierError}
-                  view={view}
-                  onViewChange={setView}
-                />
-              </div>
-            </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden bg-[var(--ds-bg-surface)]">
+        {lab.error ? (
+          <div className="px-5">
+            <Problem error={lab.error} title="Das Research Lab ist nicht erreichbar" />
           </div>
-        )}
+        ) : null}
 
-        {subTab === "dossiers" && (
-          <div className="grid grid-cols-1 xl:grid-cols-12 items-start">
-            <div className="xl:col-span-4 min-w-0 xl:h-full flex flex-col">
-              {lab.historyError && (
-                <ResearchErrorBanner
-                  error={lab.historyError}
-                  t={t}
-                  title={t("ui.research_lab.history_error", "Dossier-Archiv nicht erreichbar")}
-                  className="mb-2"
+        {subTab === "labor" ? (
+          <div className={`${COLUMNS} lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]`}>
+            <LabForm draft={draft} onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))} providers={lab.providers} roles={roleNames} running={lab.running} onStart={start} />
+            {lab.running ? (
+              <RunPanel progress={lab.progress} onCancel={() => void lab.cancel()} />
+            ) : result?.dossier_markdown ? (
+              <DossierView key={result.filename ?? result.dossier_markdown.length} markdown={result.dossier_markdown} filename={result.filename ?? ""} />
+            ) : (
+              <Pane className="p-4">
+                <Problem error={lab.runError} title="Recherche fehlgeschlagen" />
+                <Problem error={lab.providersError} title="Stand der Suchmaschinen nicht erreichbar" />
+                <Problem error={lab.catalogError} title="Rollen oder Modelle nicht erreichbar" />
+                <EmptyState
+                  title={lab.progress?.cancelled ? "Recherche abgebrochen" : "Noch kein Ergebnis"}
+                  description="Stelle links deine Frage und starte die Recherche. Du siehst dann Schritt für Schritt, was passiert."
                 />
-              )}
-              <div className="flex-1 min-h-0 flex">
-                <DossierHistoryPanel
-                  t={t}
-                  entries={lab.dossierHistory}
-                  skipped={lab.historySkipped}
-                  loading={lab.loading}
-                  activeFilename={activeFilename}
-                  onSelect={handleSelectDossier}
-                />
-              </div>
-            </div>
-            <div className="xl:col-span-8 min-w-0 xl:h-full flex flex-col">
-              <div className="flex-1 min-h-0 flex">
-                <DossierReaderPanel
-                  t={t}
-                  dossier={lab.dossier}
-                  runResult={lab.runResult}
-                  loading={lab.dossierLoading}
-                  error={lab.dossierError}
-                  view={view}
-                  onViewChange={setView}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {subTab === "quellen" && (
-          <>
-            {lab.sourcesError && (
-              <ResearchErrorBanner
-                error={lab.sourcesError}
-                t={t}
-                title={t("ui.research_lab.sources_error", "Quellen-Pool nicht erreichbar")}
-              />
+              </Pane>
             )}
-            <SourcesPanel
-              t={t}
-              providers={lab.providers}
-              sources={lab.sources}
-              trustTiers={lab.trustTiers}
-              loading={lab.loading}
-            />
+          </div>
+        ) : null}
+
+        {subTab === "dossiers" ? (
+          <div className={`${COLUMNS} lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]`}>
+            <div className="min-h-0 space-y-2 lg:overflow-y-auto">
+              <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Dossier suchen" aria-label="Dossier suchen" leadingIcon={<Search className="h-4 w-4" />} />
+              <Problem error={lab.historyError} title="Archiv nicht erreichbar" />
+              {lab.historySkipped.length ? (
+                <p title={lab.historySkipped.map((row) => `${row.file}: ${row.reason}`).join("\n")}>
+                  <Hint tone="warn">{lab.historySkipped.length} Dossier(s) ließen sich nicht lesen.</Hint>
+                </p>
+              ) : null}
+              {entries.map((entry) => (
+                <ListRow key={entry.filename} bordered selected={entry.filename === active} onClick={() => select(entry.filename)} lead={<IconTile><FileText /></IconTile>} title={shortTitle(entry.title || entry.filename)} sub={longWhen(toMillis(entry.modified))} />
+              ))}
+              {entries.length === 0 && !lab.loading ? <EmptyState title={lab.dossierHistory.length ? "Kein Dossier passt" : "Noch keine Dossiers"} description={lab.dossierHistory.length ? undefined : "Jede erfolgreiche Recherche wird hier gespeichert."} /> : null}
+            </div>
+            {lab.dossier?.content && !lab.dossierLoading ? (
+              <DossierView key={lab.dossier.filename} markdown={lab.dossier.content} filename={lab.dossier.filename ?? ""} modified={opened?.modified} />
+            ) : (
+              <Pane className="p-4">
+                <Problem error={lab.dossierError} title="Dossier nicht lesbar" />
+                <p className="text-sm text-[var(--ds-text-muted)]">{lab.dossierLoading ? "Wird geladen …" : "Wähle links ein Dossier."}</p>
+              </Pane>
+            )}
+          </div>
+        ) : null}
+
+        {subTab === "quellen" ? (
+          <>
+            {lab.sourcesError ? (
+              <div className="px-5">
+                <Problem error={lab.sourcesError} title="Quellen nicht erreichbar" />
+              </div>
+            ) : null}
+            <SourcesPanel providers={lab.providers} sources={lab.sources} trustTiers={lab.trustTiers} />
           </>
-        )}
-      </div>
+        ) : null}
       </div>
     </PageShell>
   );

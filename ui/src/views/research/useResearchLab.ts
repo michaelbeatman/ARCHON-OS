@@ -14,6 +14,7 @@ import {
   type ResearchTrustTier,
 } from "@/lib/api";
 import { classifyError, type ResearchError } from "@/views/research/errors";
+import type { RunProgress } from "@/views/research/RunPanel";
 import { RESEARCH_API, RUN_TIMEOUT_MS } from "@/views/research/shared";
 
 export interface ResearchLabSources {
@@ -58,6 +59,8 @@ export interface UseResearchLabResult {
   running: boolean;
   runError: ResearchError | null;
   run: (payload: ResearchRunRequest) => Promise<ResearchRunResponse | null>;
+  progress: RunProgress | null;
+  cancel: () => Promise<void>;
 }
 
 /**
@@ -88,6 +91,29 @@ export function useResearchLab(): UseResearchLabResult {
   const [runResult, setRunResult] = useState<ResearchRunResponse | null>(null);
   const [running, setRunning] = useState<boolean>(false);
   const [runError, setRunError] = useState<ResearchError | null>(null);
+  const [progress, setProgress] = useState<RunProgress | null>(null);
+  const [runId, setRunId] = useState("");
+
+  useEffect(() => {
+    if (!running || !runId) return;
+    const timer = window.setInterval(() => {
+      apiFetch<{ run?: RunProgress | null }>(`${RESEARCH_API}/progress/${runId}`)
+        .then((res) => res?.run && setProgress(res.run))
+        // Ein verpasster Zwischenstand ist harmlos, der nächste folgt gleich.
+        .catch(() => undefined);
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [running, runId]);
+
+  const cancel = useCallback(async () => {
+    if (!runId) return;
+    setProgress((prev) => (prev ? { ...prev, cancelled: true } : prev));
+    try {
+      await apiFetch(`${RESEARCH_API}/cancel/${runId}`, { method: "POST" });
+    } catch (error) {
+      setRunError(classifyError(error));
+    }
+  }, [runId]);
 
   /** Guards against a slow refresh overwriting a newer response. */
   const requestSeq = useRef<number>(0);
@@ -198,12 +224,17 @@ export function useResearchLab(): UseResearchLabResult {
   const run = useCallback(async (payload: ResearchRunRequest) => {
     setRunning(true);
     setRunError(null);
+    setRunResult(null);
+    setProgress(null);
+    const id = `lauf-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
+    setRunId(id);
     try {
       const data = await apiFetch<ResearchRunResponse>(`${RESEARCH_API}/run`, {
         method: "POST",
-        body: payload,
+        body: { ...payload, run_id: id },
         timeoutMs: RUN_TIMEOUT_MS,
       });
+      if (data?.status === "cancelled") return data;
       setRunResult(data ?? null);
       setDossier(null);
       setDossierError(null);
@@ -251,5 +282,7 @@ export function useResearchLab(): UseResearchLabResult {
     running,
     runError,
     run,
+    progress,
+    cancel,
   };
 }

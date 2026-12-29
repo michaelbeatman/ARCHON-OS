@@ -1,5 +1,4 @@
 import type { I18nParams } from "@/lib/i18n";
-import type { BadgeTone } from "@/components/ui";
 
 export const RESEARCH_API = "/api/v1/research";
 
@@ -17,48 +16,6 @@ export type TFn = (key: string, fallback?: string, params?: I18nParams) => strin
 /* -------------------------------------------------------------------------- */
 
 export type ResearchSubTab = "labor" | "dossiers" | "quellen";
-
-export interface SubTabDef {
-  id: ResearchSubTab;
-  labelKey: string;
-  labelFallback: string;
-  titleKey: string;
-  titleFallback: string;
-  subtitleKey: string;
-  subtitleFallback: string;
-}
-
-export const SUB_TABS: ReadonlyArray<SubTabDef> = [
-  {
-    id: "labor",
-    labelKey: "view.research.tab_labor",
-    labelFallback: "Labor",
-    titleKey: "ui.research_lab.header_labor_title",
-    titleFallback: "Research Lab · Labor",
-    subtitleKey: "ui.research_lab.header_labor_subtitle",
-    subtitleFallback:
-      "Evidenzbasierte Multi-Engine Recherche, Quellen-Triangulation & Dossier-Generierung",
-  },
-  {
-    id: "dossiers",
-    labelKey: "view.research.tab_dossiers",
-    labelFallback: "Dossiers",
-    titleKey: "ui.research_lab.header_dossiers_title",
-    titleFallback: "Research Lab · Dossier-Archiv",
-    subtitleKey: "ui.research_lab.header_dossiers_subtitle",
-    subtitleFallback: "Gespeicherte Forschungsberichte, Evidenz-Inspektion & Obsidian-Sync",
-  },
-  {
-    id: "quellen",
-    labelKey: "view.research.tab_sources",
-    labelFallback: "Quellen",
-    titleKey: "ui.research_lab.header_quellen_title",
-    titleFallback: "Research Lab · Quellen & Engines",
-    subtitleKey: "ui.research_lab.header_quellen_subtitle",
-    subtitleFallback:
-      "Multi-Engine Quellen (DuckDuckGo, Wikipedia, ArXiv, Perplexity, SearXNG, Tavily)",
-  },
-];
 
 /* -------------------------------------------------------------------------- */
 /* Research profiles                                                          */
@@ -162,35 +119,6 @@ export const DEFAULT_ROLE = "Lead Research Analyst";
  */
 export const DEFAULT_MODEL = "omniroute/free-forever";
 
-export interface ModelOption {
-  value: string;
-  labelKey: string;
-  labelFallback: string;
-}
-
-export const PINNED_MODELS: ReadonlyArray<ModelOption> = [
-  {
-    value: "auto/best-reasoning",
-    labelKey: "view.research.opt_model_reasoning",
-    labelFallback: "auto/best-reasoning (Deep Reasoning)",
-  },
-  {
-    value: "auto/best-fast",
-    labelKey: "view.research.opt_model_fast",
-    labelFallback: "auto/best-fast (Schnell)",
-  },
-  {
-    value: "auto/best-free",
-    labelKey: "view.research.opt_model_free",
-    labelFallback: "auto/best-free (Kostenlos)",
-  },
-  {
-    value: "auto/best-coding",
-    labelKey: "view.research.opt_model_coding",
-    labelFallback: "auto/best-coding (Optimaler Coder)",
-  },
-];
-
 /* -------------------------------------------------------------------------- */
 /* Engines                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -205,15 +133,6 @@ export const FALLBACK_ENGINE_IDS: ReadonlyArray<string> = [
   "wikipedia",
   "arxiv",
 ];
-
-export const ENGINE_TYPE_TONES: Record<string, BadgeTone> = {
-  web: "info",
-  encyclopedia: "neutral",
-  academic: "accent",
-  meta: "warning",
-  agent_api: "success",
-  llm_search: "info",
-};
 
 /* -------------------------------------------------------------------------- */
 /* Sources                                                                    */

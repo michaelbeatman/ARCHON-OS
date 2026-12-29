@@ -29,6 +29,9 @@ export function useShowroomCatalog() {
   const [reportError, setReportError] = useState<ActionError | null>(null);
   const [loadedReportsOnce, setLoadedReportsOnce] = useState(false);
 
+  /** Agent-ID → Name der Person, für die Verfasser der Berichte. */
+  const [people, setPeople] = useState<Record<string, string>>({});
+
   /* ---------------- apps ---------------- */
   const [apps, setApps] = useState<ShowroomAppEntry[]>([]);
   const [appsLoading, setAppsLoading] = useState(false);
@@ -45,6 +48,9 @@ export function useShowroomCatalog() {
       });
       setReports(Array.isArray(data?.reports) ? data.reports : []);
       setReportsError(null);
+      void apiFetch<Array<{ id: string; person_name?: string; name?: string }>>("/api/hermes/profiles", { signal, timeoutMs: TREE_TIMEOUT_MS })
+        .then((list) => setPeople(Object.fromEntries((Array.isArray(list) ? list : []).map((p) => [p.id, p.person_name || p.name || p.id]))))
+        .catch(() => undefined);
     } catch (error) {
       if (isAbort(error)) return;
       setReportsError(describeError(error));
@@ -99,6 +105,7 @@ export function useShowroomCatalog() {
 
   return {
     // reports
+    people,
     reports,
     reportsLoading,
     reportsError,

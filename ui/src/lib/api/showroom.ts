@@ -68,6 +68,10 @@ export interface ShowroomReportEntry {
   date?: string;
   size?: number;
   path?: string;
+  /** Agent-ID oder Name aus dem Dateikopf. */
+  author?: string | null;
+  /** Projektordner, aus dem der Bericht stammt. */
+  project?: string;
 }
 
 

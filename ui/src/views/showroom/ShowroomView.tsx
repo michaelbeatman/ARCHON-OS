@@ -1,7 +1,7 @@
 import { menuTitle } from "@/nav/navigation";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
+import { PageHeader, PageShell, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import type { ShowroomFileEntry } from "@/lib/api";
 import { AppsGalleryPanel } from "./AppsGalleryPanel";
@@ -11,7 +11,7 @@ import { FileTreePanel } from "./FileTreePanel";
 import { ReportsPanel } from "./ReportsPanel";
 import { TrashPanel } from "./TrashPanel";
 import { useShowroom } from "./useShowroom";
-import { SUB_TABS, type ShowroomTab, type TFn } from "./shared";
+import { SUB_TABS, isTrashProject, type ShowroomTab, type TFn } from "./shared";
 
 type PendingAction =
   | { kind: "delete" | "restore" | "purge"; entry: ShowroomFileEntry }
@@ -24,6 +24,24 @@ export default function ShowroomView() {
 
   const [tab, setTab] = useState<ShowroomTab>("files");
   const [pending, setPending] = useState<PendingAction>(null);
+
+  // Sprung von außen: ?tab=reports&file=<Name> oder ?tab=files&path=<Pfad>
+  const { openReport, openFile } = controller;
+  useEffect(() => {
+    const follow = () => {
+      const params = new URLSearchParams(window.location.search);
+      const wanted = params.get("tab");
+      if (wanted === "files" || wanted === "reports" || wanted === "apps") setTab(wanted);
+      const file = params.get("file");
+      const path = params.get("path");
+      if (wanted === "reports" && file) void openReport(file);
+      else if (path) void openFile({ path, name: path.split(/[\\/]/).pop() ?? path });
+      if (wanted || path) window.history.replaceState(null, "", window.location.pathname);
+    };
+    follow();
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, [openFile, openReport]);
 
   /* Lazy section loading: fetch each catalogue the first time its tab opens. */
   useEffect(() => {
@@ -50,18 +68,13 @@ export default function ShowroomView() {
           ) : (
             <LineIcon src="/static/img/cadre_icons/showroom.png" alt="" className="h-10 w-10 object-contain" />
           ),
-        badge:
-          entry.id === "files"
-            ? controller.projects.length
-            : entry.id === "reports"
-              ? controller.reports.length || undefined
-              : controller.apps.length || undefined,
       })),
-    [tf, controller.projects.length, controller.reports.length, controller.apps.length],
+    [tf],
   );
 
   const busy = controller.busy !== null;
   const notice = controller.notice;
+  const loading = tab === "reports" ? controller.reportsLoading : tab === "apps" ? controller.appsLoading : controller.treeLoading;
 
   return (
     <PageShell
@@ -70,22 +83,17 @@ export default function ShowroomView() {
       header={
         <PageHeader
           title={menuTitle("/showroom")}
-          boldTitle
-          subtitle={tf(
-            "view.showroom.subtitle",
-            "Projekt-Artefakte, Berichte und Micro-Apps an einem Ort.",
-          )}
-          badge={
-            <Badge tone="accent" className="font-mono font-sans! text-xs">
-              {controller.projects.length} Projekte
-            </Badge>
-          }
+          subtitle={[
+            `${controller.projects.filter((project) => !isTrashProject(project)).length} Projekte`,
+            controller.loadedReportsOnce ? `${controller.reports.length} Berichte` : "",
+            controller.loadedAppsOnce ? `${controller.apps.length} Apps` : "",
+          ].filter(Boolean).join(", ")}
           actions={
             <SyncHeaderButton
-              onClick={() => void controller.reloadTree()}
-              disabled={controller.treeLoading}
-              spinning={controller.treeLoading}
-              title={tf("view.showroom.title_refresh", "Baum neu laden")}
+              onClick={() => void (tab === "reports" ? controller.loadReports() : tab === "apps" ? controller.loadApps() : controller.reloadTree())}
+              disabled={loading}
+              spinning={loading}
+              title="Neu laden"
             />
           }
           tabs={
@@ -95,58 +103,40 @@ export default function ShowroomView() {
               value={tab}
               onChange={setTab}
               aria-label={tf("view.showroom.title", "Showroom")}
-              className="pb-2.5"
+              
             />
           }
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto gap-2 p-2 light:bg-white">
-
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden bg-[var(--ds-bg-surface)] px-5 pt-1 pb-3">
       {notice && (
         <ShowroomBanner tone={notice.tone} onDismiss={controller.clearNotice}>
           {notice.message}
         </ShowroomBanner>
       )}
 
-      {/* body */}
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
         {tab === "files" ? (
-          <div className="flex h-full min-h-0 flex-col gap-2">
-            <div className="grid min-h-0 flex-1 gap-2 md:grid-cols-[260px_minmax(0,1fr)]">
-              <div className="flex min-h-0 min-w-0 flex-col gap-2">
-                <FileTreePanel controller={controller} t={tf} />
-                <TrashPanel
-                  controller={controller}
-                  t={tf}
-                  onRequestRestore={(entry) => setPending({ kind: "restore", entry })}
-                  onRequestPurge={(entry) => setPending({ kind: "purge", entry })}
-                />
-              </div>
-              <FileInspectorPanel
+          <div className="grid h-full min-h-0 gap-5 md:grid-cols-[320px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+            <div className="flex min-h-0 min-w-0 flex-col">
+              <FileTreePanel controller={controller} />
+              <TrashPanel
                 controller={controller}
-                t={tf}
-                onRequestDelete={() => {
-                  if (controller.selectedEntry) {
-                    setPending({ kind: "delete", entry: controller.selectedEntry });
-                  }
-                }}
-                onRequestPurge={() => {
-                  if (controller.selectedEntry) {
-                    setPending({ kind: "purge", entry: controller.selectedEntry });
-                  }
-                }}
+                onRequestRestore={(entry) => setPending({ kind: "restore", entry })}
+                onRequestPurge={(entry) => setPending({ kind: "purge", entry })}
               />
             </div>
+            <FileInspectorPanel
+              controller={controller}
+              onRequestDelete={() => controller.selectedEntry && setPending({ kind: "delete", entry: controller.selectedEntry })}
+              onRequestPurge={() => controller.selectedEntry && setPending({ kind: "purge", entry: controller.selectedEntry })}
+            />
           </div>
         ) : tab === "reports" ? (
-          <div className="h-full min-h-0 overflow-auto">
-            <ReportsPanel controller={controller} t={tf} />
-          </div>
+          <ReportsPanel controller={controller} />
         ) : (
-          <div className="h-full min-h-0 overflow-auto">
-            <AppsGalleryPanel controller={controller} t={tf} />
-          </div>
+          <AppsGalleryPanel controller={controller} />
         )}
       </div>
 
@@ -203,19 +193,18 @@ function ActionConfirm({
 
   const description = !pending ? null : pending.kind === "purge" ? (
     <span>
-      <strong className="font-semibold text-[var(--text-primary)]">{name}</strong>{" "}
+      <strong className="font-semibold">{name}</strong>{" "}
       {dir ? "wird mit allen Inhalten" : "wird"} unwiderruflich aus dem Papierkorb entfernt.
       Die Datei kann danach nicht mehr wiederhergestellt werden.
     </span>
   ) : pending.kind === "restore" ? (
     <span>
-      <strong className="font-semibold text-[var(--text-primary)]">{name}</strong> wird an den
-      ursprünglichen Zielordner zurückgelegt (Ordner → Projektwurzel, Datei →
-      03_Endprodukte).
+      <strong className="font-semibold">{name}</strong> wird an den
+      ursprünglichen Platz zurückgelegt.
     </span>
   ) : (
     <span>
-      <strong className="font-semibold text-[var(--text-primary)]">{name}</strong> wird in den
+      <strong className="font-semibold">{name}</strong> wird in den
       Papierkorb verschoben und kann von dort wiederhergestellt werden.
     </span>
   );

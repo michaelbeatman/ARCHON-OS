@@ -1,25 +1,17 @@
 import { useMemo, useState } from "react";
-import {
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  FolderOpen,
-  RefreshCw,
-  Search,
-  Trash2,
-} from "lucide-react";
-import { Badge, Button, Input, Skeleton } from "@/components/ui";
+import { AudioLines, ChevronRight, Code2, FileText, Film, Folder, FolderOpen, Globe, Image, Search } from "lucide-react";
+import { EmptyState, Input, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import type { ShowroomFileEntry, ShowroomProject, ShowroomSection } from "@/lib/api";
-import { GateHint, ShowroomBanner } from "./Feedback";
+import type { ShowroomFileEntry, ShowroomProject } from "@/lib/api";
+import { readableName } from "@/lib/readableName";
+import { GateHint } from "./Feedback";
 import type { ShowroomController } from "./useShowroom";
 import {
   SECTION_ORDER,
-  type TFn,
-  extBadge,
   formatBytes,
   isFolderEntry,
-  isProtectedProject,
+  isImageEntry,
+  isRunnable,
   isTrashProject,
   matchesTreeQuery,
   projectKey,
@@ -27,255 +19,115 @@ import {
   totalFiles,
 } from "./shared";
 
-interface TreeRowProps {
-  entry: ShowroomFileEntry;
-  selected: boolean;
-  onSelect: () => void;
+function FileIcon({ entry }: { entry: ShowroomFileEntry }) {
+  const ext = (entry.ext ?? "").toLowerCase();
+  const Icon = isFolderEntry(entry)
+    ? Folder
+    : isImageEntry(entry)
+      ? Image
+      : isRunnable(entry)
+        ? Code2
+        : /\.(mp3|wav|ogg|m4a)$/.test(ext)
+          ? AudioLines
+          : /\.(mp4|mov|webm)$/.test(ext)
+            ? Film
+            : /\.html?$/.test(ext)
+              ? Globe
+              : FileText;
+  return <Icon className="h-4 w-4 shrink-0 text-[var(--ds-text-muted)]" />;
 }
 
-function FileRow({ entry, selected, onSelect }: TreeRowProps) {
-  const folder = isFolderEntry(entry);
-  const badge = extBadge(entry);
+function FileRow({ entry, selected, onSelect }: { entry: ShowroomFileEntry; selected: boolean; onSelect: () => void }) {
   return (
     <button
       type="button"
-      disabled={folder}
+      disabled={isFolderEntry(entry)}
       onClick={onSelect}
-      title={entry.path}
+      title={`${entry.name} · ${formatBytes(entry.size)}`}
+      aria-current={selected ? "true" : undefined}
       className={cn(
-        "flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-xs)] px-1.5 py-1 text-left text-xs transition-colors",
-        folder
-          ? "cursor-default text-[var(--text-muted)]"
-          : "cursor-pointer text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]",
-        selected && "bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]",
+        "flex w-full items-center gap-2 rounded-[10px] border-[1.5px] px-2.5 py-1.5 text-left text-[13px] enabled:cursor-pointer enabled:hover:bg-[var(--ds-bg-subtle)] disabled:text-[var(--ds-text-muted)]",
+        selected ? "border-[var(--ds-text-primary)] font-medium" : "border-transparent",
       )}
     >
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate font-mono font-sans!">{entry.name}</span>
-      </span>
-      <span className="flex shrink-0 items-center gap-1">
-        <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
-          {formatBytes(entry.size)}
-        </span>
-        <Badge tone={badge.tone} className="font-mono font-sans! text-xs">
-          {badge.label}
-        </Badge>
-      </span>
+      <FileIcon entry={entry} />
+      <span className="min-w-0 truncate">{readableName(entry.name)}</span>
     </button>
   );
 }
 
-function ProjectNode({
-  project,
-  query,
-  selectedPath,
-  onSelectFile,
-}: {
-  project: ShowroomProject;
-  query: string;
-  selectedPath: string | null;
-  onSelectFile: (entry: ShowroomFileEntry) => void;
-}) {
+function ProjectNode({ project, query, controller }: { project: ShowroomProject; query: string; controller: ShowroomController }) {
   const [open, setOpen] = useState(false);
-  const trash = isTrashProject(project);
-  const protectedProject = isProtectedProject(project);
-  const files = totalFiles(project);
-
-  const visibleSections = useMemo(
+  const groups = useMemo(
     () =>
-      SECTION_ORDER.map((section) => ({
-        meta: section,
-        entries: sectionEntries(project, section.id as ShowroomSection).filter((entry) =>
-          matchesTreeQuery(project, entry, query),
-        ),
-      })).filter((row) => row.entries.length > 0),
+      [{ id: "root", label: "", entries: project.root_files ?? [] }, ...SECTION_ORDER.map((s) => ({ id: s.id, label: s.label, entries: sectionEntries(project, s.id) }))]
+        .map((group) => ({ ...group, entries: group.entries.filter((entry) => matchesTreeQuery(project, entry, query) || matchesTreeQuery(project, null, query)) }))
+        .filter((group) => group.entries.length > 0),
     [project, query],
   );
-
-  const rootFiles = useMemo(
-    () => (project.root_files ?? []).filter((entry) => matchesTreeQuery(project, entry, query)),
-    [project, query],
-  );
-
-  if (query && !matchesTreeQuery(project, null, query) && visibleSections.length === 0 && rootFiles.length === 0) {
-    return null;
-  }
+  if (query && !groups.length && !matchesTreeQuery(project, null, query)) return null;
 
   const expanded = open || Boolean(query);
-
+  const FolderIcon = expanded ? FolderOpen : Folder;
   return (
-    <div className="mb-0.5 rounded-[var(--radius-sm)] border border-transparent transition-colors hover:border-[var(--border-subtle)]">
+    <div>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={expanded}
-        className="flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-[var(--radius-xs)] p-1.5 text-left transition-colors hover:bg-[var(--surface-muted)]"
+        title={project.folder || project.id}
+        className="flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-1.5 py-2 text-left text-[13.5px] font-medium hover:bg-[var(--ds-bg-subtle)]"
       >
-        <span className="flex min-w-0 items-center gap-1.5">
-          {expanded ? (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-          )}
-          {expanded ? (
-            <FolderOpen
-              className={cn(
-                "h-3.5 w-3.5 shrink-0",
-                trash ? "text-[var(--text-muted)]" : "text-[var(--status-warning)]",
-              )}
-            />
-          ) : (
-            <Folder
-              className={cn(
-                "h-3.5 w-3.5 shrink-0",
-                trash ? "text-[var(--text-muted)]" : "text-[var(--status-warning)]",
-              )}
-            />
-          )}
-          <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
-            {project.title || project.id}
-          </span>
-          {trash && (
-            <Badge tone="danger" className="shrink-0 text-xs">
-              <Trash2 className="mr-0.5 h-2.5 w-2.5" />
-              Papierkorb
-            </Badge>
-          )}
-          {protectedProject && !trash && (
-            <Badge tone="neutral" className="shrink-0 text-xs">
-              geschützt
-            </Badge>
-          )}
-        </span>
-        <Badge tone="neutral" className="shrink-0 font-mono font-sans! text-xs">
-          {files}
-        </Badge>
+        <ChevronRight className={cn("h-3.5 w-3.5 shrink-0 transition-transform", expanded && "rotate-90")} />
+        <FolderIcon className="h-4 w-4 shrink-0" />
+        <span className="min-w-0 flex-1 truncate">{readableName(project.folder || project.title || project.id)}</span>
+        <span className="text-xs text-[var(--ds-text-muted)]">{totalFiles(project)}</span>
       </button>
-
-      {expanded && (
-        <div className="ml-3 space-y-1 border-l border-[var(--border-subtle)] pb-1 pl-1.5">
-          {rootFiles.length > 0 && (
-            <div className="space-y-0.5">
-              {rootFiles.map((entry) => (
-                <FileRow
-                  key={entry.path}
-                  entry={entry}
-                  selected={selectedPath === entry.path}
-                  onSelect={() => onSelectFile(entry)}
-                />
-              ))}
-            </div>
-          )}
-
-          {visibleSections.map(({ meta, entries }) => (
-            <div key={meta.id} className="space-y-0.5">
-              <p className="px-1.5 pt-0.5 font-mono font-sans! text-xs uppercase tracking-wide text-[var(--text-muted)]">
-                {meta.folder}
-              </p>
-              {entries.map((entry) => (
-                <FileRow
-                  key={entry.path}
-                  entry={entry}
-                  selected={selectedPath === entry.path}
-                  onSelect={() => onSelectFile(entry)}
-                />
+      {expanded ? (
+        <div className="pb-1 pl-6">
+          {groups.map((group) => (
+            <div key={group.id}>
+              {group.label ? <p className="px-2.5 pt-1.5 pb-0.5 text-xs text-[var(--ds-text-muted)]">{group.label}</p> : null}
+              {group.entries.map((entry) => (
+                <FileRow key={entry.path} entry={entry} selected={controller.selectedPath === entry.path} onSelect={() => void controller.openFile(entry)} />
               ))}
             </div>
           ))}
-
-          {rootFiles.length === 0 && visibleSections.length === 0 && (
-            <p className="px-1.5 py-1 text-xs text-[var(--text-muted)]">
-              Keine Treffer in diesem Projekt.
-            </p>
-          )}
+          {!groups.length ? <p className="px-2.5 py-1 text-xs text-[var(--ds-text-muted)]">Noch keine Dateien</p> : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
 
-export function FileTreePanel({
-  controller,
-  t,
-}: {
-  controller: ShowroomController;
-  t: TFn;
-}) {
+/** Linke Spalte im Explorer: Projekte als Ordner, Dateien mit lesbaren Namen. */
+export function FileTreePanel({ controller }: { controller: ShowroomController }) {
   const [query, setQuery] = useState("");
-  const projects = controller.projects;
-
+  const projects = controller.projects.filter((project) => !isTrashProject(project));
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--surface-card)] p-2.5">
-      <div className="flex shrink-0 items-center justify-between gap-1 -mt-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
-          <h2 className="truncate font-mono font-sans! font-bold uppercase tracking-tight text-[var(--text-primary)] mt-2 h-6 text-[18px]/[24px] light:text-[var(--ds-label)]">
-            {t("view.showroom.tree_title", "Projekt-Explorer")}
-          </h2>
-        </div>
-        <Badge tone="success" className="shrink-0 font-mono font-sans! text-xs">
-          {projects.length}
-        </Badge>
-      </div>
-
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <Input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder={t("view.showroom.ph_tree_search", "Dateien oder Projekte suchen…")}
-        aria-label={t("view.showroom.ph_tree_search", "Dateien oder Projekte suchen…")}
-        className="h-7 shrink-0 text-xs"
-        leadingIcon={<Search className="h-3 w-3" />}
+        placeholder="Dateien und Projekte suchen"
+        aria-label="Dateien und Projekte suchen"
+        leadingIcon={<Search className="h-4 w-4" />}
       />
-
-      <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5">
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
         {controller.treeError ? (
           <GateHint error={controller.treeError} />
         ) : controller.treeLoading && projects.length === 0 ? (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {[0, 1, 2, 3, 4].map((row) => (
-              <Skeleton key={row} className="h-6 w-full" />
+              <Skeleton key={row} className="h-8 w-full" />
             ))}
           </div>
         ) : projects.length === 0 ? (
-          <p className="px-1.5 py-3 text-center font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
-            Keine Projekte unter <span className="font-semibold">01_PROJEKTE</span> gefunden.
-          </p>
+          <EmptyState title="Noch keine Projekte" description="Sobald ein Agent etwas abliefert, liegt es hier." />
         ) : (
-          projects.map((project) => (
-            <ProjectNode
-              key={projectKey(project)}
-              project={project}
-              query={query}
-              selectedPath={controller.selectedPath}
-              onSelectFile={(entry) => void controller.openFile(entry)}
-            />
-          ))
+          projects.map((project) => <ProjectNode key={projectKey(project)} project={project} query={query.trim()} controller={controller} />)
         )}
       </div>
-
-      <div className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] pt-1.5 -mt-2">
-        <Button
-          variant="secondary"
-          size="xs"
-          onClick={() => void controller.reloadTree()}
-          disabled={controller.treeLoading}
-          title={t("view.showroom.title_refresh", "Projekt-Explorer aktualisieren")}
-        >
-          <RefreshCw
-            className={cn("mr-1 h-3 w-3", controller.treeLoading && "animate-spin")}
-          />
-          {t("view.showroom.action_sync", "Sync")}
-        </Button>
-        <span className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
-          {controller.treeCached ? "01_PROJEKTE · Cache" : "01_PROJEKTE"}
-        </span>
-      </div>
-
-      {controller.notice && controller.notice.tone !== "success" && (
-        <ShowroomBanner tone={controller.notice.tone} onDismiss={controller.clearNotice}>
-          {controller.notice.message}
-        </ShowroomBanner>
-      )}
     </div>
   );
 }

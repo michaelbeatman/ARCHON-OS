@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // 1. Theme toggle (persisted dark/light override, defaults to obsidian dark)
+  // 1. Theme toggle (persisted dark/light override, hell ist Standard)
   var root = document.documentElement;
   root.classList.add("js");
   var announce = function (msg) {
@@ -22,7 +22,7 @@
     var syncLabel = function () {
       var cur = root.getAttribute("data-theme");
       if (!cur) {
-        cur = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        cur = "light";
       }
       themeBtn.textContent = themeBtn.getAttribute(cur === "dark" ? "data-light" : "data-dark") || (cur === "dark" ? "Light" : "Dark");
       themeBtn.setAttribute("aria-label", cur === "dark"
@@ -33,7 +33,7 @@
     themeBtn.addEventListener("click", function () {
       var cur = root.getAttribute("data-theme");
       if (!cur) {
-        cur = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        cur = "light";
       }
       var next = cur === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
@@ -197,7 +197,7 @@
   var applyThemeImages = function () {
     var theme = root.getAttribute("data-theme");
     if (!theme) {
-      theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      theme = "light";
     }
     themeImages.forEach(function (img) {
       var target = img.getAttribute(theme === "light" ? "data-theme-light" : "data-theme-dark");
@@ -205,8 +205,6 @@
     });
   };
   applyThemeImages();
-  var themeQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
-  if (themeQuery && themeQuery.addEventListener) themeQuery.addEventListener("change", applyThemeImages);
 
   // 8. Hero Quickstart Copy (mit Fallback ohne Clipboard-API)
   var copyCmdBtn = document.querySelector("[data-copy-cmd]");
@@ -309,5 +307,15 @@
     v.addEventListener('play', function () {
       clips.forEach(function (o) { if (o !== v) o.pause(); });
     });
+  });
+})();
+
+/* Startseite: Link vom Handy an den eigenen Rechner schicken (Teilen-Menü, sonst Mail) */
+(function () {
+  var link = document.querySelector("[data-share]");
+  if (!link || !navigator.share) return;
+  link.addEventListener("click", function (e) {
+    e.preventDefault();
+    navigator.share({ title: document.title, url: location.href.split("#")[0] }).catch(function () {});
   });
 })();

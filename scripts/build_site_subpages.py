@@ -399,7 +399,9 @@ def _render_shell(
     menu_lbl = "Menü" if og_locale.startswith("de") else "Menu"
     nav_lbl = "Hauptnavigation" if og_locale.startswith("de") else "Main navigation"
     scope_note = (
-        '<aside class="feat" style="border-left:3px solid var(--emerald);padding:0.9rem 1rem;margin:1rem 0"><strong>Geltungsbereich:</strong> Diese Seite beschreibt technische Mechanismen, keine Rechtsberatung und keine Konformitätsgarantie. Ob eine Verarbeitung DSGVO-konform ist, hängt von deiner Konfiguration und deinem Betrieb ab. Die Datenschutzerklärung für diese statische Website findest du unter <a href="../../datenschutz/">Datenschutz</a>; sie gilt nicht für die selbst gehostete Software.</aside>' if og_locale.startswith("de") else '<aside class="feat" style="border-left:3px solid var(--emerald);padding:0.9rem 1rem;margin:1rem 0"><strong>Scope:</strong> This page describes technical mechanisms, not legal advice or a compliance guarantee. Whether processing is GDPR-compliant depends on your configuration and operation. The privacy notice for this static site is at <a href="../datenschutz/">Privacy</a>; it does not cover the self-hosted software.</aside>'
+        '<p class="scope-note">Diese Seite erklärt die Technik und ist keine Rechtsberatung.</p>'
+        if og_locale.startswith("de")
+        else '<p class="scope-note">This page explains the technology and is not legal advice.</p>'
     )
 
     return f"""<!doctype html>

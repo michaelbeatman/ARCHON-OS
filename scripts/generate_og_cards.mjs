@@ -14,20 +14,8 @@ const geistB64 = fs.readFileSync(path.join(SITE, "assets", "fonts", "geist-latin
 const geistMonoB64 = fs.readFileSync(path.join(SITE, "assets", "fonts", "geist-mono-latin.woff2")).toString("base64");
 
 const CARDS = {
-  en: {
-    eyebrow: "OPEN SOURCE · MIT · ZERO-EGRESS",
-    title: "ARCHON OS",
-    subtitle: "AGENTIC OPERATING SYSTEM",
-    tagline: "Enterprise Multi-Agent Governance, Cost Control & Auditability",
-    pills: ["72 Specialists", "80 Frameworks", "Passkey & SHA-256 Audit"],
-  },
-  de: {
-    eyebrow: "OPEN SOURCE · MIT · ZERO-EGRESS",
-    title: "ARCHON OS",
-    subtitle: "AGENTISCHES BETRIEBSSYSTEM",
-    tagline: "Multi-Agenten-OS für Unternehmen · DSGVO-konform",
-    pills: ["72 Spezialisten", "80 Frameworks", "Passkey & SHA-256 Audit"],
-  },
+  en: {},
+  de: {},
   es: {
     eyebrow: "OPEN SOURCE · MIT · ZERO-EGRESS",
     title: "ARCHON OS",
@@ -93,7 +81,30 @@ const CARDS = {
   },
 };
 
+// Karten zur neuen Startseite (HOME_LANGS in build_site_i18n.py): gleiche Überschrift, weiß.
+const HOME_TITLES = Object.fromEntries(
+  ["de", "en"].map((lang) => {
+    const file = path.join(SITE, "i18n", "home", `${lang}.json`);
+    return [lang, JSON.parse(fs.readFileSync(file, "utf8"))["hero.h1"]];
+  }),
+);
+const facesB64 = fs.readFileSync(path.join(IMG_DIR, "home", "faces.webp")).toString("base64");
+
+function buildHomeHtml(lang) {
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>
+  @font-face { font-family: 'Geist'; src: url(data:font/woff2;base64,${geistB64}) format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #fff; color: #0c0c0e; font-family: 'Geist', sans-serif; }
+  .hands { position: absolute; right: -250px; top: -70px; width: 960px; opacity: .5; -webkit-mask-image: linear-gradient(to right, transparent 5%, #000 45%); }
+  .name { position: absolute; left: 64px; top: 48px; font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+  h1 { position: absolute; left: 64px; top: 118px; font-size: 82px; line-height: 1.04; font-weight: 700; letter-spacing: -.04em; white-space: nowrap; }
+  .faces { position: absolute; left: 0; bottom: 0; width: 1200px; height: 200px; background: url(data:image/webp;base64,${facesB64}) left / auto 200px; }
+  </style></head><body><img class="hands" src="data:image/webp;base64,${handsB64}"><div class="name">Archon OS</div>
+  <h1>${HOME_TITLES[lang]}</h1><div class="faces"></div></body></html>`;
+}
+
 function buildHtml(lang, data) {
+  if (HOME_TITLES[lang]) return buildHomeHtml(lang);
   const pillsHtml = data.pills
     .map((p) => `<span class="pill">${p}</span>`)
     .join("");
@@ -278,7 +289,10 @@ async function main() {
     deviceScaleFactor: 1,
   });
 
+  // Optional nur einzelne Sprachen: node scripts/generate_og_cards.mjs de en
+  const only = process.argv.slice(2);
   for (const [lang, data] of Object.entries(CARDS)) {
+    if (only.length && !only.includes(lang)) continue;
     await page.setContent(buildHtml(lang, data), { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     const outPath = path.join(IMG_DIR, `og-card-${lang}.png`);
@@ -286,7 +300,7 @@ async function main() {
     console.log("Generated", outPath);
   }
 
-  // Keep og-card.png and social-preview.png in sync with the English Da Vinci card
+  // Keep og-card.png and social-preview.png in sync with the English card
   const enCard = path.join(IMG_DIR, "og-card-en.png");
   fs.copyFileSync(enCard, path.join(IMG_DIR, "og-card.png"));
   fs.copyFileSync(enCard, path.join(SITE, "assets", "social-preview.png"));

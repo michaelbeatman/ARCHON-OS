@@ -44,6 +44,14 @@ SITE = ROOT / "site"
 DOCS = ROOT / "docs"
 TEMPLATE = SITE / "index.template.html"
 I18N = SITE / "i18n"
+# Neue Startseite (Umbau 12/2026): eigenes Template + eigene Texte. Sprachen, die
+# hier fehlen, nutzen bis zur Übersetzung weiter index.template.html.
+HOME_TEMPLATE = SITE / "home.template.html"
+HOME_I18N = I18N / "home"
+HOME_LANGS = ("de", "en")
+# Release mit veröffentlichtem Windows-Installer. Erst anheben, wenn die Datei am
+# neuen GitHub-Release liegt, sonst läuft der Download-Knopf ins Leere.
+WINDOWS_RELEASE = "v0.7.4.1"
 VERSION_FILE = ROOT / "config" / "version.json"
 DEFAULT_BASE_URL = "https://michaelbeatman.github.io/ARCHON-OS/"
 BASE_URL = os.environ.get("ARCHON_SITE_BASE_URL", DEFAULT_BASE_URL).rstrip("/") + "/"
@@ -165,6 +173,15 @@ def load_catalogs() -> dict[str, dict[str, str]]:
     return catalogs
 
 
+def load_home(lang: str) -> dict[str, str]:
+    data: dict[str, str] = json.loads((HOME_I18N / f"{lang}.json").read_text(encoding="utf-8"))
+    return data
+
+
+def windows_download_url() -> str:
+    return f"{REPO_URL}/releases/download/{WINDOWS_RELEASE}/Archon-OS-{WINDOWS_RELEASE}-x64-setup.exe"
+
+
 def doc_href(lang: str) -> str:
     if lang == "en":
         return REPO_BLOB + "README.md"
@@ -212,8 +229,18 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
     og_img = f"{b}assets/img/og-card-{lang}.png"
     html_lang = LANGS[lang][0]
 
+    home = load_home(lang) if lang in HOME_LANGS else None
     faq_entities = []
-    for key in ("faq.what", "faq.leaks", "faq.costs", "faq.gdpr", "faq.chatbot"):
+    if home:
+        faq_entities = [
+            {
+                "@type": "Question",
+                "name": _plain(home[f"faq.{i}.q"]),
+                "acceptedAnswer": {"@type": "Answer", "text": _plain(home[f"faq.{i}.a"])},
+            }
+            for i in range(1, 7)
+        ]
+    for key in () if home else ("faq.what", "faq.leaks", "faq.costs", "faq.gdpr", "faq.chatbot"):
         m = FAQ_PAIR_RE.search(cat[key])
         if m:
             faq_entities.append({
@@ -225,7 +252,7 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
                 },
             })
 
-    feature_list = [
+    feature_list = [] if home else [
         _plain(cat["features.boardroom"]),
         _plain(cat["features.zeroEgress"]),
         _plain(cat["features.budgetbank"]),
@@ -233,6 +260,9 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
         _plain(cat["features.ledger"]),
         _plain(cat["features.audit"]),
     ]
+
+    if home:
+        feature_list = [f'{_plain(home[f"feat.{i}.h"])}: {_plain(home[f"feat.{i}.p"])}' for i in range(1, 7)]
 
     graph = {
         "@context": "https://schema.org",
@@ -294,7 +324,7 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
                 "codeRepository": REPO_URL,
                 "programmingLanguage": ["Python", "TypeScript", "JavaScript", "Shell"],
                 "image": og_img,
-                "description": _plain(cat["meta.description"]),
+                "description": _plain((home or cat)["meta.description"]),
                 "author": {"@id": b + "#founder"},
                 "publisher": {"@id": b + "#organization"},
                 "isBasedOn": {
@@ -593,7 +623,63 @@ def validate(template: str, catalogs: dict[str, dict[str, str]]) -> list[str]:
     return errors
 
 
+def validate_home() -> list[str]:
+    """Gleiche Keys in allen Sprachen der neuen Startseite, keine leeren Texte."""
+    errors: list[str] = []
+    template = HOME_TEMPLATE.read_text(encoding="utf-8")
+    used = {k for k in PLACEHOLDER_RE.findall(template) if "." in k}
+    for lang in HOME_LANGS:
+        home = load_home(lang)
+        if set(home) != used:
+            errors.append(f"home/{lang}: Keys passen nicht zum Template: {sorted(set(home) ^ used)}")
+        errors.extend(f"home/{lang}:{k}: leer" for k, v in home.items() if not v.strip())
+        errors.extend(f"home/{lang}:{k}: bloßes '&'" for k, v in home.items() if BARE_AMP_RE.search(v))
+    return errors
+
+
+def render_home(lang: str, base_url: str | None = None) -> str:
+    """Startseite im neuen Aufbau (HOME_LANGS)."""
+    b = (base_url or BASE_URL).rstrip("/") + "/"
+    html = HOME_TEMPLATE.read_text(encoding="utf-8")
+    for key, value in load_home(lang).items():
+        html = html.replace("{{" + key + "}}", value)
+    arch, gdpr, compare, frameworks, agents, memory = _subpage_prefix(lang)
+    version, version_bare = ssot_version()
+    video = build_video_section(lang)
+    manual = "ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf" if lang == "de" else "ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf"
+    replacements = {
+        "LANG": LANGS[lang][0],
+        "BASE": "" if lang == "en" else "../",
+        "CANONICAL": canonical(lang, b),
+        "HREFLANG": hreflang_tags(b),
+        "LANG_OPTIONS": lang_options(lang),
+        "DOC_HREF": doc_href(lang),
+        "OG_LOCALE": OG_LOCALES[lang],
+        "OG_IMAGE_URL": f"{b}assets/img/og-card-{lang}.png",
+        "JSON_LD": build_json_ld(lang, {}, version_bare, b),
+        "VIDEO_SECTION_HTML": f'<section class="videos"><div class="wrap">\n{video}</div></section>' if video else "",
+        "SHOT_LANG": lang,
+        "DOWNLOAD_URL": windows_download_url(),
+        "DL_VERSION": f"Version {WINDOWS_RELEASE.lstrip('v')}",
+        "HREF_ARCH": arch,
+        "HREF_GDPR": gdpr,
+        "HREF_COMPARE": compare,
+        "HREF_FRAMEWORKS": frameworks,
+        "HREF_AGENTS": agents,
+        "HREF_MEMORY": memory,
+        "MANUAL_URL": f"https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/{manual}",
+    }
+    for name, value in replacements.items():
+        html = html.replace("{{" + name + "}}", value)
+    leftover = PLACEHOLDER_RE.findall(html)
+    if leftover:
+        raise ValueError(f"home/{lang}: unaufgelöste Platzhalter: {sorted(set(leftover))}")
+    return html
+
+
 def render(template: str, lang: str, cat: dict[str, str], base_url: str | None = None) -> str:
+    if lang in HOME_LANGS:
+        return render_home(lang, base_url)
     b = (base_url or BASE_URL).rstrip("/") + "/"
     html = template
     for key, value in cat.items():
@@ -821,7 +907,7 @@ def main(argv: list[str]) -> int:
 
     template = TEMPLATE.read_text(encoding="utf-8")
     catalogs = load_catalogs()
-    errors = validate(template, catalogs)
+    errors = validate(template, catalogs) + validate_home()
     if errors:
         print("Validierung fehlgeschlagen:", file=sys.stderr)
         for error in errors:
@@ -867,10 +953,12 @@ def main(argv: list[str]) -> int:
     (SITE / "llms.txt").write_text(llms, encoding="utf-8")
     (SITE / "sitemap.xml").write_text(sitemap, encoding="utf-8")
 
+    home_en = load_home("en")
     llms_full = llms + "\n\n## Full Text Reference (EN)\n\n" + "\n\n".join(
-        f"### {key}\n\n" + _qa_pair(_plain(catalogs['en'][key]))
-        for key in ("hero.headline", "hero.subline", "faq.what", "faq.leaks",
-                    "faq.costs", "faq.gdpr", "faq.chatbot", "b2b.section", "status.text")
+        [_plain(home_en["hero.h1"].replace("<br>", " ")) + "\n" + _plain(home_en["hero.lead"])]
+        + [f'### {_plain(home_en[f"feat.{i}.h"])}\n\n{_plain(home_en[f"feat.{i}.p"])}' for i in range(1, 7)]
+        + [f'### {_plain(home_en["data.zero.h"])}\n\n{_plain(home_en["data.zero.p"])}']
+        + [f'Q: {_plain(home_en[f"faq.{i}.q"])}\nA: {_plain(home_en[f"faq.{i}.a"])}' for i in range(1, 7)]
     ) + "\n"
     (SITE / "llms-full.txt").write_text(llms_full, encoding="utf-8")
 

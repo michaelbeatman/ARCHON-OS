@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- **Neue Startseite der Website (Deutsch und Englisch):** kürzer, hell, mit Windows-Download, Clips und aktuellen Bildschirmfotos. Nicht belegte Aussagen und doppelte Rechtsvorbehalte sind entfernt, das Abzeichen eines fremden Servers ebenfalls.
+
 ## [v0.7.4.1] — 2026-12-28
 
 - **Native Windows-Desktop-App (Einzelplatz ohne Docker, `Archon-OS-v0.7.4.1-x64-setup.exe`):** Tauri-2-Fenster mit eingebettetem Python 3.13, eigenem isolierten Datenordner (`ARCHON_SOLO_MODE=1`), festem Port, Übernahme des Studio-Aussehens und Archon-Logo im Start-Screen. Direkt als Download am [GitHub-Release v0.7.4.1](https://github.com/michaelbeatman/ARCHON-OS/releases/tag/v0.7.4.1).

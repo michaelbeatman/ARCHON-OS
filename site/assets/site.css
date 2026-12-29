@@ -78,7 +78,7 @@
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: light) {
+@media all {
   :root:not([data-theme="dark"]) {
     --bg: #ffffff;
     --bg-subtle: #f4f4f5;
@@ -147,7 +147,7 @@
 /* Light/Dark picture visibility overrides for manual theme toggle */
 .img-light-only { display: none !important; }
 .img-dark-only { display: block !important; }
-@media (prefers-color-scheme: light) {
+@media all {
   :root:not([data-theme="dark"]) .img-light-only { display: block !important; }
   :root:not([data-theme="dark"]) .img-dark-only { display: none !important; }
 }
@@ -632,7 +632,7 @@ header nav a:hover, header nav a[aria-current="page"] { color: var(--fg); }
   filter: brightness(0.82);
   opacity: 0.46;
 }
-@media (prefers-color-scheme: light) {
+@media all {
   :root:not([data-theme="dark"]) .creation-davinci-stage .davinci-creation-img {
     filter: brightness(1);
     opacity: 0.34;
@@ -1163,7 +1163,7 @@ html.js [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
   --line: rgba(255, 255, 255, 0.38);
   --line-strong: rgba(255, 255, 255, 0.48);
 }
-@media (prefers-color-scheme: light) {
+@media all {
   :root:not([data-theme="dark"]) {
     --fg-subtle: #52525b;
     --line: rgba(9, 9, 11, 0.45);
@@ -1350,7 +1350,7 @@ main [id], .hero [id], section [id] { scroll-margin-top: 5.5rem; }
   aspect-ratio: 1024/764;
   background: url("./img/davinci_wheel_dark.webp") center/contain no-repeat;
 }
-@media (prefers-color-scheme: light) {
+@media all {
   :root:not([data-theme="dark"]) .davinci-layer-plate[data-plate="vertical"] {
     background-image: url("./img/davinci_vertical_light.webp");
   }
@@ -1403,7 +1403,7 @@ main [id], .hero [id], section [id] { scroll-margin-top: 5.5rem; }
 
 /* Batch 8: AA-Kontrast, eine Gear-Regel, Reduced Motion */
 :root { --on-emerald: #1a0505; }
-@media (prefers-color-scheme: light) {
+@media all {
   :root:not([data-theme="dark"]) { --on-emerald: #ffffff; }
 }
 :root[data-theme="light"] { --on-emerald: #ffffff; }
@@ -1434,7 +1434,7 @@ main [id], .hero [id], section [id] { scroll-margin-top: 5.5rem; }
 :root[lang="ru"] { --swipe-hint: "Свайпните для подробностей"; }
 :root[lang="zh"] { --swipe-hint: "滑动查看详情"; }
 .hero-plate-theme { aspect-ratio: 764/1024; background: url("./img/davinci_vertical_dark.webp") center/contain no-repeat; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .hero-plate-theme { background-image: url("./img/davinci_vertical_light.webp"); } }
+@media all { :root:not([data-theme="dark"]) .hero-plate-theme { background-image: url("./img/davinci_vertical_light.webp"); } }
 :root[data-theme="light"] .hero-plate-theme { background-image: url("./img/davinci_vertical_light.webp"); }
 html.js.reveal-ready [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity 840ms var(--ease-out), transform 840ms var(--ease-out); }
 html.js.reveal-ready [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
@@ -1558,3 +1558,5 @@ body { overflow-x: clip; }
 .clips-note { margin: 0.9rem 0 0; font-size: 0.8rem; color: var(--fg-muted); }
 @media (max-width: 900px) { .clips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .clips { gap: 0.8rem; } }
+
+.scope-note { margin: 1rem 0; font-size: 0.86rem; color: var(--fg-muted); }

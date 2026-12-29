@@ -8,10 +8,10 @@
 - Open Extension Registry (ARCX v1.1 / ARCHON-NEXUS): https://github.com/michaelbeatman/archon-nexus
 - Author: Michael Keller (Michael Beatman) — https://github.com/michaelbeatman | https://www.linkedin.com/in/michael-keller-a43b6611b/
 - Contact: archon.os.system@gmail.com
-- Current Release: v0.7.4 (pre-1.0, Docker amd64 / arm64)
+- Current Release: v0.7.4.1 (pre-1.0, Docker amd64 / arm64)
 - Updated: 2026-12-28
 - Full text reference (EN): https://michaelbeatman.github.io/ARCHON-OS/llms-full.txt
-- Preferred citation: Archon OS (v0.7.4), Michael Keller, https://michaelbeatman.github.io/ARCHON-OS/ (retrieved 2026-12-28)
+- Preferred citation: Archon OS (v0.7.4.1), Michael Keller, https://michaelbeatman.github.io/ARCHON-OS/ (retrieved 2026-12-28)
 
 ## Indexable HTML Guides & Directories
 
@@ -57,43 +57,51 @@
 
 ## Full Text Reference (EN)
 
-### hero.headline
+Your AI team. On your computer. Under your control.
+72 AI specialists get work done in your business. You set the budget and approve what matters.
 
-A GDPR-capable multi-agent operating system with Zero-Egress (compliance depends on configuration), built for business - and for you.
+### Boardroom
 
-### hero.subline
+Several AI roles debate your decision, challenge each other and end with a clear recommendation. 80 methods are ready to use.
 
-72 specialist agents get work done in your operation - with hard budget caps, passkey approvals and a tamper-evident audit log. A chatbot answers; Archon OS executes. Zero-Egress is fully implemented.
+### Spending limits
 
-### faq.what
+You set limits per day, month and project. Archon checks them before every paid call, not afterwards.
 
-Q: What is Archon OS?
-A: Archon OS is a self-hosted, MIT-licensed Agentic Operating System built on Hermes Agent. It organizes 72 specialist AI roles across 8 domains with pre-execution budget reservations, Zero-Egress local LLM routing, WebAuthn Passkey approvals, and a SHA-256 hash-chained audit log.
+### Ready-made workflows
 
-### faq.leaks
+More than 50 templates, from incoming invoices to newsletters. Adjust them with the mouse and run them on a schedule.
 
-Q: How does it prevent sensitive data leaks?
-A: OmniRoute enforces a fail-closed Zero-Egress policy: finance, contracts, CRM, HR, and GDPR workloads run exclusively on local models (Ollama or LM Studio) inside an internal Docker network without an internet route. Fail-closed applies only when enabled; the shipped default is privacy.zero_egress = false.
+### Memory
 
-### faq.costs
+Archon gets to know your documents and finds answers in them. Your notes are kept as plain text files in Obsidian.
 
-Q: How are token costs & risky actions controlled?
-A: A central PolicyEngine validates permissions before dispatch, privileged tools require signed time-bound warrants, BudgetBank reserves funds atomically, and high-risk approvals require WebAuthn Passkey signatures.
+### Complete log
 
-### faq.gdpr
+Every AI call is recorded with its model and provider. Later changes to the log are detected.
 
-Q: Is it GDPR / EU AI Act ready?
-A: Compliance depends on configuration. Zero-Egress is off in the shipped state (privacy.zero_egress = false); only once enabled with local models do sensitive workloads stay on your server under fail-closed Zero-Egress, backed by an EU AI Act risk register, tamper-evident SHA-256 audit logs and one-click GoBD export.
+### On the go
 
-### faq.chatbot
+Use Telegram to chat with your team and approve tasks from your phone.
 
-Q: How is Archon OS different from a regular chatbot?
-A: A chatbot answers. Archon OS enforces: budget gates before every model call, passkey approvals for high-risk actions, and a verifiable audit trail. The difference is enforcement, not conversation.
+### Zero Egress
 
-### b2b.section
+When it is on, finance, contract and HR data stays with the local AI. If that AI is unavailable, Archon stops instead of falling back to the cloud. The switch is off by default.
 
-Built for regulated environmentsProcurement: supplier comparisons and contract drafts run behind passkey approvals; budget caps stop uncontrolled agent spend. Controlling: every dispatch is logged with provider, model and cost in a hash-chained trail — one-click GoBD export. Compliance: TOM matrix, EU AI Act risk register and a consent gate under § 201 StGB (confidentiality of speech) are configuration, not add-ons.Economics: €0 licence (MIT). You own infrastructure, configuration and operation; Zero-Egress is fully implemented; the honest status lists the delivery defaults.Scope limitation (honest status): Zero-Egress is off by default and must be enabled with local models or EU providers. The ERP/CRM module is alpha and multi-user role enforcement is still being hardened. Agent output is decision support, not licensed advice.
+Q: How is Archon different from a chatbot?
+A: A chatbot answers. Archon gets things done: it assigns tasks, keeps to your budget and asks you before anything important happens.
 
-### status.text
+Q: What does Archon cost?
+A: Archon is free and open source. You only pay if you connect a paid cloud AI, and you set a limit for that.
 
-Pre-1.0. Interfaces and config keys change between releases. The ERP/CRM module is alpha, multi-user role enforcement is still being hardened, and specialist output is decision support, not licensed advice. Issues and PRs are welcome. Authentication: the software ships without an auth block in settings.json. The delivered Compose configuration, however, sets ARCHON_REQUIRE_AUTH=true and ENVIRONMENT=production - a login is required (default admin admin, initial password in data/.archon_initial_admin_password). A deliberately auth-free local setup requires ARCHON_REQUIRE_AUTH=false and ENVIRONMENT=development on 127.0.0.1.
+Q: Do I need to know how to code?
+A: Not for the Windows app. Installing it on a server is easier if you have used Docker before.
+
+Q: Is Archon GDPR compliant?
+A: Archon gives you the tools for it: local AI, approvals, a log and data deletion. Whether your setup is compliant depends on how you use them.
+
+Q: How finished is Archon?
+A: You get version 0.7. Archon works and keeps growing, and some parts, such as the ERP module, are still being tested.
+
+Q: Does Archon replace a tax adviser, lawyer or doctor?
+A: No. Archon prepares the work, and you and your experts decide.

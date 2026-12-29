@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta.title}}</title>
+<meta name="description" content="{{meta.description}}">
+<meta name="author" content="Michael Keller (Michael Beatman)">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<link rel="canonical" href="{{CANONICAL}}">
+{{HREFLANG}}
+<link rel="icon" type="image/webp" href="{{BASE}}archon_hand.webp">
+<link rel="preload" href="{{BASE}}assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{BASE}}assets/home.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Archon OS">
+<meta property="og:locale" content="{{OG_LOCALE}}">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta property="og:title" content="{{meta.title}}">
+<meta property="og:description" content="{{meta.description}}">
+<meta property="og:image" content="{{OG_IMAGE_URL}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:secure_url" content="{{OG_IMAGE_URL}}">
+<meta property="og:image:alt" content="{{meta.imageAlt}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{meta.title}}">
+<meta name="twitter:description" content="{{meta.description}}">
+<meta name="twitter:image" content="{{OG_IMAGE_URL}}">
+<meta name="twitter:image:alt" content="{{meta.imageAlt}}">
+{{JSON_LD}}
+</head>
+<body data-copy="{{js.copy}}" data-copied="{{js.copied}}" data-copy-failed="{{js.copyFailed}}">
+<a class="skip-link" href="#main">{{nav.skip}}</a>
+<div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="{{CANONICAL}}"><img src="{{BASE}}archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">{{nav.menu}}</button>
+    <nav id="main-nav" aria-label="{{nav.main}}">
+      <a href="#how">{{nav.how}}</a>
+      <a href="#features">{{nav.features}}</a>
+      <a href="#data">{{nav.data}}</a>
+      <a href="#faq">{{nav.faq}}</a>
+      <a href="https://github.com/michaelbeatman/ARCHON-OS">GitHub</a>
+      <select class="lang-switch" aria-label="{{nav.lang}}" onchange="if(this.value)window.location.href=this.value">{{LANG_OPTIONS}}</select>
+      <button type="button" class="theme-btn" data-theme-toggle data-light="{{js.light}}" data-dark="{{js.dark}}" data-toggle-light-label="{{js.toLight}}" data-toggle-dark-label="{{js.toDark}}" data-theme-on-light="{{js.onLight}}" data-theme-on-dark="{{js.onDark}}">{{js.dark}}</button>
+      <a class="btn small" href="#start">{{nav.start}}</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="hero">
+    <img class="hands" src="{{BASE}}assets/img/davinci_creation.webp" width="1024" height="686" alt="" fetchpriority="low" decoding="async">
+    <div class="wrap">
+      <h1>{{hero.h1}}</h1>
+      <p class="lead">{{hero.lead}}</p>
+      <div class="cta">
+        <a class="btn primary for-desktop" href="{{DOWNLOAD_URL}}">{{hero.download}}</a>
+        <a class="btn primary for-phone" data-share href="mailto:?subject={{hero.mailSubject}}&amp;body={{CANONICAL}}">{{hero.send}}</a>
+        <a class="btn" href="{{hero.secondHref}}">{{hero.second}}</a>
+      </div>
+      <p class="fine">{{hero.fine}} <a href="#start">{{hero.other}}</a></p>
+      <figure class="shot">
+        <picture>
+          <source media="(max-width: 720px)" srcset="{{BASE}}assets/img/home/board-{{SHOT_LANG}}-m.webp" width="900" height="806">
+          <img src="{{BASE}}assets/img/home/board-{{SHOT_LANG}}.webp" width="1920" height="1000" alt="{{hero.shotAlt}}" decoding="async">
+        </picture>
+        <figcaption>{{hero.shotNote}}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  {{VIDEO_SECTION_HTML}}
+
+  <section class="team">
+    <div class="faces" role="img" aria-label="{{team.facesAlt}}"><div class="faces-track"></div></div>
+    <div class="wrap split">
+      <div>
+        <h2>{{team.h2}}</h2>
+        <p class="body">{{team.p}}</p>
+        <p><a class="more" href="{{HREF_AGENTS}}">{{team.link}}</a></p>
+      </div>
+      <ul class="domains">
+        <li>{{team.d1}}</li><li>{{team.d2}}</li><li>{{team.d3}}</li><li>{{team.d4}}</li><li>{{team.d5}}</li><li>{{team.d6}}</li><li>{{team.d7}}</li><li>{{team.d8}}</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <div class="wrap">
+      <h2>{{how.h2}}</h2>
+      <ol class="steps">
+        <li><h3>{{how.1.h}}</h3><p>{{how.1.p}}</p></li>
+        <li><h3>{{how.2.h}}</h3><p>{{how.2.p}}</p></li>
+        <li><h3>{{how.3.h}}</h3><p>{{how.3.p}}</p></li>
+      </ol>
+      <div class="pair">
+        <picture>
+          <source media="(max-width: 720px)" srcset="{{BASE}}assets/img/home/approve-{{SHOT_LANG}}-m.webp" width="940" height="500">
+          <img class="framed" src="{{BASE}}assets/img/home/approve-{{SHOT_LANG}}.webp" width="1300" height="333" alt="{{how.shotAlt}}" loading="lazy" decoding="async">
+        </picture>
+        <img class="framed" src="{{BASE}}assets/img/home/team.webp" width="1500" height="639" alt="{{team.shotAlt}}" loading="lazy" decoding="async">
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>{{feat.h2}}</h2>
+      <div class="features">
+        <div><h3>{{feat.1.h}}</h3><p>{{feat.1.p}}</p></div>
+        <div><h3>{{feat.2.h}}</h3><p>{{feat.2.p}}</p></div>
+        <div><h3>{{feat.3.h}}</h3><p>{{feat.3.p}}</p></div>
+        <div><h3>{{feat.4.h}}</h3><p>{{feat.4.p}}</p></div>
+        <div><h3>{{feat.5.h}}</h3><p>{{feat.5.p}}</p></div>
+        <div><h3>{{feat.6.h}}</h3><p>{{feat.6.p}}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="data" id="data">
+    <div class="wrap">
+      <h2>{{data.h2}}</h2>
+      <p class="body">{{data.p}}</p>
+      <div class="modes">
+        <div><h3>{{data.local.h}}</h3><p>{{data.local.p}}</p></div>
+        <div><h3>{{data.cloud.h}}</h3><p>{{data.cloud.p}}</p></div>
+        <div class="zero"><h3><span class="switch" aria-hidden="true"></span>{{data.zero.h}}</h3><p>{{data.zero.p}}</p></div>
+      </div>
+      <p><a class="more" href="{{HREF_GDPR}}">{{data.link}}</a></p>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <h2>{{start.h2}}</h2>
+      <div class="starts">
+        <div class="win">
+          <h3>{{start.win.h}}</h3>
+          <p>{{start.win.p}}</p>
+          <a class="btn primary" href="{{DOWNLOAD_URL}}">{{hero.download}}</a>
+          <p class="note">{{start.win.note}}</p>
+        </div>
+        <div>
+          <h3>{{start.srv.h}}</h3>
+          <p>{{start.srv.p}}</p>
+<pre data-lang="Terminal">git clone https://github.com/michaelbeatman/ARCHON-OS.git
+cd ARCHON-OS
+./install.sh</pre>
+          <p><a class="more" href="{{DOC_HREF}}">{{start.guide}}</a></p>
+          <h3>{{start.demo.h}}</h3>
+          <p>{{start.demo.p}}</p>
+<pre data-lang="Terminal">docker compose -f docker-compose.demo.yml up --build -d</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap split">
+      <h2>{{faq.h2}}</h2>
+      <div class="faq">
+        <details><summary>{{faq.1.q}}</summary><p>{{faq.1.a}}</p></details>
+        <details><summary>{{faq.2.q}}</summary><p>{{faq.2.a}}</p></details>
+        <details><summary>{{faq.3.q}}</summary><p>{{faq.3.a}}</p></details>
+        <details><summary>{{faq.4.q}}</summary><p>{{faq.4.a}}</p></details>
+        <details><summary>{{faq.5.q}}</summary><p>{{faq.5.a}}</p></details>
+        <details><summary>{{faq.6.q}}</summary><p>{{faq.6.a}}</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="end">
+    <div class="wrap split">
+      <div>
+        <h2>{{by.h2}}</h2>
+        <p class="body">{{by.p}}</p>
+        <div class="cta">
+          <a class="btn" href="https://www.linkedin.com/in/michael-keller-a43b6611b/" rel="noopener me">{{by.linkedin}}</a>
+          <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS">{{by.github}}</a>
+        </div>
+      </div>
+      <div>
+        <h3>{{tech.h2}}</h3>
+        <ul class="links">
+          <li><a href="{{HREF_ARCH}}">{{tech.arch}}</a></li>
+          <li><a href="{{HREF_GDPR}}">{{tech.gdpr}}</a></li>
+          <li><a href="{{HREF_COMPARE}}">{{tech.compare}}</a></li>
+          <li><a href="{{HREF_FRAMEWORKS}}">{{tech.frameworks}}</a></li>
+          <li><a href="{{HREF_AGENTS}}">{{tech.agents}}</a></li>
+          <li><a href="{{HREF_MEMORY}}">{{tech.memory}}</a></li>
+          <li><a href="{{MANUAL_URL}}">{{tech.manual}}</a></li>
+          <li><a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/CHANGELOG.md">{{tech.log}}</a></li>
+          <li><a href="https://github.com/michaelbeatman/archon-nexus">{{tech.nexus}}</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="{{BASE}}impressum/">{{foot.imprint}}</a> <a href="{{BASE}}datenschutz/">{{foot.privacy}}</a> <a href="mailto:archon.os.system@gmail.com">archon.os.system@gmail.com</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/SECURITY.md">{{foot.security}}</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/LICENSE">{{foot.license}}</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/DISCLAIMER.md">{{foot.disclaimer}}</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/THIRD_PARTY_LICENSES.md">{{foot.third}}</a></p>
+    <p><a href="https://github.com/NousResearch/hermes-agent">{{foot.built}}</a>. {{foot.ai}}</p>
+  </div>
+</footer>
+<script src="{{BASE}}assets/site.js" defer></script>
+</body>
+</html>

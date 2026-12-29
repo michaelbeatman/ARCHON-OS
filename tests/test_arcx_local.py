@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import importlib
 import json
 import shutil
@@ -71,7 +72,7 @@ def folder(tmp_path, monkeypatch):
 
 def _run(module: str, inputs: dict, settings: dict, folder: Path) -> dict:
     run = importlib.import_module(f"backend.arcx_local.{module}").run_aex
-    extra: dict = {"credentials": {}} if module in ("docling", "hyperframes", "omnivoice") else {}
+    extra: dict = {"credentials": {}} if module in ("blood_browser", "docling", "hyperframes", "omnivoice") else {}
     return asyncio.run(run(inputs, settings, str(folder), node={"timeout_sec": 40}, **extra))
 
 
@@ -272,3 +273,48 @@ def test_hyperframes_builds_the_page_itself(server, folder):
     ({"scenes": "a", "seconds_per_scene": "99"}, {}), ({"scenes": "a"}, {"accent": "red;}body{"})])
 def test_hyperframes_bad_input_sends_nothing(server, folder, inputs, settings):
     assert _run("hyperframes", inputs, {"server_url": server.url, **settings}, folder)["error_code"] == "INPUT_INVALID" and not server.seen
+
+
+PNG = b"\x89PNG\r\n\x1a\nbild"
+
+
+@pytest.fixture
+def open_web(monkeypatch):
+    monkeypatch.setattr("backend.arcx_feed_reader.strict_privacy", lambda: False)
+    monkeypatch.setattr("utils.egress_guard.check_public_url", lambda url: url)
+
+
+def test_blood_browser_reads_a_page_and_saves_a_picture(server, folder, open_web):
+    server.answers = {"/v1/markdown": (200, {"status": 200, "title": "Titel", "content": "# Hallo"}),
+                      "/v1/screenshot": (200, {"status": 200, "title": "T", "base64": base64.b64encode(PNG).decode()}),
+                      "/v1/links": (200, {"status": 200, "data": [{"url": "https://a.example/", "text": "A"}]})}
+    settings = {"server_url": server.url}
+    res = _run("blood_browser", {"url": "https://a.example/", "wait_for": "#x"}, settings, folder)
+    assert (res["status"], res["content"], res["title"]) == ("ok", "# Hallo", "Titel")
+    assert json.loads(server.body("/v1/markdown")) == {"url": "https://a.example/", "json": True, "timeout_ms": 30000, "wait_for": "#x"}
+    assert Path(_run("blood_browser", {"url": "https://a.example/", "output": "bild"}, settings, folder)["file_path"]).read_bytes() == PNG
+    assert "https://a.example/" in _run("blood_browser", {"url": "https://a.example/", "output": "links"}, settings, folder)["content"]
+
+
+@pytest.mark.parametrize("path, output, answer, code", [
+    ("markdown", "text", {"status": 404, "content": "weg"}, "PAGE_FAILED"),
+    ("markdown", "text", {"status": 200, "content": " "}, "NOTHING_FOUND"),
+    ("markdown", "text", {"content": "x"}, "CONNECTOR_BAD_ANSWER"),
+    ("screenshot", "bild", {"status": 200, "base64": "aGFsbG8="}, "DOWNLOAD_FAILED"),
+])
+def test_blood_browser_never_reports_a_failed_page_as_ok(server, folder, open_web, path, output, answer, code):
+    server.answers = {f"/v1/{path}": (200, answer)}
+    res = _run("blood_browser", {"url": "https://a.example/", "output": output}, {"server_url": server.url}, folder)
+    assert (res["status"], res["error_code"]) == ("error", code)
+
+
+@pytest.mark.parametrize("url", ["", "http://a.example/", "file:///etc/passwd", "https://127.0.0.1/", "https://192.168.1.1/", "https://169.254.169.254/x",
+                                 "https://name:wort@a.example/"])
+def test_blood_browser_never_opens_internal_addresses(server, folder, monkeypatch, url):
+    monkeypatch.setattr("backend.arcx_feed_reader.strict_privacy", lambda: False)
+    assert _run("blood_browser", {"url": url}, {"server_url": server.url}, folder)["status"] == "error" and not server.seen
+
+
+def test_blood_browser_respects_strict_privacy(server, folder, monkeypatch):
+    monkeypatch.setattr("backend.arcx_feed_reader.strict_privacy", lambda: True)
+    assert _run("blood_browser", {"url": "https://a.example/"}, {"server_url": server.url}, folder)["error_code"] == "PRIVACY_BLOCKED" and not server.seen

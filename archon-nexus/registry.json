@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-29T05:17:12+00:00",
+  "generated_at": "2026-12-29T10:53:33+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 52,
+  "count": 53,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -137,6 +137,53 @@
       "manifest_path": "extensions/api-finder/arcx.json",
       "readme_path": "extensions/api-finder/README.md",
       "sha256": "71734818c7875b4883fe3703ad4390a236eebc5e5988139154e8f1e60bee97a5"
+    },
+    {
+      "id": "blood-browser",
+      "name": "Blood Browser",
+      "version": "1.0.0",
+      "description": "Liest öffentliche Webseiten mit einem schlanken Browser auf deinem Rechner, auch wenn sie erst durch JavaScript entstehen. Liefert Text, Links, Bildschirmfoto oder PDF, ohne Kosten.",
+      "category": "research",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🌐",
+        "banner_color": "#b91c1c",
+        "logo_url": "",
+        "docs_url": "https://bloodbrowser.context.dev",
+        "tags": [
+          "browser",
+          "research"
+        ],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/context-dot-dev/blood-browser",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "BLOOD_BROWSER_TOKEN"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/blood-browser/arcx.json",
+      "readme_path": "extensions/blood-browser/README.md",
+      "sha256": "9060d0809dd8ab9f54e1aa55e5f9aefd5804b4564a0958fa97f7ca5d5d0b2141"
     },
     {
       "id": "browser-use",

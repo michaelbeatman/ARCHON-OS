@@ -39,10 +39,10 @@ interface GalaxySettings {
 }
 
 const CATEGORY_META: Record<UiCategoryKey, { label: string; min: number; max: number; accent: string; text: string; border: string }> = {
-  vault_note: { label: "📄 Wiki / Vault Docs Sphären", min: 0.5, max: 15, accent: "accent-sky-400", text: "text-[var(--ds-text-secondary)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
-  agent: { label: "🤖 Agenten-Sphären", min: 1, max: 20, accent: "accent-emerald-400", text: "text-[var(--ds-success)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
-  skill: { label: "⚡ Skill-Sphären", min: 0.5, max: 15, accent: "accent-[var(--ds-accent)]", text: "text-[var(--ds-accent)]", border: "border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)] bg-[var(--ds-accent)]/5" },
-  personalakte: { label: "📋 Personalakten-Sphären", min: 0.5, max: 15, accent: "accent-amber-400", text: "text-[var(--ds-warning)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
+  vault_note: { label: "Wiki / Vault Docs Sphären", min: 0.5, max: 15, accent: "accent-sky-400", text: "text-[var(--ds-text-secondary)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
+  agent: { label: "Agenten-Sphären", min: 1, max: 20, accent: "accent-emerald-400", text: "text-[var(--ds-success)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
+  skill: { label: "Skill-Sphären", min: 0.5, max: 15, accent: "accent-[var(--ds-accent)]", text: "text-[var(--ds-accent)]", border: "border-[color-mix(in_srgb,var(--ds-accent)_35%,transparent)] bg-[var(--ds-accent)]/5" },
+  personalakte: { label: "Personalakten-Sphären", min: 0.5, max: 15, accent: "accent-amber-400", text: "text-[var(--ds-warning)]", border: "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]" },
 };
 const UI_CATEGORIES = Object.keys(CATEGORY_META) as UiCategoryKey[];
 
@@ -110,12 +110,12 @@ const GALAXY_PRESETS: Record<string, GalaxyPreset> = {
 };
 
 const GALAXY_PRESET_LABELS: Record<string, { name: string; desc: string; hover: string }> = {
-  deep_space: { name: "🌌 Deep Space", desc: "Dunkler Kosmos & Leuchtfarben", hover: "hover:border-[var(--ds-border)]" },
-  cyberpunk: { name: "🟣 Cyberpunk", desc: "Magenta, Electric Cyan & Gelb", hover: "hover:border-[var(--ds-border)]" },
-  matrix: { name: "🟢 Matrix", desc: "Phosphor-Matrixgrün", hover: "hover:border-[var(--ds-border)]" },
-  solar: { name: "☀️ Solar Gold", desc: "Gold & Sonnenflammen", hover: "hover:border-[var(--ds-border)]" },
-  obsidian: { name: "🌑 Obsidian", desc: "Dezentes Graphit & Pastell", hover: "hover:border-slate-400" },
-  crimson: { name: "🔴 Archon Crimson", desc: "Archon Rot & Polarweiß", hover: "hover:border-[var(--ds-border)]" },
+  deep_space: { name: "Deep Space", desc: "Dunkler Kosmos & Leuchtfarben", hover: "hover:border-[var(--ds-border)]" },
+  cyberpunk: { name: "Cyberpunk", desc: "Magenta, Electric Cyan & Gelb", hover: "hover:border-[var(--ds-border)]" },
+  matrix: { name: "Matrix", desc: "Phosphor-Matrixgrün", hover: "hover:border-[var(--ds-border)]" },
+  solar: { name: "Solar Gold", desc: "Gold & Sonnenflammen", hover: "hover:border-[var(--ds-border)]" },
+  obsidian: { name: "Obsidian", desc: "Dezentes Graphit & Pastell", hover: "hover:border-slate-400" },
+  crimson: { name: "Archon Crimson", desc: "Archon Rot & Polarweiß", hover: "hover:border-[var(--ds-border)]" },
 };
 
 function readStoredGalaxy(): Record<string, string> {
@@ -412,7 +412,7 @@ export function BrainThemeStudioDialog() {
     labelClass = "text-[var(--muted-foreground)]",
   ) => (
     <div className="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1.5">
-      <span className={`text-xs font-mono font-bold block ${labelClass}`}>{label}</span>
+      <span className={`text-xs font-bold block ${labelClass}`}>{label}</span>
       <div className="flex items-center gap-2">
         <input
           type="color"
@@ -424,7 +424,7 @@ export function BrainThemeStudioDialog() {
         <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-24 font-mono bg-[var(--page-bg)]"
+          className="w-24 bg-[var(--page-bg)]"
           aria-label={`${label} (Hex)`}
         />
       </div>
@@ -480,9 +480,9 @@ export function BrainThemeStudioDialog() {
       onClose={closeDialog}
       size="xl"
       title={
-        <span className="inline-flex items-center gap-2 uppercase">
+        <span className="inline-flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4 text-[var(--ds-text-secondary)]" aria-hidden />
-          Visual Studio &amp; Parameter Control
+          Sphären und Wiki-Farben
         </span>
       }
       subtitle="Passe Sphären-Größen, Wiki-Sichtbarkeit, 3D-Textfarben, Dynamik und das Quartz Obsidian Theme live an."
@@ -491,7 +491,7 @@ export function BrainThemeStudioDialog() {
           <Button variant="secondary" onClick={closeDialog}>
             Schließen
           </Button>
-          <span className="text-xs font-mono text-[var(--ds-text-secondary)]">✨ Live Parameter Synchronisation aktiv</span>
+          <span className="text-xs text-[var(--ds-text-secondary)]">Live Parameter Synchronisation aktiv</span>
         </>
       }
     >
@@ -507,7 +507,7 @@ export function BrainThemeStudioDialog() {
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden />
-            🌌 3D Sphären, Wiki &amp; Kosmos Parameter
+            3D Sphären, Wiki &amp; Kosmos Parameter
           </button>
           <button
             type="button"
@@ -519,14 +519,14 @@ export function BrainThemeStudioDialog() {
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden />
-            📚 Quartz Obsidian Garden Theme &amp; Textfarben
+            Quartz Obsidian Garden Theme &amp; Textfarben
           </button>
         </div>
 
         {tab === "galaxy" ? (
           <div className="space-y-5">
             <div className="space-y-2">
-              <label className="block font-bold text-[var(--foreground)] uppercase tracking-wider text-xs">Farb- &amp; Theme Presets</label>
+              <label className="block font-bold text-[var(--foreground)] text-xs">Farb- &amp; Theme Presets</label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {Object.keys(GALAXY_PRESETS).map((key) => {
                   const meta = GALAXY_PRESET_LABELS[key] ?? { name: key, desc: "", hover: "hover:border-[var(--ds-border)]" };
@@ -658,11 +658,11 @@ export function BrainThemeStudioDialog() {
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[var(--muted-foreground)] mb-1 font-mono" htmlFor="quartz-page-title">Seitentitel (Page Title)</label>
+                  <label className="block text-xs font-bold text-[var(--muted-foreground)] mb-1" htmlFor="quartz-page-title">Seitentitel (Page Title)</label>
                   <Input id="quartz-page-title" value={pageTitle} onChange={(e) => setPageTitle(e.target.value)} className="bg-[var(--background)]" />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[var(--muted-foreground)] mb-1 font-mono" htmlFor="quartz-page-suffix">Titel-Suffix (Page Title Suffix)</label>
+                  <label className="block text-xs font-bold text-[var(--muted-foreground)] mb-1" htmlFor="quartz-page-suffix">Titel-Suffix (Page Title Suffix)</label>
                   <Input id="quartz-page-suffix" value={pageTitleSuffix} onChange={(e) => setPageTitleSuffix(e.target.value)} placeholder=" | Archon OS" className="bg-[var(--background)]" />
                 </div>
               </div>
@@ -674,7 +674,7 @@ export function BrainThemeStudioDialog() {
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[var(--muted-foreground)] mb-1 font-mono" htmlFor="quartz-font-header">Überschriften Font</label>
+                  <label className="block text-xs font-bold text-[var(--muted-foreground)] mb-1" htmlFor="quartz-font-header">Überschriften Font</label>
                   <select id="quartz-font-header" value={fontHeader} onChange={(e) => setFontHeader(e.target.value)} className={selectClass}>
                     {FONT_OPTIONS.map((f) => (
                       <option key={f} value={f}>{f}{f === "Cinzel" ? " (Archon OS)" : ""}</option>
@@ -682,7 +682,7 @@ export function BrainThemeStudioDialog() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[var(--muted-foreground)] mb-1 font-mono" htmlFor="quartz-font-body">Fließtext Font</label>
+                  <label className="block text-xs font-bold text-[var(--muted-foreground)] mb-1" htmlFor="quartz-font-body">Fließtext Font</label>
                   <select id="quartz-font-body" value={fontBody} onChange={(e) => setFontBody(e.target.value)} className={selectClass}>
                     {FONT_OPTIONS.map((f) => (
                       <option key={f} value={f}>{f}</option>
@@ -690,7 +690,7 @@ export function BrainThemeStudioDialog() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[var(--muted-foreground)] mb-1 font-mono" htmlFor="quartz-font-code">Code / Monospace Font</label>
+                  <label className="block text-xs font-bold text-[var(--muted-foreground)] mb-1" htmlFor="quartz-font-code">Code / Monospace Font</label>
                   <select id="quartz-font-code" value={fontCode} onChange={(e) => setFontCode(e.target.value)} className={selectClass}>
                     {MONO_OPTIONS.map((f) => (
                       <option key={f} value={f}>{f}</option>
@@ -705,23 +705,23 @@ export function BrainThemeStudioDialog() {
                 <h4 className="font-bold text-[var(--foreground)] flex items-center gap-1.5 text-xs">
                   <Sparkles className="w-4 h-4 text-[var(--ds-warning)]" aria-hidden /> Quartz 1-Click Farbschemas
                 </h4>
-                <span className="text-xs text-[var(--muted-foreground)] font-mono">Schnellvorlagen</span>
+                <span className="text-xs text-[var(--muted-foreground)]">Schnellvorlagen</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button type="button" onClick={() => applyQuartzPreset("light")} className="p-2.5 rounded-lg border border-slate-300 bg-white hover:border-[var(--ds-border)] transition text-left cursor-pointer shadow-sm group">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900 text-xs">☀️ Heller Modus</div>
+                  <div className="flex items-center gap-1.5 font-bold text-slate-900 text-xs">Heller Modus</div>
                   <div className="text-xs text-slate-500 mt-1">Klares Weiß &amp; dunkler Text</div>
                 </button>
                 <button type="button" onClick={() => applyQuartzPreset("dark")} className="p-2.5 rounded-lg border border-[var(--border)] bg-slate-900 hover:border-[var(--ds-border)] transition text-left cursor-pointer shadow-sm group">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-100 text-xs">🌙 Dunkler Kosmos</div>
+                  <div className="flex items-center gap-1.5 font-bold text-slate-100 text-xs">Dunkler Kosmos</div>
                   <div className="text-xs text-slate-400 mt-1">Dark Slate &amp; Cyan Akzent</div>
                 </button>
                 <button type="button" onClick={() => applyQuartzPreset("oled")} className="p-2.5 rounded-lg border border-neutral-800 bg-black hover:border-[var(--ds-border)] transition text-left cursor-pointer shadow-sm group">
-                  <div className="flex items-center gap-1.5 font-bold text-neutral-100 text-xs">🖤 OLED Deep Black</div>
+                  <div className="flex items-center gap-1.5 font-bold text-neutral-100 text-xs">OLED Deep Black</div>
                   <div className="text-xs text-neutral-400 mt-1">Tiefschwarz &amp; Weißer Text</div>
                 </button>
                 <button type="button" onClick={() => applyQuartzPreset("sepia")} className="p-2.5 rounded-lg border border-[var(--ds-border)] bg-[#fefae0] hover:border-[var(--ds-border)] transition text-left cursor-pointer shadow-sm group">
-                  <div className="flex items-center gap-1.5 font-bold text-[#283618] text-xs">📜 Warmes Papier</div>
+                  <div className="flex items-center gap-1.5 font-bold text-[#283618] text-xs">Warmes Papier</div>
                   <div className="text-xs text-[#606c38] mt-1">Sanftes Sepia &amp; Oliv</div>
                 </button>
               </div>
@@ -732,13 +732,13 @@ export function BrainThemeStudioDialog() {
                 <Palette className="w-4 h-4 text-[var(--ds-success)]" aria-hidden /> Quartz Farbpalette &amp; Textfarben
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                {colorPair("✍️ Fließtext-Farbe (darkgray)", colors.text, (v) => setColors((c) => ({ ...c, text: v })), "text-[var(--ds-success)]")}
-                {colorPair("🏷️ Titel & Headings (dark)", colors.dark, (v) => setColors((c) => ({ ...c, dark: v })), "text-[var(--ds-success)]")}
-                {colorPair("📅 Subtext & Datum (gray)", colors.gray, (v) => setColors((c) => ({ ...c, gray: v })), "text-[var(--ds-success)]")}
-                {colorPair("✨ Text-Marker Highlight", colors.highlight, (v) => setColors((c) => ({ ...c, highlight: v })), "text-[var(--ds-warning)]")}
+                {colorPair("Fließtext-Farbe (darkgray)", colors.text, (v) => setColors((c) => ({ ...c, text: v })), "text-[var(--ds-success)]")}
+                {colorPair("Titel & Headings (dark)", colors.dark, (v) => setColors((c) => ({ ...c, dark: v })), "text-[var(--ds-success)]")}
+                {colorPair("Subtext & Datum (gray)", colors.gray, (v) => setColors((c) => ({ ...c, gray: v })), "text-[var(--ds-success)]")}
+                {colorPair("Text-Marker Highlight", colors.highlight, (v) => setColors((c) => ({ ...c, highlight: v })), "text-[var(--ds-warning)]")}
                 {colorPair("Hintergrund (light)", colors.bg, (v) => setColors((c) => ({ ...c, bg: v })))}
                 {colorPair("Rahmen / Border (lightgray)", colors.border, (v) => setColors((c) => ({ ...c, border: v })))}
-                {colorPair("🔗 Links & Akzente (secondary)", colors.accent, (v) => setColors((c) => ({ ...c, accent: v })), "text-[var(--ds-text-secondary)]")}
+                {colorPair("Links & Akzente (secondary)", colors.accent, (v) => setColors((c) => ({ ...c, accent: v })), "text-[var(--ds-text-secondary)]")}
                 {colorPair("Hover & Tags (tertiary)", colors.tertiary, (v) => setColors((c) => ({ ...c, tertiary: v })), "text-[var(--ds-text-secondary)]")}
               </div>
             </div>
@@ -749,7 +749,7 @@ export function BrainThemeStudioDialog() {
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[var(--muted-foreground)] mb-1 font-mono" htmlFor="quartz-code-dark">Dark Mode Theme</label>
+                  <label className="block text-xs font-bold text-[var(--muted-foreground)] mb-1" htmlFor="quartz-code-dark">Dark Mode Theme</label>
                   <select id="quartz-code-dark" value={codeDark} onChange={(e) => setCodeDark(e.target.value)} className={selectClass}>
                     {CODE_DARK_OPTIONS.map((f) => (
                       <option key={f} value={f}>{f}</option>
@@ -757,7 +757,7 @@ export function BrainThemeStudioDialog() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[var(--muted-foreground)] mb-1 font-mono" htmlFor="quartz-code-light">Light Mode Theme</label>
+                  <label className="block text-xs font-bold text-[var(--muted-foreground)] mb-1" htmlFor="quartz-code-light">Light Mode Theme</label>
                   <select id="quartz-code-light" value={codeLight} onChange={(e) => setCodeLight(e.target.value)} className={selectClass}>
                     {CODE_LIGHT_OPTIONS.map((f) => (
                       <option key={f} value={f}>{f}</option>
@@ -768,7 +768,7 @@ export function BrainThemeStudioDialog() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-              <span className="text-xs font-mono text-[var(--muted-foreground)]" role="status">{quartzStatus}</span>
+              <span className="text-xs text-[var(--muted-foreground)]" role="status">{quartzStatus}</span>
               <Button variant="primary" size="sm" onClick={() => void saveQuartz()} disabled={quartzSaving}>
                 <Save className="w-3.5 h-3.5" aria-hidden />
                 {quartzSaving ? "Speichere …" : "In Quartz speichern & neu bauen"}

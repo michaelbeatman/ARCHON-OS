@@ -65,6 +65,7 @@ LITESTREAM_CONFIG = os.getenv(
     "ARCHON_LITESTREAM_CONFIG", os.path.join(WORKSPACE_DIR, "config", "litestream.yml")
 ).strip()
 LITESTREAM_MAX_AGE_S = max(30.0, float(os.getenv("ARCHON_LITESTREAM_MAX_AGE_S", "120")))
+LITESTREAM_SETTLE_S = 12.0  # etwas mehr als der laengste sync-interval (10 s)
 LITESTREAM_RESTORE_TIMEOUT_S = max(
     10.0, float(os.getenv("ARCHON_LITESTREAM_RESTORE_TIMEOUT_S", "120"))
 )
@@ -311,6 +312,88 @@ def _litestream_replica_lag_s(replica: str, age_s: Optional[float]) -> Optional[
     return max(0.0, min(age_s, max(changed) - (time.time() - age_s)))
 
 
+def _same_pages(left: str, right: str) -> bool:
+    """Vergleicht zwei SQLite-Dateien seitenweise, ohne die Zaehler im Kopf."""
+    if os.path.getsize(left) != os.path.getsize(right):
+        return False
+    with open(left, "rb") as fa, open(right, "rb") as fb:
+        a, b = bytearray(fa.read(4096)), bytearray(fb.read(4096))
+        for start, end in ((18, 20), (24, 28), (40, 44), (92, 100)):  # Journalmodus, Zaehler
+            a[start:end] = b[start:end] = bytes(end - start)
+        if a != b:
+            return False
+        while True:
+            chunk = fa.read(1 << 20)
+            if chunk != fb.read(1 << 20):
+                return False
+            if not chunk:
+                return True
+
+
+def _replica_matches_live(replica: str, restored: str) -> bool:
+    """True, wenn die zurueckgespielte Kopie der Live-DB Seite fuer Seite gleicht.
+
+    Ein Checkpoint oder blosses Oeffnen kann das Dateidatum der Live-DB
+    erneuern, ohne dass neue Daten entstehen. Dann ist das Replikat aktuell.
+    """
+    source = _litestream_source_path(replica)
+    snapshot = restored + ".live"
+    try:
+        live = sqlite3.connect(f"file:{source}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S)
+        try:
+            copy = sqlite3.connect(snapshot)
+            try:
+                live.backup(copy)
+            finally:
+                copy.close()
+        finally:
+            live.close()
+        return _same_pages(restored, snapshot)
+    except (OSError, sqlite3.Error):
+        return False
+    finally:
+        if os.path.exists(snapshot):
+            os.unlink(snapshot)
+
+
+def _confirmed_lag_s(replica: str, restored: str, lag_s: float) -> float:
+    """Prueft einen auffaelligen Rueckstand am Inhalt nach, bevor er als Fehler gilt."""
+    if _replica_matches_live(replica, restored):
+        return 0.0
+    # Vielleicht kam gerade eben ein Eintrag dazu: Litestream Zeit zum Abgleich geben.
+    time.sleep(LITESTREAM_SETTLE_S)
+    fresh = _litestream_replica_lag_s(replica, _litestream_replica_age_s(replica))
+    return lag_s if fresh is None else fresh
+
+
+def _is_private_foreign_replica(replica: str) -> bool:
+    """Hermes haelt seine state.db nur fuer sich lesbar, das Replikat erbt die Rechte.
+
+    Archon kann es deshalb nicht pruefen. Der Lauf nennt es offen als ungeprueft.
+    Bei jeder anderen Datenbank bleibt fehlendes Leserecht ein Fehler.
+    """
+    if _litestream_source_path(replica) != "/opt/data/state.db" or not os.path.isdir(replica):
+        return False
+    return any(
+        not os.access(os.path.join(root, name), os.R_OK)
+        for root, _dirs, files in os.walk(replica) for name in files
+    )
+
+
+def _has_tables(path: str) -> bool:
+    """False nur bei einer nachweislich leeren SQLite-Datei ohne Tabellen."""
+    if not path.endswith(".db"):
+        return True
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S)
+        try:
+            return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone() is not None
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return True  # unlesbar: Pflicht bleibt, der Lauf meldet den Fehler
+
+
 def _is_orphaned_tenant_replica(replica: str) -> bool:
     """Replikat einer archivierten Mandanten-DB: keine Pflichtquelle mehr.
 
@@ -360,6 +443,13 @@ def _tenant_restore_config(replica: str, db_path: str) -> Optional[str]:
         return None
 
 
+def _litestream_output(completed: Any) -> str:
+    """Meldungen beider Kanaele: je nach Aufruf landet der Fehler in stdout."""
+    return "\n".join(
+        part for part in (str(getattr(completed, key, None) or "").strip() for key in ("stderr", "stdout")) if part
+    )
+
+
 def _restore_litestream_replica(replica: str, dest_path: str) -> Dict[str, Any]:
     """Fuehrt den echten ``litestream restore`` in die Sandbox aus."""
     db_path = _litestream_source_path(replica)
@@ -370,7 +460,7 @@ def _restore_litestream_replica(replica: str, dest_path: str) -> Dict[str, Any]:
     )
     derived_config = ""
     if (completed.returncode != 0
-            and "database not found in config" in str(completed.stderr or "")
+            and "database not found in config" in _litestream_output(completed)
             and "/tenants/" in db_path.replace("\\", "/")):
         derived_config = _tenant_restore_config(replica, db_path) or ""
         if derived_config:
@@ -393,7 +483,7 @@ def _restore_litestream_replica(replica: str, dest_path: str) -> Dict[str, Any]:
     return {
         "cmd": cmd,
         "returncode": int(completed.returncode),
-        "stderr": str(completed.stderr or "").strip()[:500],
+        "stderr": _litestream_output(completed)[:500],
         "restore_config_derived": bool(derived_config),
     }
 
@@ -596,15 +686,17 @@ class AutomatedRestoreTester:
             {"name": "business.db", "source": resolve_db_path("business.db"),
              "required_table": ("deals", "contracts", "invoices")},
         ]
-        # Kein Eintrag ohne Datei: Die Root-memory.db ist seit der Mandanten-
-        # trennung leer oder fehlt. Repliziert Litestream sie, bleibt sie Pflicht. Existiert nur die Live-DB ohne Sicherung,
-        # meldet der Lauf unten trotzdem FAILED.
+        # Kein Eintrag ohne Inhalt: Die Root-memory.db ist seit der Mandanten-
+        # trennung leer oder fehlt. Repliziert Litestream sie, bleibt sie Pflicht.
+        # Hat sie Tabellen, aber keine Sicherung, meldet der Lauf unten FAILED.
         for name, tables in (
             ("agentic_memory.db", ("audit_log", "learnings")),
             ("memory.db", ("learnings", "prompt_versions")),
         ):
             source = resolve_db_path(name)
-            if os.path.exists(source) or f"/app/data/{name}" in _litestream_config_text():
+            if (os.path.exists(source) and _has_tables(source)) or (
+                f"/app/data/{name}" in _litestream_config_text()
+            ):
                 self.dbs_to_test.append({"name": name, "source": source, "required_table": tables})
         # D03/HIGH: echte Mandanten-DBs nicht nur konfigurationsseitig
         # prüfen, sondern im Sandbox-Restore mit integrity/FK/Smoke testen.
@@ -818,7 +910,9 @@ class AutomatedRestoreTester:
             replicas = _find_litestream_replicas() if preflight["ready"] else []
             orphaned = [r for r in replicas if _is_orphaned_tenant_replica(r)]
             results["litestream_replicas_orphaned"] = orphaned
-            replicas = [r for r in replicas if r not in orphaned]
+            unreadable = [r for r in replicas if r not in orphaned and _is_private_foreign_replica(r)]
+            results["litestream_replicas_unverified"] = unreadable
+            replicas = [r for r in replicas if r not in orphaned and r not in unreadable]
             results["litestream_replicas_found"] = len(replicas)
             for replica in replicas:
                 rep_name = os.path.basename(replica.rstrip("/").rstrip(os.sep))
@@ -865,6 +959,9 @@ class AutomatedRestoreTester:
                         raise RuntimeError(
                             "Replikat-Alter nicht bestimmbar (keine Timestamp-Evidenz)"
                         )
+                    if lag_s is not None and lag_s > LITESTREAM_MAX_AGE_S:
+                        lag_s = _confirmed_lag_s(replica, dest, lag_s)
+                        rreport["replica_lag_sec"] = round(lag_s, 1)
                     if lag_s is not None and lag_s > LITESTREAM_MAX_AGE_S:
                         raise RuntimeError(
                             f"Replikat veraltet: {lag_s:.1f}s > "

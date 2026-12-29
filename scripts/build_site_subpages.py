@@ -23,20 +23,8 @@ from pathlib import Path
 from typing import Any
 
 from site_svg_assets import (
-    build_davinci_overlay_svg,
-    build_davinci_underlayer_svg,
-    build_davinci_vertical_overlay_svg,
-    build_davinci_vertical_underlayer_svg,
     build_zero_egress_diagram_svg,
 )
-
-
-def _og_alt(lang: str) -> str:
-    try:
-        data = json.loads((Path(__file__).resolve().parent.parent / "site" / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
-        return data.get("meta.twitterImageAlt", "Archon OS: Enterprise Multi-Agent OS, Zero-Egress optional")
-    except Exception:
-        return "Archon OS: Enterprise Multi-Agent OS, Zero-Egress optional"
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -115,6 +103,15 @@ def _esc(text: Any) -> str:
 def _load_version() -> tuple[str, str]:
     v = json.loads(VERSION_FILE.read_text(encoding="utf-8"))["version"]
     return v, v.lstrip("v")
+
+
+def _home_texts(lang: str) -> dict[str, str]:
+    path = I18N / "home" / f"{lang}.json"
+    return json.loads((path if path.exists() else I18N / "home" / "en.json").read_text(encoding="utf-8"))
+
+
+def _og_alt(lang: str) -> str:
+    return _home_texts(lang)["meta.imageAlt"]
 
 
 def _load_sections_i18n() -> dict[str, dict[str, Any]]:
@@ -247,7 +244,8 @@ def _load_specialists() -> list[dict[str, Any]]:
     if not ap.is_file():
         return []
     raw = json.loads(ap.read_text(encoding="utf-8"))
-    return [p for p in raw if isinstance(p, dict)]
+    # "default" ist der Dirigent selbst und zählt nicht zu den 72 Spezialisten.
+    return [p for p in raw if isinstance(p, dict) and p.get("id") != "default"]
 
 
 def _render_shell(
@@ -266,6 +264,7 @@ def _render_shell(
     base_url: str,
     lastmod: str,
     hreflang_map: dict[str, str] | None = None,
+    faq: list[list[str]] | None = None,
 ) -> str:
     b = base_url.rstrip("/") + "/"
     depth = len([p for p in rel_path.strip("/").split("/") if p])
@@ -324,6 +323,17 @@ def _render_shell(
         other_label = "EN · English" if is_de else "DE · Deutsch"
         switcher_html = f'<a href="{other_href}" class="lang-switch">{other_label}</a>'
 
+    theme_attrs = (
+        ' data-light="Hell" data-dark="Dunkel" data-toggle-light-label="Zur hellen Ansicht wechseln"'
+        ' data-toggle-dark-label="Zur dunklen Ansicht wechseln" data-theme-on-light="Helle Ansicht an" data-theme-on-dark="Dunkle Ansicht an"'
+        if is_de
+        else ""
+    )
+    # Neue Startseiten haben den Abschnitt #start, die alten #install.
+    new_home = (SITE / "i18n" / "home" / f"{lang}.json").is_file()
+    start_anchor = "#start" if new_home else "#install"
+    home = _home_texts(lang)
+    cta_start = home["nav.start"]
     nav_links = (
         f'<a href="{home_href}">{_esc(nav["home"])}</a>'
         f'<a href="{arch_href}">{_esc(nav["arch"])}</a>'
@@ -332,7 +342,7 @@ def _render_shell(
         f'<a href="{fw_href}">{_esc(nav["frameworks"])}</a>'
         f'<a href="{spec_href}">{_esc(nav["specialists"])}</a>'
         f"{switcher_html}"
-        '<button type="button" class="theme-btn" data-theme-toggle>Light</button>'
+        f'<button type="button" class="theme-btn" data-theme-toggle{theme_attrs}>{"Dunkel" if is_de else "Dark"}</button>'
     )
 
     home_can = b if lang == "en" else (b + lang + "/")
@@ -395,12 +405,25 @@ def _render_shell(
         indent=2,
     )
 
-    skip_lbl = "Zum Inhalt springen" if og_locale.startswith("de") else "Skip to content"
-    menu_lbl = "Menü" if og_locale.startswith("de") else "Menu"
-    nav_lbl = "Hauptnavigation" if og_locale.startswith("de") else "Main navigation"
-    scope_note = (
-        '<aside class="feat" style="border-left:3px solid var(--emerald);padding:0.9rem 1rem;margin:1rem 0"><strong>Geltungsbereich:</strong> Diese Seite beschreibt technische Mechanismen, keine Rechtsberatung und keine Konformitätsgarantie. Ob eine Verarbeitung DSGVO-konform ist, hängt von deiner Konfiguration und deinem Betrieb ab. Die Datenschutzerklärung für diese statische Website findest du unter <a href="../../datenschutz/">Datenschutz</a>; sie gilt nicht für die selbst gehostete Software.</aside>' if og_locale.startswith("de") else '<aside class="feat" style="border-left:3px solid var(--emerald);padding:0.9rem 1rem;margin:1rem 0"><strong>Scope:</strong> This page describes technical mechanisms, not legal advice or a compliance guarantee. Whether processing is GDPR-compliant depends on your configuration and operation. The privacy notice for this static site is at <a href="../datenschutz/">Privacy</a>; it does not cover the self-hosted software.</aside>'
-    )
+    if faq:
+        graph = json.loads(json_ld)
+        graph["@graph"].append({
+            "@type": "FAQPage",
+            "mainEntity": [
+                {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq
+            ],
+        })
+        json_ld = json.dumps(graph, ensure_ascii=False, indent=2)
+
+    skip_lbl, menu_lbl, nav_lbl = (_esc(home[k]) for k in ("nav.skip", "nav.menu", "nav.main"))
+    # Ein Hinweis genügt, und zwar dort, wo es um Recht geht (AGENTS.md, Texte der Website).
+    scope_note = ""
+    if rel_path in ("gdpr-zero-egress/", "de/dsgvo-zero-egress/"):
+        scope_note = (
+            '<p class="note">Diese Seite erklärt die Technik und ist keine Rechtsberatung.</p>'
+            if is_de
+            else '<p class="note">This page explains the technology and is not legal advice.</p>'
+        )
 
     return f"""<!doctype html>
 <html lang="{html_lang}">
@@ -415,8 +438,8 @@ def _render_shell(
 {hreflang_html}
 <link rel="icon" type="image/webp" href="{asset_base}archon_hand.webp">
 <link rel="preload" href="{asset_base}assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{asset_base}assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{asset_base}assets/site.css">
+<link rel="stylesheet" href="{asset_base}assets/home.css">
+<link rel="stylesheet" href="{asset_base}assets/sub.css">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Archon OS">
 <meta property="og:locale" content="{og_locale}">
@@ -446,74 +469,37 @@ def _render_shell(
 <body data-copy="{_esc(copy_lbl)}" data-copied="{_esc(copied_lbl)}">
 <a class="skip-link" href="#main">{skip_lbl}</a>
 <div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-<div class="hero-davinci-stage" aria-hidden="true">
-  <div class="davinci-layers">
-    <div class="davinci-layer-under">{build_davinci_vertical_underlayer_svg()}</div>
-    <div class="davinci-layer-plate">
-      <div class="davinci-layer-plate" data-plate="vertical" aria-hidden="true"></div>
-    </div>
-    <div class="davinci-layer-over">{build_davinci_vertical_overlay_svg()}</div>
-  </div>
-</div>
-
-<header>
+<header class="top">
   <div class="wrap">
-    <a class="brand-link" href="{home_href}">
-      <img class="hand-avatar" src="{asset_base}archon_hand.webp" width="40" height="40" alt="Archon OS" decoding="async">
-      <span>
-        <span class="brand-name">Archon OS</span>
-        <span class="tag">{version} &middot; {_esc(fw_meta["tagline"])}</span>
-      </span>
-    </a>
-    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav" aria-label="{menu_lbl}">{menu_lbl}</button>
+    <a class="brand" href="{home_href}"><img src="{asset_base}archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">{menu_lbl}</button>
     <nav id="main-nav" aria-label="{nav_lbl}">{nav_links}</nav>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
-  <section class="hero">
+  <section class="sub-hero">
     <div class="wrap">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="{home_href}">Archon OS</a><span>/</span><span>{_esc(eyebrow)}</span>
-      </nav>
-      <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>{_esc(eyebrow)} &middot; {version}</span></div>
+      <div>
         <h1>{_esc(h1)}</h1>
-        <p class="hero-lead">{_esc(lead)}</p>
-  {scope_note}
-        <div class="btnrow">
-          <a class="btn primary" href="{home_href}#install">{_esc(fw_meta["ctaQuickstart"])}</a>
-          <a class="btn" href="{REPO_URL}" target="_blank" rel="noopener noreferrer">{_esc(fw_meta["ctaGithub"])}</a>
+        <p class="lead">{_esc(lead)}</p>
+        <div class="cta">
+          <a class="btn primary" href="{home_href}{start_anchor}">{_esc(cta_start)}</a>
+          <a class="btn" href="{REPO_URL}" rel="noopener">{_esc(fw_meta["ctaGithub"])}</a>
         </div>
       </div>
+      <div class="plate" aria-hidden="true"></div>
     </div>
   </section>
 
-  <div class="wrap">
-    {body_html}
-  </div>
-
-  <div class="subpage-wheel-stage" aria-hidden="true">
-    <div class="subpage-wheel-wrap">
-      <div class="davinci-layer-under">{build_davinci_underlayer_svg()}</div>
-      <div class="davinci-layer-plate">
-        <div class="davinci-layer-plate" data-plate="wheel" aria-hidden="true"></div>
-      </div>
-      <div class="davinci-layer-over">{build_davinci_overlay_svg()}</div>
-    </div>
+  <div class="wrap sub-body">
+    {body_html}{scope_note}
   </div>
 </main>
 
-<footer class="subpage-footer">
+<footer>
   <div class="wrap">
-    <a href="{home_href}">Archon OS {_esc(nav["home"])}</a>
-    <a href="{REPO_URL}">GitHub</a>
-    <a href="{REPO_URL}/blob/main/LICENSE">MIT</a>
-    <a href="{LINKEDIN_URL}" rel="noopener me">LinkedIn</a>
-    <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>
-    <a href="{asset_base}impressum/">{"Impressum" if og_locale.startswith("de") else "Imprint"}</a>
-    <a href="{asset_base}datenschutz/">{"Datenschutz" if og_locale.startswith("de") else "Privacy"}</a>
-    <a href="{asset_base}llms.txt">llms.txt</a>
+    <p><a href="{home_href}">{_esc(nav["home"])}</a> <a href="{asset_base}impressum/">{home["foot.imprint"]}</a> <a href="{asset_base}datenschutz/">{home["foot.privacy"]}</a> <a href="{REPO_URL}/blob/main/LICENSE">{home["foot.license"]}</a> <a href="{LINKEDIN_URL}" rel="noopener me">LinkedIn</a> <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></p>
   </div>
 </footer>
 <script src="{asset_base}assets/site.js" defer></script>
@@ -535,22 +521,22 @@ def _page_architecture(lang: str) -> tuple[str, str, str, str, str, str]:
         title = "Archon OS Architektur: PolicyEngine, BudgetBank & Docker-Stack"
         desc = "Technische Architektur von Archon OS: OmniRoute Zero-Egress (optional), HMAC-Warrants, Atomic BudgetBank, Effect-Ledger, 3x SQLite WAL & 8-Container-Docker-Stack."
         eyebrow = "Architektur & Stack"
-        h1 = "Systemarchitektur für verlässliche Multi-Agenten-Flotten."
-        lead = "Archon OS trennt Agenten-Logik strikt von Governance, Kostenkontrolle und Seiteneffekten. Jeder Tool- und LLM-Aufruf durchläuft deterministische Sicherheits-Gates auf 3 konsolidierten SQLite-WAL-Datenbanken."
+        h1 = "So ist Archon aufgebaut."
+        lead = "Jede Aktion der KI läuft erst durch Erlaubnis, Budget und Datenschutz. Danach wird sie ausgeführt und festgehalten."
         body = f"""
 <p class="version-note">Release: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/config/version.json">{ver_tag}</a> · Basis-Image-Tag: <code>agent-os-container:{ver_tag}</code>.</p>
 
-<h2 class="sec">Zero-Egress- &amp; Governance-Datenfluss</h2>
+<h2 class="sec">Der Weg einer Aufgabe</h2>
 <div class="arch-box">{svg}</div>
 
-<h2 class="sec">Die 6 Kernkomponenten im Detail</h2>
+<h2 class="sec">Die sechs Bausteine</h2>
 <div class="feats">
-  <div class="feat"><h3>1. Zentrale PolicyEngine &amp; HMAC-Warrants</h3><p>Standardmäßig gilt Default-Deny. Privilegierte Werkzeuge (Zahlungen, externe MCP-Server, Dateisystem-Schreibzugriffe) erfordern zeitlich begrenzte, mit HMAC-SHA256 signierte Warrants inkl. Parameter-Schranken (<code>max_amount</code>, <code>allowed_path_prefixes</code>). Delegierte Subagenten erben niemals privilegierte Rechte.</p></div>
-  <div class="feat"><h3>2. Atomic BudgetBank (BEGIN IMMEDIATE)</h3><p>Bevor ein LLM-Call startet, reserviert die BudgetBank Token- und Euro-Kontingente transaktional in SQLite. Parallele Agenten können Tages- oder Task-Limits nicht per Race-Condition überschreiten; ungenutzte Reservierungen werden nach Abschluss atomar freigegeben.</p></div>
-  <div class="feat"><h3>3. OmniRoute Fail-Closed Switchboard</h3><p>Die zentrale Routing-Weiche trennt sensible Datenklassen (Finanzen, Verträge, HR, CRM, DSGVO) hardwareseitig auf lokale Modelle (Ollama, LM Studio) in einem internen Docker-Netz ohne Internet-Gateway. Bei Ausfall greift Fail-Closed statt Cloud-Fallback.</p></div>
-  <div class="feat"><h3>4. Crash-sicherer Effect-Ledger &amp; Outbox</h3><p>Externe Seiteneffekte (E-Mails, Webhooks, ERP-Buchungen) werden über Zustände (<code>PENDING &rarr; COMMITTED / FAILED / UNKNOWN</code>) und Idempotency-Keys protokolliert. Nach einem Absturz erzwingt die Reconciliation eine Prüfung statt doppelter Ausführung.</p></div>
-  <div class="feat"><h3>5. 3 konsolidierte SQLite-WAL-Datenbanken</h3><p>Kein schweres Postgres/Redis-Cluster nötig: <code>ops.db</code> (Tasks, Budgets, Warrants, Audit-Chain), <code>business.db</code> (CRM, Verträge, ERP-Alpha) und <code>memory.db</code> (Wissen, Learnings) laufen im Write-Ahead-Logging-Modus und lassen sich per Litestream replizieren.</p></div>
-  <div class="feat"><h3>6. 8 Standard-Container (bis 24 mit Profilen)</h3><p>Der Default-Docker-Stack (amd64 / arm64) umfasst Archon OS Core, Hermes Agent, OmniRoute, AnythingLLM, ChromaDB (lokales Vektor-RAG), Litestream (WAL-Replikation), Docker Socket Proxy und <code>archon-autoheal</code> — optional erweiterbar um 16 Profil-Services (Prometheus, Alertmanager, Grafana, Loki, OTel/Tempo, Uptime Kuma, Caddy, Authelia, n8n, Metabase, DocuSeal u. a.).</p></div>
+  <div class="feat"><h3>Zentrale PolicyEngine &amp; HMAC-Warrants</h3><p>Standardmäßig gilt Default-Deny. Privilegierte Werkzeuge (Zahlungen, externe MCP-Server, Dateisystem-Schreibzugriffe) erfordern zeitlich begrenzte, mit HMAC-SHA256 signierte Warrants inkl. Parameter-Schranken (<code>max_amount</code>, <code>allowed_path_prefixes</code>). Delegierte Subagenten erben niemals privilegierte Rechte.</p></div>
+  <div class="feat"><h3>Atomic BudgetBank (BEGIN IMMEDIATE)</h3><p>Bevor ein LLM-Call startet, reserviert die BudgetBank Token- und Euro-Kontingente transaktional in SQLite. Parallele Agenten können Tages- oder Task-Limits nicht per Race-Condition überschreiten; ungenutzte Reservierungen werden nach Abschluss atomar freigegeben.</p></div>
+  <div class="feat"><h3>OmniRoute Fail-Closed Switchboard</h3><p>Die zentrale Routing-Weiche trennt sensible Datenklassen (Finanzen, Verträge, HR, CRM, DSGVO) hardwareseitig auf lokale Modelle (Ollama, LM Studio) in einem internen Docker-Netz ohne Internet-Gateway. Bei Ausfall greift Fail-Closed statt Cloud-Fallback.</p></div>
+  <div class="feat"><h3>Crash-sicherer Effect-Ledger &amp; Outbox</h3><p>Externe Seiteneffekte (E-Mails, Webhooks, ERP-Buchungen) werden über Zustände (<code>PENDING &rarr; COMMITTED / FAILED / UNKNOWN</code>) und Idempotency-Keys protokolliert. Nach einem Absturz erzwingt die Reconciliation eine Prüfung statt doppelter Ausführung.</p></div>
+  <div class="feat"><h3>3 konsolidierte SQLite-WAL-Datenbanken</h3><p>Kein schweres Postgres/Redis-Cluster nötig: <code>ops.db</code> (Tasks, Budgets, Warrants, Audit-Chain), <code>business.db</code> (CRM, Verträge, ERP-Alpha) und <code>memory.db</code> (Wissen, Learnings) laufen im Write-Ahead-Logging-Modus und lassen sich per Litestream replizieren.</p></div>
+  <div class="feat"><h3>8 Standard-Container (bis 24 mit Profilen)</h3><p>Der Default-Docker-Stack (amd64 / arm64) umfasst Archon OS Core, Hermes Agent, OmniRoute, AnythingLLM, ChromaDB (lokales Vektor-RAG), Litestream (WAL-Replikation), Docker Socket Proxy und <code>archon-autoheal</code> — optional erweiterbar um 16 Profil-Services (Prometheus, Alertmanager, Grafana, Loki, OTel/Tempo, Uptime Kuma, Caddy, Authelia, n8n, Metabase, DocuSeal u. a.).</p></div>
 </div>
 
 <h2 class="sec" id="hardware">Hardware- &amp; Ressourcen-Empfehlungen</h2>
@@ -570,22 +556,22 @@ def _page_architecture(lang: str) -> tuple[str, str, str, str, str, str]:
     title = "Archon OS Architecture: PolicyEngine, BudgetBank & Docker Stack"
     desc = "Technical architecture of Archon OS: OmniRoute Zero-Egress, HMAC warrants, Atomic BudgetBank, Effect-Ledger, 3x SQLite WAL & 8-container Docker stack."
     eyebrow = "Architecture & Stack"
-    h1 = "System architecture built for accountable multi-agent fleets."
-    lead = "Archon OS decouples agent reasoning from governance, cost control, and external side effects. Every model and tool invocation clears deterministic safety gates backed by 3 consolidated SQLite WAL databases."
+    h1 = "How Archon is built."
+    lead = "Every AI action first passes permission, budget and privacy checks. Only then does it run, and it is recorded."
     body = f"""
 <p class="version-note">Release: <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/config/version.json">{ver_tag}</a> · deployed base image tag: <code>agent-os-container:{ver_tag}</code>.</p>
 
-<h2 class="sec">Zero-Egress &amp; Governance Data Flow</h2>
+<h2 class="sec">The path of a task</h2>
 <div class="arch-box">{svg}</div>
 
-<h2 class="sec">Six Core Architectural Pillars</h2>
+<h2 class="sec">The six building blocks</h2>
 <div class="feats">
-  <div class="feat"><h3>1. Central PolicyEngine &amp; HMAC Warrants</h3><p>Default-deny tool authorization. Privileged tools require time-bound HMAC-SHA256 signed warrants with strict parameter bounds (<code>max_amount</code>, <code>allowed_path_prefixes</code>). Delegated sub-agents never inherit elevated scopes.</p></div>
-  <div class="feat"><h3>2. Atomic BudgetBank (BEGIN IMMEDIATE)</h3><p>Before any LLM dispatch runs, BudgetBank reserves token and currency budgets transactionally in SQLite. Parallel agents cannot race past daily or per-task caps; unused reservations settle back atomically.</p></div>
-  <div class="feat"><h3>3. OmniRoute Fail-Closed Switchboard</h3><p>Routes sensitive domains (finance, contracts, HR, CRM, GDPR) exclusively to local models (Ollama, LM Studio) inside an internal Docker network without an internet route. Fails closed rather than falling back to cloud APIs.</p></div>
-  <div class="feat"><h3>4. Crash-Safe Effect-Ledger &amp; Outbox</h3><p>External side effects track explicit state transitions (<code>PENDING &rarr; COMMITTED / FAILED / UNKNOWN</code>) with idempotency keys and mandatory reconciliation after crashes, eliminating duplicate webhooks or payouts.</p></div>
-  <div class="feat"><h3>5. Three Consolidated SQLite WAL Databases</h3><p>No bloated database cluster required: <code>ops.db</code> (tasks, budgets, warrants, audit hash-chain), <code>business.db</code> (CRM, contracts, ERP alpha), and <code>memory.db</code> (learnings) run in WAL mode with optional Litestream replication.</p></div>
-  <div class="feat"><h3>6. 8 Default Containers (up to 24 with Profiles)</h3><p>The default Docker Compose stack (amd64 / arm64) runs Archon OS Core, Hermes Agent, OmniRoute, AnythingLLM, ChromaDB (local vector RAG), Litestream (WAL replication), Docker Socket Proxy, and <code>archon-autoheal</code> — expandable with 16 optional profile services (Prometheus, Alertmanager, Grafana, Loki, OTel/Tempo, Uptime Kuma, Caddy, Authelia, n8n, Metabase, DocuSeal, and more).</p></div>
+  <div class="feat"><h3>Central PolicyEngine &amp; HMAC Warrants</h3><p>Default-deny tool authorization. Privileged tools require time-bound HMAC-SHA256 signed warrants with strict parameter bounds (<code>max_amount</code>, <code>allowed_path_prefixes</code>). Delegated sub-agents never inherit elevated scopes.</p></div>
+  <div class="feat"><h3>Atomic BudgetBank (BEGIN IMMEDIATE)</h3><p>Before any LLM dispatch runs, BudgetBank reserves token and currency budgets transactionally in SQLite. Parallel agents cannot race past daily or per-task caps; unused reservations settle back atomically.</p></div>
+  <div class="feat"><h3>OmniRoute Fail-Closed Switchboard</h3><p>Routes sensitive domains (finance, contracts, HR, CRM, GDPR) exclusively to local models (Ollama, LM Studio) inside an internal Docker network without an internet route. Fails closed rather than falling back to cloud APIs.</p></div>
+  <div class="feat"><h3>Crash-Safe Effect-Ledger &amp; Outbox</h3><p>External side effects track explicit state transitions (<code>PENDING &rarr; COMMITTED / FAILED / UNKNOWN</code>) with idempotency keys and mandatory reconciliation after crashes, eliminating duplicate webhooks or payouts.</p></div>
+  <div class="feat"><h3>Three Consolidated SQLite WAL Databases</h3><p>No bloated database cluster required: <code>ops.db</code> (tasks, budgets, warrants, audit hash-chain), <code>business.db</code> (CRM, contracts, ERP alpha), and <code>memory.db</code> (learnings) run in WAL mode with optional Litestream replication.</p></div>
+  <div class="feat"><h3>8 Default Containers (up to 24 with Profiles)</h3><p>The default Docker Compose stack (amd64 / arm64) runs Archon OS Core, Hermes Agent, OmniRoute, AnythingLLM, ChromaDB (local vector RAG), Litestream (WAL replication), Docker Socket Proxy, and <code>archon-autoheal</code> — expandable with 16 optional profile services (Prometheus, Alertmanager, Grafana, Loki, OTel/Tempo, Uptime Kuma, Caddy, Authelia, n8n, Metabase, DocuSeal, and more).</p></div>
 </div>
 
 <h2 class="sec" id="source-map">One Request, End to End</h2>
@@ -625,8 +611,8 @@ def _page_gdpr(lang: str) -> tuple[str, str, str, str, str, str]:
         title = "DSGVO, Zero-Egress & EU AI Act mit Archon OS"
         desc = "Wie Archon OS DSGVO-Datenresidenz, Fail-Closed Zero-Egress im Docker-Netz, EU-AI-Act-Risikoregister, Passkey-HITL & GoBD-Exporte umsetzt."
         eyebrow = "DSGVO & Compliance"
-        h1 = "Fail-Closed Zero-Egress für DSGVO, EU AI Act und GoBD – nach Aktivierung (Default: aus)."
-        lead = "Datenschutz entsteht nicht durch Prompt-Hinweise, sondern durch Netzwerkgrenzen und kryptografische Nachweise. Die folgenden Mechanismen stehen bereit und wirken nach Aktivierung – im Auslieferungszustand ist Zero-Egress deaktiviert."
+        h1 = "DSGVO, EU AI Act und GoBD: was Archon mitbringt."
+        lead = "Technische Grenzen statt guter Vorsätze. Für lokale Daten schaltest du Zero Egress ein, ab Werk ist es aus."
         body = """
 <h2 class="sec">Technische Schutzmaßnahmen (TOMs nach Art. 32 DSGVO)</h2>
 <div class="table-wrap">
@@ -643,7 +629,7 @@ def _page_gdpr(lang: str) -> tuple[str, str, str, str, str, str]:
   </table>
 </div>
 
-<h2 class="sec">Warum Fail-Closed statt Best-Effort entscheidend ist</h2>
+<h2 class="sec">Warum Archon lieber abbricht</h2>
 <div class="feat why-callout">
   <p>Viele KI-Wrapper schalten bei einem Timeout des lokalen Modells stillschweigend auf einen Cloud-Provider um („Fail-Open"). Genau dann fließen Gehaltslisten, Verträge oder Patientendaten unbemerkt ab. <strong>Nach Aktivierung von Zero-Egress</strong> bricht Archon OS in sensiblen Kategorien bei nicht erreichbarem lokalem Modell hart ab (<strong>Fail-Closed</strong>) und protokolliert den Vorfall im Audit-Log.</p>
 </div>
@@ -653,8 +639,8 @@ def _page_gdpr(lang: str) -> tuple[str, str, str, str, str, str]:
     title = "GDPR, Zero-Egress & EU AI Act Compliance in Archon OS"
     desc = "How Archon OS enforces GDPR data residency via fail-closed Docker Zero-Egress, WebAuthn Passkey HITL, EU AI Act risk registry & SHA-256 audit trails."
     eyebrow = "GDPR & Compliance"
-    h1 = "Fail-closed Zero-Egress for GDPR, EU AI Act, and GoBD – once enabled (default: off)."
-    lead = "Data sovereignty cannot rely on prompt instructions. Archon OS provides hard Docker network boundaries, cryptographic sign-offs and SHA-256 audit chains – effective once enabled; Zero-Egress ships disabled."
+    h1 = "GDPR, EU AI Act and audits: what Archon brings."
+    lead = "Technical limits instead of good intentions. Switch on Zero Egress to keep data local; it is off by default."
     body = """
 <h2 class="sec">Technical &amp; Organizational Safeguards</h2>
 <div class="table-wrap">
@@ -670,7 +656,7 @@ def _page_gdpr(lang: str) -> tuple[str, str, str, str, str, str]:
   </table>
 </div>
 
-<h2 class="sec">Why Fail-Closed Beats Best-Effort Routing</h2>
+<h2 class="sec">Why Archon prefers to stop</h2>
 <div class="feat why-callout">
   <p>Typical LLM routers silently fall back to cloud APIs when a local model stalls (fail-open), leaking contracts or payroll records during transient hiccups. <strong>With Zero-Egress enabled</strong>, Archon OS aborts sensitive requests hard when local inference is unavailable (<strong>fail-closed</strong>) and logs the blocked dispatch.</p>
 </div>
@@ -678,91 +664,95 @@ def _page_gdpr(lang: str) -> tuple[str, str, str, str, str, str]:
     return title, desc, eyebrow, h1, lead, body
 
 
+# Belege, Stand Dezember 2026: READMEs, Lizenzen und Dokumentation der Projekte (Links unter der Tabelle).
+COMPARE_COLS = ("Archon OS", "LangGraph", "CrewAI", "Microsoft Agent Framework", "n8n / Dify")
+COMPARE_ROWS = {
+    "de": [
+        ("Was es ist", "Fertige Anwendung", "Baukasten für Entwickler", "Baukasten für Entwickler", "Baukasten für Entwickler", "Werkzeuge für Abläufe und Apps"),
+        ("Lizenz", "MIT", "MIT", "MIT", "MIT", "Eigene Lizenzen mit Einschränkungen"),
+        ("Ausgabengrenze für KI", "Je Tag, Monat und Projekt, geprüft vor jedem Aufruf", "Über den Dienst LangSmith", "Über Zusatzdienste", "Selbst einbauen", "n8n: Monatsbudget je KI-Agent"),
+        ("Freigabe durch Menschen", "Eingebaut, heikle Schritte per Fingerabdruck, Gesicht oder PIN", "Vorhanden, im Code einbauen", "Vorhanden, im Code einbauen", "Vorhanden, im Code einbauen", "Vorhanden, im Ablauf einbauen"),
+        ("Protokoll für Prüfungen", "Eingebaut, spätere Änderungen fallen auf", "Über LangSmith", "Über CrewAI AMP oder Zusatzdienste", "Über OpenTelemetry anbinden", "Erweitert in den Firmenversionen"),
+        ("Sensible Daten nur an lokale KI", "Schalter eingebaut, ab Werk aus", "Lokale Modelle möglich, Sperre selbst bauen", "Lokale Modelle möglich, Sperre selbst bauen", "Lokale Modelle möglich, Sperre selbst bauen", "Lokale Modelle möglich, Sperre selbst bauen"),
+        ("Fertige Rollen", "72 Spezialisten, 80 Boardroom-Methoden", "Beispiele", "Beispiele und Vorlagen", "Beispiele", "Vorlagen der Community"),
+    ],
+    "en": [
+        ("What it is", "Ready-made application", "Toolkit for developers", "Toolkit for developers", "Toolkit for developers", "Tools for workflows and apps"),
+        ("Licence", "MIT", "MIT", "MIT", "MIT", "Own licences with restrictions"),
+        ("Spending limit for AI", "Per day, month and project, checked before every call", "Through the LangSmith service", "Through add-on services", "Build it yourself", "n8n: monthly budget per AI agent"),
+        ("Human approval", "Built in, sensitive steps by fingerprint, face or PIN", "Available, add it in code", "Available, add it in code", "Available, add it in code", "Available, add it to the workflow"),
+        ("Log for audits", "Built in, later changes are detected", "Through LangSmith", "Through CrewAI AMP or add-on services", "Connect through OpenTelemetry", "Extended in the enterprise editions"),
+        ("Sensitive data to local AI only", "Switch built in, off by default", "Local models possible, build the block yourself", "Local models possible, build the block yourself", "Local models possible, build the block yourself", "Local models possible, build the block yourself"),
+        ("Ready-made roles", "72 specialists, 80 boardroom methods", "Examples", "Examples and templates", "Examples", "Community templates"),
+    ],
+}
+COMPARE_SOURCES = (
+    ("LangGraph", "https://github.com/langchain-ai/langgraph"),
+    ("LangSmith", "https://docs.langchain.com/langsmith/llm-gateway-spend-policies"),
+    ("CrewAI", "https://github.com/crewAIInc/crewAI"),
+    ("Microsoft Agent Framework", "https://github.com/microsoft/agent-framework"),
+    ("n8n", "https://docs.n8n.io/"),
+    ("Dify", "https://docs.dify.ai/"),
+)
+
+
 def _page_compare(lang: str) -> tuple[str, str, str, str, str, str]:
-    if lang == "de":
-        title = "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify – Vergleich"
-        desc = "Objektiver Systemvergleich: Archon OS vs. LangGraph, CrewAI, AutoGen, n8n und Dify bei Zero-Egress, Budgetkontrolle, Passkey-HITL & Audit-Logs."
-        eyebrow = "Systemvergleich"
-        h1 = "Archon OS im Vergleich: LangGraph, CrewAI, AutoGen, n8n & Dify."
-        lead = "Orchestrierungs-Bibliotheken sind stark für eigene Agenten-Prototypen. Archon OS liefert das komplette selbstgehostete Betriebssystem mit Governance, Budgets, Zero-Egress und Audit-Chain out of the box."
-        body = """
-<h2 class="sec">Enterprise-Governance-Matrix</h2>
+    de = lang == "de"
+    head = "".join(f"<th>{c}</th>" for c in ("Kriterium" if de else "Question", *COMPARE_COLS))
+    rows = "\n".join(
+        f'<tr><td><strong>{r[0]}</strong></td><td class="cmp-yes">{r[1]}</td>' + "".join(f"<td>{c}</td>" for c in r[2:]) + "</tr>"
+        for r in COMPARE_ROWS["de" if de else "en"]
+    )
+    links = ", ".join(f'<a href="{url}" rel="noopener">{name}</a>' for name, url in COMPARE_SOURCES)
+    if de:
+        note = f"Stand Dezember 2026, nach den Angaben der Projekte: {links}. Microsoft entwickelt AutoGen nicht mehr weiter und empfiehlt das Agent Framework als Nachfolger. Etwas stimmt nicht mehr? Schreib uns."
+        fits = (
+            ("Archon OS passt, wenn", "du ein fertiges KI-Team auf deinem eigenen Rechner willst, mit festem Budget, Freigaben und Protokoll, ohne selbst zu programmieren."),
+            ("LangGraph, CrewAI oder das Agent Framework passen, wenn", "du Entwickler hast, die KI-Agenten in ein eigenes Produkt einbauen."),
+            ("n8n oder Dify passen, wenn", "du vor allem feste Abläufe zwischen Diensten verbinden oder eigene KI-Apps zusammenklicken willst. n8n lässt sich auch mit Archon verbinden."),
+        )
+    else:
+        note = f"As of December 2026, based on what the projects publish: {links}. Microsoft no longer develops AutoGen and recommends the Agent Framework as its successor. Something out of date? Let us know."
+        fits = (
+            ("Archon OS fits if", "you want a ready-made AI team on your own computer, with a fixed budget, approvals and a log, without writing code."),
+            ("LangGraph, CrewAI or the Agent Framework fit if", "you have developers who build AI agents into your own product."),
+            ("n8n or Dify fit if", "you mainly want to connect services in fixed workflows or assemble your own AI apps. n8n also works together with Archon."),
+        )
+    cards = "\n".join(f'  <div class="feat"><h3>{h}</h3><p>{p}</p></div>' for h, p in fits)
+    body = f"""
+<h2 class="sec">{"Direkt verglichen" if de else "Side by side"}</h2>
 <div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Kriterium</th>
-        <th>Archon OS</th>
-        <th>LangGraph</th>
-        <th>CrewAI</th>
-        <th>AutoGen</th>
-        <th>n8n / Dify</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td><strong>Kategorie</strong></td><td>Komplettes Agentic OS</td><td>Python/JS Graph-SDK</td><td>Multi-Agent SDK</td><td>Agent-Framework</td><td>Workflow / App-Builder</td></tr>
-      <tr><td><strong>Lizenz</strong></td><td class="cmp-yes">MIT</td><td class="cmp-yes">MIT (Core)</td><td class="cmp-yes">MIT (Core)</td><td class="cmp-yes">CC-BY / MIT</td><td class="cmp-part">Fair-Code / Custom</td></tr>
-      <tr><td><strong>Fail-Closed Zero-Egress</strong></td><td class="cmp-yes">Nativ (Docker-Netz)</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Eigenbau</td><td class="cmp-part">Manuell konfigurierbar</td></tr>
-      <tr><td><strong>Atomic Pre-Dispatch BudgetBank</strong></td><td class="cmp-yes">BEGIN IMMEDIATE</td><td class="cmp-no">Nicht enthalten</td><td class="cmp-no">Nicht enthalten</td><td class="cmp-no">Nicht enthalten</td><td class="cmp-no">Nur Post-hoc Tracking</td></tr>
-      <tr><td><strong>Signierte Tool-Warrants (HMAC)</strong></td><td class="cmp-yes">Default-Deny</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Statische Credentials</td></tr>
-      <tr><td><strong>Passkey / WebAuthn HITL</strong></td><td class="cmp-yes">Kryptografisch</td><td class="cmp-part">Interrupt-Hooks</td><td class="cmp-part">Human-Input-Flag</td><td class="cmp-part">CLI/Callback</td><td class="cmp-part">Webhook-Formular</td></tr>
-      <tr><td><strong>SHA-256 Audit-Chain &amp; GoBD</strong></td><td class="cmp-yes">Integriert</td><td class="cmp-no">LangSmith (Cloud/SaaS)</td><td class="cmp-no">Enterprise-Addon</td><td class="cmp-no">Standard-Logs</td><td class="cmp-no">Execution-History</td></tr>
-      <tr><td><strong>Crash-sicherer Effect-Ledger</strong></td><td class="cmp-yes">Outbox + Reconciliation</td><td class="cmp-part">State Checkpoints</td><td class="cmp-no">Kein Ledger</td><td class="cmp-no">Kein Ledger</td><td class="cmp-part">Node Retries</td></tr>
-      <tr><td><strong>Fertige Rollen &amp; Boardroom</strong></td><td class="cmp-yes">72 Profile · 80 Frameworks</td><td class="cmp-no">Leerstart</td><td class="cmp-part">YAML-Templates</td><td class="cmp-no">Leerstart</td><td class="cmp-part">Community-Flows</td></tr>
-    </tbody>
-  </table>
+<table>
+<thead><tr>{head}</tr></thead>
+<tbody>
+{rows}
+</tbody>
+</table>
 </div>
+<p class="note">{note}</p>
 
-<h2 class="sec">Ehrliche Entscheidungshilfe: Wann passt was?</h2>
+<h2 class="sec">{"Wann passt was?" if de else "What fits when"}</h2>
 <div class="feats">
-  <div class="feat"><h3>Wähle Archon OS, wenn ...</h3><p>du eine selbstgehostete Enterprise-Suite mit strenger DSGVO-Datenresidenz, harten Pre-Execution-Budgetgrenzen, kryptografischer Passkey-Freigabe, 72 sofort einsetzbaren Agenten-Profilen und prüfbaren SHA-256-Audit-Logs suchst — ohne Monate in Governance-Klebecode zu investieren.</p></div>
-  <div class="feat"><h3>Wähle LangGraph oder CrewAI, wenn ...</h3><p>du ein dediziertes KI-Engineering-Team hast, das eine tief in ein eigenes Produkt eingebettete Custom-Agent-Engine von Grund auf in Python/TypeScript programmiert.</p></div>
-  <div class="feat"><h3>Wähle n8n, wenn ...</h3><p>du primär klassische SaaS-zu-SaaS-Webhook-Automationen brauchst — übrigens ist n8n in Archon OS direkt eingebettet nutzbar, kombiniert mit Archons Governance-Schicht.</p></div>
+{cards}
 </div>
 """
-        return title, desc, eyebrow, h1, lead, body
-
-    title = "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify"
-    desc = "Objective enterprise comparison: Archon OS vs. LangGraph, CrewAI, AutoGen, n8n and Dify across Zero-Egress, atomic budgets, Passkey HITL & audits."
-    eyebrow = "Framework Comparison"
-    h1 = "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify."
-    lead = "Agent SDKs excel when building bespoke pipelines from scratch. Archon OS ships as a complete self-hosted operating system with fail-closed Zero-Egress, pre-dispatch budget caps, Passkey HITL, and SHA-256 audit trails included."
-    body = """
-<h2 class="sec">Enterprise Governance Comparison Matrix</h2>
-<div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Capability</th>
-        <th>Archon OS</th>
-        <th>LangGraph</th>
-        <th>CrewAI</th>
-        <th>AutoGen</th>
-        <th>n8n / Dify</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td><strong>Category</strong></td><td>Complete Agentic OS</td><td>Graph Agent SDK</td><td>Multi-Agent SDK</td><td>Agent Framework</td><td>Workflow / App Builder</td></tr>
-      <tr><td><strong>License</strong></td><td class="cmp-yes">MIT</td><td class="cmp-yes">MIT (Core)</td><td class="cmp-yes">MIT (Core)</td><td class="cmp-yes">CC-BY / MIT</td><td class="cmp-part">Fair-Code / Custom</td></tr>
-      <tr><td><strong>Fail-Closed Zero-Egress</strong></td><td class="cmp-yes">Built-in Docker net</td><td class="cmp-no">DIY infra</td><td class="cmp-no">DIY infra</td><td class="cmp-no">DIY infra</td><td class="cmp-part">Manual setup</td></tr>
-      <tr><td><strong>Atomic Pre-Dispatch BudgetBank</strong></td><td class="cmp-yes">BEGIN IMMEDIATE</td><td class="cmp-no">Not included</td><td class="cmp-no">Not included</td><td class="cmp-no">Not included</td><td class="cmp-no">Post-hoc only</td></tr>
-      <tr><td><strong>Signed Tool Warrants (HMAC)</strong></td><td class="cmp-yes">Default-deny</td><td class="cmp-no">DIY</td><td class="cmp-no">DIY</td><td class="cmp-no">DIY</td><td class="cmp-no">Static creds</td></tr>
-      <tr><td><strong>Passkey / WebAuthn HITL</strong></td><td class="cmp-yes">Cryptographic</td><td class="cmp-part">Interrupt hooks</td><td class="cmp-part">Human flag</td><td class="cmp-part">Callback</td><td class="cmp-part">Form button</td></tr>
-      <tr><td><strong>SHA-256 Audit Chain &amp; EU AI Act</strong></td><td class="cmp-yes">Built-in export</td><td class="cmp-no">External SaaS</td><td class="cmp-no">Paid add-on</td><td class="cmp-no">Plain logs</td><td class="cmp-no">Run history</td></tr>
-      <tr><td><strong>Crash-Safe Effect-Ledger</strong></td><td class="cmp-yes">Outbox + Reconcile</td><td class="cmp-part">State checkpoints</td><td class="cmp-no">None</td><td class="cmp-no">None</td><td class="cmp-part">Node retries</td></tr>
-      <tr><td><strong>Pre-Built Fleet &amp; Boardroom</strong></td><td class="cmp-yes">72 Profiles · 80 Methods</td><td class="cmp-no">Blank slate</td><td class="cmp-part">Templates</td><td class="cmp-no">Blank slate</td><td class="cmp-part">Community flows</td></tr>
-    </tbody>
-  </table>
-</div>
-
-<h2 class="sec">Honest Fit Guide: When to Choose What</h2>
-<div class="feats">
-  <div class="feat"><h3>Choose Archon OS if...</h3><p>you need a self-hosted enterprise suite with strict GDPR data residency, hard pre-dispatch budget enforcement, cryptographic Passkey sign-offs, 72 ready-to-run agent profiles, and verifiable SHA-256 audit logs out of the box.</p></div>
-  <div class="feat"><h3>Choose LangGraph or CrewAI if...</h3><p>you have an engineering team building a custom single-purpose agent engine tightly embedded inside your own SaaS application codebase.</p></div>
-  <div class="feat"><h3>Choose n8n if...</h3><p>you primarily automate deterministic SaaS-to-SaaS webhook pipelines — and you can run n8n embedded right inside Archon OS when you want both.</p></div>
-</div>
-"""
-    return title, desc, eyebrow, h1, lead, body
+    if de:
+        return (
+            "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify – Vergleich",
+            "Archon OS neben LangGraph, CrewAI, Microsoft Agent Framework (früher AutoGen), n8n und Dify: Lizenz, Kosten, Freigaben, Protokoll und Datenschutz.",
+            "Systemvergleich",
+            "Archon OS im Vergleich.",
+            "LangGraph, CrewAI, das Microsoft Agent Framework, n8n und Dify sind gute Werkzeuge. Hier siehst du, wofür welches passt.",
+            body,
+        )
+    return (
+        "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify",
+        "Archon OS next to LangGraph, CrewAI, Microsoft Agent Framework (formerly AutoGen), n8n and Dify: licence, costs, approvals, logs and privacy.",
+        "Framework Comparison",
+        "How Archon OS compares.",
+        "LangGraph, CrewAI, the Microsoft Agent Framework, n8n and Dify are good tools. Here is what each one is best at.",
+        body,
+    )
 
 
 def _page_frameworks(lang: str) -> tuple[str, str, str, str, str, str]:
@@ -800,8 +790,6 @@ def _page_frameworks(lang: str) -> tuple[str, str, str, str, str, str]:
     ph = fw_meta["placeholder"]
     cnt_lbl = fw_meta["countLabel"]
     body = f"""
-<h2 class="sec" id="framework-catalog">Framework-Katalog (A–Z)</h2>
-<h2 class="sec" id="specialist-directory">Specialist directory (A–Z)</h2>
 <div class="filter-bar">
   <input type="search" class="filter-input" placeholder="{_esc(ph)}" data-dir-search aria-label="{_esc(ph)}">
   <span style="font-family:var(--font-mono);font-size:0.8rem;color:var(--fg-muted)">{_esc(cnt_lbl)} <strong data-dir-count>{total_loaded}</strong> &middot; A–Z</span>
@@ -846,9 +834,9 @@ def _page_specialists(lang: str) -> tuple[str, str, str, str, str, str]:
             desc = str((p.get("description") if is_de else (p.get("description_en") or p.get("description"))) or "")
             neg = str((p.get("negative_scope") if is_de else (p.get("negative_scope_en") or p.get("negative_scope"))) or "")
             cap = p.get("daily_cost_limit_eur")
-            cap_str = f" · Limit {cap:.2f} EUR/d" if isinstance(cap, (int, float)) else ""
+            cap_str = f" · {cap:.2f} € {"pro Tag" if is_de else "per day"}" if isinstance(cap, (int, float)) else ""
             neg_html = (
-                f'<p style="margin-top:0.45rem;font-size:0.78rem;color:var(--silver)">Guardrail: {_esc(neg[:160])}</p>'
+                f'<p style="margin-top:0.45rem;font-size:0.78rem;color:var(--silver)">{"Grenze" if is_de else "Limit"}: {_esc(neg[:160])}</p>'
                 if neg
                 else ""
             )
@@ -870,16 +858,16 @@ def _page_specialists(lang: str) -> tuple[str, str, str, str, str, str]:
         title = "72 Agenten-Startprofile in 8 Domänen — Archon OS Agenten-Flotte"
         desc = "Alphabetisch sortiertes, durchsuchbares Verzeichnis aller 72 Agenten-Startprofile in Archon OS über 8 Unternehmens-Domänen – frei anpassbar und auf eigene Bedürfnisse erweiterbar."
         eyebrow = "Spezialisten-Flotte"
-        h1 = "Die 72 Startprofile über 8 Unternehmens-Domänen."
-        lead = "Auslieferungs-Startprofil-Set: Jede Rolle besitzt ein klares Mandat, eigene Token-/Tageslimits in der Atomic BudgetBank sowie explizite Negative-Scope-Verbote – und lässt sich jederzeit auf eigene Bedürfnisse anpassen oder um neue Profile erweitern."
+        h1 = "72 Spezialisten für deinen Betrieb."
+        lead = "Jeder hat ein Fachgebiet, ein Tageslimit und klare Grenzen. Du kannst alle anpassen und eigene ergänzen."
         ph = "Spezialist, Rolle oder Domäne suchen (z. B. DSGVO, Tax, DevOps, DCF, MDR)..."
         cnt_lbl = "Angezeigte Profile:"
     else:
         title = "72 Agent Starter Profiles across 8 Domains — Archon OS Fleet"
         desc = "Alphabetical, filterable directory of all 72 starter agent profiles in Archon OS across 8 enterprise domains — customizable and extensible to fit your own needs."
         eyebrow = "Specialist Fleet"
-        h1 = "The 72 starter agent profiles across 8 enterprise domains."
-        lead = "Shipped as a starter fleet: every role includes an operational mandate, daily Atomic BudgetBank caps, and negative-scope guardrails — and can be customized or extended with your own profiles at any time."
+        h1 = "72 specialists for your business."
+        lead = "Each one has a field, a daily limit and clear boundaries. You can adjust them all and add your own."
         ph = "Search specialist, role, or domain (e.g. GDPR, Tax, DevOps, DCF, MDR)..."
         cnt_lbl = "Visible profiles:"
 
@@ -899,17 +887,17 @@ def _page_second_brain(lang: str) -> tuple[str, str, str, str, str, str]:
         title = "2nd Brain, Obsidian-RAG, Personalakte & Self-Improving Agents — Archon OS"
         desc = "Wie Archon OS mit Obsidian Vault, ChromaDB/AnythingLLM Vektor-RAG, Corrective RAG, Agenten-Personalakten und Skill-Synthese auf eigenen Daten arbeitet."
         eyebrow = "2nd Brain, RAG & Self-Evolution"
-        h1 = "Agenten, die auf deinen eigenen Daten arbeiten — und mit jedem Auftrag dazugelernt haben."
-        lead = "Statt flüchtiger Chat-Verläufe verbindet Archon OS einen lokalen Obsidian Markdown Vault mit vektorisiertem AnythingLLM/ChromaDB-RAG, Personalakten pro Agent (Wins, Scorecards, Learnings) und kontrollierter Skill-Synthese."
+        h1 = "Archon kennt deine Unterlagen und lernt dazu."
+        lead = "Dokumente, Entscheidungen und Erfahrungen bleiben als lesbare Dateien bei dir und stehen den Spezialisten zur Verfügung."
         body = """
-<h2 class="sec">Die 5 Säulen des Wissens- &amp; Lernsystems</h2>
+<h2 class="sec">So arbeitet das Gedächtnis</h2>
 <div class="feats">
-  <div class="feat"><h3>1. Obsidian Vault als 2nd Brain</h3><p>Alle Projektergebnisse, Dossiers, Radar-Berichte und Entscheidungen landen als saubere Markdown-Dateien in <code>obsidian_vault/</code> (<code>00_HR_Agenten</code>, <code>01_PROJEKTE</code>, <code>02_Wissensbibliothek</code>, <code>04_Radar</code>, <code>05_Content</code>) — lesbar für Mensch und Agent, ohne Vendor-Lock-in.</p></div>
-  <div class="feat"><h3>2. Lokale Wissensdatenbank (AnythingLLM + ChromaDB)</h3><p>Über <code>backend/rag_bridge.py</code> greifen Agenten direkt auf tausende lokal vektorisierte Dokumente (Verträge, PDFs, interne Handbücher, Research-Dossiers) in <code>ChromaDB</code> &amp; <code>AnythingLLM</code> zu. Dein Wissen verlässt niemals deinen Server.</p></div>
-  <div class="feat"><h3>3. Corrective RAG (CRAG) &amp; Hybrid Search</h3><p><code>backend/corrective_rag.py</code> prüft abgerufene Dokumente vor der Antwort gegen einen Relevanz-Schwellenwert (Standard <code>0.45</code>), verwirft Rauschen und formuliert Suchanfragen automatisch um — kombiniert mit Wissensgraph und hybrider Suche.</p></div>
-  <div class="feat"><h3>4. Personalakte, Wins &amp; Agent-Scorecards</h3><p><code>backend/agent_scorecard_engine.py</code> erfasst pro Rolle 8 operative Kennzahlen, 4-Augen-Reviews, Durchlaufzeiten, Wins und Erkenntnisse in <code>memory.db</code> und synchronisiert qualitative Beurteilungen direkt in die Markdown-Personalakte unter <code>00_HR_Agenten/Personalakten/</code>.</p></div>
-  <div class="feat"><h3>5. Self-Improving Agents &amp; Skill-Synthese</h3><p><code>backend/skill_synthesizer.py</code> und Hermes Agent erkennen wiederkehrende erfolgreiche Abläufe, erzeugen daraus neue wiederverwendbare <code>SKILL.md</code>-Entwürfe unter <code>.agents/skills/drafts/</code>, dokumentieren sie in der Personalakte und legen sie zur Freigabe vor.</p></div>
-  <div class="feat"><h3>6. Epistemic Hygiene &amp; Offline AEAD Vault</h3><p><code>backend/epistemic_hygiene.py</code> (M53) erkennt widersprüchliche Preise/Fristen, abgelaufene Vertragsstände und verwaiste Notizen im Vault. Sensibles Langzeitwissen liegt zudem AEAD-verschlüsselt im <code>compartment_vault.db</code> (<code>backend/offline_memory_vault.py</code>) mit ACL-Scopes.</p></div>
+  <div class="feat"><h3>Obsidian Vault als 2nd Brain</h3><p>Alle Projektergebnisse, Dossiers, Radar-Berichte und Entscheidungen landen als saubere Markdown-Dateien in <code>obsidian_vault/</code> (<code>00_HR_Agenten</code>, <code>01_PROJEKTE</code>, <code>02_Wissensbibliothek</code>, <code>04_Radar</code>, <code>05_Content</code>) — lesbar für Mensch und Agent, ohne Vendor-Lock-in.</p></div>
+  <div class="feat"><h3>Lokale Wissensdatenbank (AnythingLLM + ChromaDB)</h3><p>Über <code>backend/rag_bridge.py</code> greifen Agenten direkt auf tausende lokal vektorisierte Dokumente (Verträge, PDFs, interne Handbücher, Research-Dossiers) in <code>ChromaDB</code> &amp; <code>AnythingLLM</code> zu. Die Wissensdatenbank liegt auf deinem Server.</p></div>
+  <div class="feat"><h3>Corrective RAG (CRAG) &amp; Hybrid Search</h3><p><code>backend/corrective_rag.py</code> prüft abgerufene Dokumente vor der Antwort gegen einen Relevanz-Schwellenwert (Standard <code>0.45</code>), verwirft Rauschen und formuliert Suchanfragen automatisch um — kombiniert mit Wissensgraph und hybrider Suche.</p></div>
+  <div class="feat"><h3>Personalakte, Wins &amp; Agent-Scorecards</h3><p><code>backend/agent_scorecard_engine.py</code> erfasst pro Rolle 8 operative Kennzahlen, 4-Augen-Reviews, Durchlaufzeiten, Wins und Erkenntnisse in <code>memory.db</code> und synchronisiert qualitative Beurteilungen direkt in die Markdown-Personalakte unter <code>00_HR_Agenten/Personalakten/</code>.</p></div>
+  <div class="feat"><h3>Self-Improving Agents &amp; Skill-Synthese</h3><p><code>backend/skill_synthesizer.py</code> und Hermes Agent erkennen wiederkehrende erfolgreiche Abläufe, erzeugen daraus neue wiederverwendbare <code>SKILL.md</code>-Entwürfe unter <code>.agents/skills/drafts/</code>, dokumentieren sie in der Personalakte und legen sie zur Freigabe vor.</p></div>
+  <div class="feat"><h3>Epistemic Hygiene &amp; Offline AEAD Vault</h3><p><code>backend/epistemic_hygiene.py</code> (M53) erkennt widersprüchliche Preise/Fristen, abgelaufene Vertragsstände und verwaiste Notizen im Vault. Sensibles Langzeitwissen liegt zudem AEAD-verschlüsselt im <code>compartment_vault.db</code> (<code>backend/offline_memory_vault.py</code>) mit ACL-Scopes.</p></div>
 </div>
 
 <h2 class="sec">Gedächtnis-Ebenen im Vergleich</h2>
@@ -931,17 +919,17 @@ def _page_second_brain(lang: str) -> tuple[str, str, str, str, str, str]:
     title = "2nd Brain, Obsidian Vector RAG, Agent HR Files & Self-Improving Skills — Archon OS"
     desc = "How Archon OS grounds agents on your own vectorized documents using Obsidian Vault, ChromaDB/AnythingLLM RAG, Corrective RAG, Agent Scorecards & Skill Synthesis."
     eyebrow = "2nd Brain, RAG & Self-Evolution"
-    h1 = "Agents grounded on your own data — with persistent memory and self-improving skills."
-    lead = "Instead of ephemeral chat logs, Archon OS combines a local Obsidian Markdown vault with vectorized ChromaDB/AnythingLLM RAG, per-agent HR files (wins, scorecards, learnings), and human-gated skill synthesis."
+    h1 = "Archon knows your documents and keeps learning."
+    lead = "Documents, decisions and lessons learned stay with you as readable files, and your specialists can use them."
     body = """
-<h2 class="sec">Six Pillars of the Knowledge &amp; Self-Evolution Layer</h2>
+<h2 class="sec">How the memory works</h2>
 <div class="feats">
-  <div class="feat"><h3>1. Obsidian Vault as 2nd Brain</h3><p>Project deliverables, research dossiers, radar digests, and boardroom decisions are stored as clean Markdown inside <code>obsidian_vault/</code> (<code>00_HR_Agenten</code>, <code>01_PROJEKTE</code>, <code>02_Wissensbibliothek</code>, <code>04_Radar</code>, <code>05_Content</code>) — readable by both humans and agents with zero lock-in.</p></div>
-  <div class="feat"><h3>2. Local Knowledge Base (AnythingLLM + ChromaDB)</h3><p>Via <code>backend/rag_bridge.py</code>, agents query thousands of locally vectorized company documents (contracts, PDFs, internal manuals, dossiers) stored in <code>ChromaDB</code> &amp; <code>AnythingLLM</code> without sending your knowledge base to cloud vector APIs.</p></div>
-  <div class="feat"><h3>3. Corrective RAG (CRAG) &amp; Hybrid Search</h3><p><code>backend/corrective_rag.py</code> scores retrieved chunks against <code>relevance_threshold</code> (default <code>0.45</code>) before generation, discards noise, and automatically rewrites queries across hybrid search and the local knowledge graph.</p></div>
-  <div class="feat"><h3>4. Agent HR Files, Wins &amp; Scorecards</h3><p><code>backend/agent_scorecard_engine.py</code> tracks 8 operational KPIs, 4-eyes review scores, cycle times, wins, and operator notes per role in <code>memory.db</code>, syncing qualitative assessments into each agent's Markdown HR file.</p></div>
-  <div class="feat"><h3>5. Self-Improving Agents &amp; Skill Synthesis</h3><p><code>backend/skill_synthesizer.py</code> and Hermes Agent detect recurring successful workflows, draft reusable <code>SKILL.md</code> packages under <code>.agents/skills/drafts/</code>, log them in the agent's HR file, and submit them for human approval.</p></div>
-  <div class="feat"><h3>6. Epistemic Hygiene &amp; Offline AEAD Vault</h3><p><code>backend/epistemic_hygiene.py</code> (M53) flags conflicting prices/terms, expired contract dates, and orphaned notes across the vault, while <code>backend/offline_memory_vault.py</code> encrypts sensitive archival memory in <code>compartment_vault.db</code>.</p></div>
+  <div class="feat"><h3>Obsidian Vault as 2nd Brain</h3><p>Project deliverables, research dossiers, radar digests, and boardroom decisions are stored as clean Markdown inside <code>obsidian_vault/</code> (<code>00_HR_Agenten</code>, <code>01_PROJEKTE</code>, <code>02_Wissensbibliothek</code>, <code>04_Radar</code>, <code>05_Content</code>) — readable by both humans and agents with zero lock-in.</p></div>
+  <div class="feat"><h3>Local Knowledge Base (AnythingLLM + ChromaDB)</h3><p>Via <code>backend/rag_bridge.py</code>, agents query thousands of locally vectorized company documents (contracts, PDFs, internal manuals, dossiers) stored in <code>ChromaDB</code> &amp; <code>AnythingLLM</code> without sending your knowledge base to cloud vector APIs.</p></div>
+  <div class="feat"><h3>Corrective RAG (CRAG) &amp; Hybrid Search</h3><p><code>backend/corrective_rag.py</code> scores retrieved chunks against <code>relevance_threshold</code> (default <code>0.45</code>) before generation, discards noise, and automatically rewrites queries across hybrid search and the local knowledge graph.</p></div>
+  <div class="feat"><h3>Agent HR Files, Wins &amp; Scorecards</h3><p><code>backend/agent_scorecard_engine.py</code> tracks 8 operational KPIs, 4-eyes review scores, cycle times, wins, and operator notes per role in <code>memory.db</code>, syncing qualitative assessments into each agent's Markdown HR file.</p></div>
+  <div class="feat"><h3>Self-Improving Agents &amp; Skill Synthesis</h3><p><code>backend/skill_synthesizer.py</code> and Hermes Agent detect recurring successful workflows, draft reusable <code>SKILL.md</code> packages under <code>.agents/skills/drafts/</code>, log them in the agent's HR file, and submit them for human approval.</p></div>
+  <div class="feat"><h3>Epistemic Hygiene &amp; Offline AEAD Vault</h3><p><code>backend/epistemic_hygiene.py</code> (M53) flags conflicting prices/terms, expired contract dates, and orphaned notes across the vault, while <code>backend/offline_memory_vault.py</code> encrypts sensitive archival memory in <code>compartment_vault.db</code>.</p></div>
 </div>
 
 <h2 class="sec">Memory &amp; Knowledge Layers</h2>
@@ -959,6 +947,46 @@ def _page_second_brain(lang: str) -> tuple[str, str, str, str, str, str]:
 </div>
 """
     return title, desc, eyebrow, h1, lead, body
+
+
+GUIDES_FILE = SITE / "i18n" / "guides.json"
+
+
+def _build_guides(base_url: str, lastmod: str) -> None:
+    """Ratgeberseiten (DE/EN) aus site/i18n/guides.json."""
+    guides = json.loads(GUIDES_FILE.read_text(encoding="utf-8"))
+    for slug, langs in guides.items():
+        for lang, g in langs.items():
+            prefix = "de/" if lang == "de" else ""
+            cards = "".join(f'<div class="feat"><h3>{h}</h3>{p}</div>' for h, p in g["sections"])
+            faq = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in g["faq"])
+            more = "".join(
+                f'<li><a href="../{other}/">{entry[lang]["title"].split(" | ")[0]}</a></li>'
+                for other, entry in guides.items()
+                if other != slug
+            )
+            body = (
+                f'<div class="feats">{cards}</div>'
+                f'<h2 class="sec">{"Häufige Fragen" if lang == "de" else "Common questions"}</h2><div class="faq">{faq}</div>'
+                f'<h2 class="sec">{"Weiterlesen" if lang == "de" else "Read more"}</h2><ul class="links">{more}</ul>'
+            )
+            html_out = _render_shell(
+                lang=lang,
+                rel_path=f"{prefix}{slug}/",
+                alt_en_rel=f"{slug}/",
+                alt_de_rel=f"de/{slug}/",
+                title=g["title"],
+                description=g["desc"],
+                eyebrow="",
+                h1=g["h1"],
+                lead=g["lead"],
+                body_html=body,
+                schema_type="TechArticle",
+                base_url=base_url,
+                lastmod=lastmod,
+                faq=g["faq"],
+            )
+            (SITE / prefix / slug / "index.html").write_text(html_out, encoding="utf-8")
 
 
 def build_all(base_url: str, lastmod: str) -> list[tuple[str, str]]:
@@ -992,6 +1020,8 @@ def build_all(base_url: str, lastmod: str) -> list[tuple[str, str]]:
             out_file.parent.mkdir(parents=True, exist_ok=True)
             out_file.write_text(html_out, encoding="utf-8")
             print(f"  sub {lang:>2} -> {out_file.relative_to(ROOT)} ({len(html_out)} Bytes)")
+
+    _build_guides(base_url, lastmod)
 
     # Build all 13 localized AI Boardroom Frameworks catalogs (80 frameworks each, A-Z sorted)
     fw_hreflang_map = {

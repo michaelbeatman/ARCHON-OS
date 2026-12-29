@@ -44,6 +44,17 @@ SITE = ROOT / "site"
 DOCS = ROOT / "docs"
 TEMPLATE = SITE / "index.template.html"
 I18N = SITE / "i18n"
+# Startseite (Umbau 12/2026): eigenes Template + eigene Texte je Sprache.
+HOME_TEMPLATE = SITE / "home.template.html"
+HOME_I18N = I18N / "home"
+VERSION_WORD = {
+    "es": "Versión", "it": "Versione", "ja": "バージョン", "ko": "버전", "nl": "Versie",
+    "pt": "Versão", "ru": "Версия", "zh": "版本", "pl": "Wersja", "tr": "Sürüm",
+}
+HOME_LANGS = ("en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt", "ru", "zh", "pl", "tr")
+# Release mit veröffentlichtem Windows-Installer. Erst anheben, wenn die Datei am
+# neuen GitHub-Release liegt, sonst läuft der Download-Knopf ins Leere.
+WINDOWS_RELEASE = "v0.7.4.1"
 VERSION_FILE = ROOT / "config" / "version.json"
 DEFAULT_BASE_URL = "https://michaelbeatman.github.io/ARCHON-OS/"
 BASE_URL = os.environ.get("ARCHON_SITE_BASE_URL", DEFAULT_BASE_URL).rstrip("/") + "/"
@@ -134,6 +145,7 @@ STRUCTURAL_VARS = {
     "SHOT_TAB_5",
     "SHOT_TAB_6",
     "B2B_EXTRA_HTML",
+    "VIDEO_SECTION_HTML",
 }
 
 PLACEHOLDER_RE = re.compile(r"\{\{([A-Za-z0-9_.]+)\}\}")
@@ -162,6 +174,15 @@ def load_catalogs() -> dict[str, dict[str, str]]:
             raise FileNotFoundError(f"Fehlender Katalog: {path}")
         catalogs[lang] = json.loads(path.read_text(encoding="utf-8"))
     return catalogs
+
+
+def load_home(lang: str) -> dict[str, str]:
+    data: dict[str, str] = json.loads((HOME_I18N / f"{lang}.json").read_text(encoding="utf-8"))
+    return data
+
+
+def windows_download_url() -> str:
+    return f"{REPO_URL}/releases/download/{WINDOWS_RELEASE}/Archon-OS-{WINDOWS_RELEASE}-x64-setup.exe"
 
 
 def doc_href(lang: str) -> str:
@@ -211,8 +232,18 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
     og_img = f"{b}assets/img/og-card-{lang}.png"
     html_lang = LANGS[lang][0]
 
+    home = load_home(lang) if lang in HOME_LANGS else None
     faq_entities = []
-    for key in ("faq.what", "faq.leaks", "faq.costs", "faq.gdpr", "faq.chatbot"):
+    if home:
+        faq_entities = [
+            {
+                "@type": "Question",
+                "name": _plain(home[f"faq.{i}.q"]),
+                "acceptedAnswer": {"@type": "Answer", "text": _plain(home[f"faq.{i}.a"])},
+            }
+            for i in range(1, 7)
+        ]
+    for key in () if home else ("faq.what", "faq.leaks", "faq.costs", "faq.gdpr", "faq.chatbot"):
         m = FAQ_PAIR_RE.search(cat[key])
         if m:
             faq_entities.append({
@@ -224,7 +255,7 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
                 },
             })
 
-    feature_list = [
+    feature_list = [] if home else [
         _plain(cat["features.boardroom"]),
         _plain(cat["features.zeroEgress"]),
         _plain(cat["features.budgetbank"]),
@@ -232,6 +263,9 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
         _plain(cat["features.ledger"]),
         _plain(cat["features.audit"]),
     ]
+
+    if home:
+        feature_list = [f'{_plain(home[f"feat.{i}.h"])}: {_plain(home[f"feat.{i}.p"])}' for i in range(1, 7)]
 
     graph = {
         "@context": "https://schema.org",
@@ -293,7 +327,7 @@ def build_json_ld(lang: str, cat: dict[str, str], version_bare: str, base_url: s
                 "codeRepository": REPO_URL,
                 "programmingLanguage": ["Python", "TypeScript", "JavaScript", "Shell"],
                 "image": og_img,
-                "description": _plain(cat["meta.description"]),
+                "description": _plain((home or cat)["meta.description"]),
                 "author": {"@id": b + "#founder"},
                 "publisher": {"@id": b + "#organization"},
                 "isBasedOn": {
@@ -486,6 +520,33 @@ def build_gov_pillars(lang: str) -> str:
 
 
 
+# Hochformat-Clips (Sprache: Deutsch), deshalb nur auf der deutschen Seite.
+VIDEO_CLIPS_DE = (
+    ("datenschutz", "Datenschutz und EU AI Act", "Zero Egress, Aufsicht durch Menschen, prüfbares Protokoll."),
+    ("kosten", "Kosten und Kontrolle", "Budget mit Grenze, klare Freigaben, belegte Ergebnisse."),
+    ("virtuelle-firma", "Die Firma in der Hosentasche", "Dein Team aus KI-Agenten. Die Handy-App ist in Entwicklung."),
+    ("technik", "Was daran neu ist", "Ein Stecker für alle, Schutz vor versteckten Befehlen, Passkey."),
+)
+
+
+def build_video_section(lang: str) -> str:
+    """Render the four self-hosted portrait clips; empty for languages without own clips."""
+    if lang != "de":
+        return ""
+    cards = "".join(
+        '<figure class="clip"><video controls playsinline preload="none" width="720" height="1280" '
+        f'poster="../assets/video/{slug}.jpg" aria-label="{title}">'
+        f'<source src="../assets/video/{slug}.mp4" type="video/mp4"></video>'
+        f"<figcaption><strong>{title}</strong><span>{text}</span></figcaption></figure>\n"
+        for slug, title, text in VIDEO_CLIPS_DE
+    )
+    return (
+        '<h2 class="sec" id="videos">Archon in einer Minute</h2>\n'
+        f'<div class="clips" data-reveal>\n{cards}</div>\n'
+        '<p class="clips-note">Nachgestellt mit Beispieldaten. Mit Musik, der Text steht im Bild.</p>\n\n    '
+    )
+
+
 def build_b2b_extra(lang: str) -> str:
     """Render the localized TCO table, use-case cards and TOM note below the B2B section."""
     cfg = _sec_for(lang).get("b2b_extra")
@@ -565,7 +626,65 @@ def validate(template: str, catalogs: dict[str, dict[str, str]]) -> list[str]:
     return errors
 
 
+def validate_home() -> list[str]:
+    """Gleiche Keys in allen Sprachen der neuen Startseite, keine leeren Texte."""
+    errors: list[str] = []
+    template = HOME_TEMPLATE.read_text(encoding="utf-8")
+    used = {k for k in PLACEHOLDER_RE.findall(template) if "." in k}
+    for lang in HOME_LANGS:
+        home = load_home(lang)
+        if set(home) != used:
+            errors.append(f"home/{lang}: Keys passen nicht zum Template: {sorted(set(home) ^ used)}")
+        errors.extend(f"home/{lang}:{k}: leer" for k, v in home.items() if not v.strip())
+        errors.extend(f"home/{lang}:{k}: bloßes '&'" for k, v in home.items() if BARE_AMP_RE.search(v))
+    return errors
+
+
+def render_home(lang: str, base_url: str | None = None) -> str:
+    """Startseite im neuen Aufbau (HOME_LANGS)."""
+    b = (base_url or BASE_URL).rstrip("/") + "/"
+    html = HOME_TEMPLATE.read_text(encoding="utf-8")
+    for key, value in load_home(lang).items():
+        html = html.replace("{{" + key + "}}", value)
+    arch, gdpr, compare, frameworks, agents, memory = _subpage_prefix(lang)
+    version, version_bare = ssot_version()
+    video = build_video_section(lang)
+    manual = "ARCHON_OS_SYSTEM_HANDBUCH_2026.pdf" if lang == "de" else "ARCHON_OS_SYSTEM_MANUAL_2026_EN.pdf"
+    replacements = {
+        "LANG": LANGS[lang][0],
+        "BASE": "" if lang == "en" else "../",
+        "CANONICAL": canonical(lang, b),
+        "HREFLANG": hreflang_tags(b),
+        "LANG_OPTIONS": lang_options(lang),
+        "DOC_HREF": doc_href(lang),
+        "OG_LOCALE": OG_LOCALES[lang],
+        "OG_IMAGE_URL": f"{b}assets/img/og-card-{lang}.png",
+        "JSON_LD": build_json_ld(lang, {}, version_bare, b),
+        "VIDEO_SECTION_HTML": f'<section class="videos"><div class="wrap">\n{video}</div></section>' if video else "",
+        "SHOT_LANG": "de" if lang == "de" else "en",
+        "DAVINCI_VERT_UNDERLAYER_SVG": build_davinci_vertical_underlayer_svg(),
+        "DAVINCI_VERT_OVERLAY_SVG": build_davinci_vertical_overlay_svg(),
+        "DOWNLOAD_URL": windows_download_url(),
+        "DL_VERSION": f"{VERSION_WORD.get(lang, 'Version')} {WINDOWS_RELEASE.lstrip('v')}",
+        "HREF_ARCH": arch,
+        "HREF_GDPR": gdpr,
+        "HREF_COMPARE": compare,
+        "HREF_FRAMEWORKS": frameworks,
+        "HREF_AGENTS": agents,
+        "HREF_MEMORY": memory,
+        "MANUAL_URL": f"https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/{manual}",
+    }
+    for name, value in replacements.items():
+        html = html.replace("{{" + name + "}}", value)
+    leftover = PLACEHOLDER_RE.findall(html)
+    if leftover:
+        raise ValueError(f"home/{lang}: unaufgelöste Platzhalter: {sorted(set(leftover))}")
+    return html
+
+
 def render(template: str, lang: str, cat: dict[str, str], base_url: str | None = None) -> str:
+    if lang in HOME_LANGS:
+        return render_home(lang, base_url)
     b = (base_url or BASE_URL).rstrip("/") + "/"
     html = template
     for key, value in cat.items():
@@ -585,6 +704,7 @@ def render(template: str, lang: str, cat: dict[str, str], base_url: str | None =
         "OG_IMAGE_URL": f"{b}assets/img/og-card-{lang}.png",
         "JSON_LD": build_json_ld(lang, cat, version_bare, b),
         "B2B_EXTRA_HTML": build_b2b_extra(lang),
+        "VIDEO_SECTION_HTML": build_video_section(lang),
         "DAVINCI_VERT_UNDERLAYER_SVG": build_davinci_vertical_underlayer_svg(),
         "DAVINCI_VERT_OVERLAY_SVG": build_davinci_vertical_overlay_svg(),
         "DAVINCI_WHEEL_UNDERLAYER_SVG": build_davinci_underlayer_svg(),
@@ -747,7 +867,7 @@ def build_llms_txt(base_url: str, version: str) -> str:
 - [GDPR / DSGVO & Zero-Egress (EN)]({b}gdpr-zero-egress/): Fail-closed internal Docker network isolation, EU AI Act risk registry, GoBD export
 - [DSGVO & Zero-Egress (DE)]({b}de/dsgvo-zero-egress/): Datenresidenz ohne Cloud-Abfluss, EU AI Act Art. 50/Annex III & GoBD-Dokumentation
 - [Framework Comparison (EN)]({b}compare/): Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify
-- [Systemvergleich (DE)]({b}de/vergleich/): Objektiver Enterprise-Vergleich (Archon OS vs. LangGraph, CrewAI, AutoGen, n8n, Dify)
+- [Systemvergleich (DE)]({b}de/vergleich/): Vergleich (Archon OS vs. LangGraph, CrewAI, Microsoft Agent Framework, n8n, Dify)
 - [AI Boardroom — 80 Frameworks (EN)]({b}boardroom-frameworks/): Structured multi-perspective debate frameworks catalog — all 80 methodologies sorted A–Z (also localized in DE, ES, FR, IT, JA, KO, NL, PT, RU, ZH at `/<lang>/boardroom-frameworks/`)
 - [AI Boardroom — 80 Frameworks (DE)]({b}de/boardroom-frameworks/): Alle 80 strukturierten Decision-Engine-Methodiken alphabetisch durchsuchbar
 - [72 Agent Profiles (EN)]({b}specialists/): Alphabetical, filterable directory of all 72 agent profiles across 8 domains
@@ -783,6 +903,51 @@ def build_llms_txt(base_url: str, version: str) -> str:
 """
 
 
+def render_share_pages(base_url: str) -> dict[Path, str]:
+    """Links zum Teilen mit eigenem Vorschaubild (site/i18n/share.json), führen auf die deutsche Startseite."""
+    pages: dict[Path, str] = {}
+    for slug, card in json.loads((I18N / "share.json").read_text(encoding="utf-8")).items():
+        url = f"{base_url.rstrip('/')}/de/{slug}/"
+        img = f"{base_url.rstrip('/')}/assets/img/share-{slug}.png"
+        title = card["h1"].replace("<br>", " ")
+        # Weiterleitung nur per Skript: LinkedIn führt keins aus und liest deshalb diese Vorschau.
+        pages[SITE / "de" / slug / "index.html"] = f"""<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} | Archon OS</title>
+<meta name="description" content="{card["description"]}">
+<meta name="robots" content="noindex, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Archon OS">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="{url}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{card["description"]}">
+<meta property="og:image" content="{img}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Archon OS: {title}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{img}">
+<link rel="icon" type="image/webp" href="../../archon_hand.webp">
+<link rel="stylesheet" href="../../assets/home.css">
+<script>location.replace("../" + location.search);</script>
+</head>
+<body>
+<main class="wrap" style="padding-block: 4rem">
+<h1>{card["h1"]}</h1>
+<p style="margin-block: 1.5rem">{card["description"]}</p>
+<p><a class="btn primary" href="../">Zu Archon OS</a></p>
+</main>
+</body>
+</html>
+"""
+    return pages
+
+
 def main(argv: list[str]) -> int:
     check_only = "--check" in argv
     base_url = BASE_URL
@@ -792,7 +957,7 @@ def main(argv: list[str]) -> int:
 
     template = TEMPLATE.read_text(encoding="utf-8")
     catalogs = load_catalogs()
-    errors = validate(template, catalogs)
+    errors = validate(template, catalogs) + validate_home()
     if errors:
         print("Validierung fehlgeschlagen:", file=sys.stderr)
         for error in errors:
@@ -801,7 +966,12 @@ def main(argv: list[str]) -> int:
 
     rendered = {lang: render(template, lang, catalogs[lang], base_url) for lang in LANGS}
 
+    share_pages = render_share_pages(base_url)
+
     if check_only:
+        for path, html in share_pages.items():
+            if not path.is_file() or path.read_text(encoding="utf-8") != html:
+                errors.append(f"{path} ist nicht aktuell (Generator ausführen)")
         for lang, html in rendered.items():
             path = output_path(lang)
             if not path.is_file() or path.read_text(encoding="utf-8") != html:
@@ -819,6 +989,10 @@ def main(argv: list[str]) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(html, encoding="utf-8")
         print(f"  {lang:>2} -> {path.relative_to(ROOT)} ({len(html)} Bytes)")
+
+    for path, html in share_pages.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(html, encoding="utf-8")
 
     # Build Phase 3 SEO/GEO subpages if module is available
     subpage_pairs: list[tuple[str, str]] = []
@@ -838,10 +1012,12 @@ def main(argv: list[str]) -> int:
     (SITE / "llms.txt").write_text(llms, encoding="utf-8")
     (SITE / "sitemap.xml").write_text(sitemap, encoding="utf-8")
 
+    home_en = load_home("en")
     llms_full = llms + "\n\n## Full Text Reference (EN)\n\n" + "\n\n".join(
-        f"### {key}\n\n" + _qa_pair(_plain(catalogs['en'][key]))
-        for key in ("hero.headline", "hero.subline", "faq.what", "faq.leaks",
-                    "faq.costs", "faq.gdpr", "faq.chatbot", "b2b.section", "status.text")
+        [_plain(home_en["hero.h1"].replace("<br>", " ")) + "\n" + _plain(home_en["hero.lead"])]
+        + [f'### {_plain(home_en[f"feat.{i}.h"])}\n\n{_plain(home_en[f"feat.{i}.p"])}' for i in range(1, 7)]
+        + [f'### {_plain(home_en["data.zero.h"])}\n\n{_plain(home_en["data.zero.p"])}']
+        + [f'Q: {_plain(home_en[f"faq.{i}.q"])}\nA: {_plain(home_en[f"faq.{i}.a"])}' for i in range(1, 7)]
     ) + "\n"
     (SITE / "llms-full.txt").write_text(llms_full, encoding="utf-8")
 

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // 1. Theme toggle (persisted dark/light override, defaults to obsidian dark)
+  // 1. Theme toggle (persisted dark/light override, hell ist Standard)
   var root = document.documentElement;
   root.classList.add("js");
   var announce = function (msg) {
@@ -22,7 +22,7 @@
     var syncLabel = function () {
       var cur = root.getAttribute("data-theme");
       if (!cur) {
-        cur = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        cur = "light";
       }
       themeBtn.textContent = themeBtn.getAttribute(cur === "dark" ? "data-light" : "data-dark") || (cur === "dark" ? "Light" : "Dark");
       themeBtn.setAttribute("aria-label", cur === "dark"
@@ -33,7 +33,7 @@
     themeBtn.addEventListener("click", function () {
       var cur = root.getAttribute("data-theme");
       if (!cur) {
-        cur = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        cur = "light";
       }
       var next = cur === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
@@ -197,7 +197,7 @@
   var applyThemeImages = function () {
     var theme = root.getAttribute("data-theme");
     if (!theme) {
-      theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      theme = "light";
     }
     themeImages.forEach(function (img) {
       var target = img.getAttribute(theme === "light" ? "data-theme-light" : "data-theme-dark");
@@ -205,8 +205,6 @@
     });
   };
   applyThemeImages();
-  var themeQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
-  if (themeQuery && themeQuery.addEventListener) themeQuery.addEventListener("change", applyThemeImages);
 
   // 8. Hero Quickstart Copy (mit Fallback ohne Clipboard-API)
   var copyCmdBtn = document.querySelector("[data-copy-cmd]");
@@ -299,5 +297,68 @@
         applyFilter();
       });
     });
+  }
+})();
+
+/* Hochformat-Clips: immer nur einer spielt */
+(function () {
+  var clips = document.querySelectorAll('.clip video');
+  clips.forEach(function (v) {
+    v.addEventListener('play', function () {
+      clips.forEach(function (o) { if (o !== v) o.pause(); });
+    });
+  });
+})();
+
+/* Startseite: Link vom Handy an den eigenen Rechner schicken (Teilen-Menü, sonst Mail) */
+(function () {
+  var link = document.querySelector("[data-share]");
+  if (!link || !navigator.share) return;
+  link.addEventListener("click", function (e) {
+    e.preventDefault();
+    navigator.share({ title: document.title, url: location.href.split("#")[0] }).catch(function () {});
+  });
+})();
+
+/* Startseite: Uhrwerk läuft beim Scrollen schneller und ruht außerhalb des Bildes, Schalter klappt beim Erreichen um */
+(function () {
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var works = document.querySelector(".works");
+  if (works && !reduced && works.getAnimations && window.IntersectionObserver) {
+    var gears = works.getAnimations({ subtree: true });
+    var hands = document.querySelector(".hands");
+    var speed = 1, target = 1, lastY = window.scrollY, running = false;
+    var step = function () {
+      if (!running) return;
+      var y = window.scrollY;
+      target = 1 + Math.min(Math.abs(y - lastY) * 0.5, 14);
+      lastY = y;
+      speed += (target - speed) * (target > speed ? 0.25 : 0.04);
+      gears.forEach(function (a) { a.playbackRate = speed; });
+      window.requestAnimationFrame(step);
+    };
+    new IntersectionObserver(function (entries) {
+      var visible = entries[0].isIntersecting;
+      if (visible === running) return;
+      running = visible;
+      gears.forEach(function (a) { if (visible) a.play(); else a.pause(); });
+      if (visible) { lastY = window.scrollY; window.requestAnimationFrame(step); }
+    }).observe(works);
+    gears.forEach(function (a) { a.pause(); });
+    if (hands) {
+      new IntersectionObserver(function (entries) {
+        hands.classList.toggle("rest", !entries[0].isIntersecting);
+      }).observe(hands);
+    }
+    var toggle = document.querySelector(".zero .switch");
+    if (toggle) {
+      toggle.classList.add("off");
+      var io = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        toggle.classList.remove("off");
+        io.disconnect();
+      }, { threshold: 1, rootMargin: "0px 0px -18% 0px" });
+      io.observe(toggle);
+    }
   }
 })();

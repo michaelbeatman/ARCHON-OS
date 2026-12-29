@@ -2,7 +2,8 @@
 
 Static GitHub Pages site generated from a single source of truth:
 
-- `site/index.template.html` — Landing page template (13 languages)
+- `site/home.template.html`, `site/i18n/home/<lang>.json`, `site/assets/home.css` — Landing page (all 13 languages). Wording rules: `AGENTS.md`, section „Texte der Website“
+- `site/index.template.html` — Previous landing page template, no longer rendered
 - `site/i18n/<lang>.json` — Localized translation catalogs (`en`, `de`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt`, `ru`, `zh`)
 - `site/assets/site.css` & `site/assets/site.js` — Horological Copperplate × Enterprise Telemetry design system, self-hosted `Geist` / `Geist Mono` fonts, interactive Cockpit switcher, dark/light theme toggle
 - `scripts/site_svg_assets.py` — Mathematically meshing animated Copperplate Clockwork, Vault Lock & Zero-Egress circuit SVGs
@@ -31,3 +32,9 @@ python scripts/build_site_i18n.py --base-url https://archon-os.dev/
 ## Fallback Backup
 
 The previous site snapshot before the Phase 1–3 upgrade is stored at `backups/site_fallback_20261126/`.
+
+## Aufbau der Stile
+
+- `assets/home.css`: Startseite DE/EN und Grundlage für alle Unterseiten. `assets/sub.css`: Unterseiten, Ratgeber, Impressum, Datenschutz.
+- `assets/site.css`: nur noch die alten Startseiten der übrigen Sprachen.
+- Ratgeberseiten (`erp-ai-agents` usw.) entstehen aus `i18n/guides.json`, nicht von Hand ändern.

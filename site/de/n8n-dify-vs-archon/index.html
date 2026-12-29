@@ -5,102 +5,160 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Archon OS vs n8n und Dify | Automatisierung vs Governance</title>
 <meta name="description" content="Vergleiche n8n und Dify mit der policy-gesteuerten Agentenausführung, Freigaben und ERP-Prozesssteuerung von Archon OS.">
+<meta name="author" content="Michael Keller (Michael Beatman)">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/">
 <link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/">
 <link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/">
-<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/n8n-dify-vs-archon/">
+<link rel="icon" type="image/webp" href="../../archon_hand.webp">
+<link rel="preload" href="../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/home.css">
+<link rel="stylesheet" href="../../assets/sub.css">
 <meta property="og:type" content="article">
+<meta property="og:site_name" content="Archon OS">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/">
 <meta property="og:title" content="Archon OS vs n8n und Dify | Automatisierung vs Governance">
 <meta property="og:description" content="Vergleiche n8n und Dify mit der policy-gesteuerten Agentenausführung, Freigaben und ERP-Prozesssteuerung von Archon OS.">
-<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/">
+<meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-de.png">
+<meta property="og:image:secure_url" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-de.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Archon OS: Dein KI-Team. Auf deinem Rechner. Unter deiner Kontrolle.">
+<meta name="twitter:image:width" content="1200">
+<meta name="twitter:image:height" content="630">
+<meta name="twitter:image:alt" content="Archon OS: Dein KI-Team. Auf deinem Rechner. Unter deiner Kontrolle.">
+<meta property="article:published_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:modified_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:author" content="Michael Keller (Michael Beatman)">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Archon OS vs n8n und Dify | Automatisierung vs Governance">
 <meta name="twitter:description" content="Vergleiche n8n und Dify mit der policy-gesteuerten Agentenausführung, Freigaben und ERP-Prozesssteuerung von Archon OS.">
-<style>
-:root{--bg:#07090c;--fg:#eef2f6;--muted:#9aa4b2;--card:#11161c;--line:#24303c;--accent:#d9b86a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Segoe UI,Arial,sans-serif;line-height:1.55}
-.wrap{max-width:900px;margin:0 auto;padding:0 24px}header{border-bottom:1px solid var(--line);padding:22px 0;font-size:14px}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-.hero{padding:80px 0 48px;border-bottom:1px solid var(--line)}
-h1{font-size:2.4rem;line-height:1.12;margin:0 0 18px;font-weight:500;max-width:760px}
-.lead{font-size:1.1rem;color:var(--muted);max-width:720px}
-section{padding:40px 0;border-bottom:1px solid var(--line)}
-h2{font-size:1.3rem;font-weight:600;margin:0 0 12px}p{color:var(--muted)}
-.faq h3{font-size:1rem;margin:24px 0 6px;color:var(--fg)}
-.cta{padding:56px 0;text-align:center}
-.btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);padding:12px 22px;border-radius:6px;font-weight:600}
-footer{padding:28px 0;color:var(--muted);font-size:0.85rem}
-</style>
-<script type="application/ld+json">{
+<meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-de.png">
+<script type="application/ld+json">
+{
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "SoftwareApplication",
-      "@id": "https://michaelbeatman.github.io/ARCHON-OS/#software",
-      "name": "Archon OS",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Docker amd64 / arm64",
-      "softwareVersion": "0.6.8.2",
-      "license": "https://opensource.org/licenses/MIT",
-      "url": "https://michaelbeatman.github.io/ARCHON-OS/",
-      "description": "Vergleiche n8n und Dify mit der policy-gesteuerten Agentenausführung, Freigaben und ERP-Prozesssteuerung von Archon OS."
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Archon OS",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/de/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "n8n verbindet Systeme. Archon entscheidet mit dir, was laufen darf.",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/#article",
+      "headline": "n8n verbindet Systeme. Archon entscheidet mit dir, was laufen darf.",
+      "name": "Archon OS vs n8n und Dify | Automatisierung vs Governance",
+      "description": "Vergleiche n8n und Dify mit der policy-gesteuerten Agentenausführung, Freigaben und ERP-Prozesssteuerung von Archon OS.",
+      "inLanguage": "de",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/",
+      "dateModified": "2026-12-28",
+      "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-de.png",
+      "author": {
+        "@type": "Person",
+        "name": "Michael Keller",
+        "alternateName": "Michael Beatman",
+        "url": "https://github.com/michaelbeatman",
+        "sameAs": [
+          "https://github.com/michaelbeatman",
+          "https://www.linkedin.com/in/michael-keller-a43b6611b/"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Archon OS",
+        "url": "https://michaelbeatman.github.io/ARCHON-OS/"
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "@id": "https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/#software",
+        "name": "Archon OS",
+        "softwareVersion": "0.7.4.1"
+      }
     },
     {
       "@type": "FAQPage",
-      "@id": "https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/#faq",
-      "inLanguage": "de",
       "mainEntity": [
         {
           "@type": "Question",
           "name": "Ersetzt Archon OS n8n?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nein. Es integriert n8n-Webhooks und Workflows; n8n bleibt für System-zu-System-Automatisierung nützlich."
+            "text": "Nein. Beide arbeiten zusammen."
           }
         },
         {
           "@type": "Question",
-          "name": "Kann n8n Archon OS triggern?",
+          "name": "Kann n8n Archon OS starten?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Webhook-Nodes können governte Workflows auslösen, und n8n-JSON lässt sich in die Vorlagenbibliothek importieren."
+            "text": "Ja, über Webhooks. n8n-Abläufe kannst du auch als Vorlage importieren."
           }
         },
         {
           "@type": "Question",
-          "name": "Wie sieht es mit Freigaben aus?",
+          "name": "Für wen lohnt sich das?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Archon OS nutzt Passkey-HITL und Vier-Augen-Gates statt eines einfachen Klick-zu-Freigeben."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Ist das auch außerhalb der IT relevant?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja. Finance, Einkauf und Compliance steuern damit Agentenaktionen bei Verträgen, Rechnungen und Budgets."
+            "text": "Für alle, die KI an Verträge, Rechnungen oder Budgets lassen und dabei die Kontrolle behalten wollen."
           }
         }
       ]
     }
   ]
-}</script>
+}
+</script>
 </head>
-<body>
-<div class="wrap">
-<header><a href="https://michaelbeatman.github.io/ARCHON-OS/de/">Archon OS</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/enterprise-agent-os/">Enterprise Agent Os</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/">Zero Egress Alternative</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/crewai-langgraph-vs-archon/">Crewai Langgraph Vs Archon</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/">Erp Ai Agents</a></header>
-<div class="hero"><h1>Automatisierung bewegt Arbeit. Governance erlaubt sie.</h1><p class="lead">n8n und Dify verbinden Systeme. Archon OS ergänzt die Entscheidungsebene, bevor ein Agent Geld, Verträge oder Kundendaten berührt.</p></div>
-<section><h2>Zwei unterschiedliche Aufgaben</h2><p>Automatisierungstools bewegen Payloads zwischen Diensten. Archon OS entscheidet, ob eine Aktion laufen darf, mit welchem Budget und wessen Freigabe.</p></section>
-<section><h2>Menschliche Freigaben mit Beweis</h2><p>Passkey-HITL, befristete Warrants und ein Vier-Augen-Kanban-Gate machen Freigaben kryptografisch und nachvollziehbar statt eines UI-Klicks.</p></section>
-<section><h2>ERP-Kette inklusive</h2><p>CRM, Verträge, Rechnungen, ZUGFeRD und Mahnwesen laufen als eine governte Kette, mit mandantengetrennten Datenbanken und atomaren Nummernkreisen.</p></section>
-<section><h2>Zusammen besser</h2><p>n8n-Webhooks und Workflow-Vorlagen werden unterstützt. Nutze n8n für die Verrohrung und Archon OS für Policy, Beweise und ERP-Kontrollen.</p></section>
-<section><h2>Häufige Fragen</h2><div class="faq"><h3>Ersetzt Archon OS n8n?</h3><p>Nein. Es integriert n8n-Webhooks und Workflows; n8n bleibt für System-zu-System-Automatisierung nützlich.</p></div>
-<div class="faq"><h3>Kann n8n Archon OS triggern?</h3><p>Ja. Webhook-Nodes können governte Workflows auslösen, und n8n-JSON lässt sich in die Vorlagenbibliothek importieren.</p></div>
-<div class="faq"><h3>Wie sieht es mit Freigaben aus?</h3><p>Archon OS nutzt Passkey-HITL und Vier-Augen-Gates statt eines einfachen Klick-zu-Freigeben.</p></div>
-<div class="faq"><h3>Ist das auch außerhalb der IT relevant?</h3><p>Ja. Finance, Einkauf und Compliance steuern damit Agentenaktionen bei Verträgen, Rechnungen und Budgets.</p></div></section>
-<div class="cta"><a class="btn" href="https://michaelbeatman.github.io/ARCHON-OS/de/">Zur Landingpage</a></div>
-<footer>MIT · self-hosted · pre-1.0 · decision support, not licensed advice</footer>
-</div>
+<body data-copy="Kopieren" data-copied="Kopiert">
+<a class="skip-link" href="#main">Zum Inhalt springen</a>
+<div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../de/"><img src="../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menü</button>
+    <nav id="main-nav" aria-label="Hauptnavigation"><a href="../../de/">Startseite</a><a href="../../de/architektur/">Architektur</a><a href="../../de/dsgvo-zero-egress/">DSGVO</a><a href="../../de/vergleich/">Vergleich</a><a href="../../de/boardroom-frameworks/">Methoden</a><a href="../../de/spezialisten/">Spezialisten</a><a href="../../n8n-dify-vs-archon/" class="lang-switch">EN · English</a><button type="button" class="theme-btn" data-theme-toggle data-light="Hell" data-dark="Dunkel" data-toggle-light-label="Zur hellen Ansicht wechseln" data-toggle-dark-label="Zur dunklen Ansicht wechseln" data-theme-on-light="Helle Ansicht an" data-theme-on-dark="Dunkle Ansicht an">Dunkel</button></nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="sub-hero">
+    <div class="wrap">
+      <div>
+        <h1>n8n verbindet Systeme. Archon entscheidet mit dir, was laufen darf.</h1>
+        <p class="lead">n8n und Dify sind stark, wenn Daten von A nach B sollen. Archon OS prüft Budget und Freigabe, bevor ein Agent Geld, Verträge oder Kundendaten berührt.</p>
+        <div class="cta">
+          <a class="btn primary" href="../../de/#start">Loslegen</a>
+          <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" rel="noopener">Auf GitHub ansehen</a>
+        </div>
+      </div>
+      <div class="plate" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div class="wrap sub-body">
+    <div class="feats"><div class="feat"><h3>Zwei verschiedene Aufgaben</h3><p>Automatisierung bewegt Daten zwischen Diensten. Archon klärt vorher, ob eine Aktion laufen darf, mit welchem Budget und wer sie freigibt.</p></div><div class="feat"><h3>Freigaben, die zählen</h3><p>Besonders riskante Schritte bestätigst du mit Fingerabdruck, Gesicht oder PIN. Auf Wunsch prüft eine zweite Person mit.</p></div><div class="feat"><h3>Zusammen am stärksten</h3><p>n8n lässt sich direkt anbinden. Nutze n8n für die Verbindungen und Archon für Budget, Freigabe und Nachweis.</p></div></div><h2 class="sec">Häufige Fragen</h2><div class="faq"><details><summary>Ersetzt Archon OS n8n?</summary><p>Nein. Beide arbeiten zusammen.</p></details><details><summary>Kann n8n Archon OS starten?</summary><p>Ja, über Webhooks. n8n-Abläufe kannst du auch als Vorlage importieren.</p></details><details><summary>Für wen lohnt sich das?</summary><p>Für alle, die KI an Verträge, Rechnungen oder Budgets lassen und dabei die Kontrolle behalten wollen.</p></details></div><h2 class="sec">Weiterlesen</h2><ul class="links"><li><a href="../enterprise-agent-os/">Self-hosted Enterprise Agent OS</a></li><li><a href="../erp-ai-agents/">KI-Agenten für ERP, Rechnungswesen und GoBD</a></li><li><a href="../zero-egress-alternative/">Zero-Egress-Alternative für DSGVO-kritische KI</a></li><li><a href="../crewai-langgraph-vs-archon/">Archon OS vs CrewAI und LangGraph</a></li></ul>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="../../de/">Startseite</a> <a href="../../impressum/">Impressum</a> <a href="../../datenschutz/">Datenschutz</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/LICENSE">MIT-Lizenz</a> <a href="https://www.linkedin.com/in/michael-keller-a43b6611b/" rel="noopener me">LinkedIn</a> <a href="mailto:archon.os.system@gmail.com">archon.os.system@gmail.com</a></p>
+  </div>
+</footer>
+<script src="../../assets/site.js" defer></script>
 </body>
 </html>

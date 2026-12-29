@@ -118,6 +118,8 @@ _archive_legacy/
 test_logs.txt
 test_output.html
 *.png
+!site/assets/img/og-card*.png
+!site/assets/img/share-*.png
 !site/assets/social-preview.png
 !static/img/**
 !static/avatars/**

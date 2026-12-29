@@ -43,3 +43,16 @@ Wenn Kernmodule in **Archon OS** verbessert oder erweitert werden, müssen zusta
 2. Bei ARCX-/Manifest-Änderungen `python scripts/build_nexus_registry.py` ausführen.
 3. `pytest tests/test_hermes_plugins_m126.py tests/test_arcx_standard.py` grün fahren.
 
+---
+
+## TEXTE DER WEBSITE (`site/`)
+
+Entscheidung von Michael (29.12.2026): Auf der Startseite stehen **keine vorsorglichen Rechtsvorbehalte**. Bitte nicht wieder einbauen, auch nicht „zur Sicherheit“.
+
+- Die Frage nach der DSGVO wird genau einmal beantwortet, in den Häufigen Fragen. Überschrift, Einstieg, Abzeichen und Funktionstexte bleiben frei von Klammern wie „(konformer Betrieb konfigurationsabhängig)“.
+- „DSGVO-konform“ wird nirgends als Eigenschaft versprochen, auch nicht auf Vorschaubildern.
+- Was eine Funktion heute kann oder nicht kann, steht ehrlich und einmal an der passenden Stelle (zum Beispiel: Zero Egress ist ab Werk aus). Beworben wird nur, was im Code wirkt.
+- Impressum, Datenschutzerklärung, Lizenz und der Link zum Haftungsausschluss im Fuß bleiben.
+- Bilder und Skripte nie von fremden Servern laden, das sagt die Datenschutzerklärung zu.
+
+Die Texte liegen in `site/i18n/home/*.json`, geprüft von `tests/test_site_home.py`.

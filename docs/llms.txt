@@ -20,7 +20,7 @@
 - [GDPR / DSGVO & Zero-Egress (EN)](https://michaelbeatman.github.io/ARCHON-OS/gdpr-zero-egress/): Fail-closed internal Docker network isolation, EU AI Act risk registry, GoBD export
 - [DSGVO & Zero-Egress (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/dsgvo-zero-egress/): Datenresidenz ohne Cloud-Abfluss, EU AI Act Art. 50/Annex III & GoBD-Dokumentation
 - [Framework Comparison (EN)](https://michaelbeatman.github.io/ARCHON-OS/compare/): Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify
-- [Systemvergleich (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/vergleich/): Objektiver Enterprise-Vergleich (Archon OS vs. LangGraph, CrewAI, AutoGen, n8n, Dify)
+- [Systemvergleich (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/vergleich/): Vergleich (Archon OS vs. LangGraph, CrewAI, Microsoft Agent Framework, n8n, Dify)
 - [AI Boardroom — 80 Frameworks (EN)](https://michaelbeatman.github.io/ARCHON-OS/boardroom-frameworks/): Structured multi-perspective debate frameworks catalog — all 80 methodologies sorted A–Z (also localized in DE, ES, FR, IT, JA, KO, NL, PT, RU, ZH at `/<lang>/boardroom-frameworks/`)
 - [AI Boardroom — 80 Frameworks (DE)](https://michaelbeatman.github.io/ARCHON-OS/de/boardroom-frameworks/): Alle 80 strukturierten Decision-Engine-Methodiken alphabetisch durchsuchbar
 - [72 Agent Profiles (EN)](https://michaelbeatman.github.io/ARCHON-OS/specialists/): Alphabetical, filterable directory of all 72 agent profiles across 8 domains

@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- **Neue Startseite der Website (Deutsch und Englisch):** kürzer, hell, mit Windows-Download, Clips und aktuellen Bildschirmfotos. Nicht belegte Aussagen und doppelte Rechtsvorbehalte sind entfernt, das Abzeichen eines fremden Servers ebenfalls.
+- **Neue Startseite der Website (alle 13 Sprachen):** kürzer, hell, mit Windows-Download, Clips und aktuellen Bildschirmfotos. Nicht belegte Aussagen und doppelte Rechtsvorbehalte sind entfernt, das Abzeichen eines fremden Servers ebenfalls. Der Anbietervergleich ist neu geprüft und mit Quellen belegt.
 
 ## [v0.7.4.1] — 2026-12-28
 

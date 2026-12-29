@@ -44,11 +44,14 @@ SITE = ROOT / "site"
 DOCS = ROOT / "docs"
 TEMPLATE = SITE / "index.template.html"
 I18N = SITE / "i18n"
-# Neue Startseite (Umbau 12/2026): eigenes Template + eigene Texte. Sprachen, die
-# hier fehlen, nutzen bis zur Übersetzung weiter index.template.html.
+# Startseite (Umbau 12/2026): eigenes Template + eigene Texte je Sprache.
 HOME_TEMPLATE = SITE / "home.template.html"
 HOME_I18N = I18N / "home"
-HOME_LANGS = ("de", "en")
+VERSION_WORD = {
+    "es": "Versión", "it": "Versione", "ja": "バージョン", "ko": "버전", "nl": "Versie",
+    "pt": "Versão", "ru": "Версия", "zh": "版本", "pl": "Wersja", "tr": "Sürüm",
+}
+HOME_LANGS = ("en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt", "ru", "zh", "pl", "tr")
 # Release mit veröffentlichtem Windows-Installer. Erst anheben, wenn die Datei am
 # neuen GitHub-Release liegt, sonst läuft der Download-Knopf ins Leere.
 WINDOWS_RELEASE = "v0.7.4.1"
@@ -658,11 +661,11 @@ def render_home(lang: str, base_url: str | None = None) -> str:
         "OG_IMAGE_URL": f"{b}assets/img/og-card-{lang}.png",
         "JSON_LD": build_json_ld(lang, {}, version_bare, b),
         "VIDEO_SECTION_HTML": f'<section class="videos"><div class="wrap">\n{video}</div></section>' if video else "",
-        "SHOT_LANG": lang,
+        "SHOT_LANG": "de" if lang == "de" else "en",
         "DAVINCI_VERT_UNDERLAYER_SVG": build_davinci_vertical_underlayer_svg(),
         "DAVINCI_VERT_OVERLAY_SVG": build_davinci_vertical_overlay_svg(),
         "DOWNLOAD_URL": windows_download_url(),
-        "DL_VERSION": f"Version {WINDOWS_RELEASE.lstrip('v')}",
+        "DL_VERSION": f"{VERSION_WORD.get(lang, 'Version')} {WINDOWS_RELEASE.lstrip('v')}",
         "HREF_ARCH": arch,
         "HREF_GDPR": gdpr,
         "HREF_COMPARE": compare,
@@ -864,7 +867,7 @@ def build_llms_txt(base_url: str, version: str) -> str:
 - [GDPR / DSGVO & Zero-Egress (EN)]({b}gdpr-zero-egress/): Fail-closed internal Docker network isolation, EU AI Act risk registry, GoBD export
 - [DSGVO & Zero-Egress (DE)]({b}de/dsgvo-zero-egress/): Datenresidenz ohne Cloud-Abfluss, EU AI Act Art. 50/Annex III & GoBD-Dokumentation
 - [Framework Comparison (EN)]({b}compare/): Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify
-- [Systemvergleich (DE)]({b}de/vergleich/): Objektiver Enterprise-Vergleich (Archon OS vs. LangGraph, CrewAI, AutoGen, n8n, Dify)
+- [Systemvergleich (DE)]({b}de/vergleich/): Vergleich (Archon OS vs. LangGraph, CrewAI, Microsoft Agent Framework, n8n, Dify)
 - [AI Boardroom — 80 Frameworks (EN)]({b}boardroom-frameworks/): Structured multi-perspective debate frameworks catalog — all 80 methodologies sorted A–Z (also localized in DE, ES, FR, IT, JA, KO, NL, PT, RU, ZH at `/<lang>/boardroom-frameworks/`)
 - [AI Boardroom — 80 Frameworks (DE)]({b}de/boardroom-frameworks/): Alle 80 strukturierten Decision-Engine-Methodiken alphabetisch durchsuchbar
 - [72 Agent Profiles (EN)]({b}specialists/): Alphabetical, filterable directory of all 72 agent profiles across 8 domains

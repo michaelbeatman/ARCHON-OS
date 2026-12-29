@@ -30,14 +30,6 @@ from site_svg_assets import (
     build_zero_egress_diagram_svg,
 )
 
-
-def _og_alt(lang: str) -> str:
-    try:
-        data = json.loads((Path(__file__).resolve().parent.parent / "site" / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
-        return data.get("meta.twitterImageAlt", "Archon OS: Enterprise Multi-Agent OS, Zero-Egress optional")
-    except Exception:
-        return "Archon OS: Enterprise Multi-Agent OS, Zero-Egress optional"
-
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 I18N = SITE / "i18n"
@@ -115,6 +107,15 @@ def _esc(text: Any) -> str:
 def _load_version() -> tuple[str, str]:
     v = json.loads(VERSION_FILE.read_text(encoding="utf-8"))["version"]
     return v, v.lstrip("v")
+
+
+def _home_texts(lang: str) -> dict[str, str]:
+    path = I18N / "home" / f"{lang}.json"
+    return json.loads((path if path.exists() else I18N / "home" / "en.json").read_text(encoding="utf-8"))
+
+
+def _og_alt(lang: str) -> str:
+    return _home_texts(lang)["meta.imageAlt"]
 
 
 def _load_sections_i18n() -> dict[str, dict[str, Any]]:
@@ -335,7 +336,8 @@ def _render_shell(
     # Neue Startseiten haben den Abschnitt #start, die alten #install.
     new_home = (SITE / "i18n" / "home" / f"{lang}.json").is_file()
     start_anchor = "#start" if new_home else "#install"
-    cta_start = {"de": "Loslegen", "en": "Get started"}.get(lang, fw_meta["ctaQuickstart"])
+    home = _home_texts(lang)
+    cta_start = home["nav.start"]
     nav_links = (
         f'<a href="{home_href}">{_esc(nav["home"])}</a>'
         f'<a href="{arch_href}">{_esc(nav["arch"])}</a>'
@@ -417,9 +419,7 @@ def _render_shell(
         })
         json_ld = json.dumps(graph, ensure_ascii=False, indent=2)
 
-    skip_lbl = "Zum Inhalt springen" if og_locale.startswith("de") else "Skip to content"
-    menu_lbl = "Menü" if og_locale.startswith("de") else "Menu"
-    nav_lbl = "Hauptnavigation" if og_locale.startswith("de") else "Main navigation"
+    skip_lbl, menu_lbl, nav_lbl = (_esc(home[k]) for k in ("nav.skip", "nav.menu", "nav.main"))
     # Ein Hinweis genügt, und zwar dort, wo es um Recht geht (AGENTS.md, Texte der Website).
     scope_note = ""
     if rel_path in ("gdpr-zero-egress/", "de/dsgvo-zero-egress/"):
@@ -503,7 +503,7 @@ def _render_shell(
 
 <footer>
   <div class="wrap">
-    <p><a href="{home_href}">{_esc(nav["home"])}</a> <a href="{asset_base}impressum/">{"Impressum" if is_de else "Legal notice"}</a> <a href="{asset_base}datenschutz/">{"Datenschutz" if is_de else "Privacy"}</a> <a href="{REPO_URL}/blob/main/LICENSE">{"MIT-Lizenz" if is_de else "MIT licence"}</a> <a href="{LINKEDIN_URL}" rel="noopener me">LinkedIn</a> <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></p>
+    <p><a href="{home_href}">{_esc(nav["home"])}</a> <a href="{asset_base}impressum/">{home["foot.imprint"]}</a> <a href="{asset_base}datenschutz/">{home["foot.privacy"]}</a> <a href="{REPO_URL}/blob/main/LICENSE">{home["foot.license"]}</a> <a href="{LINKEDIN_URL}" rel="noopener me">LinkedIn</a> <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></p>
   </div>
 </footer>
 <script src="{asset_base}assets/site.js" defer></script>
@@ -668,91 +668,95 @@ def _page_gdpr(lang: str) -> tuple[str, str, str, str, str, str]:
     return title, desc, eyebrow, h1, lead, body
 
 
+# Belege, Stand Dezember 2026: READMEs, Lizenzen und Dokumentation der Projekte (Links unter der Tabelle).
+COMPARE_COLS = ("Archon OS", "LangGraph", "CrewAI", "Microsoft Agent Framework", "n8n / Dify")
+COMPARE_ROWS = {
+    "de": [
+        ("Was es ist", "Fertige Anwendung", "Baukasten für Entwickler", "Baukasten für Entwickler", "Baukasten für Entwickler", "Werkzeuge für Abläufe und Apps"),
+        ("Lizenz", "MIT", "MIT", "MIT", "MIT", "Eigene Lizenzen mit Einschränkungen"),
+        ("Ausgabengrenze für KI", "Je Tag, Monat und Projekt, geprüft vor jedem Aufruf", "Über den Dienst LangSmith", "Über Zusatzdienste", "Selbst einbauen", "n8n: Monatsbudget je KI-Agent"),
+        ("Freigabe durch Menschen", "Eingebaut, heikle Schritte per Fingerabdruck, Gesicht oder PIN", "Vorhanden, im Code einbauen", "Vorhanden, im Code einbauen", "Vorhanden, im Code einbauen", "Vorhanden, im Ablauf einbauen"),
+        ("Protokoll für Prüfungen", "Eingebaut, spätere Änderungen fallen auf", "Über LangSmith", "Über CrewAI AMP oder Zusatzdienste", "Über OpenTelemetry anbinden", "Erweitert in den Firmenversionen"),
+        ("Sensible Daten nur an lokale KI", "Schalter eingebaut, ab Werk aus", "Lokale Modelle möglich, Sperre selbst bauen", "Lokale Modelle möglich, Sperre selbst bauen", "Lokale Modelle möglich, Sperre selbst bauen", "Lokale Modelle möglich, Sperre selbst bauen"),
+        ("Fertige Rollen", "72 Spezialisten, 80 Boardroom-Methoden", "Beispiele", "Beispiele und Vorlagen", "Beispiele", "Vorlagen der Community"),
+    ],
+    "en": [
+        ("What it is", "Ready-made application", "Toolkit for developers", "Toolkit for developers", "Toolkit for developers", "Tools for workflows and apps"),
+        ("Licence", "MIT", "MIT", "MIT", "MIT", "Own licences with restrictions"),
+        ("Spending limit for AI", "Per day, month and project, checked before every call", "Through the LangSmith service", "Through add-on services", "Build it yourself", "n8n: monthly budget per AI agent"),
+        ("Human approval", "Built in, sensitive steps by fingerprint, face or PIN", "Available, add it in code", "Available, add it in code", "Available, add it in code", "Available, add it to the workflow"),
+        ("Log for audits", "Built in, later changes are detected", "Through LangSmith", "Through CrewAI AMP or add-on services", "Connect through OpenTelemetry", "Extended in the enterprise editions"),
+        ("Sensitive data to local AI only", "Switch built in, off by default", "Local models possible, build the block yourself", "Local models possible, build the block yourself", "Local models possible, build the block yourself", "Local models possible, build the block yourself"),
+        ("Ready-made roles", "72 specialists, 80 boardroom methods", "Examples", "Examples and templates", "Examples", "Community templates"),
+    ],
+}
+COMPARE_SOURCES = (
+    ("LangGraph", "https://github.com/langchain-ai/langgraph"),
+    ("LangSmith", "https://docs.langchain.com/langsmith/llm-gateway-spend-policies"),
+    ("CrewAI", "https://github.com/crewAIInc/crewAI"),
+    ("Microsoft Agent Framework", "https://github.com/microsoft/agent-framework"),
+    ("n8n", "https://docs.n8n.io/"),
+    ("Dify", "https://docs.dify.ai/"),
+)
+
+
 def _page_compare(lang: str) -> tuple[str, str, str, str, str, str]:
-    if lang == "de":
-        title = "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify – Vergleich"
-        desc = "Objektiver Systemvergleich: Archon OS vs. LangGraph, CrewAI, AutoGen, n8n und Dify bei Zero-Egress, Budgetkontrolle, Passkey-HITL & Audit-Logs."
-        eyebrow = "Systemvergleich"
-        h1 = "Archon OS im Vergleich."
-        lead = "LangGraph, CrewAI, AutoGen, n8n und Dify sind gute Werkzeuge. Hier siehst du, wofür welches passt."
-        body = """
-<h2 class="sec">Direkt verglichen</h2>
+    de = lang == "de"
+    head = "".join(f"<th>{c}</th>" for c in ("Kriterium" if de else "Question", *COMPARE_COLS))
+    rows = "\n".join(
+        f'<tr><td><strong>{r[0]}</strong></td><td class="cmp-yes">{r[1]}</td>' + "".join(f"<td>{c}</td>" for c in r[2:]) + "</tr>"
+        for r in COMPARE_ROWS["de" if de else "en"]
+    )
+    links = ", ".join(f'<a href="{url}" rel="noopener">{name}</a>' for name, url in COMPARE_SOURCES)
+    if de:
+        note = f"Stand Dezember 2026, nach den Angaben der Projekte: {links}. Microsoft entwickelt AutoGen nicht mehr weiter und empfiehlt das Agent Framework als Nachfolger. Etwas stimmt nicht mehr? Schreib uns."
+        fits = (
+            ("Archon OS passt, wenn", "du ein fertiges KI-Team auf deinem eigenen Rechner willst, mit festem Budget, Freigaben und Protokoll, ohne selbst zu programmieren."),
+            ("LangGraph, CrewAI oder das Agent Framework passen, wenn", "du Entwickler hast, die KI-Agenten in ein eigenes Produkt einbauen."),
+            ("n8n oder Dify passen, wenn", "du vor allem feste Abläufe zwischen Diensten verbinden oder eigene KI-Apps zusammenklicken willst. n8n lässt sich auch mit Archon verbinden."),
+        )
+    else:
+        note = f"As of December 2026, based on what the projects publish: {links}. Microsoft no longer develops AutoGen and recommends the Agent Framework as its successor. Something out of date? Let us know."
+        fits = (
+            ("Archon OS fits if", "you want a ready-made AI team on your own computer, with a fixed budget, approvals and a log, without writing code."),
+            ("LangGraph, CrewAI or the Agent Framework fit if", "you have developers who build AI agents into your own product."),
+            ("n8n or Dify fit if", "you mainly want to connect services in fixed workflows or assemble your own AI apps. n8n also works together with Archon."),
+        )
+    cards = "\n".join(f'  <div class="feat"><h3>{h}</h3><p>{p}</p></div>' for h, p in fits)
+    body = f"""
+<h2 class="sec">{"Direkt verglichen" if de else "Side by side"}</h2>
 <div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Kriterium</th>
-        <th>Archon OS</th>
-        <th>LangGraph</th>
-        <th>CrewAI</th>
-        <th>AutoGen</th>
-        <th>n8n / Dify</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td><strong>Kategorie</strong></td><td>Komplettes Agentic OS</td><td>Python/JS Graph-SDK</td><td>Multi-Agent SDK</td><td>Agent-Framework</td><td>Workflow / App-Builder</td></tr>
-      <tr><td><strong>Lizenz</strong></td><td class="cmp-yes">MIT</td><td class="cmp-yes">MIT (Core)</td><td class="cmp-yes">MIT (Core)</td><td class="cmp-yes">CC-BY / MIT</td><td class="cmp-part">Fair-Code / Custom</td></tr>
-      <tr><td><strong>Fail-Closed Zero-Egress</strong></td><td class="cmp-yes">Nativ (Docker-Netz)</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Eigenbau</td><td class="cmp-part">Manuell konfigurierbar</td></tr>
-      <tr><td><strong>Atomic Pre-Dispatch BudgetBank</strong></td><td class="cmp-yes">BEGIN IMMEDIATE</td><td class="cmp-no">Nicht enthalten</td><td class="cmp-no">Nicht enthalten</td><td class="cmp-no">Nicht enthalten</td><td class="cmp-no">Nur Post-hoc Tracking</td></tr>
-      <tr><td><strong>Signierte Tool-Warrants (HMAC)</strong></td><td class="cmp-yes">Default-Deny</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Eigenbau</td><td class="cmp-no">Statische Credentials</td></tr>
-      <tr><td><strong>Passkey / WebAuthn HITL</strong></td><td class="cmp-yes">Kryptografisch</td><td class="cmp-part">Interrupt-Hooks</td><td class="cmp-part">Human-Input-Flag</td><td class="cmp-part">CLI/Callback</td><td class="cmp-part">Webhook-Formular</td></tr>
-      <tr><td><strong>SHA-256 Audit-Chain &amp; GoBD</strong></td><td class="cmp-yes">Integriert</td><td class="cmp-no">LangSmith (Cloud/SaaS)</td><td class="cmp-no">Enterprise-Addon</td><td class="cmp-no">Standard-Logs</td><td class="cmp-no">Execution-History</td></tr>
-      <tr><td><strong>Crash-sicherer Effect-Ledger</strong></td><td class="cmp-yes">Outbox + Reconciliation</td><td class="cmp-part">State Checkpoints</td><td class="cmp-no">Kein Ledger</td><td class="cmp-no">Kein Ledger</td><td class="cmp-part">Node Retries</td></tr>
-      <tr><td><strong>Fertige Rollen &amp; Boardroom</strong></td><td class="cmp-yes">72 Profile · 80 Frameworks</td><td class="cmp-no">Leerstart</td><td class="cmp-part">YAML-Templates</td><td class="cmp-no">Leerstart</td><td class="cmp-part">Community-Flows</td></tr>
-    </tbody>
-  </table>
+<table>
+<thead><tr>{head}</tr></thead>
+<tbody>
+{rows}
+</tbody>
+</table>
 </div>
+<p class="note">{note}</p>
 
-<h2 class="sec">Wann passt was?</h2>
+<h2 class="sec">{"Wann passt was?" if de else "What fits when"}</h2>
 <div class="feats">
-  <div class="feat"><h3>Wähle Archon OS, wenn ...</h3><p>du eine selbstgehostete Enterprise-Suite mit strenger DSGVO-Datenresidenz, harten Pre-Execution-Budgetgrenzen, kryptografischer Passkey-Freigabe, 72 sofort einsetzbaren Agenten-Profilen und prüfbaren SHA-256-Audit-Logs suchst — ohne Monate in Governance-Klebecode zu investieren.</p></div>
-  <div class="feat"><h3>Wähle LangGraph oder CrewAI, wenn ...</h3><p>du ein dediziertes KI-Engineering-Team hast, das eine tief in ein eigenes Produkt eingebettete Custom-Agent-Engine von Grund auf in Python/TypeScript programmiert.</p></div>
-  <div class="feat"><h3>Wähle n8n, wenn ...</h3><p>du primär klassische SaaS-zu-SaaS-Webhook-Automationen brauchst — übrigens ist n8n in Archon OS direkt eingebettet nutzbar, kombiniert mit Archons Governance-Schicht.</p></div>
+{cards}
 </div>
 """
-        return title, desc, eyebrow, h1, lead, body
-
-    title = "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify"
-    desc = "Objective enterprise comparison: Archon OS vs. LangGraph, CrewAI, AutoGen, n8n and Dify across Zero-Egress, atomic budgets, Passkey HITL & audits."
-    eyebrow = "Framework Comparison"
-    h1 = "How Archon OS compares."
-    lead = "LangGraph, CrewAI, AutoGen, n8n and Dify are good tools. Here is what each one is best at."
-    body = """
-<h2 class="sec">Side by side</h2>
-<div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Capability</th>
-        <th>Archon OS</th>
-        <th>LangGraph</th>
-        <th>CrewAI</th>
-        <th>AutoGen</th>
-        <th>n8n / Dify</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td><strong>Category</strong></td><td>Complete Agentic OS</td><td>Graph Agent SDK</td><td>Multi-Agent SDK</td><td>Agent Framework</td><td>Workflow / App Builder</td></tr>
-      <tr><td><strong>License</strong></td><td class="cmp-yes">MIT</td><td class="cmp-yes">MIT (Core)</td><td class="cmp-yes">MIT (Core)</td><td class="cmp-yes">CC-BY / MIT</td><td class="cmp-part">Fair-Code / Custom</td></tr>
-      <tr><td><strong>Fail-Closed Zero-Egress</strong></td><td class="cmp-yes">Built-in Docker net</td><td class="cmp-no">DIY infra</td><td class="cmp-no">DIY infra</td><td class="cmp-no">DIY infra</td><td class="cmp-part">Manual setup</td></tr>
-      <tr><td><strong>Atomic Pre-Dispatch BudgetBank</strong></td><td class="cmp-yes">BEGIN IMMEDIATE</td><td class="cmp-no">Not included</td><td class="cmp-no">Not included</td><td class="cmp-no">Not included</td><td class="cmp-no">Post-hoc only</td></tr>
-      <tr><td><strong>Signed Tool Warrants (HMAC)</strong></td><td class="cmp-yes">Default-deny</td><td class="cmp-no">DIY</td><td class="cmp-no">DIY</td><td class="cmp-no">DIY</td><td class="cmp-no">Static creds</td></tr>
-      <tr><td><strong>Passkey / WebAuthn HITL</strong></td><td class="cmp-yes">Cryptographic</td><td class="cmp-part">Interrupt hooks</td><td class="cmp-part">Human flag</td><td class="cmp-part">Callback</td><td class="cmp-part">Form button</td></tr>
-      <tr><td><strong>SHA-256 Audit Chain &amp; EU AI Act</strong></td><td class="cmp-yes">Built-in export</td><td class="cmp-no">External SaaS</td><td class="cmp-no">Paid add-on</td><td class="cmp-no">Plain logs</td><td class="cmp-no">Run history</td></tr>
-      <tr><td><strong>Crash-Safe Effect-Ledger</strong></td><td class="cmp-yes">Outbox + Reconcile</td><td class="cmp-part">State checkpoints</td><td class="cmp-no">None</td><td class="cmp-no">None</td><td class="cmp-part">Node retries</td></tr>
-      <tr><td><strong>Pre-Built Fleet &amp; Boardroom</strong></td><td class="cmp-yes">72 Profiles · 80 Methods</td><td class="cmp-no">Blank slate</td><td class="cmp-part">Templates</td><td class="cmp-no">Blank slate</td><td class="cmp-part">Community flows</td></tr>
-    </tbody>
-  </table>
-</div>
-
-<h2 class="sec">What fits when</h2>
-<div class="feats">
-  <div class="feat"><h3>Choose Archon OS if...</h3><p>you need a self-hosted enterprise suite with strict GDPR data residency, hard pre-dispatch budget enforcement, cryptographic Passkey sign-offs, 72 ready-to-run agent profiles, and verifiable SHA-256 audit logs out of the box.</p></div>
-  <div class="feat"><h3>Choose LangGraph or CrewAI if...</h3><p>you have an engineering team building a custom single-purpose agent engine tightly embedded inside your own SaaS application codebase.</p></div>
-  <div class="feat"><h3>Choose n8n if...</h3><p>you primarily automate deterministic SaaS-to-SaaS webhook pipelines — and you can run n8n embedded right inside Archon OS when you want both.</p></div>
-</div>
-"""
-    return title, desc, eyebrow, h1, lead, body
+    if de:
+        return (
+            "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify – Vergleich",
+            "Archon OS neben LangGraph, CrewAI, Microsoft Agent Framework (früher AutoGen), n8n und Dify: Lizenz, Kosten, Freigaben, Protokoll und Datenschutz.",
+            "Systemvergleich",
+            "Archon OS im Vergleich.",
+            "LangGraph, CrewAI, das Microsoft Agent Framework, n8n und Dify sind gute Werkzeuge. Hier siehst du, wofür welches passt.",
+            body,
+        )
+    return (
+        "Archon OS vs. LangGraph, CrewAI, AutoGen, n8n & Dify",
+        "Archon OS next to LangGraph, CrewAI, Microsoft Agent Framework (formerly AutoGen), n8n and Dify: licence, costs, approvals, logs and privacy.",
+        "Framework Comparison",
+        "How Archon OS compares.",
+        "LangGraph, CrewAI, the Microsoft Agent Framework, n8n and Dify are good tools. Here is what each one is best at.",
+        body,
+    )
 
 
 def _page_frameworks(lang: str) -> tuple[str, str, str, str, str, str]:

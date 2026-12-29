@@ -5,15 +5,12 @@ Server-Zustände, Inbox-Nachrichten und Token-Kosten und generiert ein Führungs
 """
 
 import asyncio
-import os
-import sys
-import json
-import time
 import datetime
-import sqlite3
-import httpx
-from typing import Dict, Any
 import logging
+import os
+import sqlite3
+import sys
+from typing import Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +22,124 @@ try:
 except Exception:
     KANBAN_DB = os.path.join(WORKSPACE_DIR, "data", "kanban.db")
     STATE_DB = os.path.join(WORKSPACE_DIR, "data", "state.db")
+
+UNKNOWN = "nicht bekannt"
+_CLOSED_STATUSES = ("done", "archived", "cancelled")
+
+
+def _load_tasks() -> Optional[Dict[str, List[str]]]:
+    """Nicht erledigte Aufgaben je Status oder None, wenn das Board nicht lesbar ist."""
+    if not os.path.exists(KANBAN_DB):
+        return None
+    try:
+        conn = sqlite3.connect(KANBAN_DB, timeout=5.0)
+        try:
+            rows = conn.execute("SELECT title, assignee, status FROM tasks").fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        logger.warning("Standup: Task-Abfrage fehlgeschlagen: %s", exc)
+        return None
+    groups: Dict[str, List[str]] = {"in_progress": [], "review": [], "blocked": [], "failed": [], "open": []}
+    for title, assignee, status in rows:
+        key = str(status or "todo").lower()
+        if key not in _CLOSED_STATUSES:
+            groups[key if key in groups else "open"].append(f"{title} ({assignee or 'Nicht zugewiesen'})")
+    return groups
+
+
+def _load_cost_today() -> Optional[float]:
+    """Heutiger Verbrauch in USD (höherer Wert aus Hermes und Buchungsbeleg) oder None."""
+    from backend.daily_budget import ledger_spend_usd
+
+    values = [ledger_spend_usd()]
+    if os.path.exists(STATE_DB):
+        try:
+            conn = sqlite3.connect(STATE_DB, timeout=5.0)
+            try:
+                midnight = datetime.datetime.combine(datetime.date.today(), datetime.time.min).timestamp()
+                row = conn.execute(
+                    "SELECT COALESCE(SUM(estimated_cost_usd), 0.0) FROM session_model_usage WHERE last_seen >= ?",
+                    (int(midnight),),
+                ).fetchone()
+                values.append(float(row[0]))
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            logger.warning("Standup: Kosten-Abfrage fehlgeschlagen: %s", exc)
+    known = [value for value in values if value is not None]
+    return max(known) if known else None
+
+
+def _load_standup_db_stats() -> Tuple[Optional[Dict[str, List[str]]], Optional[float], float]:
+    from backend.daily_budget import daily_limit_usd
+
+    return _load_tasks(), _load_cost_today(), daily_limit_usd()
+
+
+async def _load_services() -> Optional[List[Tuple[str, bool]]]:
+    """Dienste mit gemessenem Port oder None. Ohne Port wird nichts gemessen, also nicht mitgezählt."""
+    try:
+        from archon.core.provider_registry import get_provider
+
+        telemetry = await get_provider("get_hud_telemetry")()
+        measured = [
+            (str(item.get("name") or item.get("id") or "?"), bool(item.get("active")))
+            for item in telemetry.get("fleet", []) if item.get("port")
+        ]
+    except Exception as exc:
+        logger.warning("Standup: Dienste-Abfrage fehlgeschlagen: %s", exc)
+        return None
+    return measured or None
+
+
+def _services_line(online: Optional[List[str]], offline: Optional[List[str]]) -> str:
+    if online is None or offline is None:
+        return f"- Flotte: **{UNKNOWN}**"
+    line = f"- Flotte: **{len(online)}/{len(online) + len(offline)} geprüfte Dienste erreichbar**"
+    return line + (f" (nicht erreichbar: {', '.join(offline)})" if offline else "")
+
+
+def _cost_line(cost: Optional[float], limit: float) -> str:
+    if cost is None:
+        return f"- Token-Verbrauch heute: **{UNKNOWN}**"
+    line = f"- Token-Verbrauch heute: **${cost:.3f}**"
+    if limit <= 0.0:
+        return line + " (keine Tagesgrenze aktiv)"
+    state = "Tagesbudget erreicht" if cost >= limit else "noch innerhalb des Tagesbudgets"
+    return line + f" von ${limit:.2f} ({cost / limit * 100:.0f} %, {state})"
+
+
+def _task_lines(tasks: Optional[Dict[str, List[str]]]) -> List[str]:
+    if tasks is None:
+        return [f"- Aufgaben: **{UNKNOWN}**"]
+    labels = (("in_progress", "In Arbeit"), ("review", "Wartet auf Prüfung"), ("open", "Offen im Backlog"),
+              ("blocked", "Blockiert"), ("failed", "Fehlgeschlagen"))
+    lines = []
+    for key, label in labels:
+        names = tasks[key]
+        detail = f" ({', '.join(names[:3])})" if names and key != "open" else ""
+        lines.append(f"- {label}: **{len(names)} Tasks**{detail}")
+    return lines
+
+
+def _focus_lines(tasks: Optional[Dict[str, List[str]]], cost: Optional[float], limit: float,
+                 offline: Optional[List[str]]) -> List[str]:
+    """Nur Punkte, die sich aus gemessenen Werten ergeben."""
+    points = []
+    if cost is not None and 0.0 < limit <= cost:
+        points.append("Tagesbudget ist erreicht: Betrag prüfen oder morgen weitermachen.")
+    if tasks:
+        for key, text in (("review", "Aufgaben warten auf Prüfung"), ("blocked", "Aufgaben sind blockiert"),
+                          ("failed", "Aufgaben sind fehlgeschlagen")):
+            if tasks[key]:
+                points.append(f"{text}: {len(tasks[key])}.")
+    if offline:
+        points.append(f"Nicht erreichbare Dienste prüfen: {', '.join(offline)}.")
+    if not points:
+        return ["Aus den vorhandenen Werten ergibt sich kein dringender Punkt."]
+    return [f"{number}. {point}" for number, point in enumerate(points, 1)]
+
 
 async def generate_morning_standup(force: bool = True) -> dict:
     standup_time = "08:00"
@@ -41,82 +156,26 @@ async def generate_morning_standup(force: bool = True) -> dict:
     out_file = None
     now_str = datetime.datetime.now().strftime("%H:%M")
 
-    def _load_standup_db_stats():
-        o_tasks, p_tasks, b_tasks = [], [], []
-        if os.path.exists(KANBAN_DB):
-            try:
-                conn = sqlite3.connect(KANBAN_DB, timeout=5.0)
-                try:
-                    conn.row_factory = sqlite3.Row
-                    rows = conn.execute(
-                        "SELECT id, title, assignee, status, priority FROM tasks WHERE status != 'done' AND status != 'archived'"
-                    ).fetchall()
-                    for r in rows:
-                        st = (r["status"] or "todo").lower()
-                        item = f"{r['title']} ({r['assignee'] or 'Nicht zugewiesen'})"
-                        if st == "in_progress":
-                            p_tasks.append(item)
-                        elif st == "blocked":
-                            b_tasks.append(item)
-                        else:
-                            o_tasks.append(item)
-                finally:
-                    conn.close()
-            except Exception as exc:
-                logger.debug("Standup: Task-Abfrage fehlgeschlagen: %s", exc)
+    tasks, today_cost, limit_usd = await asyncio.to_thread(_load_standup_db_stats)
+    services = await _load_services()
+    online = [name for name, is_up in services if is_up] if services is not None else None
+    offline = [name for name, is_up in services if not is_up] if services is not None else None
 
-        cost_val = 0.0
-        if os.path.exists(STATE_DB):
-            try:
-                conn = sqlite3.connect(STATE_DB, timeout=5.0)
-                try:
-                    today_start = int(datetime.datetime.combine(datetime.date.today(), datetime.time.min).timestamp())
-                    row = conn.execute(
-                        "SELECT SUM(estimated_cost_usd) FROM session_model_usage WHERE last_seen >= ?",
-                        (today_start,),
-                    ).fetchone()
-                    cost_val = float(row[0] or 0.0)
-                finally:
-                    conn.close()
-            except Exception as exc:
-                logger.warning("Standup: Kosten-Abfrage fehlgeschlagen: %s", exc)
-        return o_tasks, p_tasks, b_tasks, cost_val
-
-    open_tasks, in_progress_tasks, blocked_tasks, today_cost = await asyncio.to_thread(_load_standup_db_stats)
-
-    # 3. Flotten-Zustand prüfen
-    active_services = 0
-    total_services = 7
-    try:
-        from archon.core.provider_registry import get_provider
-        get_hud_telemetry = get_provider("get_hud_telemetry")
-        telem = await get_hud_telemetry()
-        fleet = telem.get("fleet", [])
-        total_services = len(fleet) or 7
-        active_services = sum(1 for s in fleet if s.get("status") == "online" or s.get("active"))
-    except Exception:
-        active_services = 7
-
-    # 4. Formatiere Executive Briefing
     lines = [
         f"# 🌅 Archon OS Morgen-Briefing — {today_str} ({now_str} Uhr, Planzeit: {standup_time})",
         "",
         "### ⚡ System- & Flottenstatus",
-        f"- Flotte: **{active_services}/{total_services} Core-Dienste aktiv** (OmniRoute, Hermes, CRM, n8n online)",
-        f"- Token-Verbrauch heute: **${today_cost:.3f}** (Budget im grünen Bereich)",
+        _services_line(online, offline),
+        _cost_line(today_cost, limit_usd),
         "",
         "### 📋 Aufgaben & Pipeline-Prioritäten",
-        f"- In Arbeit: **{len(in_progress_tasks)} Tasks**" + (f" ({', '.join(in_progress_tasks[:3])})" if in_progress_tasks else " (keine aktiven Blocker)"),
-        f"- Offen im Backlog: **{len(open_tasks)} Tasks**",
-        f"- Blockiert: **{len(blocked_tasks)} Tasks**",
+        *_task_lines(tasks),
         "",
         "### 🎯 Empfohlene Tages-Fokuspunkte",
-        "1. Offene Prüfungen im Kanban prüfen und zur Ausführung freigeben.",
-        "2. Neue CRM-Leads und Inbox-Benachrichtigungen synchronisieren.",
-        "3. Systembereit für autonome Aufträge über QuickChat und Mission Control.",
+        *_focus_lines(tasks, today_cost, limit_usd, offline),
         "",
         "---",
-        f"*Generiert von Hermes Master Orchestrator um {now_str} Uhr.*"
+        f"*Automatisch aus den Daten in Archon erstellt um {now_str} Uhr.*"
     ]
 
     briefing_md = "\n".join(lines)
@@ -140,10 +199,10 @@ async def generate_morning_standup(force: bool = True) -> dict:
         "date": today_str,
         "time": now_str,
         "standup_schedule_time": standup_time,
-        "active_services": active_services,
-        "total_services": total_services,
-        "tasks_in_progress": len(in_progress_tasks),
-        "tasks_open": len(open_tasks),
+        "active_services": len(online) if online is not None else None,
+        "total_services": len(services) if services is not None else None,
+        "tasks_in_progress": len(tasks["in_progress"]) if tasks is not None else None,
+        "tasks_open": len(tasks["open"]) if tasks is not None else None,
         "obsidian_file": out_file,
         "briefing_markdown": briefing_md
     }

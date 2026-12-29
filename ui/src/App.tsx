@@ -80,6 +80,7 @@ function AppShell() {
     if (tab) {
       window.history.replaceState(null, "", `${BASE_PATH}/operations?tab=${tab}`);
       setPath("/operations");
+      window.dispatchEvent(new PopStateEvent("popstate"));
     }
   }, [path]);
 

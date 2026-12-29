@@ -633,8 +633,32 @@ export function DashboardView() {
             </section>
           )}
 
+          {showKanban && (
+            <div className="kanban" id="zone-kanban">
+              <h2>{t("dashboard.kanban_title", "Laufendes")}</h2>
+              <p className="sub">{t("dashboard.kanban_sub", "Aktuelle Aufgaben · Klick öffnet Projekte & Kanban")}</p>
+              <div className="spalten">
+                {spalten.map((s) => (
+                  <div className={"spalte " + s.cls} key={s.cls}>
+                    <h3>{s.titel} <span className="c">{s.n}</span></h3>
+                    {s.karten.length === 0 ? (
+                      <div className="mini"><span>—</span></div>
+                    ) : (
+                      s.karten.map((c, i) => (
+                        <div className="mini" key={i} role="button" tabIndex={0} onClick={() => navigate("/app/operations")} onKeyDown={(e) => { if (e.key === "Enter") navigate("/app/operations"); }} style={{ cursor: "pointer" }}>
+                          <strong>{c.title}</strong>
+                          <span>{c.meta}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {showZones && (
-            <div className="kpis" role="list" aria-label={t("dashboard.kpis_label", "Kennzahlen")}>
+            <div className="kpis" role="list" aria-label={t("dashboard.kpis_label", "Kosten & Kennzahlen")}>
               {kpis.map((k) => (
                 <button className="kpi" type="button" role="listitem" key={k.l} onClick={() => setDetail(k.detail)}>
                   <span className="l">{k.l}</span>
@@ -646,28 +670,9 @@ export function DashboardView() {
           )}
 
           {showZones && (
-            <div className="mulde" aria-label={t("dashboard.process_label", "Aktiver Prozess")}>
-              <div className="process">
-                <div>
-                  <div className="lbl">Tool Concurrency</div>
-                  <strong>{live ? sys.slots : "…"}</strong>
-                  <br />
-                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{live ? sys.slotsSub : ""}</span>
-                </div>
-                <div>
-                  <div className="lbl">{t("dashboard.context_pressure", "Max. Kontext-Druck")}</div>
-                  <strong>{live ? sys.tokens : "…"}</strong>
-                  <br />
-                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{live ? sys.puffer : ""}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showZones && (
             <div className="token" aria-label={t("dashboard.token_label", "Token-Aktivität")}>
               <div className="token-kopf">
-                <strong>{t("dashboard.token_title", "Token-Aktivität (Guardian)")}</strong>
+                <strong>{t("dashboard.token_title", "Token-Aktivität (Budgets)")}</strong>
                 <label className="token-res" title={t("dashboard.token_res_title", "Auflösung der Zeitreihe: 10 Min / Stunden / Tage / Wochen / Monate / Jahre")}>
                   <span>{t("dashboard.token_res_label", "Auflösung")}</span>
                   <input
@@ -710,44 +715,54 @@ export function DashboardView() {
             </div>
           )}
 
-          {(showKanban || showAudit) && (
-            <div className="grid12">
-              {showKanban && (
-                <div className="kanban" id="zone-kanban">
-                  <h2>{t("dashboard.kanban_title", "Workflow-Vorschau")}</h2>
-                  <p className="sub">{t("dashboard.kanban_sub", "Live aus kanban.db · Klick öffnet Operations")}</p>
-                  <div className="spalten">
-                    {spalten.map((s) => (
-                      <div className={"spalte " + s.cls} key={s.cls}>
-                        <h3>{s.titel} <span className="c">{s.n}</span></h3>
-                        {s.karten.length === 0 ? (
-                          <div className="mini"><span>—</span></div>
-                        ) : (
-                          s.karten.map((c, i) => (
-                            <div className="mini" key={i} role="button" tabIndex={0} onClick={() => navigate("/app/operations")} onKeyDown={(e) => { if (e.key === "Enter") navigate("/app/operations"); }} style={{ cursor: "pointer" }}>
-                              <strong>{c.title}</strong>
-                              <span>{c.meta}</span>
-                            </div>
-                          ))
-                        )}
+          {(showZones || showAudit) && (
+            <details className="karte" open={segment === "audit"}>
+              <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span>{t("dashboard.tech_details", "Technikwerte & Live-Audit")}</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate("/app/telemetrie");
+                  }}
+                  style={{ fontSize: 12, fontWeight: 500, color: "var(--muted)", background: "transparent", border: 0, cursor: "pointer" }}
+                >
+                  Protokolle öffnen →
+                </button>
+              </summary>
+              <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 12 }}>
+                {showZones && (
+                  <div className="mulde" aria-label={t("dashboard.process_label", "Aktiver Prozess")}>
+                    <div className="process">
+                      <div>
+                        <div className="lbl">Tool Concurrency</div>
+                        <strong>{live ? sys.slots : "…"}</strong>
+                        <br />
+                        <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{live ? sys.slotsSub : ""}</span>
                       </div>
-                    ))}
+                      <div>
+                        <div className="lbl">{t("dashboard.context_pressure", "Max. Kontext-Druck")}</div>
+                        <strong>{live ? sys.tokens : "…"}</strong>
+                        <br />
+                        <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{live ? sys.puffer : ""}</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              )}
-              {showAudit && (
-                <div className="audit" id="zone-audit" style={segment === "audit" ? { gridColumn: "span 12" } : undefined}>
-                  <h2>{t("dashboard.audit_title", "Live-Audit")}</h2>
-                  <p className="sub">{t("dashboard.audit_sub", "Governance-Audit-Log · neueste zuerst")}</p>
-                  <div className="feed" aria-label={t("dashboard.audit_label", "Audit-Feed")}>
-                    {feed.length === 0 && <div>{live ? t("dashboard.audit_empty", "Keine Audit-Einträge") : t("dashboard.loading", "lädt…")}</div>}
-                    {feed.map((f, i) => (
-                      <div className={f.cls} key={`${f.t}-${i}`}>{f.t}</div>
-                    ))}
+                )}
+                {showAudit && (
+                  <div className="audit" id="zone-audit" style={{ gridColumn: "span 12" }}>
+                    <h2>{t("dashboard.audit_title", "Live-Audit")}</h2>
+                    <p className="sub">{t("dashboard.audit_sub", "Governance-Audit-Log · neueste zuerst")}</p>
+                    <div className="feed" aria-label={t("dashboard.audit_label", "Audit-Feed")}>
+                      {feed.length === 0 && <div>{live ? t("dashboard.audit_empty", "Keine Audit-Einträge") : t("dashboard.loading", "lädt…")}</div>}
+                      {feed.map((f, i) => (
+                        <div className={f.cls} key={`${f.t}-${i}`}>{f.t}</div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            </details>
           )}
         </main>
       </div>

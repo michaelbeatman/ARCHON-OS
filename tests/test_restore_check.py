@@ -13,7 +13,7 @@ def _setup(tmp_path, monkeypatch, source_age, replica_age):
         path.parent.mkdir(parents=True)
         path.write_bytes(b"x")
         os.utime(path, (now - age, now - age))
-    monkeypatch.setattr(rt, "_litestream_source_path", lambda _replica: str(source))
+    monkeypatch.setattr(rt, "_litestream_source_path", lambda _replica: source.as_posix())
     return source, str(replica)
 
 

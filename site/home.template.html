@@ -54,7 +54,7 @@
 
 <main id="main" tabindex="-1">
   <section class="hero">
-    <img class="hands" src="{{BASE}}assets/img/davinci_creation.webp" width="1024" height="686" alt="" fetchpriority="low" decoding="async">
+    <div class="hands" aria-hidden="true"><i class="human"></i><i class="machine"></i><svg viewBox="0 0 1536 1029"><circle class="ring" cx="761" cy="513" r="46"/><circle class="ring" cx="761" cy="513" r="46"/><circle class="core" cx="761" cy="513" r="7"/></svg></div>
     <div class="wrap">
       <h1>{{hero.h1}}</h1>
       <p class="lead">{{hero.lead}}</p>
@@ -121,6 +121,7 @@
   </section>
 
   <section class="data" id="data">
+    <div class="works" aria-hidden="true">{{DAVINCI_VERT_UNDERLAYER_SVG}}<div class="plate"></div>{{DAVINCI_VERT_OVERLAY_SVG}}</div>
     <div class="wrap">
       <h2>{{data.h2}}</h2>
       <p class="body">{{data.p}}</p>
@@ -160,7 +161,7 @@ cd ARCHON-OS
 
   <section id="faq">
     <div class="wrap split">
-      <h2>{{faq.h2}}</h2>
+      <div><h2>{{faq.h2}}</h2><div class="drum" aria-hidden="true"></div></div>
       <div class="faq">
         <details><summary>{{faq.1.q}}</summary><p>{{faq.1.a}}</p></details>
         <details><summary>{{faq.2.q}}</summary><p>{{faq.2.a}}</p></details>

@@ -659,6 +659,8 @@ def render_home(lang: str, base_url: str | None = None) -> str:
         "JSON_LD": build_json_ld(lang, {}, version_bare, b),
         "VIDEO_SECTION_HTML": f'<section class="videos"><div class="wrap">\n{video}</div></section>' if video else "",
         "SHOT_LANG": lang,
+        "DAVINCI_VERT_UNDERLAYER_SVG": build_davinci_vertical_underlayer_svg(),
+        "DAVINCI_VERT_OVERLAY_SVG": build_davinci_vertical_overlay_svg(),
         "DOWNLOAD_URL": windows_download_url(),
         "DL_VERSION": f"Version {WINDOWS_RELEASE.lstrip('v')}",
         "HREF_ARCH": arch,

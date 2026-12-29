@@ -1,0 +1,102 @@
+{
+  "aex_version": "1.1",
+  "id": "ace-step",
+  "name": "ACE-Step Musik",
+  "version": "1.0.0",
+  "description": "Erzeugt Musik mit ACE-Step 1.5 auf deinem Rechner, ohne Kosten je Lied.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": true,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.acestep",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🎵",
+    "banner_color": "#0ea5e9",
+    "logo_url": "",
+    "docs_url": "https://github.com/ace-step/ACE-Step-1.5",
+    "tags": []
+  },
+  "settings": {
+    "server_url": "http://host.docker.internal:8001",
+    "vocal_language": "de"
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Stil, Stimmung und Instrumente",
+      "filename": "",
+      "default": ""
+    },
+    "lyrics": {
+      "type": "text",
+      "required": false,
+      "description": "Songtext, leer für Musik ohne Gesang",
+      "filename": "",
+      "default": ""
+    },
+    "duration_sec": {
+      "type": "text",
+      "required": false,
+      "description": "Länge in Sekunden, 10 bis 600",
+      "filename": "",
+      "default": "60"
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    },
+    "audio_path": {
+      "type": "media_audio",
+      "required": false,
+      "description": "Fertige MP3-Datei",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://github.com/ace-step/ACE-Step-1.5",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "lokaler ACE-Step-Server mit Grafikkarte",
+    "note": "Mit nachgestellten Antworten geprüft, noch ohne Musik vom echten Modell."
+  }
+}

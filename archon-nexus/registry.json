@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-28T15:47:33+00:00",
+  "generated_at": "2026-12-29T01:32:50+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 37,
+  "count": 44,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -53,6 +53,48 @@
       "manifest_path": "extensions/a2a-peer-agent/arcx.json",
       "readme_path": "extensions/a2a-peer-agent/README.md",
       "sha256": "04e2ef1e2fe7265722b086b2a97c1b578fc22fee454348a86763483bd7067c82"
+    },
+    {
+      "id": "ace-step",
+      "name": "ACE-Step Musik",
+      "version": "1.0.0",
+      "description": "Erzeugt Musik mit ACE-Step 1.5 auf deinem Rechner, ohne Kosten je Lied.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🎵",
+        "banner_color": "#0ea5e9",
+        "logo_url": "",
+        "docs_url": "https://github.com/ace-step/ACE-Step-1.5",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/ace-step/ACE-Step-1.5",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/ace-step/arcx.json",
+      "readme_path": "extensions/ace-step/README.md",
+      "sha256": "40fdaed04d78da0cc5f9259ad7860c888c5484da04aa0b6835f4c0b9e310a90c"
     },
     {
       "id": "api-finder",
@@ -436,6 +478,52 @@
       "sha256": "75424bfc4e65f879b37614c8f9c51a5c315d50758745466ad6eb59848d940ed9"
     },
     {
+      "id": "elevenlabs",
+      "name": "ElevenLabs",
+      "version": "1.0.0",
+      "description": "Sprecherstimme, Geräusche und Musik mit ElevenLabs. Mit Freigabe, Budget und Kostengrenze.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_irreversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": [
+          "list_voices"
+        ]
+      },
+      "ui": {
+        "icon": "🎙️",
+        "banner_color": "#111827",
+        "logo_url": "",
+        "docs_url": "https://elevenlabs.io/docs/api-reference/introduction",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://elevenlabs.io",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "ELEVENLABS_API_KEY"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/elevenlabs/arcx.json",
+      "readme_path": "extensions/elevenlabs/README.md",
+      "sha256": "a4fe63e2a4fb728a10bcc0bf0f6ce5aa9eb79c7fae222132fb6eb368a91f5d19"
+    },
+    {
       "id": "erp-datev-zugferd",
       "name": "DATEV & E-Rechnung",
       "version": "2.0.0",
@@ -756,6 +844,52 @@
       "sha256": "dd0e1bf51115096903fb046e9be3d28a99e33afca9e2a43ffe3dc14dec3a6ee1"
     },
     {
+      "id": "fal",
+      "name": "fal.ai",
+      "version": "1.0.0",
+      "description": "Ein Zugang zu sehr vielen Bild-, Video- und Tonmodellen. fal nennt vorher den Preis.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_irreversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": [
+          "fetch"
+        ]
+      },
+      "ui": {
+        "icon": "⚡",
+        "banner_color": "#7c3aed",
+        "logo_url": "",
+        "docs_url": "https://fal.ai/docs",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://fal.ai",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "FAL_KEY"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/fal/arcx.json",
+      "readme_path": "extensions/fal/README.md",
+      "sha256": "e2e5c95e0800ac8efc87b2d8031dfdec1424e7a603fe40d622b8959be24c7f28"
+    },
+    {
       "id": "feed-reader",
       "name": "Feed-Leser",
       "version": "1.0.0",
@@ -838,6 +972,96 @@
       "manifest_path": "extensions/ffmpeg-transcode/arcx.json",
       "readme_path": "extensions/ffmpeg-transcode/README.md",
       "sha256": "9b3dd39f9d7a6e4de92bc47dbe7bdad182173419d6b46c0aafee81420c6fe9a3"
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "version": "1.0.0",
+      "description": "Exportiert Rahmen aus Figma als PNG, JPG, SVG oder PDF. Liest nur und kostet nichts extra.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🎨",
+        "banner_color": "#a259ff",
+        "logo_url": "",
+        "docs_url": "https://developers.figma.com/docs/rest-api/",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://figma.com",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "FIGMA_ACCESS_TOKEN"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/figma/arcx.json",
+      "readme_path": "extensions/figma/README.md",
+      "sha256": "2a01191e2482d23f98d9487f1e95c9f18efcede53d38a0bc21c24a0f6f6526da"
+    },
+    {
+      "id": "google-media",
+      "name": "Google Video und Bild",
+      "version": "1.0.0",
+      "description": "Videos mit Gemini Omni und Bilder mit Nano Banana über die Gemini API. Mit Freigabe, Budget und Kostengrenze.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_irreversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": [
+          "fetch"
+        ]
+      },
+      "ui": {
+        "icon": "🎬",
+        "banner_color": "#1a73e8",
+        "logo_url": "",
+        "docs_url": "https://ai.google.dev/gemini-api/docs",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://aistudio.google.com",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "GEMINI_API_KEY"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/google-media/arcx.json",
+      "readme_path": "extensions/google-media/README.md",
+      "sha256": "885767ae15b2feeaca6982f345f7bcc3601b32ee11cfed8b7a65971c4efab2c0"
     },
     {
       "id": "graphify-index",
@@ -1431,6 +1655,50 @@
       "sha256": "bb1c7ed3314580dbf013fb7051512bc06fc24d735fbbf1b36b4a431f52c736ab"
     },
     {
+      "id": "pexels",
+      "name": "Pexels",
+      "version": "1.0.0",
+      "description": "Sucht kostenlose Fotos und Videos und lädt sie mit Quellenangabe.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "📷",
+        "banner_color": "#05a081",
+        "logo_url": "",
+        "docs_url": "https://www.pexels.com/api/documentation/",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://www.pexels.com",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "PEXELS_API_KEY"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/pexels/arcx.json",
+      "readme_path": "extensions/pexels/README.md",
+      "sha256": "aa36b9ba6691cff13cafcbc6a24881d61f7f6fe9cd2ee17c701ec3fa50e70730"
+    },
+    {
       "id": "remotion-render",
       "name": "Remotion Code-Video Renderer",
       "version": "1.0.0",
@@ -1523,6 +1791,52 @@
       "manifest_path": "extensions/ros2-robot-bridge/arcx.json",
       "readme_path": "extensions/ros2-robot-bridge/README.md",
       "sha256": "a5935026f5ada1effee24a7077f3645fdf12a6cde40ba35e28e3c88da20a8099"
+    },
+    {
+      "id": "runway",
+      "name": "Runway",
+      "version": "1.0.0",
+      "description": "Videos aus Text oder einem Startbild mit Runway Gen-4.5. Runway nennt vorher den Preis.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_irreversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": [
+          "fetch"
+        ]
+      },
+      "ui": {
+        "icon": "🎞️",
+        "banner_color": "#0f172a",
+        "logo_url": "",
+        "docs_url": "https://docs.dev.runwayml.com",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://runwayml.com",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "RUNWAYML_API_SECRET"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/runway/arcx.json",
+      "readme_path": "extensions/runway/README.md",
+      "sha256": "1d1c35a0ef787a978f4d6b3f81ceef7e8155eec46bc63bc17a3191e08dbbcd02"
     },
     {
       "id": "scrapling-fetch",

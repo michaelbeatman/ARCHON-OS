@@ -45,7 +45,7 @@ Instead of locking users into proprietary ecosystems or bundling bloated monolit
 | **`cli`** | Local binaries (`shell=False`, no auto-confirm flags) | `ffmpeg-transcode`, `opencode-agent`, `kinocut`, `scrapling-fetch`, `graphify-index`, `remotion-render` |
 | **`http`** | REST, JSON-RPC, GraphQL, OpenAPI, Webhooks | **ERP Connectors:** `erp-odoo`, `erp-lexoffice`, `erp-sevdesk` · `n8n-webhook`, `timesfm-forecast` |
 | **`mcp`** | Model Context Protocol via Archon PolicyEngine | External MCP servers with signed tool warrants |
-| **`python_module`** | Audited local Python adapters (`run_aex()`) | `erp-datev-zugferd`, `paper-orchestra`, `meeting-transcribe` |
+| **`python_module`** | Audited local Python adapters (`run_aex()`) | `erp-datev-zugferd`, `meeting-transcribe` · **Creative tools:** `elevenlabs`, `google-media`, `runway`, `fal`, `higgsfield`, `figma`, `pexels`, `ace-step` |
 | **`wasm`** | `wasmtime` sandbox (fuel & RAM caps, 0 FS/net) | Untrusted third-party compute plugins |
 | **`a2a`** | Agent-to-Agent Protocol (`/.well-known/agent-card.json`) | `a2a-peer-agent` (federated Archon instances) |
 | **`mqtt`** | Pure stdlib asyncio MQTT v3.1.1 | `mqtt-iot-bridge` (Home Assistant, ESP32, Industry 4.0) |

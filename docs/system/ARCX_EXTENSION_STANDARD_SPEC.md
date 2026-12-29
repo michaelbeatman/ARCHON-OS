@@ -172,10 +172,11 @@ Ergänze optional eine `plugins/arcx/mein-tool/README.md` — sie erscheint auto
 
 ---
 
-## 5. Mitgelieferter Starter-Katalog (30 Extensions)
+## 5. Mitgelieferter Starter-Katalog
 - **Sicherheit & Core (`core_hook`):** `cost-guard`, `security-audit-hook`, `system-metrics`
 - **Konnektivität & ERP (`erp`):** `erp-odoo`, `erp-lexoffice`, `erp-sevdesk`, `erp-datev-zugferd`, `calendar-publish`, `linkedin-publish`
 - **Media & Audio (`media`):** `ffmpeg-transcode`, `kinocut`, `comfyui`, `omnivoice`, `handy-stt`, `meeting-transcribe`, `yue2-music`, `remotion-render`, `tts`, `suno`, `image-gen`
+- **Kreativ-Dienste (`media`, `backend/arcx_media/`):** `elevenlabs`, `google-media`, `runway`, `fal`, `higgsfield`, `figma`, `pexels`, dazu lokal `ace-step`
 - **Wissen, OCR & Research (`knowledge`, `research`, `finance`):** `okria-ocr`, `scrapling-fetch`, `paper-orchestra`, `timesfm-forecast`
 - **Coding & Automation (`coding`, `automation`):** `opencode-agent`, `graphify-index`, `n8n-webhook`, `a2a-peer-agent`
 - **Robotik & IoT (`robotics`, `iot`):** `ros2-robot-bridge`, `mqtt-iot-bridge`

@@ -1,0 +1,145 @@
+{
+  "aex_version": "1.1",
+  "id": "elevenlabs",
+  "name": "ElevenLabs",
+  "version": "1.0.0",
+  "description": "Sprecherstimme, Geräusche und Musik mit ElevenLabs. Mit Freigabe, Budget und Kostengrenze.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": true,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_media.elevenlabs",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_irreversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": [
+      "list_voices"
+    ]
+  },
+  "credentials": [
+    {
+      "env_key": "ELEVENLABS_API_KEY",
+      "label": "API-Schlüssel",
+      "required": true,
+      "description": "elevenlabs.io: Developers, API Keys",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "🎙️",
+    "banner_color": "#111827",
+    "logo_url": "",
+    "docs_url": "https://elevenlabs.io/docs/api-reference/introduction",
+    "tags": []
+  },
+  "settings": {},
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "speech (Sprecherstimme), sound (Geräusch), music (Musik) oder list_voices (eigene Stimmen zeigen, kostenlos)",
+      "filename": "",
+      "default": "speech"
+    },
+    "text": {
+      "type": "text",
+      "required": false,
+      "description": "Sprechertext oder Beschreibung. Bei list_voices ein Suchwort",
+      "filename": "",
+      "default": ""
+    },
+    "voice_id": {
+      "type": "text",
+      "required": false,
+      "description": "ID der Stimme, siehe list_voices",
+      "filename": "",
+      "default": ""
+    },
+    "model": {
+      "type": "text",
+      "required": false,
+      "description": "eleven_v4, eleven_v4_turbo, eleven_v3, eleven_multilingual_v2 oder eleven_flash_v2_5",
+      "filename": "",
+      "default": "eleven_v4"
+    },
+    "duration_sec": {
+      "type": "text",
+      "required": false,
+      "description": "Länge in Sekunden: Geräusch 0.5 bis 30, Musik 3 bis 600",
+      "filename": "",
+      "default": ""
+    },
+    "instrumental": {
+      "type": "text",
+      "required": false,
+      "description": "Musik ohne Gesang: ja oder nein",
+      "filename": "",
+      "default": "ja"
+    },
+    "max_cost_eur": {
+      "type": "text",
+      "required": false,
+      "description": "Kostengrenze in Euro",
+      "filename": "",
+      "default": "0.50"
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    },
+    "file_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Erste fertige Datei",
+      "filename": "",
+      "default": null
+    },
+    "audio_path": {
+      "type": "media_audio",
+      "required": false,
+      "description": "Fertige MP3-Datei",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://elevenlabs.io",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Konto bei ElevenLabs",
+    "note": "Mit nachgestellten Antworten geprüft, noch ohne Konto."
+  }
+}

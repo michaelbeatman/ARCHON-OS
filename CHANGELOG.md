@@ -7,6 +7,7 @@
 - **Anzeigefehler behoben:** Der Watchdog passt auch auf schmalere Bildschirme und lässt sich links wieder einklappen, Hinweisfelder und Überschriften werden nicht mehr abgeschnitten, und die Knöpfe „Neue Aufgabe“, „VoiceOver-Studio“, „Zurücksetzen“ und die Dashboard-Einstellungen sind wieder sichtbar.
 - **Token-Aktivität:** Feste Stufen von 10 Minuten bis Jahre statt eines Reglers, dazu Balken mit Skala, Kennzahlen und genauen Werten. Die gewählte Stufe springt nicht mehr von selbst zurück.
 - **Kleine Anzeigefehler:** Seitentitel heißen wie im Menü und werden nicht mehr abgeschnitten. Überschriften, Knöpfe und Formularfelder überlappen sich auf schmaleren Bildschirmen nicht mehr, das Research Lab nutzt die volle Breite, und lange Dateinamen in der Zentralbibliothek werden gekürzt.
+- **Avatare bleiben, wie sie gewählt wurden:** Der Profil-Abgleich überschreibt sie nicht mehr mit dem Projektstand. Verstellte, unpassende und doppelt vergebene Bilder sind korrigiert.
 - **Organigramm:** Beziehungen lassen sich ziehen und Vorgesetzte bearbeiten; Kreisbeziehungen werden abgelehnt.
 - **Korrekturen:** Bearbeiteter Mahntext wird übernommen, Bausteine der Berichtsvorlagen lassen sich umsortieren, wirkungslose Schaltflächen sind angeschlossen, „Neue Aufgabe“ und die Systemübersicht rufen die richtigen API-Adressen auf.
 

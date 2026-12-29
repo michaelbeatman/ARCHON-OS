@@ -392,8 +392,8 @@
       "skills",
       "memory"
     ],
-    "avatar": "/static/avatars/avatar_033.jpg",
-    "avatar_url": "/static/avatars/avatar_033.jpg",
+    "avatar": "/static/avatars/avatar_066.jpg",
+    "avatar_url": "/static/avatars/avatar_066.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -665,8 +665,8 @@
       "web_search",
       "task_planning"
     ],
-    "avatar": "/static/avatars/avatar_019.jpg",
-    "avatar_url": "/static/avatars/avatar_019.jpg",
+    "avatar": "/static/avatars/avatar_163.jpg",
+    "avatar_url": "/static/avatars/avatar_163.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -714,8 +714,8 @@
     "tools": [
       "web_search"
     ],
-    "avatar": "/static/avatars/avatar_104.jpg",
-    "avatar_url": "/static/avatars/avatar_104.jpg",
+    "avatar": "/static/avatars/avatar_140.jpg",
+    "avatar_url": "/static/avatars/avatar_140.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -1414,8 +1414,8 @@
     "tools": [
       "web_search"
     ],
-    "avatar": "/static/avatars/avatar_102.jpg",
-    "avatar_url": "/static/avatars/avatar_102.jpg",
+    "avatar": "/static/avatars/avatar_126.jpg",
+    "avatar_url": "/static/avatars/avatar_126.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -1694,8 +1694,8 @@
       "task_planning",
       "clarify"
     ],
-    "avatar": "/static/avatars/avatar_010.jpg",
-    "avatar_url": "/static/avatars/avatar_010.jpg",
+    "avatar": "/static/avatars/avatar_169.jpg",
+    "avatar_url": "/static/avatars/avatar_169.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -2214,8 +2214,8 @@
       "filesystem",
       "delegate_task"
     ],
-    "avatar": "/static/avatars/avatar_070.jpg",
-    "avatar_url": "/static/avatars/custom_brand_uiux_director.png",
+    "avatar": "/static/avatars/avatar_131.jpg",
+    "avatar_url": "/static/avatars/avatar_131.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -2425,8 +2425,8 @@
       "x_search",
       "filesystem"
     ],
-    "avatar": "/static/avatars/avatar_082.jpg",
-    "avatar_url": "/static/avatars/avatar_082.jpg",
+    "avatar": "/static/avatars/avatar_079.jpg",
+    "avatar_url": "/static/avatars/avatar_079.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -2677,8 +2677,8 @@
       "skills",
       "memory"
     ],
-    "avatar": "/static/avatars/avatar_015.jpg",
-    "avatar_url": "/static/avatars/avatar_015.jpg",
+    "avatar": "/static/avatars/avatar_123.jpg",
+    "avatar_url": "/static/avatars/avatar_123.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -3050,8 +3050,8 @@
       "execute_code",
       "web_search"
     ],
-    "avatar": "/static/avatars/avatar_105.jpg",
-    "avatar_url": "/static/avatars/avatar_105.jpg",
+    "avatar": "/static/avatars/avatar_111.jpg",
+    "avatar_url": "/static/avatars/avatar_111.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -3208,8 +3208,8 @@
       "web_search",
       "browser"
     ],
-    "avatar": "/static/avatars/avatar_004.jpg",
-    "avatar_url": "/static/avatars/avatar_004.jpg",
+    "avatar": "/static/avatars/avatar_107.jpg",
+    "avatar_url": "/static/avatars/avatar_107.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -3254,8 +3254,8 @@
       "filesystem",
       "delegate_task"
     ],
-    "avatar": "/static/avatars/avatar_016.jpg",
-    "avatar_url": "/static/avatars/avatar_016.jpg",
+    "avatar": "/static/avatars/avatar_098.jpg",
+    "avatar_url": "/static/avatars/avatar_098.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -3829,8 +3829,8 @@
       "skills",
       "memory"
     ],
-    "avatar": "/static/avatars/avatar_017.jpg",
-    "avatar_url": "/static/avatars/avatar_017.jpg",
+    "avatar": "/static/avatars/avatar_141.jpg",
+    "avatar_url": "/static/avatars/avatar_141.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -4166,8 +4166,8 @@
       "clarify",
       "browser"
     ],
-    "avatar": "/static/avatars/avatar_029.jpg",
-    "avatar_url": "/static/avatars/avatar_029.jpg",
+    "avatar": "/static/avatars/avatar_114.jpg",
+    "avatar_url": "/static/avatars/avatar_114.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",
@@ -4263,8 +4263,8 @@
     "tools": [
       "web_search"
     ],
-    "avatar": "/static/avatars/avatar_205.jpg",
-    "avatar_url": "/static/avatars/avatar_205.jpg",
+    "avatar": "/static/avatars/avatar_010.jpg",
+    "avatar_url": "/static/avatars/avatar_010.jpg",
     "provider": "omniroute",
     "model": "strict-free-tier-combo-Reasoning",
     "reasoning_level": "high",

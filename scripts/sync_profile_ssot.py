@@ -149,8 +149,24 @@ def detect_drift(allow_missing_hermes: bool = False) -> Dict[str, Any]:
     }
 
 
+def _keep_chosen_avatar(pdir: str, prof: Dict[str, Any]) -> Dict[str, Any]:
+    """Ein im Profil gewaehlter Avatar gewinnt vor dem Projektstand (Vorfall 29.12.2026)."""
+    path = os.path.join(pdir, "profile.yaml")
+    if not os.path.exists(path):
+        return prof
+    import yaml
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            existing = yaml.safe_load(fh)
+    except (OSError, yaml.YAMLError):
+        return prof
+    chosen = (existing.get("avatar") or existing.get("avatar_url")) if isinstance(existing, dict) else None
+    return {**prof, "avatar": chosen, "avatar_url": chosen} if chosen else prof
+
+
 def _write_profile_yaml(pdir: str, prof: Dict[str, Any]) -> None:
     """Nutze den etablierten Schreiber aus sync_soul_modes, falls importierbar."""
+    prof = _keep_chosen_avatar(pdir, prof)
     try:
         from scripts.sync_soul_modes import write_hermes_profile_yaml
         write_hermes_profile_yaml(pdir, prof, lang="de")

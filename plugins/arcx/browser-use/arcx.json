@@ -1,0 +1,117 @@
+{
+  "aex_version": "1.1",
+  "id": "browser-use",
+  "name": "Browser Use",
+  "version": "1.0.0",
+  "description": "Ein Agent öffnet Websites in einem Cloud-Browser, klickt sich durch und liefert das Ergebnis als Text. Mit Freigabe, Budget und fester Kostengrenze je Auftrag.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": true,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_media.browser_use",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "allowlist",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_irreversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": [
+      "fetch"
+    ]
+  },
+  "credentials": [
+    {
+      "env_key": "BROWSER_USE_API_KEY",
+      "label": "API-Schlüssel",
+      "required": true,
+      "description": "cloud.browser-use.com: Settings, API Keys",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "🌐",
+    "banner_color": "#fe750e",
+    "logo_url": "",
+    "docs_url": "https://docs.browser-use.com/cloud/api-v4-overview",
+    "tags": []
+  },
+  "settings": {},
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "browse oder fetch (schon bezahltes Ergebnis abholen)",
+      "filename": "",
+      "default": "browse"
+    },
+    "task": {
+      "type": "text",
+      "required": false,
+      "description": "Auftrag in einem oder zwei Sätzen, mit Website und gewünschtem Ergebnis",
+      "filename": "",
+      "default": ""
+    },
+    "limit_usd": {
+      "type": "text",
+      "required": false,
+      "description": "Obergrenze für diesen Auftrag in Dollar, 0.02 bis 5",
+      "filename": "",
+      "default": "0.25"
+    },
+    "max_cost_eur": {
+      "type": "text",
+      "required": false,
+      "description": "Kostengrenze in Euro",
+      "filename": "",
+      "default": "0.50"
+    },
+    "request_id": {
+      "type": "text",
+      "required": false,
+      "description": "Nur zum Abholen: Auftragsnummer eines schon bezahlten Ergebnisses",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis in einem Satz",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://browser-use.com",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "Konto bei Browser Use mit Guthaben",
+    "note": "Mit nachgestellten Antworten geprüft, noch ohne Konto."
+  }
+}

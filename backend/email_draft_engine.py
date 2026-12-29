@@ -383,6 +383,9 @@ class EmailDraftEngine:
             if not draft:
                 raise ValueError("Entwurf nicht gefunden.")
 
+            if draft["status"] == "generating":
+                raise ValueError("Der Entwurf wird gerade neu geschrieben.")
+
             # Echter Versand VOR Status-/Audit-Schreibvorgang.
             try:
                 from backend.email_service import send_email
@@ -521,6 +524,25 @@ class EmailDraftEngine:
             conn.commit()
 
         return self.get_draft(draft_id)  # type: ignore[return-value]
+
+    def finish_regenerate(self, draft_id: str, body_text: str = "", error: str = "", user_id: str = "admin") -> None:
+        """Schliesst Aktion 4 ab: neuer Text, oder bei Fehler der alte Text mit Hinweis."""
+        now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        body = body_text.strip()
+        with self._get_conn() as conn:
+            changed = conn.execute("""
+                UPDATE email_drafts
+                SET status = 'pending', body_text = CASE WHEN ? = '' THEN body_text ELSE ? END,
+                    feedback_text = ?, updated_at = ?
+                WHERE draft_id = ? AND status = 'generating'
+            """, (body, body, f"Fehler: {error}" if error else None, now_iso, draft_id)).rowcount
+            if not changed:
+                return
+            self._log_audit(draft_id, "DRAFT_REGENERATE_FAILED" if error else "DRAFT_REGENERATED", {
+                "error": error,
+                "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest() if body else "",
+            }, created_by=user_id, conn=conn)
+            conn.commit()
 
     # AKTION 5: Abbrechen / Verwerfen
     def reject_draft(self, draft_id: str, reason: str = "Vom Nutzer verworfen", user_id: str = "admin") -> Dict[str, Any]:

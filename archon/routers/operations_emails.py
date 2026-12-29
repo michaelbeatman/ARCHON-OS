@@ -68,6 +68,14 @@ class EmailDraftRejectRequest(BaseModel):
     user_id: str = Field(default="admin", max_length=128)
 
 
+class EmailReplyRequest(BaseModel):
+    """Payload für POST /email-drafts/reply: Antwort auf eine Nachricht aus dem Eingang."""
+    model_config = ConfigDict(extra="ignore")
+    message_id: str = Field(min_length=1, max_length=512)
+    wish: str = Field(default="", max_length=2_000)
+    agent_id: str = Field(default="", max_length=128)
+
+
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 
 
@@ -113,6 +121,22 @@ def api_create_email_draft(req: EmailDraftCreateRequest):
         return {"status": "success", "draft": draft}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/email-drafts/reply")
+def api_draft_email_reply(request: Request, req: EmailReplyRequest):
+    """Lässt einen Agenten die Antwort auf eine eingegangene E-Mail entwerfen."""
+    actor = require_session_actor(request)
+    from backend.email_writer import EmailWriterError, draft_reply
+    from views.view_inbox import load_email_messages
+    message = next((m for m in load_email_messages() if m.get("id") == req.message_id), None)
+    if message is None:
+        raise HTTPException(status_code=404, detail="Diese Nachricht gibt es nicht mehr.")
+    try:
+        draft = draft_reply(message, user_id=actor, wish=req.wish, agent_id=req.agent_id)
+    except EmailWriterError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "success", "draft": draft}
 
 
 @router.get("/email-drafts/{draft_id}")
@@ -215,7 +239,10 @@ def api_regenerate_email_draft(draft_id: str, req: EmailDraftRegenerateRequest):
 
     try:
         from backend.email_draft_engine import email_draft_engine
+        from backend.email_writer import start_rewrite
         draft = email_draft_engine.regenerate_draft(draft_id, feedback_text=feedback, user_id=user_id)
+        if draft:
+            start_rewrite(draft, feedback, user_id)
         return {"status": "success", "draft": draft, "message": "Überarbeitungsauftrag an Agenten übergeben."}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

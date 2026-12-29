@@ -48,7 +48,7 @@ export function useShowroomCatalog() {
       });
       setReports(Array.isArray(data?.reports) ? data.reports : []);
       setReportsError(null);
-      void apiFetch<Array<{ id: string; person_name?: string; name?: string }>>("/api/hermes/profiles", { signal, timeoutMs: TREE_TIMEOUT_MS })
+      void apiFetch<Array<{ id: string; person_name?: string; name?: string }>>("/api/hermes/profiles/lean", { signal, timeoutMs: TREE_TIMEOUT_MS })
         .then((list) => setPeople(Object.fromEntries((Array.isArray(list) ? list : []).map((p) => [p.id, p.person_name || p.name || p.id]))))
         .catch(() => undefined);
     } catch (error) {

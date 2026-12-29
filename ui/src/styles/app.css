@@ -249,3 +249,6 @@ body {
 #root #view-mission-control > div:nth-child(2) {
   margin: 0 !important;
 }
+
+/* Eingang und Human Interaction zeigen die Freigaben selbst; der schwebende Hinweis läge dort über den Knöpfen. */
+body.archon-approvals-shown .archon-approval-hint { display: none !important; }

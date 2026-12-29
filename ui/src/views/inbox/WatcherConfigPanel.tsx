@@ -1,288 +1,107 @@
-import React, { useEffect, useState } from "react";
-import { FolderOpen, Play, RefreshCw, Save } from "lucide-react";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui";
-import { cn } from "@/lib/cn";
-import { Banner } from "@/components/ui";
-import {
-  INTERVAL_MAX,
-  INTERVAL_MIN,
-  WATCHER_DEFAULTS,
-  type TFn,
-} from "./shared";
-import type { InboxController } from "./useInbox";
+import { useEffect, useState } from "react";
+import { FolderSync } from "lucide-react";
+import { Banner, Button, Hint, Input, Select, SettingRow, Skeleton, Switch } from "@/components/ui";
+import type { ChatProfile } from "@/views/chatProfiles";
+import { TaskField } from "@/views/operations/NewTaskParts";
+import { INTERVAL_MAX, INTERVAL_MIN, WATCHER_DEFAULTS } from "./shared";
+import { useInboxBackoffice } from "./useInboxBackoffice";
 
-export function WatcherConfigPanel({ controller, t }: { controller: InboxController; t: TFn }) {
+const NOTHING = async () => undefined;
+
+/** Ordnerüberwachung: an oder aus, Ordner, Takt, zuständiger Agent und „Jetzt prüfen“. */
+export function WatcherConfigPanel({ people }: { people: Record<string, ChatProfile> }) {
+  const watcher = useInboxBackoffice(NOTHING);
+  const { loadWatcherConfig, watcherConfig: config } = watcher;
   const [enabled, setEnabled] = useState<boolean>(WATCHER_DEFAULTS.enabled);
-  const [watchFolder, setWatchFolder] = useState("");
-  const [processedFolder, setProcessedFolder] = useState("");
-  const [interval, setInterval] = useState<string>(String(WATCHER_DEFAULTS.interval_seconds));
+  const [folder, setFolder] = useState("");
+  const [processed, setProcessed] = useState("");
+  const [seconds, setSeconds] = useState(String(WATCHER_DEFAULTS.interval_seconds));
   const [assignee, setAssignee] = useState<string>(WATCHER_DEFAULTS.auto_assignee);
-  const [intervalError, setIntervalError] = useState<string | null>(null);
 
   useEffect(() => {
-    const config = controller.watcherConfig;
+    void loadWatcherConfig();
+  }, [loadWatcherConfig]);
+
+  useEffect(() => {
     if (!config) return;
     setEnabled(typeof config.enabled === "boolean" ? config.enabled : WATCHER_DEFAULTS.enabled);
-    setWatchFolder(String(config.watch_folder ?? ""));
-    setProcessedFolder(String(config.processed_folder ?? ""));
-    setInterval(String(config.interval_seconds ?? WATCHER_DEFAULTS.interval_seconds));
+    setFolder(String(config.watch_folder ?? ""));
+    setProcessed(String(config.processed_folder ?? ""));
+    setSeconds(String(config.interval_seconds ?? WATCHER_DEFAULTS.interval_seconds));
     setAssignee(String(config.auto_assignee ?? WATCHER_DEFAULTS.auto_assignee));
-    setIntervalError(null);
-  }, [controller.watcherConfig]);
+  }, [config]);
 
-  const save = async () => {
-    setIntervalError(null);
-    const seconds = Number(interval);
-    if (!Number.isFinite(seconds) || seconds < INTERVAL_MIN || seconds > INTERVAL_MAX) {
-      setIntervalError(`Intervall muss zwischen ${INTERVAL_MIN} und ${INTERVAL_MAX} Sekunden liegen.`);
-      return;
-    }
-    // Partial merge server-side: only changed keys are transmitted.
-    await controller.saveWatcherConfig({
+  if (!config && watcher.watcherError) return <Hint tone="bad">Die Einstellungen konnten nicht geladen werden: {watcher.watcherError}</Hint>;
+  if (!config) return <Skeleton className="h-48 w-full" />;
+
+  const interval = Number(seconds);
+  const valid = Number.isFinite(interval) && interval >= INTERVAL_MIN && interval <= INTERVAL_MAX;
+  const save = () =>
+    watcher.saveWatcherConfig({
       enabled,
-      watch_folder: watchFolder.trim(),
-      processed_folder: processedFolder.trim(),
-      interval_seconds: Math.round(seconds),
+      watch_folder: folder.trim(),
+      processed_folder: processed.trim(),
+      interval_seconds: Math.round(interval),
       auto_assignee: assignee.trim(),
     });
-  };
-
-  const scan = controller.scanResult;
-  const scanFailed = Boolean(controller.scanError) || (scan?.status ?? "").toLowerCase() === "error";
-  const watchdogError = scan?.internet_watchdog_error;
+  const scan = watcher.scanResult;
+  const known = Object.values(people);
 
   return (
-    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
-      <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>{t("view.inbox.watcher_title", "Inbox-Watcher")}</CardTitle>
-          <div className="flex items-center gap-1.5">
-            <Badge tone={enabled ? "success" : "neutral"}>{enabled ? "aktiv" : "inaktiv"}</Badge>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => void controller.loadWatcherConfig()}
-              title="Neu laden"
-            >
-              <RefreshCw
-                className={cn("h-3.5 w-3.5", controller.watcherLoading && "animate-spin")}
-              />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {controller.watcherError && (
-            <Banner tone="danger" title="Konfiguration nicht lesbar">
-              {controller.watcherError}
-            </Banner>
-          )}
-
-          <label className="flex items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 py-2">
-            <span className="space-y-0.5">
-              <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                {t("view.inbox.watcher_enabled", "Automatischer Scan")}
-              </span>
-              <span className="block text-xs text-[var(--text-muted)]">
-                Startet den Hintergrund-Loop, der den Watch-Ordner zyklisch prüft.
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(event) => setEnabled(event.target.checked)}
-              className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
-            />
-          </label>
-
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            <Field label={t("view.inbox.watcher_watch_folder", "Watch-Ordner")}>
-              <Input
-                value={watchFolder}
-                onChange={(event) => setWatchFolder(event.target.value)}
-                placeholder="/pfad/zum/inbox"
-                className="h-8 font-mono font-sans! text-xs"
-              />
-              {controller.watcherFolderExists !== null && (
-                <span className="mt-1 flex items-center gap-1 text-xs text-[var(--text-muted)]">
-                  <FolderOpen className="h-3 w-3" />
-                  {controller.watcherFolderExists
-                    ? `Ordner vorhanden — ${controller.watcherFileCount ?? 0} Datei(en)`
-                    : "Ordner existiert nicht (wird beim Scan angelegt)"}
-                </span>
-              )}
-            </Field>
-
-            <Field label={t("view.inbox.watcher_processed_folder", "Verarbeitet-Ordner")}>
-              <Input
-                value={processedFolder}
-                onChange={(event) => setProcessedFolder(event.target.value)}
-                placeholder="leer = <watch>/processed"
-                className="h-8 font-mono font-sans! text-xs"
-              />
-            </Field>
-
-            <Field
-              label={t("view.inbox.watcher_interval", "Intervall (Sekunden)")}
-              hint={`${INTERVAL_MIN}–${INTERVAL_MAX}, Minimum wird serverseitig erzwungen.`}
-            >
-              <Input
-                value={interval}
-                onChange={(event) => setInterval(event.target.value)}
-                inputMode="numeric"
-                className="h-8 font-mono font-sans! text-xs"
-              />
-            </Field>
-
-            <Field label={t("view.inbox.watcher_assignee", "Auto-Assignee")}>
-              <Input
-                value={assignee}
-                onChange={(event) => setAssignee(event.target.value)}
-                placeholder={WATCHER_DEFAULTS.auto_assignee}
-                className="h-8 font-mono font-sans! text-xs"
-              />
-            </Field>
-          </div>
-
-          {intervalError && <Banner tone="warning">{intervalError}</Banner>}
-          {controller.watcherSaveError && (
-            <Banner tone="danger" title="Speichern fehlgeschlagen">
-              {controller.watcherSaveError}
-            </Banner>
-          )}
-          {controller.watcherSaveNotice && (
-            <Banner tone="success" onDismiss={controller.clearWatcherFeedback}>
-              {controller.watcherSaveNotice}
-            </Banner>
-          )}
-
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => void save()}
-              disabled={controller.watcherSaving || controller.watcherLoading}
-            >
-              <Save className="mr-1.5 h-3.5 w-3.5" />
-              {controller.watcherSaving ? "Speichere…" : t("view.inbox.watcher_save", "Speichern")}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void controller.scanNow()}
-              disabled={controller.scanning}
-            >
-              <Play className={cn("mr-1.5 h-3.5 w-3.5", controller.scanning && "animate-pulse")} />
-              {controller.scanning ? "Scan läuft…" : t("view.inbox.watcher_scan", "Scan jetzt")}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void controller.syncEmails()}
-              disabled={controller.syncing}
-            >
-              {t("view.inbox.sync", "E-Mails synchronisieren")}
-            </Button>
-          </div>
-          <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-            Hinweis: Speichern erfordert Admin-Rechte (503 ohne Admin-Session). Der Scan selbst ist
-            für Viewer-Sessions lesbar.
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("view.inbox.watcher_result", "Letzter Scan")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {controller.syncNotice && (
-            <Banner tone="success" onDismiss={controller.clearSyncNotice}>
-              {controller.syncNotice}
-            </Banner>
-          )}
-          {controller.syncError && (
-            <Banner tone="danger" title="E-Mail-Sync" onDismiss={controller.clearSyncNotice}>
-              {controller.syncError}
-            </Banner>
-          )}
-          {controller.scanError && (
-            <Banner tone="danger" title="Scan fehlgeschlagen" onDismiss={controller.clearWatcherFeedback}>
-              {controller.scanError}
-            </Banner>
-          )}
-          {!scan && !controller.scanError && !controller.scanning && (
-            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-              Noch kein Scan in dieser Sitzung. „Scan jetzt“ verarbeitet neue Dateien im Watch-Ordner
-              und verschiebt sie nach <code>processed</code>.
-            </p>
-          )}
-          {scan && (
-            <div className="space-y-1.5 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={scanFailed ? "danger" : "success"}>{scan.status ?? "—"}</Badge>
-                <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
-                  dedup: {scan.dedup_strategy ?? "—"}
-                </span>
-              </div>
-              <dl className="grid grid-cols-2 gap-1.5">
-                <Metric label="Geprüft" value={scan.scanned_files ?? 0} />
-                <Metric label="Verarbeitet" value={scan.processed_count ?? 0} />
-              </dl>
-              {scan.watch_folder && (
-                <p className="break-all font-mono font-sans! text-xs text-[var(--text-muted)]">
-                  {scan.watch_folder}
-                </p>
-              )}
-              {Array.isArray(scan.processed_items) && scan.processed_items.length > 0 && (
-                <ul className="space-y-0.5">
-                  {scan.processed_items.map((entry, index) => (
-                    <li
-                      key={`${entry.file ?? "file"}-${index}`}
-                      className="truncate rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-1 font-mono font-sans! text-xs text-[var(--text-secondary)]"
-                    >
-                      {entry.file ?? "—"}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {watchdogError && (
-                <Banner tone="warning" title="Internet-Watchdog">
-                  {watchdogError}
-                </Banner>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block space-y-1">
-      <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-        {label}
-      </span>
-      {children}
-      {hint && <span className="block text-xs text-[var(--text-muted)]">{hint}</span>}
-    </label>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2 py-1.5">
-      <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{label}</dt>
-      <dd className="font-mono font-sans! text-sm font-semibold text-[var(--text-primary)]">{value}</dd>
+    <div className="space-y-4">
+      <SettingRow title="Automatisch prüfen" sub="Archon schaut regelmäßig in den Ordner und legt für jede neue Datei eine Aufgabe an.">
+        <Switch checked={enabled} onCheckedChange={setEnabled} aria-label="Automatisch prüfen" />
+      </SettingRow>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TaskField
+          label="Ordner"
+          htmlFor="watch-folder"
+          hint={
+            watcher.watcherFolderExists === null
+              ? undefined
+              : watcher.watcherFolderExists
+                ? `Vorhanden, ${watcher.watcherFileCount ?? 0} Dateien`
+                : "Gibt es noch nicht, wird beim Prüfen angelegt."
+          }
+        >
+          <Input id="watch-folder" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="/pfad/zum/ordner" />
+        </TaskField>
+        <TaskField label="Erledigte Dateien nach" htmlFor="watch-processed">
+          <Input id="watch-processed" value={processed} onChange={(e) => setProcessed(e.target.value)} placeholder="leer lassen: Unterordner „processed“" />
+        </TaskField>
+        <TaskField label="Takt in Sekunden" htmlFor="watch-interval" hint={valid ? undefined : `Erlaubt sind ${INTERVAL_MIN} bis ${INTERVAL_MAX}.`}>
+          <Input id="watch-interval" inputMode="numeric" value={seconds} onChange={(e) => setSeconds(e.target.value)} aria-invalid={!valid} />
+        </TaskField>
+        <TaskField label="Zuständig" htmlFor="watch-assignee">
+          <Select id="watch-assignee" className="w-full" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+            {!people[assignee] ? <option value={assignee}>{assignee}</option> : null}
+            {known.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.person_name || p.name || p.id}
+              </option>
+            ))}
+          </Select>
+        </TaskField>
+      </div>
+      {watcher.watcherSaveError ? <Banner tone="danger" title={`Nicht gespeichert: ${watcher.watcherSaveError}`} onDismiss={watcher.clearWatcherFeedback} /> : null}
+      {watcher.watcherSaveNotice ? <Banner tone="success" title="Gespeichert." onDismiss={watcher.clearWatcherFeedback} /> : null}
+      {watcher.scanError ? <Hint tone="bad">Die Prüfung ist gescheitert: {watcher.scanError}</Hint> : null}
+      {scan && !watcher.scanError ? (
+        <Hint tone="ok">
+          {scan.scanned_files ?? 0} Dateien geprüft, {scan.processed_count ?? 0} übernommen.
+          {scan.processed_items?.length ? ` ${scan.processed_items.map((entry) => entry.file ?? "").filter(Boolean).join(", ")}` : ""}
+        </Hint>
+      ) : null}
+      {scan?.internet_watchdog_error ? <Hint tone="warn">Internet-Watchdog: {scan.internet_watchdog_error}</Hint> : null}
+      <div className="flex justify-end gap-2 border-t border-[var(--ds-border)] pt-4">
+        <Button disabled={watcher.scanning} onClick={() => void watcher.scanNow()}>
+          <FolderSync className="h-4 w-4" />
+          {watcher.scanning ? "Wird geprüft …" : "Jetzt prüfen"}
+        </Button>
+        <Button variant="primary" disabled={watcher.watcherSaving || !valid || !folder.trim()} onClick={() => void save()}>
+          {watcher.watcherSaving ? "Wird gespeichert …" : "Speichern"}
+        </Button>
+      </div>
     </div>
   );
 }

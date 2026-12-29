@@ -74,8 +74,22 @@ async def test_bad_input_makes_no_video(media, tmp_path, change):
     assert res["status"] == "error" and res["error_code"] == "INPUT_INVALID" and not (tmp_path / "aus").exists()
 
 
+def _template() -> dict:
+    template = get_workflow_template("notizen_kurzvideo")
+    assert template
+    return template
+
+
+def _collector(sent: list, pick):
+    def send(video, meta):
+        sent.append(pick(video, meta))
+        return {"video_id": "abc", "ai_label": True}
+
+    return send
+
+
 def test_template_fits_the_blocks_and_every_paid_step_waits():
-    nodes = {n["id"]: n for n in get_workflow_template("notizen_kurzvideo")["nodes"]}
+    nodes = {n["id"]: n for n in _template()["nodes"]}
     fields = nodes["ks_script"]["output_schema"]["required"]
     upstream = {"ks_script": {"parsed_output": {k: f"wert {k}" for k in fields}}, "ks_voice": {"audio_path": "/v.mp3"},
                 "ks_music": {"audio_path": "/m.mp3"}, **{f"ks_clip_{i}": {"video_path": f"/{i}.mp4"} for i in (1, 2, 3)}}
@@ -94,8 +108,8 @@ def test_template_fits_the_blocks_and_every_paid_step_waits():
 
 
 async def test_upload_of_a_finished_file_needs_approval_and_happens_once(media, monkeypatch):
-    sent = []
-    monkeypatch.setattr(upload, "_send", lambda video, meta: sent.append((video.name, meta["title"])) or {"video_id": "abc", "ai_label": True})
+    sent: list = []
+    monkeypatch.setattr(upload, "_send", _collector(sent, lambda video, meta: (video.name, meta["title"])))
     upstream = {"ks_cut": {"video_path": media["clip_1_path"]}, "ks_script": {"parsed_output": {
         "titel": "Kardamom", "beschreibung": "Text", "hashtags": "#a #b"}}}
 
@@ -118,7 +132,8 @@ async def test_whole_template_from_note_to_upload(media, tmp_path, monkeypatch):
     (tmp_path / "vault" / "kardamom.md").write_text("Kardamom wächst in Guatemala.", encoding="utf-8")
     clip = base64.b64encode((tmp_path / "blau.mp4").read_bytes()).decode()
     song = base64.b64encode(open(_make(tmp_path / "m.mp3", "-f", "lavfi", "-i", "sine=duration=1"), "rb").read()).decode()
-    prompts, sent = [], []
+    prompts: list = []
+    sent: list = []
 
     def google(url, *, data=None, **_kw):
         body = json.loads(data)
@@ -135,13 +150,13 @@ async def test_whole_template_from_note_to_upload(media, tmp_path, monkeypatch):
     monkeypatch.setattr("backend.post_task_pipeline.get_vault_dir", lambda: str(tmp_path / "vault"))
     monkeypatch.setattr("backend.workflow_node_plugins._showroom_media_dir", lambda *_a, **_k: str(tmp_path))
     monkeypatch.setenv("GEMINI_API_KEY", "geheim")
-    monkeypatch.setattr(upload, "_send", lambda video, meta: sent.append(_probe(str(video))[0]) or {"video_id": "abc", "ai_label": True})
+    monkeypatch.setattr(upload, "_send", _collector(sent, lambda video, _meta: _probe(str(video))[0]))
     load = arcx_runtime._load_manifest_by_id
     monkeypatch.setattr(arcx_runtime, "_load_manifest_by_id", lambda i, *a, **k: load(i, *a, **k).model_copy(update={"enabled": True}))
     real = workflow_node_plugins.get_workflow_node_plugin
 
     def switched_on(kind):
-        return real(kind) or kind.startswith("aex:") and {**real("aex:core-obsidian-vault"), "plugin_id": kind, "aex_id": kind[4:], "params_schema": []} or None
+        return real(kind) or kind.startswith("aex:") and {**(real("aex:core-obsidian-vault") or {}), "plugin_id": kind, "aex_id": kind[4:], "params_schema": []} or None
 
     monkeypatch.setattr(workflow_node_plugins, "get_workflow_node_plugin", switched_on)
 
@@ -155,7 +170,7 @@ async def test_whole_template_from_note_to_upload(media, tmp_path, monkeypatch):
             return {"status": "success", "content": "x", "audio_path": media["voice_path"]}
         return await default_agent_node_executor(node, upstream)
 
-    dag = _build_dag_def_from_template(get_workflow_template("notizen_kurzvideo"), {"topic": "Kardamom", "audience": "x"}, {})
+    dag = _build_dag_def_from_template(_template(), {"topic": "Kardamom", "audience": "x"}, {})
     paid = [n["id"] for n in dag["nodes"] if n.get("require_hitl")]
     res = await run_workflow_dag(dag, executor_fn=step, run_id="kurz", gate_approvals=dict.fromkeys(paid, True), db_path=str(tmp_path / "dag.db"))
     assert res["status"] == "completed", {k: v["error"] for k, v in res["outputs"].items() if isinstance(v, dict) and v.get("error")}

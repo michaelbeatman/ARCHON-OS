@@ -5,6 +5,7 @@ import base64
 import json
 import re
 import urllib.error
+from email.message import Message
 from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
 
@@ -38,7 +39,7 @@ class Web:
         if isinstance(answer, list):
             answer = answer.pop(0) if len(answer) > 1 else answer[0]
         if isinstance(answer, int):
-            raise urllib.error.HTTPError(url, answer, "x", None, BytesIO(b"{}"))
+            raise urllib.error.HTTPError(url, answer, "x", Message(), BytesIO(b"{}"))
         if isinstance(answer, Exception):
             raise answer
         return 200, {}, answer if isinstance(answer, bytes) else json.dumps(answer).encode()
@@ -57,6 +58,16 @@ def web(monkeypatch):
 
     monkeypatch.setattr("backend.arcx_media.asyncio.sleep", no_wait)
     return fake
+
+
+class Runner:
+    """Startet einen Baustein und kennt Kasse und Ordner des Tests."""
+
+    def __init__(self, go, bank, folder):
+        self.go, self.bank, self.folder = go, bank, folder
+
+    def __call__(self, aex_id, node=None, **params):
+        return self.go(aex_id, node, **params)
 
 
 @pytest.fixture()
@@ -80,8 +91,7 @@ def run(tmp_path, monkeypatch, web):
         finally:
             monkeypatch.setattr("backend.arcx_runtime._load_manifest_by_id", _load_manifest_by_id)
 
-    go.bank, go.folder = bank, tmp_path
-    return go
+    return Runner(go, bank, tmp_path)
 
 
 def _booked(run):
@@ -335,4 +345,5 @@ def test_text_with_a_slash_is_not_blocked_but_a_forbidden_file_is(aex_id):
     assert not [k for k, v in fields.items() if k not in keys and (v.type == "file_path" or re.search("path|file|dir", k))]
     texts = {k: "16:9 / Blick aufs ../Meer" for k in fields if k not in keys}
     assert PolicyEngine._enforce_file_jail(name, texts, keys) is None
-    assert PolicyEngine._enforce_file_jail(name, {**texts, keys[0]: "/app/.env"}, keys)["gate"] == "rbac_jail"
+    blocked = PolicyEngine._enforce_file_jail(name, {**texts, keys[0]: "/app/.env"}, keys)
+    assert blocked and blocked["gate"] == "rbac_jail"

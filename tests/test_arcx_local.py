@@ -71,7 +71,7 @@ def folder(tmp_path, monkeypatch):
 
 def _run(module: str, inputs: dict, settings: dict, folder: Path) -> dict:
     run = importlib.import_module(f"backend.arcx_local.{module}").run_aex
-    extra = {"credentials": {}} if module in ("docling", "hyperframes", "omnivoice") else {}
+    extra: dict = {"credentials": {}} if module in ("docling", "hyperframes", "omnivoice") else {}
     return asyncio.run(run(inputs, settings, str(folder), node={"timeout_sec": 40}, **extra))
 
 
@@ -190,6 +190,7 @@ def test_ocr_and_its_failure(server, folder):
     assert result["status"] == "error" and "unklar" not in result["error"]
 
 
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg fehlt")
 def test_meeting_names_the_speakers_if_the_server_knows_them(server, folder):
     parts = [{"start": 0, "text": "Hallo", "speaker": "SPEAKER_01"}, {"start": 61, "text": "Servus", "speaker": "SPEAKER_00"},
              {"start": 62, "text": "Los", "speaker": "SPEAKER_01"}]

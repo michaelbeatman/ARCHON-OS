@@ -111,8 +111,10 @@ def test_broken_blocks_cannot_start_and_cannot_be_switched_on(tmp_path):
 
 
 def test_datei_jail_still_guesses_for_unknown_blocks_and_checks_declared_paths():
-    assert PolicyEngine._enforce_file_jail("node_plugin:fremd", {"location": "../.env"})["gate"] == "path_jail_no_path_arg"
-    assert PolicyEngine._enforce_file_jail("node_plugin:kinocut", {"source_video": "/app/.env"}, ("source_video",))["gate"] == "rbac_jail"
+    unknown = PolicyEngine._enforce_file_jail("node_plugin:fremd", {"location": "../.env"})
+    assert unknown and unknown["gate"] == "path_jail_no_path_arg"
+    declared = PolicyEngine._enforce_file_jail("node_plugin:kinocut", {"source_video": "/app/.env"}, ("source_video",))
+    assert declared and declared["gate"] == "rbac_jail"
 
 
 # --- Verhalten im Workflow ---------------------------------------------------------------------------------------------

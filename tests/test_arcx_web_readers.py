@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import urllib.error
+from email.message import Message
 
 import pytest
 
@@ -27,7 +28,7 @@ def web(monkeypatch):
         assert kw["public_only"] is True
         calls.append(url)
         if url not in pages:
-            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+            raise urllib.error.HTTPError(url, 404, "Not Found", Message(), None)
         return 200, {}, pages[url].encode("utf-8")
 
     monkeypatch.setattr("utils.safe_http.safe_http_request", request)

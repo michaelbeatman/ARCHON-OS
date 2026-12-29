@@ -5,65 +5,108 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KI-Agenten für ERP, Rechnungswesen und GoBD | Archon OS</title>
 <meta name="description" content="Governte ERP-Kette von CRM über Vertrag und Rechnung zu ZUGFeRD und Mahnwesen, mit Mandantentrennung und GoBD-Beweisen.">
+<meta name="author" content="Michael Keller (Michael Beatman)">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/">
 <link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/">
 <link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/">
-<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/erp-ai-agents/">
+<link rel="icon" type="image/webp" href="../../archon_hand.webp">
+<link rel="preload" href="../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/home.css">
+<link rel="stylesheet" href="../../assets/sub.css">
 <meta property="og:type" content="article">
+<meta property="og:site_name" content="Archon OS">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/">
 <meta property="og:title" content="KI-Agenten für ERP, Rechnungswesen und GoBD | Archon OS">
 <meta property="og:description" content="Governte ERP-Kette von CRM über Vertrag und Rechnung zu ZUGFeRD und Mahnwesen, mit Mandantentrennung und GoBD-Beweisen.">
-<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/">
+<meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-de.png">
+<meta property="og:image:secure_url" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-de.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Archon OS: Enterprise Multi-Agent Governance-Plattform mit Default-Deny-RBAC, harten Token-Budget-Limits und SHA-256-Audit-Log, dargestellt als dunkles technisches Knoten-Architekturschema">
+<meta name="twitter:image:width" content="1200">
+<meta name="twitter:image:height" content="630">
+<meta name="twitter:image:alt" content="Archon OS: Enterprise Multi-Agent Governance-Plattform mit Default-Deny-RBAC, harten Token-Budget-Limits und SHA-256-Audit-Log, dargestellt als dunkles technisches Knoten-Architekturschema">
+<meta property="article:published_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:modified_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:author" content="Michael Keller (Michael Beatman)">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="KI-Agenten für ERP, Rechnungswesen und GoBD | Archon OS">
 <meta name="twitter:description" content="Governte ERP-Kette von CRM über Vertrag und Rechnung zu ZUGFeRD und Mahnwesen, mit Mandantentrennung und GoBD-Beweisen.">
-<style>
-:root{--bg:#07090c;--fg:#eef2f6;--muted:#9aa4b2;--card:#11161c;--line:#24303c;--accent:#d9b86a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Segoe UI,Arial,sans-serif;line-height:1.55}
-.wrap{max-width:900px;margin:0 auto;padding:0 24px}header{border-bottom:1px solid var(--line);padding:22px 0;font-size:14px}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-.hero{padding:80px 0 48px;border-bottom:1px solid var(--line)}
-h1{font-size:2.4rem;line-height:1.12;margin:0 0 18px;font-weight:500;max-width:760px}
-.lead{font-size:1.1rem;color:var(--muted);max-width:720px}
-section{padding:40px 0;border-bottom:1px solid var(--line)}
-h2{font-size:1.3rem;font-weight:600;margin:0 0 12px}p{color:var(--muted)}
-.faq h3{font-size:1rem;margin:24px 0 6px;color:var(--fg)}
-.cta{padding:56px 0;text-align:center}
-.btn{display:inline-block;border:1px solid var(--accent);color:var(--accent);padding:12px 22px;border-radius:6px;font-weight:600}
-footer{padding:28px 0;color:var(--muted);font-size:0.85rem}
-</style>
-<script type="application/ld+json">{
+<meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-de.png">
+<script type="application/ld+json">
+{
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "SoftwareApplication",
-      "@id": "https://michaelbeatman.github.io/ARCHON-OS/#software",
-      "name": "Archon OS",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Docker amd64 / arm64",
-      "softwareVersion": "0.6.8.2",
-      "license": "https://opensource.org/licenses/MIT",
-      "url": "https://michaelbeatman.github.io/ARCHON-OS/",
-      "description": "Governte ERP-Kette von CRM über Vertrag und Rechnung zu ZUGFeRD und Mahnwesen, mit Mandantentrennung und GoBD-Beweisen."
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Archon OS",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/de/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Vom Kunden bis zur Mahnung, vorbereitet von KI-Agenten.",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/#article",
+      "headline": "Vom Kunden bis zur Mahnung, vorbereitet von KI-Agenten.",
+      "name": "KI-Agenten für ERP, Rechnungswesen und GoBD | Archon OS",
+      "description": "Governte ERP-Kette von CRM über Vertrag und Rechnung zu ZUGFeRD und Mahnwesen, mit Mandantentrennung und GoBD-Beweisen.",
+      "inLanguage": "de",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/",
+      "dateModified": "2026-12-28",
+      "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-de.png",
+      "author": {
+        "@type": "Person",
+        "name": "Michael Keller",
+        "alternateName": "Michael Beatman",
+        "url": "https://github.com/michaelbeatman",
+        "sameAs": [
+          "https://github.com/michaelbeatman",
+          "https://www.linkedin.com/in/michael-keller-a43b6611b/"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Archon OS",
+        "url": "https://michaelbeatman.github.io/ARCHON-OS/"
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "@id": "https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/#software",
+        "name": "Archon OS",
+        "softwareVersion": "0.7.4.1"
+      }
     },
     {
       "@type": "FAQPage",
-      "@id": "https://michaelbeatman.github.io/ARCHON-OS/de/erp-ai-agents/#faq",
-      "inLanguage": "de",
       "mainEntity": [
         {
           "@type": "Question",
           "name": "Ersetzt Archon OS DATEV oder mein ERP?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nein. Es steuert und verbindet ERP-Arbeit rund um dein System of record."
+            "text": "Nein. Archon arbeitet deiner Buchhaltung zu, zum Beispiel mit DATEV-Buchungsstapeln."
           }
         },
         {
           "@type": "Question",
-          "name": "Wird ZUGFeRD unterstützt?",
+          "name": "Werden E-Rechnungen unterstützt?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Die Erstellung von ZUGFeRD-E-Rechnungen ist Teil der ERP-Kette."
+            "text": "Ja, ZUGFeRD und XRechnung."
           }
         },
         {
@@ -71,7 +114,7 @@ footer{padding:28px 0;color:var(--muted);font-size:0.85rem}
           "name": "Wie sind Mandanten getrennt?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Jeder Mandant erhält physisch getrennte SQLite-Datenbanken für ERP, Kanban, CRM, Verträge und Deals mit atomaren Nummernkreisen."
+            "text": "Durch eigene Datenbanken für ERP, Aufgaben, Kunden, Verträge und Deals."
           }
         },
         {
@@ -79,28 +122,51 @@ footer{padding:28px 0;color:var(--muted);font-size:0.85rem}
           "name": "Ist das ERP-Modul fertig?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nein. Es ist Alpha und im ehrlichen Status entsprechend gekennzeichnet."
+            "text": "Noch nicht, es ist in Erprobung. Teste es mit Beispieldaten, bevor du dich darauf verlässt."
           }
         }
       ]
     }
   ]
-}</script>
+}
+</script>
 </head>
-<body>
-<div class="wrap">
-<header><a href="https://michaelbeatman.github.io/ARCHON-OS/de/">Archon OS</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/enterprise-agent-os/">Enterprise Agent Os</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/zero-egress-alternative/">Zero Egress Alternative</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/crewai-langgraph-vs-archon/">Crewai Langgraph Vs Archon</a> · <a href="https://michaelbeatman.github.io/ARCHON-OS/de/n8n-dify-vs-archon/">N8N Dify Vs Archon</a></header>
-<div class="hero"><h1>KI-Agenten in einer governte ERP-Kette</h1><p class="lead">Archon OS verbindet CRM, Verträge, Rechnungen, ZUGFeRD und Mahnwesen unter einer Policy- und Audit-Ebene. Das ERP/CRM-Modul ist Alpha und wird ehrlich gekennzeichnet.</p></div>
-<section><h2>Eine Kette statt Insellösungen</h2><p>Adressen und CRM, Artikel und Leistungen, Angebote und Verträge, Rechnungen und Mahnwesen teilen einen govern workflow statt getrennter Tabellen.</p></section>
-<section><h2>Belege mit Nachweis</h2><p>ZUGFeRD-E-Rechnungen, atomare Nummernkreise und ein GoBD-Verfahrensdokumentations-Export halten Unterlagen prüfbar.</p></section>
-<section><h2>Mandantentrennung</h2><p>Fünf physisch getrennte SQLite-Datenbanken je Mandant – ERP, Kanban, CRM, Verträge und Deals – mit atomaren Belegnummernkreisen.</p></section>
-<section><h2>Ehrlicher Status</h2><p>Das ERP/CRM-Modul ist Alpha. Die Mehrbenutzer-Rollendurchsetzung wird noch gehärtet. Agenten-Output unterstützt Entscheidungen, ist keine lizenzierte Buchführungsberatung.</p></section>
-<section><h2>Häufige Fragen</h2><div class="faq"><h3>Ersetzt Archon OS DATEV oder mein ERP?</h3><p>Nein. Es steuert und verbindet ERP-Arbeit rund um dein System of record.</p></div>
-<div class="faq"><h3>Wird ZUGFeRD unterstützt?</h3><p>Ja. Die Erstellung von ZUGFeRD-E-Rechnungen ist Teil der ERP-Kette.</p></div>
-<div class="faq"><h3>Wie sind Mandanten getrennt?</h3><p>Jeder Mandant erhält physisch getrennte SQLite-Datenbanken für ERP, Kanban, CRM, Verträge und Deals mit atomaren Nummernkreisen.</p></div>
-<div class="faq"><h3>Ist das ERP-Modul fertig?</h3><p>Nein. Es ist Alpha und im ehrlichen Status entsprechend gekennzeichnet.</p></div></section>
-<div class="cta"><a class="btn" href="https://michaelbeatman.github.io/ARCHON-OS/de/">Zur Landingpage</a></div>
-<footer>MIT · self-hosted · pre-1.0 · decision support, not licensed advice</footer>
-</div>
+<body data-copy="Kopieren" data-copied="Kopiert">
+<a class="skip-link" href="#main">Zum Inhalt springen</a>
+<div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../de/"><img src="../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menü</button>
+    <nav id="main-nav" aria-label="Hauptnavigation"><a href="../../de/">Startseite</a><a href="../../de/architektur/">Architektur</a><a href="../../de/dsgvo-zero-egress/">DSGVO</a><a href="../../de/vergleich/">Vergleich</a><a href="../../de/boardroom-frameworks/">Methoden</a><a href="../../de/spezialisten/">Spezialisten</a><a href="../../erp-ai-agents/" class="lang-switch">EN · English</a><button type="button" class="theme-btn" data-theme-toggle data-light="Hell" data-dark="Dunkel" data-toggle-light-label="Zur hellen Ansicht wechseln" data-toggle-dark-label="Zur dunklen Ansicht wechseln" data-theme-on-light="Helle Ansicht an" data-theme-on-dark="Dunkle Ansicht an">Dunkel</button></nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="sub-hero">
+    <div class="wrap">
+      <div>
+        <h1>Vom Kunden bis zur Mahnung, vorbereitet von KI-Agenten.</h1>
+        <p class="lead">Archon OS verbindet Kunden, Verträge, Rechnungen, ZUGFeRD und Mahnwesen. Das ERP-Modul ist noch in Erprobung.</p>
+        <div class="cta">
+          <a class="btn primary" href="../../de/#start">Loslegen</a>
+          <a class="btn" href="https://github.com/michaelbeatman/ARCHON-OS" rel="noopener">Auf GitHub ansehen</a>
+        </div>
+      </div>
+      <div class="plate" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div class="wrap sub-body">
+    <div class="feats"><div class="feat"><h3>Eine Kette statt vieler Tabellen</h3><p>Adressen, Artikel, Angebote, Verträge, Rechnungen und Mahnungen hängen zusammen. Du gibst Daten nur einmal ein.</p></div><div class="feat"><h3>Belege mit Nachweis</h3><p>Archon erstellt ZUGFeRD-Rechnungen, vergibt fortlaufende Nummern und exportiert die GoBD-Verfahrensdokumentation als PDF.</p></div><div class="feat"><h3>Mandanten sauber getrennt</h3><p>Jeder Mandant bekommt eigene Datenbanken und eigene Nummernkreise.</p></div></div><h2 class="sec">Häufige Fragen</h2><div class="faq"><details><summary>Ersetzt Archon OS DATEV oder mein ERP?</summary><p>Nein. Archon arbeitet deiner Buchhaltung zu, zum Beispiel mit DATEV-Buchungsstapeln.</p></details><details><summary>Werden E-Rechnungen unterstützt?</summary><p>Ja, ZUGFeRD und XRechnung.</p></details><details><summary>Wie sind Mandanten getrennt?</summary><p>Durch eigene Datenbanken für ERP, Aufgaben, Kunden, Verträge und Deals.</p></details><details><summary>Ist das ERP-Modul fertig?</summary><p>Noch nicht, es ist in Erprobung. Teste es mit Beispieldaten, bevor du dich darauf verlässt.</p></details></div><h2 class="sec">Weiterlesen</h2><ul class="links"><li><a href="../enterprise-agent-os/">Self-hosted Enterprise Agent OS</a></li><li><a href="../n8n-dify-vs-archon/">Archon OS vs n8n und Dify</a></li><li><a href="../zero-egress-alternative/">Zero-Egress-Alternative für DSGVO-kritische KI</a></li><li><a href="../crewai-langgraph-vs-archon/">Archon OS vs CrewAI und LangGraph</a></li></ul>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="../../de/">Startseite</a> <a href="../../impressum/">Impressum</a> <a href="../../datenschutz/">Datenschutz</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/LICENSE">MIT-Lizenz</a> <a href="https://www.linkedin.com/in/michael-keller-a43b6611b/" rel="noopener me">LinkedIn</a> <a href="mailto:archon.os.system@gmail.com">archon.os.system@gmail.com</a></p>
+  </div>
+</footer>
+<script src="../../assets/site.js" defer></script>
 </body>
 </html>

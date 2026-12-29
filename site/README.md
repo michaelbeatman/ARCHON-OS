@@ -32,3 +32,9 @@ python scripts/build_site_i18n.py --base-url https://archon-os.dev/
 ## Fallback Backup
 
 The previous site snapshot before the Phase 1–3 upgrade is stored at `backups/site_fallback_20261126/`.
+
+## Aufbau der Stile
+
+- `assets/home.css`: Startseite DE/EN und Grundlage für alle Unterseiten. `assets/sub.css`: Unterseiten, Ratgeber, Impressum, Datenschutz.
+- `assets/site.css`: nur noch die alten Startseiten der übrigen Sprachen.
+- Ratgeberseiten (`erp-ai-agents` usw.) entstehen aus `i18n/guides.json`, nicht von Hand ändern.

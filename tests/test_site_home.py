@@ -39,7 +39,8 @@ def test_no_blanket_disclaimers(page: tuple[str, str]) -> None:
 def test_gdpr_is_answered_once_in_the_faq(page: tuple[str, str]) -> None:
     lang, _ = page
     word = "DSGVO" if lang == "de" else "GDPR"
-    keys = [k for k, v in build.load_home(lang).items() if word in v]
+    # Als Stichwort in der Nutzenleiste erlaubt, erklärt wird es nur in den Fragen.
+    keys = [k for k, v in build.load_home(lang).items() if word in v and not k.startswith("gain.")]
     assert all(k.startswith("faq.") for k in keys) and len(keys) == 1
 
 

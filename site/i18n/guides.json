@@ -1,0 +1,400 @@
+{
+ "enterprise-agent-os": {
+  "en": {
+   "title": "Self-Hosted Enterprise Agent OS | Archon OS",
+   "desc": "Archon OS is a self-hosted agentic operating system with 72 specialists, atomic budget reservations, fail-closed Zero-Egress and a hash-chained audit log.",
+   "h1": "A self-hosted operating layer for governed AI work",
+   "lead": "Archon OS coordinates 72 specialist agents across 8 enterprise domains. It enforces budgets, approvals and evidence before an agent acts — not after.",
+   "sections": [
+    [
+     "One operating layer, not a chatbot",
+     "<p>Specialists, workflows, knowledge and ERP processes share one governance layer. Profiles use compact, pro and full SOUL.md variants and remain editable.</p>"
+    ],
+    [
+     "Governance before execution",
+     "<p>Every call clears a default-deny PolicyEngine and a transactional BudgetBank. Privileged tools require HMAC-signed, time-bound warrants; high-risk actions can require Passkey approval.</p>"
+    ],
+    [
+     "Evidence by design",
+     "<p>A SHA-256 hash-chained audit log records provider, model and host. An EU AI Act risk register and one-click GoBD documentation export make outcomes reviewable.</p>"
+    ],
+    [
+     "Open and self-hosted",
+     "<p>MIT licensed. Runs as a Windows app or with Docker on Mac, Linux and servers. Zero Egress is off by default; switch it on once a local AI is set up.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Is Zero-Egress enabled by default?",
+     "No. You switch it on once a local AI is set up."
+    ],
+    [
+     "How many specialists are included?",
+     "The canonical starting fleet is 72 specialist profiles across 8 domains. Profiles are editable and extendable."
+    ],
+    [
+     "How finished is Archon OS?",
+     "You get version 0.7. Archon works and keeps growing, and some parts, such as the ERP module, are still being tested."
+    ],
+    [
+     "Does it replace an ERP system?",
+     "No. It governs and connects ERP work such as CRM, contracts, invoicing, ZUGFeRD and dunning; it does not replace your accounting system of record."
+    ]
+   ]
+  },
+  "de": {
+   "title": "Self-hosted Enterprise Agent OS | Archon OS",
+   "desc": "Archon OS ist ein selbst gehostetes Agenten-Betriebssystem mit 72 Spezialisten, transaktionalen Budgetreservierungen, Zero-Egress und hash-verkettetem Audit-Log.",
+   "h1": "KI-Agenten im Betrieb, mit Budget, Freigabe und Nachweis.",
+   "lead": "Archon OS läuft auf deinem eigenen Rechner oder Server. 72 Spezialisten erledigen Aufgaben, und du behältst Kosten und Entscheidungen in der Hand.",
+   "sections": [
+    [
+     "Mehr als ein Chatbot",
+     "<p>Spezialisten, Abläufe, Wissen und Belege liegen an einem Ort. Jedes Profil lässt sich anpassen, und du kannst neue anlegen.</p>"
+    ],
+    [
+     "Erst prüfen, dann handeln",
+     "<p>Vor jedem KI-Aufruf reserviert Archon das Budget. Wichtige Werkzeuge brauchen eine befristete Erlaubnis, besonders riskante Schritte deine Bestätigung mit Fingerabdruck, Gesicht oder PIN.</p>"
+    ],
+    [
+     "Nachweise auf Knopfdruck",
+     "<p>Das Protokoll hält Anbieter und Modell jedes Aufrufs fest. Dazu kommen ein Risikoregister für den EU AI Act und die GoBD-Verfahrensdokumentation als PDF.</p>"
+    ],
+    [
+     "Offen und ohne Lizenzkosten",
+     "<p>Archon OS steht unter der MIT-Lizenz. Es läuft als Windows-App oder mit Docker auf Mac, Linux und Servern.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Ist Zero Egress ab Werk an?",
+     "Nein. Du schaltest es ein, sobald eine lokale KI eingerichtet ist."
+    ],
+    [
+     "Wie viele Spezialisten sind dabei?",
+     "72 Profile in 8 Fachbereichen. Du kannst sie ändern und eigene ergänzen."
+    ],
+    [
+     "Wie fertig ist Archon OS?",
+     "Du bekommst Version 0.7. Archon funktioniert und wächst weiter, einzelne Teile wie das ERP-Modul sind noch in Erprobung."
+    ],
+    [
+     "Ersetzt es mein ERP-System?",
+     "Nein. Archon bereitet Arbeit rund um Kunden, Verträge und Rechnungen vor. Deine Buchhaltung bleibt führend."
+    ]
+   ]
+  }
+ },
+ "erp-ai-agents": {
+  "en": {
+   "title": "AI Agents for ERP, Invoicing and GoBD | Archon OS",
+   "desc": "Governed ERP chain from CRM to contract, invoice, ZUGFeRD and dunning with tenant isolation and GoBD evidence.",
+   "h1": "AI agents inside a governed ERP chain",
+   "lead": "Archon OS connects CRM, contracts, invoicing, ZUGFeRD and dunning. The ERP module is still being tested.",
+   "sections": [
+    [
+     "One chain, not isolated tools",
+     "<p>Addresses and CRM, articles and services, quotations and contracts, invoices and dunning share one governed workflow rather than separate spreadsheets.</p>"
+    ],
+    [
+     "Documents with evidence",
+     "<p>ZUGFeRD e-invoices, atomic number ranges and a GoBD procedural documentation export keep records reviewable.</p>"
+    ],
+    [
+     "Tenant separation",
+     "<p>Five physically separated SQLite databases per tenant — ERP, Kanban, CRM, contracts and deals — with atomic document number ranges.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Does Archon OS replace DATEV or my ERP?",
+     "No. It governs and connects ERP work around your system of record."
+    ],
+    [
+     "Is ZUGFeRD supported?",
+     "Yes. ZUGFeRD e-invoice generation is part of the ERP chain."
+    ],
+    [
+     "How are tenants separated?",
+     "Each tenant gets physically separated SQLite databases for ERP, Kanban, CRM, contracts and deals, with atomic number ranges."
+    ],
+    [
+     "Is the ERP module final?",
+     "Not yet. It is still being tested, so try it with sample data before you rely on it."
+    ]
+   ]
+  },
+  "de": {
+   "title": "KI-Agenten für ERP, Rechnungswesen und GoBD | Archon OS",
+   "desc": "Governte ERP-Kette von CRM über Vertrag und Rechnung zu ZUGFeRD und Mahnwesen, mit Mandantentrennung und GoBD-Beweisen.",
+   "h1": "Vom Kunden bis zur Mahnung, vorbereitet von KI-Agenten.",
+   "lead": "Archon OS verbindet Kunden, Verträge, Rechnungen, ZUGFeRD und Mahnwesen. Das ERP-Modul ist noch in Erprobung.",
+   "sections": [
+    [
+     "Eine Kette statt vieler Tabellen",
+     "<p>Adressen, Artikel, Angebote, Verträge, Rechnungen und Mahnungen hängen zusammen. Du gibst Daten nur einmal ein.</p>"
+    ],
+    [
+     "Belege mit Nachweis",
+     "<p>Archon erstellt ZUGFeRD-Rechnungen, vergibt fortlaufende Nummern und exportiert die GoBD-Verfahrensdokumentation als PDF.</p>"
+    ],
+    [
+     "Mandanten sauber getrennt",
+     "<p>Jeder Mandant bekommt eigene Datenbanken und eigene Nummernkreise.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Ersetzt Archon OS DATEV oder mein ERP?",
+     "Nein. Archon arbeitet deiner Buchhaltung zu, zum Beispiel mit DATEV-Buchungsstapeln."
+    ],
+    [
+     "Werden E-Rechnungen unterstützt?",
+     "Ja, ZUGFeRD und XRechnung."
+    ],
+    [
+     "Wie sind Mandanten getrennt?",
+     "Durch eigene Datenbanken für ERP, Aufgaben, Kunden, Verträge und Deals."
+    ],
+    [
+     "Ist das ERP-Modul fertig?",
+     "Noch nicht, es ist in Erprobung. Teste es mit Beispieldaten, bevor du dich darauf verlässt."
+    ]
+   ]
+  }
+ },
+ "n8n-dify-vs-archon": {
+  "en": {
+   "title": "Archon OS vs n8n and Dify | Automation vs Governance",
+   "desc": "See how n8n and Dify automation compares with Archon OS policy-gated agent execution, approvals and ERP process control.",
+   "h1": "Automation moves work. Governance authorizes it.",
+   "lead": "n8n and Dify are excellent for connecting systems. Archon OS adds the decision layer before an agent touches money, contracts or customer data.",
+   "sections": [
+    [
+     "Two different jobs",
+     "<p>Automation tools move payloads between services. Archon OS decides whether an action may run, with which budget and whose approval.</p>"
+    ],
+    [
+     "Human approvals that count",
+     "<p>Passkey HITL, time-bound warrants and a four-eyes Kanban gate make approvals cryptographic and traceable rather than a UI click.</p>"
+    ],
+    [
+     "ERP chain included",
+     "<p>CRM, contracts, invoicing, ZUGFeRD and dunning run as one governed chain, with tenant-separated databases and atomic document numbering.</p>"
+    ],
+    [
+     "Better together",
+     "<p>n8n webhooks and workflow templates are supported. Use n8n for plumbing and Archon OS for policy, evidence and ERP controls.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Does Archon OS replace n8n?",
+     "No. It integrates with n8n webhooks and workflows; n8n remains useful for system-to-system automation."
+    ],
+    [
+     "Can n8n trigger Archon OS?",
+     "Yes. Webhook nodes can trigger governed workflows, and n8n JSON can be imported into the workflow template library."
+    ],
+    [
+     "What about approvals?",
+     "Archon OS supports Passkey HITL and four-eyes gates instead of a simple click-to-approve step."
+    ],
+    [
+     "Is this relevant outside IT?",
+     "Yes. Finance, procurement and compliance teams use it to control agent actions on contracts, invoices and budgets."
+    ]
+   ]
+  },
+  "de": {
+   "title": "Archon OS vs n8n und Dify | Automatisierung vs Governance",
+   "desc": "Vergleiche n8n und Dify mit der policy-gesteuerten Agentenausführung, Freigaben und ERP-Prozesssteuerung von Archon OS.",
+   "h1": "n8n verbindet Systeme. Archon entscheidet mit dir, was laufen darf.",
+   "lead": "n8n und Dify sind stark, wenn Daten von A nach B sollen. Archon OS prüft Budget und Freigabe, bevor ein Agent Geld, Verträge oder Kundendaten berührt.",
+   "sections": [
+    [
+     "Zwei verschiedene Aufgaben",
+     "<p>Automatisierung bewegt Daten zwischen Diensten. Archon klärt vorher, ob eine Aktion laufen darf, mit welchem Budget und wer sie freigibt.</p>"
+    ],
+    [
+     "Freigaben, die zählen",
+     "<p>Besonders riskante Schritte bestätigst du mit Fingerabdruck, Gesicht oder PIN. Auf Wunsch prüft eine zweite Person mit.</p>"
+    ],
+    [
+     "Zusammen am stärksten",
+     "<p>n8n lässt sich direkt anbinden. Nutze n8n für die Verbindungen und Archon für Budget, Freigabe und Nachweis.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Ersetzt Archon OS n8n?",
+     "Nein. Beide arbeiten zusammen."
+    ],
+    [
+     "Kann n8n Archon OS starten?",
+     "Ja, über Webhooks. n8n-Abläufe kannst du auch als Vorlage importieren."
+    ],
+    [
+     "Für wen lohnt sich das?",
+     "Für alle, die KI an Verträge, Rechnungen oder Budgets lassen und dabei die Kontrolle behalten wollen."
+    ]
+   ]
+  }
+ },
+ "zero-egress-alternative": {
+  "en": {
+   "title": "Zero-Egress Alternative for GDPR-Sensitive AI | Archon OS",
+   "desc": "A self-hosted alternative for teams that need finance, HR, contracts and CRM workloads to stay on local models with no internet route.",
+   "h1": "Zero-Egress for workloads that must stay inside",
+   "lead": "Archon OS routes sensitive categories to local models inside an isolated Docker network. Fail-closed applies only when Zero-Egress is enabled.",
+   "sections": [
+    [
+     "Sensitive categories first",
+     "<p>Finance, HR, contract and CRM workloads can be routed exclusively to local models such as Ollama or LM Studio. No external provider is contacted once the policy is active.</p>"
+    ],
+    [
+     "The boundary is in the network",
+     "<p>The local AI runs in a Docker network without an internet route. An allowlist defines which addresses Archon may call at all.</p>"
+    ],
+    [
+     "Evidence instead of promises",
+     "<p>Each dispatch is recorded in a hash-chained audit log with provider, model and host. GoBD procedural documentation can be exported in one click.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Is Zero-Egress on out of the box?",
+     "No. Set up a local AI first, then switch it on."
+    ],
+    [
+     "Which data categories are covered?",
+     "Finance, HR, contracts and CRM are the primary sensitive categories in the routing policy."
+    ],
+    [
+     "Does Zero-Egress guarantee GDPR compliance?",
+     "No, but it is a strong tool for it. Compliance depends on how you use it."
+    ],
+    [
+     "Can I still use cloud models?",
+     "Yes, for non-sensitive workloads and for EU-based providers when configured. Sensitive categories stay local once fail-closed routing is enabled."
+    ]
+   ]
+  },
+  "de": {
+   "title": "Zero-Egress-Alternative für DSGVO-kritische KI | Archon OS",
+   "desc": "Eine selbst gehostete Alternative für Teams, die Finance-, HR-, Vertrags- und CRM-Daten auf lokalen Modellen ohne Internet-Route halten müssen.",
+   "h1": "KI für Daten, die im Haus bleiben müssen.",
+   "lead": "Schaltest du Zero Egress ein, bleiben Finanzen, Verträge, Personal- und Kundendaten bei der lokalen KI. Ist sie nicht erreichbar, bricht Archon ab.",
+   "sections": [
+    [
+     "Sensible Daten zuerst",
+     "<p>Archon erkennt sensible Bereiche und schickt sie nur an lokale Modelle, zum Beispiel mit Ollama oder LM Studio.</p>"
+    ],
+    [
+     "Die Grenze liegt im Netzwerk",
+     "<p>Die lokale KI läuft in einem Docker-Netz ohne Weg ins Internet. Eine Liste legt fest, welche Adressen Archon überhaupt aufrufen darf.</p>"
+    ],
+    [
+     "Belege statt Versprechen",
+     "<p>Das Protokoll zeigt für jeden Aufruf, welches Modell bei welchem Anbieter gearbeitet hat.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Ist Zero Egress ab Werk an?",
+     "Nein. Richte zuerst eine lokale KI ein und lege dann den Schalter um."
+    ],
+    [
+     "Welche Daten sind gemeint?",
+     "Finanzen, Personal, Verträge und Kundendaten."
+    ],
+    [
+     "Bin ich damit automatisch DSGVO-konform?",
+     "Nein, aber du hast ein starkes Werkzeug dafür. Ob dein Einsatz konform ist, hängt davon ab, wie du es nutzt."
+    ],
+    [
+     "Kann ich trotzdem Cloud-KI nutzen?",
+     "Ja, für alles, was nicht sensibel ist."
+    ]
+   ]
+  }
+ },
+ "crewai-langgraph-vs-archon": {
+  "en": {
+   "title": "Archon OS vs CrewAI and LangGraph | Governance Comparison",
+   "desc": "Compare CrewAI, LangGraph and Archon OS on budget enforcement, approvals, auditability and self-hosted enterprise governance.",
+   "h1": "Orchestration is not the same as governance",
+   "lead": "CrewAI and LangGraph are strong frameworks for building agent flows. Archon OS adds the enforcement layer: budgets before dispatch, warrants for tools, approvals and evidence.",
+   "sections": [
+    [
+     "Frameworks versus operating layer",
+     "<p>Use a framework to define agent logic. Use Archon OS when the same work must run under policy, budget and audit constraints.</p>"
+    ],
+    [
+     "Budgets are reserved, not observed",
+     "<p>BudgetBank reserves funds transactionally before execution. Post-hoc cost dashboards do not provide the same parallel-agent guarantee.</p>"
+    ],
+    [
+     "Approvals and audit trails",
+     "<p>Passkey HITL and HMAC-signed warrants gate privileged tools; a hash-chained log records every dispatch. This is an operations control layer, not a prompt feature.</p>"
+    ],
+    [
+     "When to combine them",
+     "<p>Archon OS can coexist with existing automation. Pick the tool that owns orchestration and let Archon OS own policy, evidence and ERP-facing controls.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Is Archon OS a LangGraph wrapper?",
+     "No. It is a separate self-hosted operating layer with its own policy, budget, approval and audit mechanisms."
+    ],
+    [
+     "Does it replace CrewAI?",
+     "No. CrewAI can still define agent collaboration; Archon OS governs execution and evidence."
+    ],
+    [
+     "What is the main difference?",
+     "Enforcement before execution: atomic budget reservations, signed warrants, human approvals and a tamper-evident log."
+    ],
+    [
+     "Is it only for developers?",
+     "No. It is aimed at operations, governance and ERP-oriented teams, while remaining developer-configurable."
+    ]
+   ]
+  },
+  "de": {
+   "title": "Archon OS vs CrewAI und LangGraph | Governance-Vergleich",
+   "desc": "Vergleiche CrewAI, LangGraph und Archon OS bei Budget Enforcement, Freigaben, Auditierbarkeit und selbst gehosteter Governance.",
+   "h1": "CrewAI und LangGraph bauen Agenten. Archon OS bringt sie in den Betrieb.",
+   "lead": "Beide sind starke Werkzeuge für Entwickler. Archon OS liefert dazu, was ein Betrieb braucht: feste Budgets, Freigaben und ein Protokoll.",
+   "sections": [
+    [
+     "Baukasten oder fertiges System",
+     "<p>Mit einem Framework programmierst du Agenten selbst. Archon kommt mit 72 fertigen Spezialisten und einer Oberfläche.</p>"
+    ],
+    [
+     "Budget vorher statt Rechnung hinterher",
+     "<p>Archon reserviert Geld, bevor ein Aufruf startet. So kann auch bei vielen gleichzeitigen Agenten niemand das Limit überziehen.</p>"
+    ],
+    [
+     "Freigaben und Protokoll",
+     "<p>Wichtige Schritte warten auf dich. Jeder Aufruf wird festgehalten, und nachträgliche Änderungen am Protokoll fallen auf.</p>"
+    ]
+   ],
+   "faq": [
+    [
+     "Baut Archon OS auf LangGraph auf?",
+     "Nein. Es ist ein eigenes System auf Basis von Hermes Agent."
+    ],
+    [
+     "Ersetzt es CrewAI?",
+     "Nicht unbedingt. Wer eigene Agenten programmiert, kann CrewAI weiter nutzen."
+    ],
+    [
+     "Ist es nur für Entwickler?",
+     "Nein. Die Windows-App läuft ohne Programmieren."
+    ]
+   ]
+  }
+ }
+}

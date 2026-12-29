@@ -1,0 +1,55 @@
+/* Unterseiten und Rechtliches: baut auf home.css auf. */
+:root {
+  --fg-muted: var(--muted); --fg-subtle: var(--muted); --silver: var(--muted); --silver-line: var(--line); --silver-bright: var(--fg);
+  --line-strong: var(--muted); --card-solid: var(--bg); --emerald: var(--red); --font-sans: "Geist", sans-serif; --font-mono: "Geist Mono", monospace;
+}
+.sub-hero { padding: clamp(3rem, 6vw, 5.5rem) 0 clamp(2rem, 4vw, 3rem); }
+.sub-hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 3rem; align-items: center; }
+.sub-hero h1 { font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.05; max-width: 13em; hyphens: auto; }
+.plate { aspect-ratio: 764 / 800; background: url("./img/davinci_vertical_light.webp") top / 100% auto no-repeat; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+:root[data-theme="dark"] .plate { background-image: url("./img/davinci_vertical_dark.webp"); }
+.sub-body { padding-bottom: clamp(4rem, 8vw, 7rem); }
+.sub-body .sec { font-size: clamp(1.6rem, 3vw, 2.3rem); margin: clamp(3rem, 6vw, 5rem) 0 1.6rem; }
+.sub-body .note, .version-note { color: var(--muted); font-size: .92rem; }
+.sub-body .note { margin-top: 3rem; }
+.sub-body code { font: .88em "Geist Mono", ui-monospace, Consolas, monospace; background: var(--soft); border-radius: 5px; padding: .1em .35em; overflow-wrap: anywhere; }
+.sub-body > p { max-width: 44rem; }
+.feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); column-gap: clamp(1.8rem, 4vw, 3.5rem); }
+.feat { border-top: 1px solid var(--fg); padding: 1.2rem 0 2.2rem; min-width: 0; }
+.feat p { color: var(--muted); margin-top: .5rem; }
+.feat[hidden] { display: none; }
+.why-callout { max-width: 46rem; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 44rem; font-size: .97rem; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: .95rem 1.4rem .95rem 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 650; border-bottom-color: var(--fg); }
+td { color: var(--muted); }
+td strong { color: var(--fg); font-weight: 600; }
+.cmp-yes { color: var(--fg); font-weight: 600; }
+.arch-box { overflow-x: auto; background: var(--soft); border-radius: 14px; padding: clamp(1rem, 3vw, 2rem); }
+.arch-flow-svg { width: 100%; min-width: 740px; display: block; }
+.arch-zone-local { fill: none; stroke: var(--red); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.arch-zone-tag { font: 9px var(--font-mono); fill: var(--red); }
+.arch-rail { stroke: var(--line); stroke-width: 1.7; }
+.arch-pulse { stroke-width: 2; stroke-dasharray: 16 44; stroke-linecap: round; animation: arch-flow 6.4s linear infinite; }
+.arch-pulse-silver { stroke: var(--fg); }
+.arch-pulse-em { stroke: var(--red); }
+@keyframes arch-flow { from { stroke-dashoffset: 120; } to { stroke-dashoffset: 0; } }
+.arch-node rect { fill: var(--bg); stroke: var(--muted); stroke-width: 1.1; }
+.arch-node-emerald rect { stroke: var(--red); }
+.arch-node-title { font: 600 11.5px var(--font-sans); fill: var(--fg); }
+.arch-node-sub { font: 9px var(--font-sans); fill: var(--muted); }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1.2rem; }
+.filter-input { flex: 1 1 16rem; max-width: 34rem; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--muted); border-radius: 10px; padding: .75rem 1rem; }
+.filter-pills { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 2.4rem !important; }
+.filter-pill { font: inherit; font-size: .92rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; min-height: 2.6rem; padding: .3rem .85rem; cursor: pointer; }
+.filter-pill:hover { border-color: var(--fg); }
+.filter-pill.is-active { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.legal { max-width: 44rem; padding: clamp(3rem, 6vw, 5rem) 0; }
+.legal h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin-bottom: 1.4rem; hyphens: auto; }
+.legal h2 { font-size: 1.35rem; letter-spacing: -.015em; margin: 2.4rem 0 .5rem; }
+.legal p, .legal li { margin-top: .7rem; overflow-wrap: anywhere; }
+@media (max-width: 1080px) { .sub-hero .wrap { grid-template-columns: 1fr; } .plate { display: none; } }
+@media (prefers-reduced-motion: reduce) { .arch-pulse { animation: none; } }
+a.lang-switch { display: inline-flex; align-items: center; }
+.top nav .theme-btn { white-space: nowrap; }

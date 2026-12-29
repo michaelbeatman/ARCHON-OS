@@ -76,7 +76,7 @@ function ConnectionTestPanel({
             value={url}
             autoComplete="off"
             spellCheck={false}
-            className="font-mono font-sans!"
+            className=""
             onChange={(e) => setUrl(e.target.value)}
           />
         </Field>
@@ -86,7 +86,7 @@ function ConnectionTestPanel({
 
       {result && result.models.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <span className="text-xs font-bold  text-[var(--text-muted)]">
             {t("view.settings.llm_test_models", "Gemeldete Modelle")}
           </span>
           {result.models.slice(0, 8).map((model) => (

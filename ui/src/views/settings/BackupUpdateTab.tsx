@@ -69,7 +69,7 @@ export function BackupUpdateTab() {
 
       <header className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-2.5">
         <div className="min-w-0">
-          <h2 className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <h2 className="text-xs font-bold  text-[var(--text-primary)]">
             {t("settings.backup.title", "Backup & Update")}
           </h2>
           <p className="mt-0.5 max-w-2xl text-xs leading-snug text-[var(--text-muted)]">

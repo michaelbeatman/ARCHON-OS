@@ -187,12 +187,12 @@ export function PrivacySettingsDialog() {
 
   const testBox = (result: TestResult | null, busyText: string) => {
     if (busyText) {
-      return <div className="p-2 rounded-lg text-xs font-mono font-sans! bg-[var(--ds-bg-subtle)] text-[var(--muted-foreground)]">{busyText}</div>;
+      return <div className="p-2 rounded-lg text-xs bg-[var(--ds-bg-subtle)] text-[var(--muted-foreground)]">{busyText}</div>;
     }
     if (!result) return null;
     return (
       <div
-        className={`p-2 rounded-lg text-xs font-mono font-sans! ${
+        className={`p-2 rounded-lg text-xs ${
           result.available
             ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)] border border-[var(--ds-border)]"
             : "bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)] dark:text-[var(--ds-danger)] border border-[var(--ds-border)]"
@@ -220,7 +220,7 @@ export function PrivacySettingsDialog() {
       subtitle="Sensibles On-Premise Routing &amp; EU-DSGVO-Konformität"
       footer={
         <>
-          <span className="mr-auto text-xs font-mono font-sans! text-[var(--muted-foreground)]" role="status">
+          <span className="mr-auto text-xs text-[var(--muted-foreground)]" role="status">
             {status}
           </span>
           <Button variant="secondary" onClick={closeDialog}>
@@ -232,7 +232,7 @@ export function PrivacySettingsDialog() {
         </>
       }
     >
-      <div id="privacy-settings-modal" className="space-y-4 text-xs font-mono font-sans!">
+      <div id="privacy-settings-modal" className="space-y-4 text-xs">
         <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-3 shadow-2xs">
           <div>
             <div className="font-bold text-[var(--foreground)] text-xs flex items-center gap-2">

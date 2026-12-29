@@ -83,7 +83,7 @@ export function DbBackupPanel({
         failed while the rest succeeded — the failed names are the useful part.
       */}
       {(result?.failed_targets?.length ?? 0) > 0 && (
-        <ul className="space-y-0.5 font-mono font-sans! text-xs text-[var(--status-danger)]">
+        <ul className="space-y-0.5 text-xs text-[var(--status-danger)]">
           {(result?.failed_targets ?? []).map((name) => (
             <li key={name} className="select-text break-words">
               {name}
@@ -105,7 +105,7 @@ export function DbBackupPanel({
             >
               <div className="min-w-0">
                 <p
-                  className="truncate font-mono font-sans! text-xs text-[var(--text-primary)]"
+                  className="truncate text-xs text-[var(--text-primary)]"
                   title={entry.file_name}
                 >
                   {entry.file_name}
@@ -314,7 +314,7 @@ export function RestoreTestPanel({ state, t }: { state: UseBackupRestore; t: TFn
                   className="flex flex-wrap items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-2 py-1.5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-mono font-sans! text-xs text-[var(--text-primary)]">
+                    <p className="truncate text-xs text-[var(--text-primary)]">
                       {detail.database ?? "—"}
                     </p>
                     <p className="truncate text-xs text-[var(--text-muted)]" title={detail.source_path}>

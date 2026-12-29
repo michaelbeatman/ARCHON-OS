@@ -100,7 +100,7 @@ export function ZeroEgressTab() {
                 value={state.draft.local_llm_url}
                 autoComplete="off"
                 spellCheck={false}
-                className="font-mono font-sans!"
+                className=""
                 onChange={(e) => state.patch({ local_llm_url: e.target.value })}
               />
             </Field>

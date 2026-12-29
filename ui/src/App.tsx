@@ -152,7 +152,8 @@ function AppShell() {
   const isDashboard = path === DASHBOARD.path || path === "/";
   const extSurfaceId = path.startsWith("/ext/") ? path.slice("/ext/".length).split("/")[0] || "" : "";
   const navItem = NAV_ITEMS.find((i) => i.path === path);
-  const key = isDashboard ? "dashboard" : extSurfaceId ? `ext:${extSurfaceId}` : navItem?.id ?? "";
+  // Die Einstellungen haben keinen Menüpunkt, man kommt über das Zahnrad hin.
+  const key = isDashboard ? "dashboard" : path === "/settings" ? "settings" : extSurfaceId ? `ext:${extSurfaceId}` : navItem?.id ?? "";
   const View = ROUTE_VIEWS[key];
   const moduleStates = useModuleStates();
   const moduleId = NAV_PILLARS.find((p) => p.items.some((i) => i.id === key))?.moduleId;

@@ -230,7 +230,7 @@ export function ApiKeysTab() {
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
           {scopes.map((s) => (
             <div key={s.scope} className="space-y-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3">
-              <span className={`inline-block rounded border px-1.5 py-0.2 font-mono font-sans! text-xs font-bold ${SCOPE_BADGE[s.scope] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
+              <span className={`inline-block rounded border px-1.5 py-0.2 text-xs font-bold ${SCOPE_BADGE[s.scope] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                 {s.scope}
               </span>
               <p className="text-xs text-[var(--ds-text-muted)]">{s.description}</p>
@@ -261,7 +261,7 @@ export function ApiKeysTab() {
             {t("settings.keys.copy_tail", " angezeigt und danach ausschließlich als SHA-256-Hash gespeichert:")}
           </p>
           <div className="flex items-center gap-2">
-            <input ref={tokenInputRef} type="text" readOnly value={newToken} className={`${inputCls} flex-1 select-all font-mono font-sans! font-bold`} />
+            <input ref={tokenInputRef} type="text" readOnly value={newToken} className={`${inputCls} flex-1 select-all font-bold`} />
             <Button size="sm" variant="primary" onClick={() => void copyToken()}>
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copied ? t("settings.keys.copied", "Kopiert!") : t("settings.keys.copy_btn", "Kopieren")}</span>
@@ -285,7 +285,7 @@ export function ApiKeysTab() {
               />
             </Field>
             <div>
-              <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide">
+              <span className="mb-1.5 block text-xs font-bold ">
                 {t("settings.keys.field_scopes", "Berechtigungen (Scopes)")}
               </span>
               <div className="grid grid-cols-2 gap-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--surface-canvas)] p-2.5">
@@ -298,7 +298,7 @@ export function ApiKeysTab() {
                       className="rounded border-[var(--ds-border)] accent-[var(--ds-accent)]"
                     />
                     <span>
-                      <span className="block font-mono font-sans! text-xs font-bold">{s.scope}</span>
+                      <span className="block text-xs font-bold">{s.scope}</span>
                       <span className="block text-xs text-[var(--ds-text-muted)]">{s.description}</span>
                     </span>
                   </label>
@@ -330,7 +330,7 @@ export function ApiKeysTab() {
 
       <Panel
         title={t("settings.keys.table_title", "Aktive & Widerrufene API-Keys")}
-        actions={<span className="rounded-full border border-[var(--ds-border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono font-sans! text-xs font-bold">{keys.length} Keys</span>}
+        actions={<span className="rounded-full border border-[var(--ds-border)] bg-[var(--surface-canvas)] px-2 py-0.5 text-xs font-bold">{keys.length} Keys</span>}
       >
         {isLoading ? (
           <LoadingBlock t={t} label={t("settings.keys.loading", "Lade API-Keys…")} />
@@ -346,7 +346,7 @@ export function ApiKeysTab() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--surface-canvas)] font-mono font-sans! text-xs uppercase text-[var(--ds-text-muted)]">
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-canvas)] text-xs uppercase text-[var(--ds-text-muted)]">
                   <th className="px-4 py-2.5 font-bold">{t("settings.keys.col_name", "Name / Verwendungszweck")}</th>
                   <th className="px-3 py-2.5 font-bold">{t("settings.keys.col_prefix", "Key-Präfix")}</th>
                   <th className="px-3 py-2.5 font-bold">{t("settings.keys.col_scopes", "Scopes")}</th>
@@ -357,7 +357,7 @@ export function ApiKeysTab() {
                   <th className="px-4 py-2.5 text-right font-bold">{t("common.actions", "Aktionen")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)] font-mono font-sans! text-xs">
+              <tbody className="divide-y divide-[var(--border)] text-xs">
                 {keys.map((k) => {
                   const active = Boolean(k.is_active);
                   return (
@@ -367,7 +367,7 @@ export function ApiKeysTab() {
                       <td className="px-3 py-2.5">
                         <div className="flex flex-wrap gap-1">
                           {(k.scopes ?? []).map((s) => (
-                            <span key={s} className={`rounded border px-1.5 py-0.2 font-mono font-sans! text-xs font-bold ${SCOPE_BADGE[s] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
+                            <span key={s} className={`rounded border px-1.5 py-0.2 text-xs font-bold ${SCOPE_BADGE[s] ?? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-muted)] border-[var(--ds-border)]"}`}>
                               {s}
                             </span>
                           ))}
@@ -380,18 +380,18 @@ export function ApiKeysTab() {
                       <td className="px-3 py-2.5 text-xs text-[var(--ds-text-muted)]">{k.last_used_at ? fmtDate(k.last_used_at) : t("settings.keys.never", "Nie")}</td>
                       <td className="px-3 py-2.5">
                         {active ? (
-                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">AKTIV</span>
+                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">AKTIV</span>
                         ) : (
-                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-text-muted)]">WIDERRUFEN</span>
+                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--ds-text-muted)]">WIDERRUFEN</span>
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         {active ? (
-                          <Button size="xs" variant="ghost" disabled={busyId === k.key_id} onClick={() => void revokeKey(k)} className="border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] font-mono font-sans! font-bold text-[var(--ds-warning)] hover:bg-[var(--ds-bg-subtle)]">
+                          <Button size="xs" variant="ghost" disabled={busyId === k.key_id} onClick={() => void revokeKey(k)} className="border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] font-bold text-[var(--ds-warning)] hover:bg-[var(--ds-bg-subtle)]">
                             {t("settings.keys.revoke_btn", "Widerrufen")}
                           </Button>
                         ) : (
-                          <Button size="xs" variant="ghost" disabled={busyId === k.key_id} onClick={() => void deleteKey(k)} className="border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] font-mono font-sans! font-bold text-[var(--ds-danger)] hover:bg-[var(--ds-bg-subtle)]">
+                          <Button size="xs" variant="ghost" disabled={busyId === k.key_id} onClick={() => void deleteKey(k)} className="border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] font-bold text-[var(--ds-danger)] hover:bg-[var(--ds-bg-subtle)]">
                             {t("settings.keys.delete_btn", "Löschen")}
                           </Button>
                         )}

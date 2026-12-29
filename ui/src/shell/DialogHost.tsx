@@ -12,7 +12,7 @@ const DIALOG_COMPONENTS: Record<string, LazyExoticComponent<ComponentType<any>>>
   avatarpicker: lazy(() => import("@/shell/AvatarPickerDialog").then((m) => ({ default: m.AvatarPickerDialog }))),
   llmpricecatalog: lazy(() => import("@/shell/LlmPriceCatalogDialog").then((m) => ({ default: m.LlmPriceCatalogDialog }))),
   sureprompts: lazy(() => import("@/shell/SurePromptsDialog").then((m) => ({ default: m.SurePromptsDialog }))),
-  systemsettings: lazy(() => import("@/views/settings/SystemSettingsModal").then((m) => ({ default: m.SystemSettingsModal }))),
+  systemsettings: lazy(() => import("@/views/settings/OpenSettings").then((m) => ({ default: m.OpenSettings }))),
   brainthemestudio: lazy(() => import("@/shell/BrainThemeStudioDialog").then((m) => ({ default: m.BrainThemeStudioDialog }))),
   gatewaymanager: lazy(() => import("@/shell/GatewayManagerDialog").then((m) => ({ default: m.GatewayManagerDialog }))),
   setupwizard: lazy(() => import("@/shell/SetupWizardDialog").then((m) => ({ default: m.SetupWizardDialog }))),
@@ -247,7 +247,7 @@ export function DialogHost() {
   const Comp = DIALOG_COMPONENTS[key];
   if (!Comp) return null;
 
-  // M97: Setup-Wizard, NewTaskDialog und SystemSettingsModal tragen eigene Modal-Chrome (Backdrop + ✕) —
+  // M97: Setup-Wizard und NewTaskDialog tragen eigene Modal-Chrome (Backdrop + ✕) —
   // kein zusätzlicher Host-Rahmen / Doppel-Backdrop / doppeltes ✕.
   if (key === "setupwizard" || key === "newtask" || key === "systemsettings") {
     return (

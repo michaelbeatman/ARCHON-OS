@@ -131,7 +131,7 @@ export function HermesUpdatePanel({
             </p>
           )}
           {(state.hermesResult.logs?.length ?? 0) > 0 && (
-            <ol className="max-h-32 space-y-0.5 overflow-y-auto font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
+            <ol className="max-h-32 space-y-0.5 overflow-y-auto text-xs leading-relaxed text-[var(--text-muted)]">
               {(state.hermesResult.logs ?? []).map((line, index) => (
                 <li key={`${index}-${line}`} className="select-text break-words">
                   {line}

@@ -101,7 +101,7 @@ export function Banner({
 }) {
   return (
     <DsBanner tone={tone} title={title} onDismiss={onDismiss}>
-      {message && <p className="mt-0.5 font-mono font-sans! text-xs leading-snug break-words opacity-90">{message}</p>}
+      {message && <p className="mt-0.5 text-xs leading-snug break-words opacity-90">{message}</p>}
       {hint && <p className="text-xs leading-snug opacity-80">{hint}</p>}
     </DsBanner>
   );
@@ -174,7 +174,7 @@ export function Panel({
     <Card className={className}>
       <CardHeader>
         <div className="min-w-0">
-          <CardTitle className="font-mono font-sans! text-xs uppercase tracking-wider">{title}</CardTitle>
+          <CardTitle className="text-[14px] font-semibold">{title}</CardTitle>
           {description && <CardDescription className="mt-0.5 max-w-2xl text-xs leading-snug">{description}</CardDescription>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
@@ -204,13 +204,13 @@ export function Busy({ pending, children }: { pending: boolean; children: React.
 export function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+      <span className="text-xs text-[var(--ds-text-muted)]">
         {label}
       </span>
       <span
         className={cn(
           "select-text break-all text-xs text-[var(--ds-text-secondary)]",
-          mono && "font-mono font-sans!",
+          mono && "",
         )}
       >
         {value}

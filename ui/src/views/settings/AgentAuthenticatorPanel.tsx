@@ -118,7 +118,7 @@ export function AgentAuthenticatorPanel() {
       />
 
       {policy?.description && (
-        <p className="text-xs font-mono font-sans! text-[var(--text-secondary)]">{policy.description}</p>
+        <p className="text-xs text-[var(--text-secondary)]">{policy.description}</p>
       )}
       {notice && <p className="text-xs font-medium text-[var(--status-success)]">{notice}</p>}
       {error && <p className="text-xs font-medium text-[var(--status-danger)]">{error}</p>}

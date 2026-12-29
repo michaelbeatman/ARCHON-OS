@@ -126,7 +126,7 @@ export function MonitoringPanel() {
             >
               <Input
                 id="settings-heartbeat-url"
-                className="font-mono font-sans!"
+                className=""
                 autoComplete="off"
                 value={url}
                 disabled={busy !== ""}
@@ -165,7 +165,7 @@ export function MonitoringPanel() {
             {!am.reachable && (
               <p className="text-xs leading-snug text-[var(--ds-text-muted)]">
                 {t("settings.monitoring.am_start", "So startest du ihn im Projektordner:")}{" "}
-                <code className="font-mono font-sans! select-all">docker compose --profile monitoring up -d prometheus alertmanager</code>
+                <code className="select-all">docker compose --profile monitoring up -d prometheus alertmanager</code>
               </p>
             )}
             <Button size="sm" variant="secondary" onClick={() => void test("alert")} disabled={busy !== "" || !am.reachable || !am.telegram_configured}>

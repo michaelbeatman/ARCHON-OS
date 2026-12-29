@@ -159,7 +159,7 @@ export function PasskeyPanel({
             disabled={!selectedScope || state.isSaving}
             className={selectedScope ? "space-y-1.5" : "space-y-1.5 opacity-55"}
           >
-            <legend className="mb-1 text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <legend className="mb-1 text-xs font-bold  text-[var(--text-muted)]">
               {t("view.settings.passkey_categories", "Kategorien")}
             </legend>
             {PASSKEY_CATEGORIES.map((category) => (
@@ -208,7 +208,7 @@ export function PasskeyPanel({
           {/* Credentials */}
           <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-xs font-bold  text-[var(--text-muted)]">
                 {t("settings.users.passkey_devices_label", "Registrierte Passkeys")}
               </span>
             </div>
@@ -230,7 +230,7 @@ export function PasskeyPanel({
                         <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
                           {credential.label || "Passkey"}
                         </span>
-                        <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
+                        <span className="shrink-0 text-xs text-[var(--text-muted)]">
                           ({credential.id.slice(0, 12)}…)
                         </span>
                       </span>

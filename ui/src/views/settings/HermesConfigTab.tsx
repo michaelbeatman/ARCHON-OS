@@ -12,13 +12,15 @@
  * und bleiben vorerst Backlog (s. LEGACY_WIRING_BACKLOG.md).
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { RotateCcw, Save, SlidersHorizontal } from "lucide-react";
-import { Button } from "@/components/ui";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { RotateCcw, Save } from "lucide-react";
+import { Button, Fold, Switch, Tabs } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { apiFetch } from "@/lib/api";
 import { SUPPORTED_LOCALES, useI18n, type LocaleCode } from "@/lib/i18n";
 import { Banner, Busy, CheckRow, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
 import { toSettingsError, type SettingsError } from "./shared";
+import { FIELD_CLASS } from "@/views/operations/NewTaskParts";
 
 type FieldType = "text" | "number" | "float" | "select" | "checkbox";
 
@@ -369,12 +371,82 @@ const QUICK_MODELS: Array<{ model: string; provider: string; labelKey: string; f
 ];
 
 const ALLOWLIST_OPTIONS = [
-  { key: "heredoc", id: "hermes-allow-heredoc", label: "script execution via heredoc", labelKey: "settings.kernel.script_execution_via_heredoc" },
-  { key: "execute_code", id: "hermes-allow-execute-code", label: "execute_code", labelKey: "settings.kernel.execute_code" },
-  { key: "bash", id: "hermes-allow-bash", label: "terminal_bash", labelKey: "settings.kernel.terminal_bash" },
+  { key: "heredoc", id: "hermes-allow-heredoc", label: "script execution via heredoc", name: "Skripte direkt ausführen" },
+  { key: "execute_code", id: "hermes-allow-execute-code", label: "execute_code", name: "Programmcode ausführen" },
+  { key: "bash", id: "hermes-allow-bash", label: "terminal_bash", name: "Befehle im Terminal" },
 ] as const;
 
 type Values = Record<string, string | boolean>;
+
+const THINKING = [
+  { id: "low", label: "Kurz" },
+  { id: "medium", label: "Normal" },
+  { id: "high", label: "Gründlich" },
+] as const;
+
+/** Die Werte, die man wirklich anfasst, in einfachen Worten. */
+function MainRows({ values, setField, disabled }: { values: Values; setField: (key: string, value: string | boolean) => void; disabled: boolean }) {
+  const row = (title: string, hint: string, control: ReactNode) => (
+    <div className="flex flex-wrap items-center gap-3 border-b border-[var(--ds-border)] py-3">
+      <span className="min-w-[220px] flex-1">
+        <span className="block text-[13px] font-semibold">{title}</span>
+        <span className="block text-xs text-[var(--ds-text-muted)]">{hint}</span>
+      </span>
+      {control}
+    </div>
+  );
+  const select = (key: string, label: string, options: ReadonlyArray<[string, string]>) => (
+    <select aria-label={label} value={String(values[key] ?? "")} disabled={disabled} onChange={(e) => setField(key, e.target.value)} className={cn(FIELD_CLASS, "w-[240px]!")}>
+      {options.map(([value, text]) => (
+        <option key={value} value={value}>
+          {text}
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <div>
+      {row(
+        "Wie gründlich nachdenken",
+        "Mehr Nachdenken kostet mehr Tokens. Weitere Stufen unter „Technische Werte“.",
+        <Tabs
+          items={[...THINKING]}
+          value={String(values.reasoning_effort ?? "medium") as (typeof THINKING)[number]["id"]}
+          onChange={(v) => setField("reasoning_effort", v)}
+          aria-label="Wie gründlich nachdenken"
+        />,
+      )}
+      {row(
+        "Vor dem Abschluss prüfen",
+        "Der Agent kontrolliert sein Ergebnis noch einmal",
+        <Switch
+          checked={Boolean(values.verify_on_stop)}
+          onCheckedChange={(v) => setField("verify_on_stop", v)}
+          disabled={disabled}
+          aria-label="Vor dem Abschluss prüfen"
+          className="[&_button[aria-checked=true]]:bg-[var(--ds-text-primary)]"
+        />,
+      )}
+      {row(
+        "Wenn du während der Arbeit schreibst",
+        "Was mit deiner neuen Nachricht passiert",
+        select("busy_input_mode", "Wenn du während der Arbeit schreibst", [
+          ["queue", "Danach bearbeiten"],
+          ["interrupt", "Sofort dazwischen"],
+        ]),
+      )}
+      {row(
+        "Zwischenschritte zeigen",
+        "Welche Werkzeuge der Agent gerade nutzt",
+        select("tool_progress", "Zwischenschritte zeigen", [
+          ["all", "Alle"],
+          ["summary", "Kurz"],
+          ["off", "Ausgeblendet"],
+        ]),
+      )}
+    </div>
+  );
+}
 
 function configLabel(t: (k: string, f: string) => string, cfg: string): string {
   if (cfg.includes("config.yaml") && !cfg.includes("profiles")) {
@@ -387,9 +459,9 @@ function configLabel(t: (k: string, f: string) => string, cfg: string): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono font-sans! text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 const selectCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-mono font-sans! text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ds-accent)]";
 
 /** Die Übersetzungen tragen die Abschnittsnummer teils selbst; sie steht sonst doppelt. */
 const withoutNumber = (title: string) => title.replace(/^\d+\.\s*/, "");
@@ -399,6 +471,7 @@ export function HermesConfigTab() {
   const [values, setValues] = useState<Values>({});
   const [allowlist, setAllowlist] = useState<Record<string, boolean>>({});
   const [configs, setConfigs] = useState<string[]>([]);
+  const [baseline, setBaseline] = useState<{ values: Values; allow: Record<string, boolean> }>({ values: {}, allow: {} });
   const [activePath, setActivePath] = useState("");
   const [rawYaml, setRawYaml] = useState("");
   const [badge, setBadge] = useState<"loading" | "ok" | "saving" | "error">("loading");
@@ -465,11 +538,13 @@ export function HermesConfigTab() {
         next.code_timeout = s.code_timeout !== undefined && s.code_timeout !== null ? String(s.code_timeout) : "300";
         setValues(next);
         const allow = Array.isArray(s.command_allowlist) ? (s.command_allowlist as string[]) : [];
-        setAllowlist({
+        const flags = {
           heredoc: allow.includes("script execution via heredoc"),
           execute_code: allow.includes("execute_code"),
           bash: allow.includes("terminal_bash"),
-        });
+        };
+        setAllowlist(flags);
+        setBaseline({ values: next, allow: flags });
         setBadge("ok");
         void loadCompactor();
       } catch (err) {
@@ -767,6 +842,10 @@ export function HermesConfigTab() {
     );
   };
 
+  const changes =
+    Object.keys(baseline.values).filter((key) => String(values[key]) !== String(baseline.values[key])).length +
+    Object.keys(baseline.allow).filter((key) => allowlist[key] !== baseline.allow[key]).length;
+
   const sectionFields = (sec: SectionDef) => {
     if (sec.num === 5) {
       return (
@@ -782,7 +861,7 @@ export function HermesConfigTab() {
                   disabled={isLoading || isSaving}
                   onChange={(e) => setAllowlist((prev) => ({ ...prev, [o.key]: e.target.checked }))}
                 />
-                <span className="font-mono font-sans! text-xs">{t(o.labelKey, o.label)}</span>
+                <span className="text-xs">{o.name}</span>
               </label>
             ))}
           </div>
@@ -807,12 +886,12 @@ export function HermesConfigTab() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold">Archon Context-Compactor (M99)</span>
-                <span className="rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
+                <span className="rounded bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">
                   Dynamisches Fenster (128k / 200k / 1M · Fallback 32k)
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {ccStatus && <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{ccStatus}</span>}
+                {ccStatus && <span className="text-xs text-[var(--ds-text-muted)]">{ccStatus}</span>}
                 <Button size="sm" variant="primary" onClick={() => void saveCompactor()} disabled={ccSaving}>
                   <Busy pending={ccSaving}>{t("settings.kernel.cc_save", "Compactor speichern")}</Busy>
                 </Button>
@@ -843,16 +922,20 @@ export function HermesConfigTab() {
   };
 
   return (
-    <div className="h-full space-y-3 overflow-y-auto pr-1">
+    <div className="space-y-3">
+      <MainRows values={values} setField={setField} disabled={isLoading || isSaving} />
+      {error && <ErrorBanner error={error} t={t} />}
+      <Fold label="Technische Werte: Modell, Verlauf, Schrittzahl, Befehle, Notfallzugang">
+        <div className="space-y-3 pt-3">
       <Panel
         title={t("settings.kernel.hermes_agent_core_konfiguration", "Hermes Agent Core Konfiguration")}
         description={t("settings.kernel.steuere_llm_routing_reasoning_tiefe_kontex", "Steuere LLM-Routing, Reasoning-Tiefe, Kontextlimits und Ausführungsregeln.")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono font-sans! text-xs uppercase text-[var(--ds-text-muted)]">{t("settings.kernel.profil", "Profil:")}</span>
+            <span className="text-xs uppercase text-[var(--ds-text-muted)]">{t("settings.kernel.profil", "Profil:")}</span>
             <select
               id="hermes-cfg-select"
-              className="max-w-xs rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 font-mono font-sans! text-xs font-bold focus:outline-none"
+              className="max-w-xs rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs font-bold focus:outline-none"
               value={activePath}
               disabled={isLoading}
               onChange={(e) => {
@@ -867,7 +950,7 @@ export function HermesConfigTab() {
                 </option>
               ))}
             </select>
-            <span className={`rounded-md border px-2 py-1 font-mono font-sans! text-xs font-bold ${badgeCls}`}>{badgeText}</span>
+            <span className={`rounded-md border px-2 py-1 text-xs font-bold ${badgeCls}`}>{badgeText}</span>
             <Button size="xs" variant="ghost" onClick={() => void load(activePath || undefined)} disabled={isLoading}>
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{t("settings.kernel.neu_laden", "Neu laden")}</span>
@@ -880,7 +963,7 @@ export function HermesConfigTab() {
           <LoadingBlock t={t} label={t("ui.system_settings.loading_profile", "Lade Profil...")} />
         ) : (
           <>
-            <p className="mb-2 truncate font-mono font-sans! text-xs text-[var(--ds-text-muted)]" title={activePath}>
+            <p className="mb-2 truncate text-xs text-[var(--ds-text-muted)]" title={activePath}>
               {activePath}
             </p>
             <div className="space-y-3">
@@ -890,7 +973,7 @@ export function HermesConfigTab() {
                   title={`${sec.num}. ${withoutNumber(t(sec.titleKey, sec.titleFallback))}`}
                   actions={
                     sec.badgeKey ? (
-                      <span className="rounded border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 font-mono font-sans! text-xs font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
+                      <span className="rounded border border-[color-mix(in_srgb,var(--ds-accent)_25%,transparent)] bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--ds-accent)] dark:text-[var(--ds-accent)]">
                         {t(sec.badgeKey, sec.badgeFallback || "")}
                       </span>
                     ) : undefined
@@ -900,14 +983,14 @@ export function HermesConfigTab() {
                     {sectionFields(sec)}
                     {sec.num === 1 && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
+                        <span className="text-xs text-[var(--ds-text-muted)]">
                           {t("settings.kernel.schnellauswahl", "Schnellauswahl:")}
                         </span>
                         {QUICK_MODELS.map((q) => (
                           <button
                             key={q.model}
                             type="button"
-                            className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono font-sans! text-xs transition hover:border-[var(--ds-accent)]/40 hover:text-[var(--ds-accent)]"
+                            className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface-canvas)] px-2 py-0.5 text-xs transition hover:border-[var(--ds-accent)]/40 hover:text-[var(--ds-accent)]"
                             onClick={() => {
                               setField("model_default", q.model);
                               setField("model_provider", q.provider);
@@ -926,7 +1009,7 @@ export function HermesConfigTab() {
               <Panel
                 title={`5. ${withoutNumber(t("settings.kernel.5_befehls_allowlist_code_execution_limits", "Befehls-Allowlist & Code-Execution Limits (command_allowlist & code_execution)"))}`}
                 actions={
-                  <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
+                  <span className="text-xs text-[var(--ds-text-muted)]">
                     {t("settings.kernel.zero_trust_ausfuehrungsberechtigungen", "Zero-Trust Ausführungsberechtigungen")}
                   </span>
                 }
@@ -943,7 +1026,7 @@ export function HermesConfigTab() {
                           disabled={isLoading || isSaving}
                           onChange={(e) => setAllowlist((prev) => ({ ...prev, [o.key]: e.target.checked }))}
                         />
-                        <span className="font-mono font-sans! text-xs">{t(o.labelKey, o.label)}</span>
+                        <span className="text-xs">{o.name}</span>
                       </label>
                     ))}
                   </div>
@@ -1007,7 +1090,7 @@ export function HermesConfigTab() {
         )}
         actions={
           <span
-            className={`rounded border px-2 py-0.5 font-mono font-sans! text-xs font-bold ${
+            className={`rounded border px-2 py-0.5 text-xs font-bold ${
               bgExists
                 ? "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]"
                 : "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)]"
@@ -1023,13 +1106,13 @@ export function HermesConfigTab() {
             <div className="space-y-1">
               <div className="font-semibold">
                 {t("settings.kernel.notfall_archiv", "Notfall-Archiv:")}{" "}
-                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">data/backups/break_glass_vault.enc</span>
+                <span className="text-xs text-[var(--ds-text-muted)]">data/backups/break_glass_vault.enc</span>
               </div>
               <div className="text-xs text-[var(--ds-text-muted)]">
                 {t("settings.kernel.enthaelt_verschluesselt", "Enthält verschlüsselt:")}{" "}
                 <code>.env, settings.json, agentic_memory.db, privacy_routing.json</code>
               </div>
-              {bgMeta && <div className="truncate font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{bgMeta}</div>}
+              {bgMeta && <div className="truncate text-xs text-[var(--ds-text-muted)]">{bgMeta}</div>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button
@@ -1047,14 +1130,14 @@ export function HermesConfigTab() {
           {bgKey && (
             <div className="space-y-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-3.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
+                <span className="text-xs font-bold uppercase text-[var(--ds-danger)] dark:text-[var(--ds-danger)]">
                   {t("settings.kernel.neuer_notfallschluessel_generiert", "Neuer Notfallschlüssel generiert:")}
                 </span>
-                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
+                <span className="text-xs text-[var(--ds-text-muted)]">
                   {t("settings.kernel.einmalige_anzeige", "Einmalige Anzeige!")}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 font-mono font-sans!">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
                 <span className="select-all text-sm font-bold tracking-wider">{bgKey}</span>
                 <Button size="xs" variant="ghost" onClick={() => void copyBgKey()}>
                   {t("settings.kernel.kopieren", "Kopieren")}
@@ -1075,41 +1158,8 @@ export function HermesConfigTab() {
         </div>
       </Panel>
 
-      {/* Footer */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[var(--ds-text-muted)]">
-            {statusMsg || t("settings.kernel.changes_direct", "Änderungen werden direkt in das Profil übernommen.")}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() =>
-              window.dispatchEvent(
-                new CustomEvent("archon:settings-navigate", { detail: { path: "/app/autonomie?tab=autonomy" } }),
-              )
-            }
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>{t("settings.kernel.zu_autonomie_module_36", "Zu Autonomie & Module (36)")}</span>
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => void load(activePath || undefined)} disabled={isLoading}>
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{t("settings.kernel.zuruecksetzen", "Zurücksetzen")}</span>
-          </Button>
-          <Button size="sm" variant="primary" onClick={() => void save()} disabled={isSaving || isLoading} id="btn-save-hermes-settings">
-            <Busy pending={isSaving}>
-              <Save className="h-3.5 w-3.5" />
-              <span>{t("settings.kernel.einstellungen_speichern", "Einstellungen Speichern")}</span>
-            </Busy>
-          </Button>
-        </div>
-      </div>
-
       <details className="group rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
-        <summary className="flex cursor-pointer items-center justify-between text-xs font-mono font-sans! text-[var(--ds-text-muted)] select-none hover:text-[var(--ds-text-primary)]">
+        <summary className="flex cursor-pointer items-center justify-between text-xs text-[var(--ds-text-muted)] select-none hover:text-[var(--ds-text-primary)]">
           <span>{t("settings.kernel.erweiterte_roh_datenansicht_yaml_quelltext", "Erweiterte Roh-Datenansicht (YAML-Quelltext einsehen)")}</span>
           <span className="text-xs group-open:hidden">
             {t("settings.kernel.klicken_zum_ausklappen", "Klicken zum Ausklappen")}
@@ -1122,13 +1172,35 @@ export function HermesConfigTab() {
             readOnly
             spellCheck={false}
             value={rawYaml}
-            className="w-full cursor-text rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 font-mono font-sans! text-xs leading-relaxed opacity-85 focus:outline-none"
+            className="w-full cursor-text rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 text-xs leading-relaxed opacity-85 focus:outline-none"
           />
           <span className="text-xs italic text-[var(--ds-text-muted)]">
             {t("settings.kernel.hinweis_die_bearbeitung_erfolgt_primaer_ue", "Hinweis: Die Bearbeitung erfolgt primär über die obigen Eingabefelder und Schalter.")}
           </span>
         </div>
       </details>
+        </div>
+      </Fold>
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-[var(--ds-border)] bg-[var(--ds-bg-surface)] py-3">
+        <span className="text-xs text-[var(--ds-text-muted)]">
+          {statusMsg || (changes ? `${changes} ${changes === 1 ? "Änderung" : "Änderungen"} noch nicht gespeichert` : "Keine Änderungen")}
+        </span>
+        <span className="ml-auto flex flex-wrap gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => window.dispatchEvent(new CustomEvent("archon:settings-navigate", { detail: { path: "/app/autonomie?tab=autonomy" } }))}
+          >
+            Zu Autonomie
+          </Button>
+          <Button variant="secondary" onClick={() => void load(activePath || undefined)} disabled={isLoading || !changes}>
+            Verwerfen
+          </Button>
+          <Button variant="primary" onClick={() => void save()} disabled={isSaving || isLoading || !changes} id="btn-save-hermes-settings">
+            <Save className="h-3.5 w-3.5" />
+            <Busy pending={isSaving}>Speichern</Busy>
+          </Button>
+        </span>
+      </div>
     </div>
   );
 }

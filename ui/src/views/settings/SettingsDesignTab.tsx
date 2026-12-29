@@ -54,7 +54,7 @@ export function SettingsDesignTab() {
           "Hell, Dunkel oder System (OS-Einstellung, reagiert live auf Wechsel). Aktuell aktiv:",
         )}
         actions={
-          <span className="font-mono font-sans! text-xs text-[var(--text-muted)]">
+          <span className="text-xs text-[var(--text-muted)]">
             {theme === "system"
               ? `${t("settings.design.system_mode", "System")} → ${resolvedTheme === "dark" ? t("settings.design.dunkel_mode", "Dunkel Mode") : t("settings.design.hell_mode", "Hell Mode")}`
               : resolvedTheme === "dark"

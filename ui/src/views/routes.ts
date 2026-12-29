@@ -23,5 +23,6 @@ export const ROUTE_VIEWS: Record<string, React.LazyExoticComponent<ComponentType
   plugins: lazy(() => import("@/views/plugins/PluginsView").then((m) => ({ default: m.PluginsView }))),
   "approval-policies": lazy(() => import("@/views/approvals/ApprovalPoliciesView").then((m) => ({ default: m.ApprovalPoliciesView }))),
   guardian: lazy(() => import("@/views/guardian/GuardianView").then((m) => ({ default: m.GuardianView }))),
+  settings: lazy(() => import("@/views/settings/SettingsView").then((m) => ({ default: m.SettingsView }))),
   "log-stream": lazy(() => import("@/views/logs/LogStreamView").then((m) => ({ default: m.LogStreamView }))),
 };

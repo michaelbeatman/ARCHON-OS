@@ -323,7 +323,7 @@ export function ReportTemplateDesigner() {
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-12">
         {/* 1. Links: Ziehelemente */}
         <div className="space-y-2 overflow-y-auto rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 lg:col-span-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+          <div className="text-xs font-bold  text-[var(--ds-text-muted)]">
             1. Elemente ziehen oder klicken
           </div>
           <div className="space-y-1.5">
@@ -359,7 +359,7 @@ export function ReportTemplateDesigner() {
           className="space-y-2 overflow-y-auto rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border-strong)] bg-[var(--ds-bg-page)] p-3 lg:col-span-5"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+            <span className="text-xs font-bold  text-[var(--ds-text-muted)]">
               2. Dein Nachrichten-Aufbau ({blocks.length} Elemente)
             </span>
             <span className="text-xs text-[var(--ds-text-muted)]">Hierher ziehen zum Hinzufügen</span>
@@ -474,7 +474,7 @@ export function ReportTemplateDesigner() {
                           rows={blk.kind === "summary" ? 3 : 2}
                           value={blk.content}
                           onChange={(e) => updateBlock(blk.id, { content: e.target.value })}
-                          className="w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-page)] p-1.5 font-mono font-sans! text-xs text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none"
+                          className="w-full rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-page)] p-1.5 text-xs text-[var(--ds-text-primary)] focus:border-[var(--ds-accent)] focus:outline-none"
                         />
                         {isSel && (
                           <div className="flex flex-wrap gap-1">
@@ -483,7 +483,7 @@ export function ReportTemplateDesigner() {
                                 key={v}
                                 type="button"
                                 onClick={() => updateBlock(blk.id, { content: `${blk.content}${blk.content ? " " : ""}${v}` })}
-                                className="cursor-pointer rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 font-mono font-sans! text-xs text-[var(--ds-text-secondary)] hover:border-[var(--ds-accent)] hover:text-[var(--ds-accent)]"
+                                className="cursor-pointer rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.5 text-xs text-[var(--ds-text-secondary)] hover:border-[var(--ds-accent)] hover:text-[var(--ds-accent)]"
                               >
                                 +{v}
                               </button>
@@ -502,7 +502,7 @@ export function ReportTemplateDesigner() {
         {/* 3. Rechts: Echte Live-Vorschau (Telegram / Popup / App) */}
         <div className="flex flex-col gap-2 overflow-y-auto rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3 lg:col-span-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+            <span className="text-xs font-bold  text-[var(--ds-text-muted)]">
               3. Live-Vorschau ({channel.toUpperCase()})
             </span>
             <Badge tone="success" className="text-xs">
@@ -561,7 +561,7 @@ export function ReportTemplateDesigner() {
                     return (
                       <div
                         key={blk.id}
-                        className="rounded-md bg-[var(--ds-bg-subtle)] px-2 py-1 font-mono font-sans! text-xs text-[var(--ds-text-secondary)]"
+                        className="rounded-md bg-[var(--ds-bg-subtle)] px-2 py-1 text-xs text-[var(--ds-text-secondary)]"
                       >
                         {txt}
                       </div>
@@ -569,7 +569,7 @@ export function ReportTemplateDesigner() {
                   }
                   if (blk.kind === "attachment") {
                     return (
-                      <div key={blk.id} className="inline-flex items-center gap-1.5 font-mono font-sans! text-xs text-[var(--ds-accent)]">
+                      <div key={blk.id} className="inline-flex items-center gap-1.5 text-xs text-[var(--ds-accent)]">
                         <Paperclip className="h-3 w-3" />
                         {txt}
                       </div>
@@ -581,7 +581,7 @@ export function ReportTemplateDesigner() {
                     </p>
                   );
                 })}
-                <div className="text-right font-mono font-sans! text-xs text-[var(--ds-text-muted)]">20:30 ✓✓</div>
+                <div className="text-right text-xs text-[var(--ds-text-muted)]">20:30 ✓✓</div>
               </div>
 
               {/* Telegram-Inline-Buttons unter der Bubble */}

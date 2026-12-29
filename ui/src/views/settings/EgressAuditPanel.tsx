@@ -102,7 +102,7 @@ export function EgressAuditPanel({ state, t }: { state: UseZeroEgress; t: TFn })
             </div>
 
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-xs font-bold  text-[var(--text-muted)]">
                 {t("view.settings.audit_zones", "Dispatches je Zone")}
               </span>
               {Object.entries(posture.recent_dispatch_zone_summary).map(([zone, count]) => (
@@ -130,7 +130,7 @@ export function EgressAuditPanel({ state, t }: { state: UseZeroEgress; t: TFn })
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[30rem] border-collapse text-xs">
                   <thead>
-                    <tr className="text-left font-mono font-sans! uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr className="text-left  text-[var(--text-muted)]">
                       <th className="border-b border-[var(--border-subtle)] px-1.5 py-1 font-bold">
                         {t("view.settings.audit_col_action", "Aktion")}
                       </th>
@@ -145,7 +145,7 @@ export function EgressAuditPanel({ state, t }: { state: UseZeroEgress; t: TFn })
                   <tbody>
                     {posture.recent_dispatches.slice(0, 8).map((dispatch, index) => (
                       <tr key={`${dispatch.action ?? "d"}-${index}`}>
-                        <td className="border-b border-[var(--border-subtle)] px-1.5 py-1 font-mono font-sans! text-[var(--text-secondary)]">
+                        <td className="border-b border-[var(--border-subtle)] px-1.5 py-1 text-[var(--text-secondary)]">
                           {dispatch.action ?? "—"}
                         </td>
                         <td className="border-b border-[var(--border-subtle)] px-1.5 py-1">
@@ -153,7 +153,7 @@ export function EgressAuditPanel({ state, t }: { state: UseZeroEgress; t: TFn })
                             {dispatch.egress_zone ?? "—"}
                           </Badge>
                         </td>
-                        <td className="max-w-[18rem] truncate border-b border-[var(--border-subtle)] px-1.5 py-1 font-mono font-sans! text-[var(--text-muted)]">
+                        <td className="max-w-[18rem] truncate border-b border-[var(--border-subtle)] px-1.5 py-1 text-[var(--text-muted)]">
                           {dispatch.target_endpoint ?? "—"}
                         </td>
                       </tr>
@@ -200,7 +200,7 @@ export function EgressAuditPanel({ state, t }: { state: UseZeroEgress; t: TFn })
             placeholder="https://api.openai.com/v1/chat/completions"
             autoComplete="off"
             spellCheck={false}
-            className="font-mono font-sans!"
+            className=""
             onChange={(e) => setProbeUrl(e.target.value)}
           />
         </Field>
@@ -242,14 +242,14 @@ function EgressLogPanel({ logs, t }: { logs: EgressLogEntry[]; t: TFn }) {
                     : t("view.settings.egress_deny", "blockiert")}
                 </Badge>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-mono font-sans! text-xs text-[var(--text-secondary)]">
+                  <span className="block truncate text-xs text-[var(--text-secondary)]">
                     {entry.hostname || entry.target_url || "—"}
                   </span>
                   <span className="block truncate text-xs text-[var(--text-muted)]">
                     {entry.reason ?? ""}
                   </span>
                 </span>
-                <span className="shrink-0 font-mono font-sans! text-xs text-[var(--text-muted)]">
+                <span className="shrink-0 text-xs text-[var(--text-muted)]">
                   {entry.created_at ?? ""}
                 </span>
               </li>

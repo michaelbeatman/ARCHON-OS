@@ -60,7 +60,7 @@ export function UpdateResultBlock({ state, t }: { state: UseSystemUpdate; t: TFn
             />
           )}
           {applied.git_output && (
-            <pre className="max-h-32 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 font-mono font-sans! text-xs leading-relaxed text-[var(--text-muted)]">
+            <pre className="max-h-32 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 text-xs leading-relaxed text-[var(--text-muted)]">
               {applied.git_output}
             </pre>
           )}
@@ -103,7 +103,7 @@ export function UpdateResultBlock({ state, t }: { state: UseSystemUpdate; t: TFn
             </p>
           )}
           {(rolled.errors?.length ?? 0) > 0 && (
-            <ul className="space-y-0.5 font-mono font-sans! text-xs text-[var(--status-danger)]">
+            <ul className="space-y-0.5 text-xs text-[var(--status-danger)]">
               {(rolled.errors ?? []).map((line) => (
                 <li key={line} className="select-text break-words">
                   {line}

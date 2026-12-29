@@ -53,7 +53,7 @@ const OperationsKanbanView = lazy(() => import("@/views/operations/OperationsKan
 const OrgOperationsView = lazy(() => import("@/views/org/OrgOperationsView"));
 const MasterChatView = lazy(() => import("@/views/chat/MasterChatView"));
 const BoardroomView = lazy(() => import("@/views/boardroom/BoardroomView"));
-const SystemSettingsView = lazy(() => import("@/views/settings/SystemSettingsView"));
+const SettingsView = lazy(() => import("@/views/settings/SettingsView"));
 const WorkflowsView = lazy(() => import("@/views/workflows/WorkflowsView"));
 const MissionControlView = lazy(() => import("@/views/dashboard/MissionControlView"));
 const N8nAutomationView = lazy(() => import("@/views/automation/N8nAutomationView"));
@@ -204,7 +204,7 @@ export const APP_ROUTES: ReadonlyArray<AppRouteDefinition> = [
     labelKey: "nav.settings",
     fallbackLabel: "Einstellungen",
     icon: <Settings className="w-4 h-4" />,
-    component: SystemSettingsView,
+    component: SettingsView,
   },
   {
     id: "workflows",

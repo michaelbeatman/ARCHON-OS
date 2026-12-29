@@ -43,7 +43,7 @@ export function EditUserForm({
   return (
     <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-canvas)] p-3">
       <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-primary)]">
+        <h3 className="flex items-center gap-1.5 text-xs font-bold  text-[var(--text-primary)]">
           <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
           {user.username ?? user.id}
         </h3>
@@ -66,7 +66,7 @@ export function EditUserForm({
             onChange={(e) => setChatId(e.target.value)}
             placeholder={t("settings.comm.ph_chat_id", "z. B. 123456789")}
             autoComplete="off"
-            className="font-mono font-sans!"
+            className=""
           />
         </Field>
         <Field

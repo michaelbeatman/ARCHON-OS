@@ -115,7 +115,7 @@ export function UsersPanel({ state, t }: { state: UseAuthPasskey; t: TFn }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[38rem] border-collapse text-xs">
             <thead>
-              <tr className="text-left text-xs font-mono font-sans! uppercase tracking-wider text-[var(--text-muted)]">
+              <tr className="text-left text-xs  text-[var(--text-muted)]">
                 <th className="border-b border-[var(--border-subtle)] px-2 py-1.5 font-bold">
                   {t("settings.users.col_user", "Benutzer")}
                 </th>
@@ -244,7 +244,7 @@ function UserRow({
           <span className="truncate font-semibold text-[var(--text-primary)]">
             {user.display_name || user.username || user.id}
           </span>
-          <span className="truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
+          <span className="truncate text-xs text-[var(--text-muted)]">
             {user.username ?? user.id}
           </span>
           {isSelf && <Badge tone="accent">{t("ui.auth_manager.label_main_admin", "Haupt-Admin")}</Badge>}

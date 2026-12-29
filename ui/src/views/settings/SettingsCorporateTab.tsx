@@ -715,7 +715,7 @@ export function SettingsCorporateTab() {
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="hidden font-mono font-sans! text-xs text-[var(--ds-text-muted)] sm:inline">
+              <span className="hidden text-xs text-[var(--ds-text-muted)] sm:inline">
                 {t("view.corporate.company_label", "Unternehmen:")}
               </span>
               <select
@@ -778,7 +778,7 @@ export function SettingsCorporateTab() {
             <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                 <span className="text-xs font-bold tracking-wider uppercase">{t("view.corporate.card_master_title", "Unternehmens-Stammdaten")}</span>
-                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{t("view.corporate.card_master_sub", "Rechtsform & Sitz")}</span>
+                <span className="text-xs text-[var(--ds-text-muted)]">{t("view.corporate.card_master_sub", "Rechtsform & Sitz")}</span>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="col-span-2">
@@ -833,7 +833,7 @@ export function SettingsCorporateTab() {
             <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                 <span className="text-xs font-bold tracking-wider uppercase">{t("view.corporate.card_registry_title", "Handelsregister & Steuern")}</span>
-                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{t("view.corporate.card_registry_sub", "HGB & UStG konform")}</span>
+                <span className="text-xs text-[var(--ds-text-muted)]">{t("view.corporate.card_registry_sub", "HGB & UStG konform")}</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
@@ -852,11 +852,11 @@ export function SettingsCorporateTab() {
               <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <div>
                   <label className={labelCls} htmlFor="corp-input-vatid">{t("view.corporate.field_vatid", "Umsatzsteuer-ID (USt-IdNr.)")}</label>
-                  <input id="corp-input-vatid" type="text" className={`${inputCls} font-mono font-sans!`} placeholder="DE345678901" value={vatid} disabled={savingCompany} onChange={(e) => setVatid(e.target.value)} />
+                  <input id="corp-input-vatid" type="text" className={`${inputCls}`} placeholder="DE345678901" value={vatid} disabled={savingCompany} onChange={(e) => setVatid(e.target.value)} />
                 </div>
                 <div>
                   <label className={labelCls} htmlFor="corp-input-taxnum">{t("view.corporate.field_taxnum", "Steuernummer")}</label>
-                  <input id="corp-input-taxnum" type="text" className={`${inputCls} font-mono font-sans!`} placeholder="30/215/12345" value={taxnum} disabled={savingCompany} onChange={(e) => setTaxnum(e.target.value)} />
+                  <input id="corp-input-taxnum" type="text" className={`${inputCls}`} placeholder="30/215/12345" value={taxnum} disabled={savingCompany} onChange={(e) => setTaxnum(e.target.value)} />
                 </div>
               </div>
               <label className="flex cursor-pointer items-center gap-2 pt-1">
@@ -872,11 +872,11 @@ export function SettingsCorporateTab() {
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="corp-input-iban">{t("view.corporate.field_iban", "IBAN")}</label>
-                    <input id="corp-input-iban" type="text" className={`${inputCls} font-mono font-sans!`} placeholder="DE89 1007 0000 0123 4567 89" value={iban} disabled={savingCompany} onChange={(e) => setIban(e.target.value)} />
+                    <input id="corp-input-iban" type="text" className={`${inputCls}`} placeholder="DE89 1007 0000 0123 4567 89" value={iban} disabled={savingCompany} onChange={(e) => setIban(e.target.value)} />
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="corp-input-bic">{t("view.corporate.field_bic", "BIC / SWIFT")}</label>
-                    <input id="corp-input-bic" type="text" className={`${inputCls} font-mono font-sans!`} placeholder="DEUTDEDDBER" value={bic} disabled={savingCompany} onChange={(e) => setBic(e.target.value)} />
+                    <input id="corp-input-bic" type="text" className={`${inputCls}`} placeholder="DEUTDEDDBER" value={bic} disabled={savingCompany} onChange={(e) => setBic(e.target.value)} />
                   </div>
                 </div>
               </div>
@@ -885,21 +885,21 @@ export function SettingsCorporateTab() {
             <div className="col-span-1 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs md:col-span-2">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                 <span className="text-xs font-bold tracking-wider uppercase">{t("view.corporate.card_design_title", "Corporate Design & Farbpalette")}</span>
-                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{t("view.corporate.card_design_sub", "Visuelle Identität")}</span>
+                <span className="text-xs text-[var(--ds-text-muted)]">{t("view.corporate.card_design_sub", "Visuelle Identität")}</span>
               </div>
               <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-4">
                 <div>
                   <label className={labelCls} htmlFor="corp-input-primary">{t("view.corporate.field_primary_color", "Primärfarbe (Markenfarbe)")}</label>
                   <div className="flex items-center gap-2">
                     <input id="corp-picker-primary" type="color" value={hexForPicker(primary)} disabled={savingCompany} onChange={(e) => setPrimary(e.target.value)} className="h-8 w-8 cursor-pointer rounded border border-[var(--border)]" />
-                    <input id="corp-input-primary" type="text" className="w-24 rounded border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 font-mono font-sans! text-xs" value={primary} disabled={savingCompany} onChange={(e) => setPrimary(e.target.value)} />
+                    <input id="corp-input-primary" type="text" className="w-24 rounded border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs" value={primary} disabled={savingCompany} onChange={(e) => setPrimary(e.target.value)} />
                   </div>
                 </div>
                 <div>
                   <label className={labelCls} htmlFor="corp-input-secondary">{t("view.corporate.field_secondary_color", "Sekundärfarbe")}</label>
                   <div className="flex items-center gap-2">
                     <input id="corp-picker-secondary" type="color" value={hexForPicker(secondary)} disabled={savingCompany} onChange={(e) => setSecondary(e.target.value)} className="h-8 w-8 cursor-pointer rounded border border-[var(--border)]" />
-                    <input id="corp-input-secondary" type="text" className="w-24 rounded border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 font-mono font-sans! text-xs" value={secondary} disabled={savingCompany} onChange={(e) => setSecondary(e.target.value)} />
+                    <input id="corp-input-secondary" type="text" className="w-24 rounded border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs" value={secondary} disabled={savingCompany} onChange={(e) => setSecondary(e.target.value)} />
                   </div>
                 </div>
                 <div>
@@ -939,7 +939,7 @@ export function SettingsCorporateTab() {
                 <label htmlFor="tmpl-select-erp-doc" className="text-xs font-bold tracking-wider text-[var(--ds-accent)] uppercase">
                   {t("view.corporate.field_erp_doc", "ERP-Beleg verknüpfen")}
                 </label>
-                <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{t("view.corporate.badge_live_sync", "Live-Sync")}</span>
+                <span className="text-xs text-[var(--ds-text-muted)]">{t("view.corporate.badge_live_sync", "Live-Sync")}</span>
               </div>
               <select id="tmpl-select-erp-doc" value={erpDocId} onChange={(e) => applyDocSelection(e.target.value)} className={`${inputCls} cursor-pointer`}>
                 <option value="">{t("view.corporate.opt_erp_doc_placeholder", "-- Optional: Live-Beleg aus ERP laden --")}</option>
@@ -953,7 +953,7 @@ export function SettingsCorporateTab() {
             <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">{t("view.corporate.recipient_title", "Empfänger / Vertragspartner")}</span>
-                <span hidden={!erpEnabled} className="font-mono font-sans! text-xs text-[var(--ds-accent)]">{t("view.corporate.recipient_badge", "Live-CRM")}</span>
+                <span hidden={!erpEnabled} className="text-xs text-[var(--ds-accent)]">{t("view.corporate.recipient_badge", "Live-CRM")}</span>
               </div>
               <div hidden={!erpEnabled}>
                 <label className="block text-xs text-[var(--ds-text-muted)]" htmlFor="tmpl-select-crm-entity">
@@ -1012,7 +1012,7 @@ export function SettingsCorporateTab() {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-xs text-[var(--ds-text-muted)]" htmlFor="tmpl-input-inv-num">{t("view.corporate.field_inv_num", "Rechnungs-Nr.")}</label>
-                    <input id="tmpl-input-inv-num" type="text" className={`${inputCls} font-mono font-sans!`} value={invNum} onChange={(e) => setInvNum(e.target.value)} />
+                    <input id="tmpl-input-inv-num" type="text" className={`${inputCls}`} value={invNum} onChange={(e) => setInvNum(e.target.value)} />
                   </div>
                   <div>
                     <label className="block text-xs text-[var(--ds-text-muted)]" htmlFor="tmpl-input-inv-due">{t("view.corporate.field_inv_due", "Zahlungsziel")}</label>
@@ -1031,7 +1031,7 @@ export function SettingsCorporateTab() {
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--ds-warning)] dark:text-[var(--ds-warning)]" htmlFor="tmpl-dunning-fee">{t("view.corporate.field_dunning_fee", "Mahngebühr (€)")}</label>
-                      <input id="tmpl-dunning-fee" type="number" step="0.50" min="0" className={`${inputCls} font-mono font-sans!`} value={dunningFee} onChange={(e) => setDunningFee(e.target.value)} />
+                      <input id="tmpl-dunning-fee" type="number" step="0.50" min="0" className={`${inputCls}`} value={dunningFee} onChange={(e) => setDunningFee(e.target.value)} />
                     </div>
                   </div>
                 )}
@@ -1051,7 +1051,7 @@ export function SettingsCorporateTab() {
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-xs text-[var(--ds-text-muted)]" htmlFor="tmpl-layout-margin">{t("view.corporate.field_margin_mm", "Rand (mm)")}</label>
-                  <input id="tmpl-layout-margin" type="number" min="8" max="30" className={`${inputCls} font-mono font-sans!`} value={margin} onChange={(e) => setMargin(e.target.value)} />
+                  <input id="tmpl-layout-margin" type="number" min="8" max="30" className={`${inputCls}`} value={margin} onChange={(e) => setMargin(e.target.value)} />
                 </div>
                 <div>
                   <label className="block text-xs text-[var(--ds-text-muted)]" htmlFor="tmpl-layout-footer-cols">{t("view.corporate.field_footer_cols", "Fußzeile")}</label>
@@ -1095,7 +1095,7 @@ export function SettingsCorporateTab() {
                         key={tok}
                         type="button"
                         onClick={() => insertPlaceholder(tok)}
-                        className="cursor-pointer rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono font-sans! text-xs hover:border-[var(--ds-accent)]"
+                        className="cursor-pointer rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 text-xs hover:border-[var(--ds-accent)]"
                       >
                         {tok}
                       </button>
@@ -1131,7 +1131,7 @@ export function SettingsCorporateTab() {
                 <span>{t("view.corporate.ustg_check_title", "§ 14 UStG Pflichtfeld-Prüfung")}</span>
                 <span
                   id="tmpl-ustg-badge"
-                  className={`rounded px-1.5 py-0.5 font-mono font-sans! text-xs ${compliance?.valid ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)]" : "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]"}`}
+                  className={`rounded px-1.5 py-0.5 text-xs ${compliance?.valid ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-success)]" : "bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)]"}`}
                 >
                   {compliance ? `${Number(compliance.score_pct ?? 0)}% (${compliance.passed_count || 0}/${compliance.total_count || 0})` : "--%"}
                 </span>
@@ -1166,12 +1166,12 @@ export function SettingsCorporateTab() {
                 type="button"
                 id="btn-corp-template-fullscreen"
                 onClick={() => setFullscreen((v) => !v)}
-                className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 font-mono font-sans! text-xs font-bold shadow-2xs transition hover:bg-[var(--secondary)]"
+                className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-bold shadow-2xs transition hover:bg-[var(--secondary)]"
               >
                 <span id="btn-corp-template-fullscreen-label">{fullscreen ? t("view.corporate.btn_exit_fullscreen", "Vollbild schließen") : t("view.corporate.btn_fullscreen", "Vollbild")}</span>
               </button>
             </div>
-            {previewBusy && <p className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">{t("view.corporate.preview_loading", "Aktualisiere Vorschau …")}</p>}
+            {previewBusy && <p className="text-xs text-[var(--ds-text-muted)]">{t("view.corporate.preview_loading", "Aktualisiere Vorschau …")}</p>}
             <div id="tmpl-preview-container" className="w-full max-w-[850px] transition-all">
               {previewHtml ? (
                 <iframe title={t("view.corporate.preview_title", "Vorlagen-Vorschau")} sandbox="" srcDoc={previewHtml} className="min-h-[620px] w-full rounded-lg border border-[var(--border)] bg-[var(--ds-bg-surface)]" />

@@ -39,9 +39,9 @@ const asRec = (v: unknown): Rec => (v !== null && typeof v === "object" ? (v as 
 const sStr = (r: Rec, k: string): string => (typeof r[k] === "string" ? (r[k] as string) : r[k] == null ? "" : String(r[k]));
 
 const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
 const selectCls =
-  "w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono font-sans! text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
+  "w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-sky-500";
 
 function TabShell({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
@@ -250,7 +250,7 @@ export function SettingsServicesTab() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={`inline-block h-2 w-2 rounded-full ${svc.online ? "bg-[var(--ds-text-primary)] " : "bg-zinc-400 dark:bg-zinc-600"}`} />
                           <span className="text-xs font-bold uppercase">{sStr(svc, "name") || id}</span>
-                          <span className="rounded bg-[var(--secondary)] px-1.5 py-0.5 font-mono font-sans! text-xs">@{id}</span>
+                          <span className="rounded bg-[var(--secondary)] px-1.5 py-0.5 text-xs">@{id}</span>
                         </div>
                         <p className="text-xs leading-tight text-[var(--ds-text-muted)]">{sStr(svc, "description")}</p>
                         <div className="mt-2 flex gap-2 border-t border-[var(--border)] pt-2">
@@ -361,7 +361,7 @@ export function SettingsServicesTab() {
                   </strong>
                   <span className="text-xs text-[var(--ds-text-muted)]">
                     Speichert offene Workflow-Entwürfe, aktive Sub-Tabs und VoiceOver-Sessions (Audio-Takes liegen zusätzlich dauerhaft serverseitig in{" "}
-                    <code className="font-mono font-sans!">data/voiceover_sessions/</code>). Passwörter, API-Keys und Secrets werden niemals lokal gespeichert.
+                    <code className="">data/voiceover_sessions/</code>). Passwörter, API-Keys und Secrets werden niemals lokal gespeichert.
                   </span>
                 </span>
               </label>
@@ -944,7 +944,7 @@ export function SettingsCredentialsTab() {
                       <th className="px-4 py-2 text-right font-bold">{t("settings.credentials.col_actions", "Aktionen")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono font-sans! text-xs">
+                  <tbody className="divide-y divide-[var(--border)] text-xs">
                     {keys.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-5 text-center text-[var(--ds-text-muted)]">
@@ -1013,7 +1013,7 @@ export function SettingsCredentialsTab() {
                       <th className="px-4 py-2 text-right font-bold">{t("settings.credentials.col_actions", "Aktionen")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono font-sans! text-xs">
+                  <tbody className="divide-y divide-[var(--border)] text-xs">
                     {providers.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="py-5 text-center text-[var(--ds-text-muted)]">
@@ -1035,7 +1035,7 @@ export function SettingsCredentialsTab() {
                               autoComplete="new-password"
                               placeholder={t("settings.credentials.new_key_ph", "Neuer Key")}
                               aria-label={`${t("settings.credentials.new_key_ph", "Neuer Key")} ${p.provider}`}
-                              className="w-32 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 font-mono font-sans! text-xs"
+                              className="w-32 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs"
                               value={providerInputs[p.provider] ?? ""}
                               disabled={busy}
                               onChange={(e) => setProviderInputs((prev) => ({ ...prev, [p.provider]: e.target.value }))}
@@ -1063,7 +1063,7 @@ export function SettingsCredentialsTab() {
                 </table>
               </div>
               <div className="space-y-2 border-t border-[var(--border)] pt-3">
-                <p className="font-mono font-sans! text-xs font-bold uppercase text-[var(--ds-text-muted)]">
+                <p className="text-xs font-bold uppercase text-[var(--ds-text-muted)]">
                   {t("settings.credentials.omni_scope_title", "OmniRoute-Scope")}
                 </p>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-4">

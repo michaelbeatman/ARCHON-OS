@@ -169,7 +169,7 @@ function UpdateStatusCard({
       )}
 
       {(check?.incoming_commits?.length ?? 0) > 0 && (
-        <ul className="max-h-32 space-y-0.5 overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 font-mono font-sans! text-xs leading-relaxed text-[var(--text-secondary)]">
+        <ul className="max-h-32 space-y-0.5 overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 text-xs leading-relaxed text-[var(--text-secondary)]">
           {(check?.incoming_commits ?? []).map((line) => (
             <li key={line} className="select-text truncate" title={line}>
               {line}
@@ -243,7 +243,7 @@ function LocalChangesCard({ state, t }: { state: UseSystemUpdate; t: TFn }) {
           {t("settings.backup.local_clean", "Arbeitskopie ist sauber.")}
         </p>
       ) : (
-        <ul className="max-h-40 space-y-0.5 overflow-y-auto font-mono font-sans! text-xs leading-relaxed">
+        <ul className="max-h-40 space-y-0.5 overflow-y-auto text-xs leading-relaxed">
           {files.map((file) => (
             <li
               key={`${file.status ?? ""}-${file.path ?? file.file ?? ""}`}
@@ -325,7 +325,7 @@ function SnapshotCard({
               className="flex flex-wrap items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-2 py-1.5"
             >
               <div className="min-w-0">
-                <p className="truncate font-mono font-sans! text-xs text-[var(--text-primary)]" title={snapshot.snapshot_id}>
+                <p className="truncate text-xs text-[var(--text-primary)]" title={snapshot.snapshot_id}>
                   {snapshot.snapshot_id}
                 </p>
                 <p className="text-xs text-[var(--text-muted)]">

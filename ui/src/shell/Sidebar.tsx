@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { goTo } from "@/lib/navigate";
 import { Activity, Cpu, Moon, Palette, Puzzle, Search, Settings, SlidersHorizontal, Sun } from "lucide-react";
 import { appHref, DASHBOARD, NAV_PILLARS, type NavItem, type NavPillar } from "../nav/navigation";
 import { setModuleEnabled, useModuleStates } from "../lib/modules";
@@ -12,11 +13,6 @@ import { SidebarIdentityBar } from "./SidebarIdentityBar";
 
 const CssLiveStudio = lazy(() => import("@/views/CssLiveStudio").then((m) => ({ default: m.CssLiveStudio })));
 
-const SystemSettingsModal = lazy(() =>
-  import("@/views/settings/SystemSettingsModal").then((m) => ({
-    default: m.SystemSettingsModal,
-  })),
-);
 
 const COLLAPSE_KEY = "archon_sidebar_collapsed";
 const HIDDEN_KEY = "archon_sidebar_hidden";
@@ -182,7 +178,6 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
   const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
   const [showSections, setShowSections] = useState(false);
   const [activeAgents, setActiveAgents] = useState<Array<{ id: string; status: string }>>([]);
-  const [showSettings, setShowSettings] = useState(false);
   const [showStudio, setShowStudio] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [health, setHealth] = useState<{ archon?: string; core?: string; local?: boolean; dsgvo?: boolean; zeroEgress?: boolean }>({});
@@ -239,7 +234,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
     } catch {
       /* sessionStorage optional */
     }
-    setShowSettings(true);
+    goTo("/app/settings");
   };
 
   const toggleTheme = () => toggleProviderTheme();
@@ -670,7 +665,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setShowSettings(true)}
+                onClick={() => goTo("/app/settings")}
                 style={{ padding: "2px 8px", borderRadius: 4, background: "#e11d48", color: "#fff", fontFamily: MONO, fontSize: "var(--fs-xs)", fontWeight: 700, border: 0, cursor: "pointer", flexShrink: 0 }}
               >
                 Prüfen
@@ -683,7 +678,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         ) : null}
 
         <SidebarIdentityBar
-          onOpenSettings={() => setShowSettings(true)}
+          onOpenSettings={() => goTo("/app/settings")}
           statusTone={statusTone}
           statusText={`${statusLabel} · ${withV(versions.archon ?? health.archon)}`}
         >
@@ -761,7 +756,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           >
             <Cpu size={14} />
           </button>
-          <button type="button" id="btn-sidebar-settings" onClick={() => setShowSettings(true)} title="Systemsteuerung & Einstellungen" style={iconBtn}>
+          <button type="button" id="btn-sidebar-settings" onClick={() => goTo("/app/settings")} title="Systemsteuerung & Einstellungen" style={iconBtn}>
             <Settings size={14} />
           </button>
           <button
@@ -847,13 +842,7 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
         </Suspense>
       ) : null}
 
-      {showSearch ? <QuickSearch onClose={() => setShowSearch(false)} onOpenSettings={() => setShowSettings(true)} /> : null}
-
-      {showSettings ? (
-        <Suspense fallback={null}>
-          <SystemSettingsModal onClose={() => setShowSettings(false)} />
-        </Suspense>
-      ) : null}
+      {showSearch ? <QuickSearch onClose={() => setShowSearch(false)} onOpenSettings={() => goTo("/app/settings")} /> : null}
     </aside>
   );
 }

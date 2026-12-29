@@ -52,7 +52,7 @@ function ProviderRow({
         <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
           {provider.name}
         </span>
-        <span className="block truncate font-mono font-sans! text-xs text-[var(--text-muted)]">
+        <span className="block truncate text-xs text-[var(--text-muted)]">
           {provider.id} · {provider.model_count} Modelle
         </span>
       </span>
@@ -128,7 +128,7 @@ export function LlmProviderListPanel({ state, t }: { state: UseLlmProviders; t: 
                 list="llm-model-options"
                 autoComplete="off"
                 spellCheck={false}
-                className="font-mono font-sans!"
+                className=""
                 placeholder={t("view.settings.llm_model_ph", "z. B. auto/best-coding")}
                 onChange={(e) => state.patchDraft({ model: e.target.value })}
               />
@@ -162,7 +162,7 @@ export function LlmProviderListPanel({ state, t }: { state: UseLlmProviders; t: 
                   value={state.draft.baseUrl}
                   autoComplete="off"
                   spellCheck={false}
-                  className="font-mono font-sans!"
+                  className=""
                   onChange={(e) => state.patchDraft({ baseUrl: e.target.value })}
                 />
               </Field>
@@ -212,7 +212,7 @@ export function LlmProviderListPanel({ state, t }: { state: UseLlmProviders; t: 
       </div>
 
       <div className="space-y-2 border-t border-[var(--border-subtle)] pt-2">
-        <p className="text-xs font-mono font-sans! font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <p className="text-xs font-bold  text-[var(--text-muted)]">
           {t("view.settings.llm_keys_label", "Ausgehende Keys")}
         </p>
 

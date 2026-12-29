@@ -175,7 +175,7 @@ export function MobileAccessCard({ compact = false }: { compact?: boolean }) {
     >
       <CardHeader className={compact ? "px-3.5 py-2.5" : undefined}>
         <div className="min-w-0">
-          <CardTitle className="flex items-center gap-1.5 font-mono font-sans! text-xs uppercase tracking-wider">
+          <CardTitle className="flex items-center gap-1.5 text-xs ">
             <Smartphone className="h-3.5 w-3.5 shrink-0 text-[var(--ds-accent)]" />
             <span>Sicherer mobiler Zugang (Tailscale Serve)</span>
           </CardTitle>
@@ -205,7 +205,7 @@ export function MobileAccessCard({ compact = false }: { compact?: boolean }) {
       <div className={compact ? "space-y-3 p-3.5" : "space-y-4 p-4"}>
         {/* 1. Software-Bezug */}
         <section className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <div className="text-xs font-bold  text-[var(--text-primary)]">
             1. Software beziehen &amp; HTTPS aktivieren
           </div>
           <p className="text-xs leading-snug text-[var(--text-muted)]">
@@ -242,7 +242,7 @@ export function MobileAccessCard({ compact = false }: { compact?: boolean }) {
 
         {/* 2. Freigabe-Befehl */}
         <section className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <div className="text-xs font-bold  text-[var(--text-primary)]">
             2. Privaten HTTPS-Zugang freigeben
           </div>
           <div className="space-y-1.5">
@@ -271,7 +271,7 @@ export function MobileAccessCard({ compact = false }: { compact?: boolean }) {
 
         {/* 3. Konfiguration in Archon */}
         <section className="space-y-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          <div className="text-xs font-bold  text-[var(--text-primary)]">
             3. Private Adresse in Archon eintragen
           </div>
 
@@ -305,7 +305,7 @@ export function MobileAccessCard({ compact = false }: { compact?: boolean }) {
                     value={originsInput}
                     disabled={isLoading || isSaving}
                     placeholder="https://mein-pc.tail1234.ts.net"
-                    className="font-mono font-sans!"
+                    className=""
                     onChange={(e) => setOriginsInput(e.target.value)}
                   />
                 </FormField>
@@ -320,7 +320,7 @@ export function MobileAccessCard({ compact = false }: { compact?: boolean }) {
                     value={proxiesInput}
                     disabled={isLoading || isSaving}
                     placeholder="172.17.0.1"
-                    className="font-mono font-sans!"
+                    className=""
                     onChange={(e) => setProxiesInput(e.target.value)}
                   />
                 </FormField>
@@ -365,7 +365,7 @@ export function MobileAccessCard({ compact = false }: { compact?: boolean }) {
         {!isReadDenied && (
           <section className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <div className="flex items-center gap-1.5 text-xs font-bold  text-[var(--text-primary)]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
                 <span>4. Aktueller Status</span>
               </div>

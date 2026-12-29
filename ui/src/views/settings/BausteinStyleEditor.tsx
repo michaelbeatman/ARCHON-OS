@@ -337,7 +337,7 @@ export function BausteinStyleEditor() {
       {/* Linke Spalte: Alle 25 echten Bausteine in 5 Gruppen */}
       <div className="space-y-3 lg:col-span-5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--ds-text-muted)]">
+          <span className="text-xs font-bold  text-[var(--ds-text-muted)]">
             Alle 25 Bausteine einzeln wählen
           </span>
           {modifiedCount > 0 && (
@@ -351,7 +351,7 @@ export function BausteinStyleEditor() {
         <div className="max-h-[440px] space-y-2.5 overflow-y-auto pr-1">
           {GROUPS.map((grp) => (
             <div key={grp} className="space-y-1">
-              <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">
+              <div className="text-xs font-semibold  text-[var(--ds-text-muted)]">
                 {grp}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -388,7 +388,7 @@ export function BausteinStyleEditor() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ds-border)] pb-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-[var(--ds-text-primary)]">{active.label}</span>
-            <Badge tone="neutral" className="font-mono font-sans! text-xs">
+            <Badge tone="neutral" className="text-xs">
               {active.selector}
             </Badge>
           </div>
@@ -402,7 +402,7 @@ export function BausteinStyleEditor() {
 
         {/* Live-Beispiel des ausgewählten Bausteins */}
         <div className="rounded-[var(--ds-radius-md)] border border-dashed border-[var(--ds-border-strong)] bg-[var(--ds-bg-subtle)]/40 p-3">
-          <div className="mb-2 font-mono font-sans! text-xs uppercase tracking-wider text-[var(--ds-text-muted)]">
+          <div className="mb-2 text-xs  text-[var(--ds-text-muted)]">
             Live-Beispiel ({active.selector})
           </div>
           <LiveBausteinPreview
@@ -448,7 +448,7 @@ export function BausteinStyleEditor() {
           <label className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-2">
             <div className="flex justify-between text-xs">
               <span>Eckenradius</span>
-              <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
+              <span className="text-xs text-[var(--ds-text-muted)]">
                 {props["border-radius"] || "Standard"}
               </span>
             </div>
@@ -465,7 +465,7 @@ export function BausteinStyleEditor() {
           <label className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-2">
             <div className="flex justify-between text-xs">
               <span>Rahmenstärke</span>
-              <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
+              <span className="text-xs text-[var(--ds-text-muted)]">
                 {props["border-width"] || "Standard"}
               </span>
             </div>
@@ -482,7 +482,7 @@ export function BausteinStyleEditor() {
           <label className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-2">
             <div className="flex justify-between text-xs">
               <span>Innenabstand (Padding)</span>
-              <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
+              <span className="text-xs text-[var(--ds-text-muted)]">
                 {props["padding"] || "Standard"}
               </span>
             </div>
@@ -499,7 +499,7 @@ export function BausteinStyleEditor() {
           <label className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-2.5 py-2">
             <div className="flex justify-between text-xs">
               <span>Schriftgröße</span>
-              <span className="font-mono font-sans! text-xs text-[var(--ds-text-muted)]">
+              <span className="text-xs text-[var(--ds-text-muted)]">
                 {props["font-size"] || "Standard"}
               </span>
             </div>
@@ -515,7 +515,7 @@ export function BausteinStyleEditor() {
         </div>
 
         <div className="space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ds-text-muted)]">
+          <span className="text-xs font-semibold  text-[var(--ds-text-muted)]">
             Schatten (Box-Shadow)
           </span>
           <div className="flex flex-wrap gap-1.5">

@@ -108,7 +108,7 @@ export function SettingsRoutingTab() {
             {t("settings.routing.zero_egress", "Zero Egress")}
           </span>
           <span
-            className="rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.2 font-mono font-sans! text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]"
+            className="rounded border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] px-1.5 py-0.2 text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]"
             title={t("settings.routing.sha256_mandatory_title", "GoBD-Revisionspflicht: Nicht abschaltbar")}
           >
             {t("settings.routing.sha256_mandatory", "SHA-256 Hashkette: PFLICHT-AKTIV")}
@@ -118,7 +118,7 @@ export function SettingsRoutingTab() {
           <div
             role="status"
             className={cn(
-              "mt-2 rounded-lg border p-2.5 font-mono font-sans! text-xs",
+              "mt-2 rounded-lg border p-2.5 text-xs",
               posture.tone === "ok" && "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-success)] dark:text-[var(--ds-success)]",
               posture.tone === "warn" && "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-warning)] dark:text-[var(--ds-warning)]",
               posture.tone === "error" && "border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] text-[var(--ds-danger)]",

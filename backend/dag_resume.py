@@ -74,8 +74,35 @@ def get_workflow_run(
         "dag": dag_parsed,
         "nodes": nodes,
         "total_cost_usd": float(run_row["total_cost_usd"] or 0.0) if "total_cost_usd" in run_row.keys() else 0.0,
+        "total_cost_eur": _cost_eur(run_row["total_cost_usd"] if "total_cost_usd" in run_row.keys() else 0),
         "created_at": run_row["created_at"],
         "updated_at": run_row["updated_at"],
+    }
+
+
+def _cost_eur(cost_usd: Any) -> float:
+    from backend.role_budget_engine import USD_TO_EUR_RATE
+
+    return round(float(cost_usd or 0.0) * USD_TO_EUR_RATE, 6)
+
+
+def _run_outline(dag_json: str, done: int, problem_node: str) -> Dict[str, Any]:
+    """Thema, Schrittzahl und auffaelliger Schritt eines Laufs fuer die Liste."""
+    try:
+        dag = json.loads(dag_json or "{}")
+    except (TypeError, ValueError):
+        dag = {}
+    nodes = [n for n in dag.get("nodes") or [] if isinstance(n, dict)]
+    ids = [str(n.get("id") or "") for n in nodes]
+    at = ids.index(problem_node) if problem_node in ids else -1
+    values = [str(i.get("value") or "").strip() for i in dag.get("inputs") or [] if isinstance(i, dict)]
+    return {
+        "title": str(dag.get("title") or ""),
+        "topic": next((v for v in values if v), ""),
+        "step_count": len(nodes),
+        "done_count": done,
+        "current_step": at + 1,
+        "current_title": str(nodes[at].get("title") or "") if at >= 0 else "",
     }
 
 
@@ -87,11 +114,26 @@ def list_workflow_runs(
         run_cols = {r[1] for r in conn.execute("PRAGMA table_info(workflow_runs)").fetchall()}
         cost_col = ", total_cost_usd" if "total_cost_usd" in run_cols else ""
         rows = conn.execute(
-            f"SELECT run_id, tenant_id, workflow_id, status, created_at, updated_at{cost_col} "
+            f"SELECT run_id, tenant_id, workflow_id, status, dag_json, created_at, updated_at{cost_col} "
             "FROM workflow_runs WHERE tenant_id = ? ORDER BY updated_at DESC LIMIT ?",
             (_ledger_tenant(), max(1, min(200, int(limit)))),
         ).fetchall()
-    return [dict(r) for r in rows]
+        done: Dict[str, int] = {}
+        problem: Dict[str, str] = {}
+        for state in conn.execute(
+            "SELECT run_id, node_id, status FROM workflow_node_states WHERE tenant_id = ? ORDER BY updated_at",
+            (_ledger_tenant(),),
+        ):
+            if state["status"] in ("completed", "skipped_cached"):
+                done[state["run_id"]] = done.get(state["run_id"], 0) + 1
+            elif not str(state["status"]).startswith("skipped"):
+                problem.setdefault(state["run_id"], state["node_id"])
+    runs = []
+    for row in rows:
+        run = dict(row)
+        outline = _run_outline(run.pop("dag_json"), done.get(run["run_id"], 0), problem.get(run["run_id"], ""))
+        runs.append({**run, **outline, "total_cost_eur": _cost_eur(run.get("total_cost_usd"))})
+    return runs
 
 
 async def resume_workflow_run(

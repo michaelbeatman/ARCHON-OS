@@ -11,8 +11,8 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
 from archon.core.task_registry import spawn
+from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
 from backend.playbooks_engine import playbooks_engine
 
 
@@ -143,3 +143,12 @@ async def run_playbook(request: Request, playbook_id: str, payload: PlaybookRunR
         return {"status": "success", "run": run_res}
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/runs/{run_id}")
+def get_playbook_run(request: Request, run_id: str):
+    require_admin_or_503(request)
+    run = playbooks_engine.get_run(run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Playbook-Lauf nicht gefunden")
+    return {"status": "success", "run": run}

@@ -1095,8 +1095,18 @@ def list_workflow_templates() -> List[Dict[str, Any]]:
     customs = _load_custom_templates()
     by_id = {tpl["id"]: tpl for tpl in builtins}
     for custom in customs:
-        by_id[custom["id"]] = custom
+        # Eine geaenderte Standard-Vorlage laesst sich durch Loeschen wiederherstellen.
+        by_id[custom["id"]] = {**custom, "overrides_builtin": True} if custom["id"] in by_id else custom
     return list(by_id.values())
+
+
+def agent_aliases_in(templates: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Altnamen aus Vorlagen ("writer") und die Personen, die wirklich dahinterstehen."""
+    from backend.agent_aliases import resolve_agent_id
+
+    used = {str(n.get("agent_id") or "") for t in templates for n in t.get("nodes") or [] if isinstance(n, dict)}
+    resolved = {agent: resolve_agent_id(agent) for agent in used if agent}
+    return {alias: agent for alias, agent in resolved.items() if alias != agent}
 
 
 def get_workflow_template(tpl_id: str) -> Optional[Dict[str, Any]]:
@@ -1117,6 +1127,17 @@ def _run_budget_to_keep(payload: Dict[str, Any], tpl_id: str) -> Dict[str, float
     if budget is None:
         budget = (get_workflow_template(tpl_id) or {}).get("max_budget_eur")
     return {} if budget is None else {"max_budget_eur": float(budget)}
+
+
+# Angaben, die der Editor nicht zeigt, beim Speichern aber nicht verlieren darf.
+_KEPT_NODE_KEYS = ("user_actions", "user_instruction", "media_config", "max_turns", "max_budget_eur", "cost_limit_eur")
+
+
+def _retries(raw: Dict[str, Any]) -> int:
+    for key in ("max_retries", "retries"):
+        if raw.get(key) not in (None, ""):
+            return int(raw[key])
+    return 1
 
 
 def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -1146,7 +1167,8 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
         # core_dispatcher.run_boardroom_debate() (Router /api/boardroom/run),
         # nicht ueber Workflow-DAG-Knoten.
         valid_types = {"agent", "fanout", "gate", "quality_gate", "research", "media_render", "clip_matrix", "short_video_cut", "short_video_upload"}
-        if ntype not in valid_types:
+        # Ausgeschaltete Bausteine bleiben erhalten (wie im Runner), sonst wird still ein Agent daraus.
+        if ntype not in valid_types and not ntype.startswith("aex:"):
             try:
                 from backend.workflow_node_plugins import is_workflow_node_plugin
                 if not is_workflow_node_plugin(ntype):
@@ -1170,7 +1192,7 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
             "expected_output": str(raw.get("expected_output") or "").strip(),
             "depends_on": [str(d).strip() for d in deps if str(d).strip()],
             "require_hitl": bool(raw.get("require_hitl") or ntype == "gate"),
-            "max_retries": int(raw.get("max_retries") or raw.get("retries") or 1),
+            "max_retries": _retries(raw),
             "timeout_sec": int(raw.get("timeout_sec") or 300),
         }
         # Namen aus dem Matrix-Editor auf die Felder des Runners abbilden.
@@ -1206,6 +1228,9 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
             node_obj["token_budget"] = int(raw["token_budget"])
         if raw.get("cost_limit_usd") is not None and raw.get("cost_limit_usd") != "":
             node_obj["cost_limit_usd"] = float(raw["cost_limit_usd"])
+        for key in _KEPT_NODE_KEYS:
+            if key not in node_obj and raw.get(key) is not None:
+                node_obj[key] = raw[key]
         if raw.get("x") is not None and raw.get("y") is not None:
             node_obj["x"] = int(raw["x"])
             node_obj["y"] = int(raw["y"])
@@ -1246,6 +1271,8 @@ def save_workflow_template(payload: Dict[str, Any]) -> Dict[str, Any]:
         "edges": normalized_edges,
     }
     tpl.update(_run_budget_to_keep(payload, tpl_id))
+    if payload.get("token_budget"):
+        tpl["token_budget"] = int(payload["token_budget"])
     customs = [c for c in _load_custom_templates() if c.get("id") != tpl_id]
     customs.append(tpl)
     _save_custom_templates(customs)
@@ -1686,7 +1713,7 @@ def launch_workflow_run(
     if run_id and not dag_def.get("root_ticket_id"):
         dag_def["root_ticket_id"] = run_id
 
-    # Budget fuer Agent- und Research-Schritte verbindlich registrieren (sonst TASK_BUDGET_NOT_REGISTERED).
+    # Budget fuer Agent-, Research- und Parallel-Schritte verbindlich registrieren (sonst TASK_BUDGET_NOT_REGISTERED).
     budget_subtasks = [
         {
             "id": str(node.get("kanban_task_id") or ""),
@@ -1694,7 +1721,7 @@ def launch_workflow_run(
             "title": str(node.get("title") or node.get("id") or ""),
         }
         for node in (dag_def.get("nodes") or [])
-        if str(node.get("type") or "").lower() in ("agent", "research") and node.get("kanban_task_id")
+        if str(node.get("type") or "").lower() in ("agent", "research", "fanout") and node.get("kanban_task_id")
     ]
     if budget_subtasks:
         from backend.role_budget_engine import allocate_task_budget_to_subagents

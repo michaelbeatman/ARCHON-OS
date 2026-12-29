@@ -10,6 +10,7 @@ M44 — „1-Click Business Playbooks“ (Operations-Vorlagen, n8n-artiger Katal
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 import json
 import os
@@ -338,6 +339,28 @@ class PlaybooksEngine:
             self._write_json(self.runs_file, runs[:200])
         return run_record
 
+    def get_run(self, run_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            runs = self._read_json(self.runs_file, [])
+        return next((r for r in runs if r.get("run_id") == run_id), None)
+
+    @staticmethod
+    def _register_budget(run_record: Dict[str, Any]) -> None:
+        """Ohne Kostengrenze lehnt der Dispatcher jeden Schritt mit TASK_BUDGET_NOT_REGISTERED ab."""
+        from backend.role_budget_engine import allocate_task_budget_to_subagents
+        from backend.workflow_templates import DEFAULT_RUN_BUDGET_EUR
+
+        run_id = run_record["run_id"]
+        subtasks = [
+            {"id": f"{run_id}_s{idx}", "agent_id": str(step.get("agent_id") or "default"), "title": str(step.get("title") or "")}
+            for idx, step in enumerate(run_record.get("steps") or [], start=1)
+        ]
+        if subtasks:
+            allocate_task_budget_to_subagents(
+                parent_task_id=run_id, total_token_budget=60000, subtasks=subtasks,
+                total_cost_limit_eur=DEFAULT_RUN_BUDGET_EUR,
+            )
+
     def _update_run_record(self, run_id: str, updater) -> None:
         with self._lock:
             runs = self._read_json(self.runs_file, [])
@@ -356,6 +379,7 @@ class PlaybooksEngine:
             "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         }))
         import core_dispatcher
+        await asyncio.to_thread(self._register_budget, run_record)
         prior_outputs: List[str] = []
         any_failed = False
 

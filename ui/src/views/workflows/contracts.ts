@@ -67,6 +67,9 @@ export interface WorkflowTemplate {
   edges?: Array<Record<string, unknown>>;
   /** `true` for shipped templates — DELETE answers 404 for these. */
   builtin?: boolean;
+  /** Eigene Fassung einer Standard-Vorlage; Löschen holt das Original zurück. */
+  overrides_builtin?: boolean;
+  max_budget_eur?: number | null;
   header_image?: string;
   [key: string]: unknown;
 }
@@ -74,6 +77,8 @@ export interface WorkflowTemplate {
 export interface TemplatesResponse {
   status?: string;
   templates?: WorkflowTemplate[];
+  /** Altnamen („writer“) und die Personen dahinter. */
+  agent_aliases?: Record<string, string>;
 }
 
 export interface TemplateSaveResponse {
@@ -158,7 +163,7 @@ export interface WorkflowNodeState {
   status?: string;
   fingerprint?: string;
   output?: Record<string, unknown>;
-  updated_at?: string;
+  updated_at?: string | number;
 }
 
 /**
@@ -170,11 +175,16 @@ export interface WorkflowRun {
   tenant_id?: string;
   workflow_id?: string;
   status?: string;
-  dag?: { nodes?: TemplateNode[]; edges?: Array<Record<string, unknown>> };
+  dag?: {
+    title?: string;
+    nodes?: TemplateNode[];
+    edges?: Array<Record<string, unknown>>;
+    inputs?: Array<{ label?: string; value?: string }>;
+  };
   nodes?: Record<string, WorkflowNodeState>;
-  total_cost_usd?: number;
-  created_at?: string;
-  updated_at?: string;
+  total_cost_eur?: number;
+  created_at?: string | number;
+  updated_at?: string | number;
 }
 
 /** `list_workflow_runs()` — one flat row per run, no `nodes` map. */
@@ -183,9 +193,17 @@ export interface WorkflowRunSummary {
   tenant_id?: string;
   workflow_id?: string;
   status?: string;
-  total_cost_usd?: number;
-  created_at?: string;
-  updated_at?: string;
+  title?: string;
+  /** Erste ausgefüllte Startangabe, zum Beispiel das Thema. */
+  topic?: string;
+  step_count?: number;
+  done_count?: number;
+  /** Schritt, der wartet oder gescheitert ist; 0, wenn keiner auffällt. */
+  current_step?: number;
+  current_title?: string;
+  total_cost_eur?: number;
+  created_at?: string | number;
+  updated_at?: string | number;
 }
 
 export interface RunListResponse {

@@ -53,119 +53,28 @@ export interface DispatchVerdict {
   tone: "success" | "warning" | "info" | "danger";
 }
 
-export function toDispatchVerdict(res: EventEmitResult, viaReplay: boolean): DispatchVerdict {
+const VERDICTS: Record<string, [DispatchVerdict["tone"], string]> = {
+  no_match: ["info", "Angekommen, aber kein eingeschalteter Zeitplan passt dazu."],
+  matched_skipped: ["warning", "Ein Zeitplan passt, hat aber nichts gestartet: Seine Bedingung ist nicht erfüllt."],
+  blocked_policy: ["warning", "Eine Regel sperrt das. Unter „Wer darf was auslösen?“ kannst du es erlauben."],
+  awaiting_hitl: ["warning", "Wartet auf deine Freigabe unter „Human Interaction“."],
+  hitl_decision_failed: ["danger", "Die nötige Freigabe konnte nicht angelegt werden, deshalb startet nichts."],
+  trigger_failed: ["danger", "Der Ablauf konnte nicht gestartet werden."],
+  skipped_loop: ["info", "Ein Ereignis mit derselben Kennung wurde schon verarbeitet."],
+  rate_limited: ["warning", "Zu viele Ereignisse in einer Minute, dieses wurde verworfen."],
+  circuit_open: ["danger", "Nach mehreren Fehlern pausiert die Zustellung kurz. Versuch es in ein paar Minuten noch einmal."],
+  blocked: ["warning", "Der Server hat das gesperrt."],
+};
+
+export function toDispatchVerdict(res: EventEmitResult): DispatchVerdict {
   const status = (res.status ?? "").toLowerCase();
   const runCount = Array.isArray(res.triggered) ? res.triggered.length : 0;
-  const prefix = viaReplay ? "Replay" : "Event";
   if (status === "triggered") {
-    return {
-      status,
-      delivered: true,
-      runCount,
-      tone: "success",
-      message: `${prefix} zugestellt — ${runCount} ${runCount === 1 ? "Run gestartet" : "Runs gestartet"}.`,
-    };
+    return { status, delivered: true, runCount, tone: "success", message: runCount === 1 ? "Ein Lauf ist gestartet." : `${runCount} Läufe sind gestartet.` };
   }
-  if (status === "no_match") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "info",
-      message: `${prefix} protokolliert, aber kein aktiver Zeitplan passt auf Quelle, Trigger-Typ und Stichwort.`,
-    };
-  }
-  if (status === "matched_skipped") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "warning",
-      message: `${prefix} hat Zeitpläne getroffen, aber keinen Run erzeugt (Start-Bedingung nicht erfüllt).`,
-    };
-  }
-  if (status === "blocked_policy") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "warning",
-      message: `${prefix} durch eine Zustellregel blockiert (Policy = „Blockieren“).`,
-    };
-  }
-  if (status === "awaiting_hitl") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "warning",
-      message: `Wartet auf HITL-Freigabe${res.hitl_decision_id ? ` (Beleg ${res.hitl_decision_id})` : ""}. Ohne Freigabe startet kein Run.`,
-    };
-  }
-  if (status === "hitl_decision_failed") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "danger",
-      message: "Fail-closed: es konnte kein HITL-Freigabebeleg erzeugt werden — der Event bleibt blockiert.",
-    };
-  }
-  if (status === "trigger_failed") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "danger",
-      message: "Der Trigger-Effekt ist fehlgeschlagen. Der Circuit-Breaker hat den Fehler protokolliert.",
-    };
-  }
-  if (status === "skipped_loop") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "info",
-      message: "Loop-Schutz: dieselbe correlation_id wurde für diese Quelle schon verarbeitet.",
-    };
-  }
-  if (status === "rate_limited") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "warning",
-      message: "Rate-Limit erreicht (max. Zustellungen pro Minute). Der Event wurde verworfen.",
-    };
-  }
-  if (status === "circuit_open") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "danger",
-      message: `Circuit-Breaker offen${res.circuit_target ? ` für „${res.circuit_target}“` : ""}. Zustellung unterbrochen.`,
-    };
-  }
-  if (status === "blocked") {
-    return {
-      status,
-      delivered: false,
-      runCount: 0,
-      tone: "warning",
-      message:
-        res.reason === "hitl_decision_missing"
-          ? "Replay gesperrt: das Ursprungs-Event hat keinen Freigabebeleg. Erst freigeben, dann erneut zustellen."
-          : "Der Server hat die Zustellung blockiert.",
-    };
-  }
-  return {
-    status: status || "unknown",
-    delivered: false,
-    runCount,
-    tone: "info",
-    message: `Antwort des Servers: ${status || "ohne Status"}.`,
-  };
+  const [tone, message] = VERDICTS[status] ?? ["info", `Der Server meldet: ${status || "keine Angabe"}.`];
+  const missing = status === "blocked" && res.reason === "hitl_decision_missing";
+  return { status, delivered: false, runCount, tone, message: missing ? "Dafür fehlt noch deine Freigabe. Erst freigeben, dann erneut zustellen." : message };
 }
 
 export function useWorkflowSchedules() {
@@ -181,6 +90,7 @@ export function useWorkflowSchedules() {
   const [policies, setPolicies] = useState<EventPolicy[]>([]);
   const [policySources, setPolicySources] = useState<string[]>([]);
   const [policyTargets, setPolicyTargets] = useState<string[]>([]);
+  const [templateTargets, setTemplateTargets] = useState<Record<string, string>>({});
   const [isLoadingPolicies, setLoadingPolicies] = useState(true);
   const [policiesError, setPoliciesError] = useState<WfError | null>(null);
 
@@ -225,7 +135,7 @@ export function useWorkflowSchedules() {
       setEvents(Array.isArray(res.events) ? res.events : []);
     } catch (err) {
       if (mine !== eventTicket.current) return;
-      setEventsError(toWfError(err, "Event-Log konnte nicht geladen werden."));
+      setEventsError(toWfError(err, "Ereignisse konnten nicht geladen werden."));
     } finally {
       if (mine === eventTicket.current) setLoadingEvents(false);
     }
@@ -239,8 +149,9 @@ export function useWorkflowSchedules() {
       setPolicies(Array.isArray(res.policies) ? res.policies : []);
       setPolicySources(Array.isArray(res.sources) ? res.sources : []);
       setPolicyTargets(Array.isArray(res.targets) ? res.targets : []);
+      setTemplateTargets(res.template_targets ?? {});
     } catch (err) {
-      setPoliciesError(toWfError(err, "Zustellregeln konnten nicht geladen werden."));
+      setPoliciesError(toWfError(err, "Regeln konnten nicht geladen werden."));
     } finally {
       setLoadingPolicies(false);
     }
@@ -260,20 +171,20 @@ export function useWorkflowSchedules() {
   }, [eventSource, loadEvents]);
 
   const saveSchedule = useCallback(
-    async (payload: ScheduleSavePayload): Promise<boolean> => {
+    async (payload: ScheduleSavePayload): Promise<WorkflowSchedule | null> => {
       setSaving(true);
       setSaveError(null);
       setActionError(null);
       try {
-        await apiFetch<{ schedule?: WorkflowSchedule }>(WF_SCHEDULES_API, {
+        const res = await apiFetch<{ schedule?: WorkflowSchedule }>(WF_SCHEDULES_API, {
           method: "POST",
           body: payload,
         });
         await loadSchedules();
-        return true;
+        return res.schedule ?? null;
       } catch (err) {
         setSaveError(toWfError(err, "Zeitplan konnte nicht gespeichert werden."));
-        return false;
+        return null;
       } finally {
         setSaving(false);
       }
@@ -300,7 +211,7 @@ export function useWorkflowSchedules() {
   );
 
   const emitEvent = useCallback(
-    async (payload: EventEmitPayload) => {
+    async (payload: EventEmitPayload): Promise<boolean> => {
       setEmitting(true);
       setVerdict(null);
       setActionError(null);
@@ -309,11 +220,13 @@ export function useWorkflowSchedules() {
           method: "POST",
           body: payload,
         });
-        setVerdict(toDispatchVerdict(res, false));
+        setVerdict(toDispatchVerdict(res));
         await loadEvents(eventSource);
         await loadSchedules();
+        return true;
       } catch (err) {
-        setActionError(toWfError(err, "Event konnte nicht zugestellt werden."));
+        setActionError(toWfError(err, "Das Ereignis konnte nicht zugestellt werden."));
+        return false;
       } finally {
         setEmitting(false);
       }
@@ -328,11 +241,11 @@ export function useWorkflowSchedules() {
       setActionError(null);
       try {
         const res = await apiFetch<EventEmitResult>(eventReplayApi(eventId), { method: "POST" });
-        setVerdict(toDispatchVerdict(res, true));
+        setVerdict(toDispatchVerdict(res));
         await loadEvents(eventSource);
         await loadSchedules();
       } catch (err) {
-        setActionError(toWfError(err, "Replay fehlgeschlagen."));
+        setActionError(toWfError(err, "Das Ereignis konnte nicht erneut zugestellt werden."));
       } finally {
         setReplaying(null);
       }
@@ -352,7 +265,7 @@ export function useWorkflowSchedules() {
         await loadPolicies();
         return true;
       } catch (err) {
-        setActionError(toWfError(err, "Zustellregel konnte nicht gespeichert werden."));
+        setActionError(toWfError(err, "Die Regel konnte nicht gespeichert werden."));
         return false;
       } finally {
         setSavingPolicy(false);
@@ -374,6 +287,7 @@ export function useWorkflowSchedules() {
 
   return {
     schedules,
+    templateTargets,
     activeScheduleCount,
     isLoading,
     error,

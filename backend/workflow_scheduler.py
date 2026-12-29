@@ -500,6 +500,13 @@ def parse_cron_next(cron_expr: str, after_dt: Optional[datetime] = None) -> Opti
     return None
 
 
+def _next_cron_run(cron_expr: str, after_dt: datetime) -> Optional[str]:
+    """Zeitplaene meinen die Uhrzeit des Nutzers; der Container laeuft auf UTC."""
+    from backend.kanban_start_rules import _local_zone
+
+    return parse_cron_next(cron_expr, after_dt.astimezone(_local_zone()))
+
+
 def _parse_iso(val: Optional[str]) -> Optional[datetime]:
     txt = (val or "").strip()
     if not txt:
@@ -580,7 +587,7 @@ def upsert_schedule(payload: Dict[str, Any]) -> Dict[str, Any]:
     now = datetime.now(timezone.utc)
     start_dt = _parse_iso(start_at)
     anchor = start_dt if (start_dt and start_dt > now) else now
-    next_run = parse_cron_next(cron_expr, anchor - timedelta(minutes=1)) if (enabled and cron_expr and "cron" in trigger_type) else ""
+    next_run = _next_cron_run(cron_expr, anchor - timedelta(minutes=1)) if (enabled and cron_expr and "cron" in trigger_type) else ""
 
     conn = _get_conn()
     try:
@@ -701,7 +708,7 @@ def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datet
         conn.commit()
         return None
 
-    if sched.get("end_condition") == "max_runs" and sched.get("max_runs") and sched["run_count"] >= int(sched["max_runs"]):
+    if sched.get("end_condition") in ("max_runs", "on_error_stop") and sched.get("max_runs") and sched["run_count"] >= int(sched["max_runs"]):
         conn.execute("UPDATE workflow_schedules SET enabled = 0, last_status = 'completed_max_runs' WHERE id = ?", (sid,))
         conn.commit()
         return None
@@ -726,9 +733,9 @@ def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datet
                 n8n_webhook_url=sched.get("n8n_webhook_url") or None,
             )
         new_count = sched["run_count"] + 1
-        next_run = parse_cron_next(sched.get("cron_expr") or "", now) if ("cron" in sched["trigger_type"] and sched.get("cron_expr")) else ""
+        next_run = _next_cron_run(sched.get("cron_expr") or "", now) if ("cron" in sched["trigger_type"] and sched.get("cron_expr")) else ""
         should_disable = (
-            sched.get("end_condition") == "max_runs"
+            sched.get("end_condition") in ("max_runs", "on_error_stop")
             and sched.get("max_runs")
             and new_count >= int(sched["max_runs"])
         )
@@ -983,7 +990,7 @@ def evaluate_due_schedules(now: Optional[datetime] = None) -> List[Dict[str, Any
         for row in rows:
             next_dt = _parse_iso(row["next_run_at"])
             if not next_dt:
-                computed = parse_cron_next(row["cron_expr"] or "", cur_now - timedelta(minutes=1))
+                computed = _next_cron_run(row["cron_expr"] or "", cur_now - timedelta(minutes=1))
                 if computed:
                     conn.execute("UPDATE workflow_schedules SET next_run_at = ? WHERE id = ?", (computed, row["id"]))
                     conn.commit()
@@ -994,7 +1001,7 @@ def evaluate_due_schedules(now: Optional[datetime] = None) -> List[Dict[str, Any
                 # Ohne CAS triggern zwei Ticks oder ein Manual-Endpoint denselben
                 # Schedule mehrfach (doppelte Webhooks/LLM-Kosten).
                 old_next = str(row["next_run_at"] or "")
-                new_next = parse_cron_next(row["cron_expr"] or "", cur_now) or (
+                new_next = _next_cron_run(row["cron_expr"] or "", cur_now) or (
                     cur_now + timedelta(days=365)
                 ).isoformat()
                 claim = conn.execute(
@@ -1513,7 +1520,7 @@ def dispatch_watchdog_triggers(
     return triggered
 
 
-EVENT_BUS_SOURCES = ["watchdog", "inbox", "calendar", "research", "boardroom", "approval", "manual"]
+EVENT_BUS_SOURCES = ["watchdog", "inbox", "calendar", "research", "boardroom", "approval", "n8n", "manual"]
 EVENT_BUS_TARGETS = ["workflow", "treasury", "comms", "system"]
 
 
@@ -1526,6 +1533,11 @@ def _infer_target_domain(template_id: str) -> str:
     if any(k in low for k in ("code_review", "compliance", "release", "security")):
         return "system"
     return "workflow"
+
+
+def template_targets(template_ids: List[str]) -> Dict[str, str]:
+    """Bereich je Vorlage, damit die Oberflaeche zeigt, welche Zustellregel fuer sie gilt."""
+    return {tid: _infer_target_domain(tid) for tid in template_ids}
 
 
 def _default_policy_for(source: str, target: str) -> Dict[str, Any]:
@@ -1551,8 +1563,9 @@ def list_event_policies() -> List[Dict[str, Any]]:
         out: List[Dict[str, Any]] = []
         for src in EVENT_BUS_SOURCES:
             for tgt in EVENT_BUS_TARGETS:
-                out.append(saved.get((src, tgt)) or _default_policy_for(src, tgt))
-        return out
+                out.append(saved.pop((src, tgt), None) or _default_policy_for(src, tgt))
+        # Eigene Regeln fuer weitere Quellen oder Ziele bleiben sichtbar.
+        return out + list(saved.values())
     finally:
         conn.close()
 
@@ -1865,7 +1878,7 @@ def ensure_fixed_system_schedules() -> List[str]:
             "id": item["id"],
             "tenant_id": "default",
             "template_id": f"{_FIXED_ENDPOINT_PREFIX}{item['endpoint']}",
-            "name": item["name"],
+            "title": item["name"],
             "trigger_type": "cron",
             "cron_expr": item["cron_expr"],
             "enabled": True,

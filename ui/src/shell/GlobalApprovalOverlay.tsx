@@ -87,7 +87,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
 
   if (items.length === 0 && toastMsg) {
     return (
-      <div className="fixed bottom-6 right-0 z-50 rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--ds-success)] shadow-2xl dark:text-[var(--ds-success)]">
+      <div className="fixed bottom-20 right-0 z-50 rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--ds-success)] shadow-2xl dark:text-[var(--ds-success)]">
         {toastMsg}
       </div>
     );
@@ -100,7 +100,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="archon-approval-hint fixed bottom-6 right-0 z-50 flex cursor-pointer items-center gap-2.5 rounded-l-xl border-[var(--ds-border)] bg-[var(--ds-bg-surface)] pl-3.5 pr-3 text-left shadow-2xl transition hover:border-[var(--ds-border)] hover:bg-[var(--ds-bg-subtle)] dark:hover:bg-[var(--ds-bg-subtle)] -ml-24 h-20 w-[300px] border-2 outline-2 outline-solid outline-[#ef233c] light:border-black"
+        className="archon-approval-hint fixed bottom-20 right-0 z-50 flex cursor-pointer items-center gap-2.5 rounded-l-xl border-[var(--ds-border)] bg-[var(--ds-bg-surface)] pl-3.5 pr-3 text-left shadow-2xl transition hover:border-[var(--ds-border)] hover:bg-[var(--ds-bg-subtle)] dark:hover:bg-[var(--ds-bg-subtle)] -ml-24 h-20 w-[300px] border-2 outline-2 outline-solid outline-[#ef233c] light:border-black"
         title="Offene Freigaben prüfen (bleibt aktiv bis geklickt)"
         aria-label={`${items.length} offene Freigabe(n) prüfen`}
       >
@@ -127,7 +127,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
   return (
     <aside
       aria-label="Offene Freigaben"
-      className="fixed bottom-6 right-0 z-50 w-[370px] max-w-[calc(100vw-1rem)] rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3.5 shadow-2xl"
+      className="fixed bottom-20 right-0 z-50 w-[370px] max-w-[calc(100vw-1rem)] rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3.5 shadow-2xl"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">

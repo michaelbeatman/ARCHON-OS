@@ -188,6 +188,8 @@ export interface EventPoliciesResponse {
   status?: string;
   sources?: string[];
   targets?: string[];
+  /** Bereich je Vorlage; danach richtet sich, welche Regel gilt. */
+  template_targets?: Record<string, string>;
   policies?: EventPolicy[];
 }
 

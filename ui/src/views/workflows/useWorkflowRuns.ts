@@ -40,6 +40,8 @@ import {
 import { toWfError, type WfError } from "./errors";
 
 const RUN_LIMIT = 50;
+const RUN_LIMIT_MAX = 200;
+const POLL_MS = 10_000;
 
 export interface ResumeOutcome {
   kind: "run" | "suspended" | "checkpoint";
@@ -68,7 +70,7 @@ export function toResumeOutcome(
       kind,
       status: value,
       progressed: true,
-      message: `Resume eingeplant (vorher: ${extra?.prior ?? "paused"}). Der Lauf startet im Hintergrund — Liste neu laden für den neuen Stand.`,
+      message: "Geht weiter. Fertige Schritte laufen nicht noch einmal.",
     };
   }
   if (value === "already_terminal") {
@@ -76,7 +78,7 @@ export function toResumeOutcome(
       kind,
       status: value,
       progressed: false,
-      message: "Der Run ist bereits abgeschlossen oder abgebrochen — es wurde nichts eingeplant.",
+      message: "Der Lauf ist schon abgeschlossen, es wurde nichts gestartet.",
     };
   }
   if (value === "not_suspended") {
@@ -84,7 +86,7 @@ export function toResumeOutcome(
       kind,
       status: value,
       progressed: false,
-      message: "Der Run ist nicht im Zustand SUSPENDED. Nur angehaltene Runs können über dieses Portal fortgesetzt werden.",
+      message: "Der Lauf ist nicht angehalten und kann deshalb nicht fortgesetzt werden.",
     };
   }
   if (value === "resume_blocked") {
@@ -94,8 +96,8 @@ export function toResumeOutcome(
       progressed: false,
       message:
         missingOutputs && missingOutputs.length > 0
-          ? "Resume blockiert: abgeschlossene Knoten haben keinen persistierten Output."
-          : "Resume blockiert.",
+          ? "Das geht nicht: Von fertigen Schritten fehlt das Ergebnis. Bitte neu starten."
+          : "Der Lauf lässt sich nicht fortsetzen.",
       missingOutputs,
     };
   }
@@ -104,7 +106,7 @@ export function toResumeOutcome(
       kind,
       status: value,
       progressed: false,
-      message: "Resume übersprungen: ein anderer Worker hält den Claim (fail-closed, kein paralleler Lauf).",
+      message: "Der Lauf wird gerade schon bearbeitet.",
     };
   }
   if (value === "completed" || value === "running") {
@@ -113,14 +115,14 @@ export function toResumeOutcome(
       kind,
       status: value,
       progressed: true,
-      message: `Run fortgesetzt${reused > 0 ? ` — ${reused} Knoten-Outputs wiederverwendet` : ""}.`,
+      message: `Geht weiter${reused > 0 ? `, ${reused} fertige Schritte übernommen` : ""}.`,
     };
   }
   return {
     kind,
     status: value || "unknown",
     progressed: false,
-    message: `Antwort des Servers: ${value || "ohne Status"}.`,
+    message: `Der Server meldet: ${value || "keine Angabe"}.`,
   };
 }
 
@@ -145,21 +147,23 @@ export function useWorkflowRuns() {
   const ticket = useRef(0);
   const detailTicket = useRef(0);
 
+  const [limit, setLimit] = useState(RUN_LIMIT);
+
   const loadRuns = useCallback(async () => {
     const mine = ++ticket.current;
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<RunListResponse>(`${WF_DAG_RUNS_API}?limit=${RUN_LIMIT}`);
+      const res = await apiFetch<RunListResponse>(`${WF_DAG_RUNS_API}?limit=${limit}`);
       if (mine !== ticket.current) return;
       setRuns(Array.isArray(res.runs) ? res.runs : []);
     } catch (err) {
       if (mine !== ticket.current) return;
-      setError(toWfError(err, "Runs konnten nicht geladen werden."));
+      setError(toWfError(err, "Läufe konnten nicht geladen werden."));
     } finally {
       if (mine === ticket.current) setLoading(false);
     }
-  }, []);
+  }, [limit]);
 
   const loadCheckpoints = useCallback(async () => {
     setLoadingCps(true);
@@ -168,7 +172,7 @@ export function useWorkflowRuns() {
       const res = await apiFetch<CheckpointsResponse>(OPS_CHECKPOINTS_API);
       setCheckpoints(Array.isArray(res.checkpoints) ? res.checkpoints : []);
     } catch (err) {
-      setCpError(toWfError(err, "Checkpoints konnten nicht geladen werden."));
+      setCpError(toWfError(err, "Zwischenstände konnten nicht geladen werden."));
     } finally {
       setLoadingCps(false);
     }
@@ -186,7 +190,7 @@ export function useWorkflowRuns() {
     } catch (err) {
       if (mine !== detailTicket.current) return;
       setDetail(null);
-      setDetailError(toWfError(err, "Run-Details konnten nicht geladen werden."));
+      setDetailError(toWfError(err, "Der Lauf konnte nicht geladen werden."));
     } finally {
       if (mine === detailTicket.current) setLoadingDetail(false);
     }
@@ -200,6 +204,18 @@ export function useWorkflowRuns() {
       detailTicket.current += 1;
     };
   }, [loadRuns, loadCheckpoints]);
+
+  // Solange etwas läuft, Liste und gewählten Lauf von selbst nachziehen.
+  const someRunning = runs.some((r) => ["running", "pending"].includes((r.status ?? "").toLowerCase()));
+  useEffect(() => {
+    if (!someRunning) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      void loadRuns();
+      if (detailId) void loadDetail(detailId);
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [someRunning, detailId, loadRuns, loadDetail]);
 
   const closeDetail = useCallback(() => {
     detailTicket.current += 1;
@@ -223,7 +239,7 @@ export function useWorkflowRuns() {
         await loadRuns();
         if (detailId === runId) await loadDetail(runId);
       } catch (err) {
-        setActionError(toWfError(err, "Resume konnte nicht eingeplant werden."));
+        setActionError(toWfError(err, "Der Lauf konnte nicht fortgesetzt werden."));
       } finally {
         setBusyKey(null);
       }
@@ -251,7 +267,7 @@ export function useWorkflowRuns() {
         await loadRuns();
         if (detailId === runId) await loadDetail(runId);
       } catch (err) {
-        setActionError(toWfError(err, "SUSPENDED-Resume fehlgeschlagen."));
+        setActionError(toWfError(err, "Der Lauf konnte nicht fortgesetzt werden."));
       } finally {
         setBusyKey(null);
       }
@@ -278,12 +294,11 @@ export function useWorkflowRuns() {
           status: res.status ?? "success",
           progressed: true,
           message:
-            res.message ??
-            "Checkpoint als „resumed“ markiert. Hinweis: dieser Endpoint setzt nur das Flag — für die echte Fortsetzung den SUSPENDED-Resume verwenden.",
+            "Zwischenstand freigegeben. Der Lauf selbst geht erst mit „Weiter“ weiter.",
         });
         await loadCheckpoints();
       } catch (err) {
-        setActionError(toWfError(err, "Checkpoint konnte nicht reaktiviert werden."));
+        setActionError(toWfError(err, "Der Zwischenstand konnte nicht freigegeben werden."));
       } finally {
         setBusyKey(null);
       }
@@ -296,6 +311,8 @@ export function useWorkflowRuns() {
     isLoading,
     error,
     reloadRuns: loadRuns,
+    hasOlder: runs.length >= limit && limit < RUN_LIMIT_MAX,
+    loadOlder: () => setLimit(RUN_LIMIT_MAX),
     checkpoints,
     isLoadingCps,
     cpError,

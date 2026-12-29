@@ -97,6 +97,7 @@ export interface DagRunOutcome {
 
 export function useWorkflowTemplates() {
   const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
+  const [aliases, setAliases] = useState<Record<string, string>>({});
   const [isLoading, setLoading] = useState(true);
   const [error, setError] = useState<WfError | null>(null);
 
@@ -124,6 +125,7 @@ export function useWorkflowTemplates() {
       const res = await apiFetch<TemplatesResponse>(WF_TEMPLATES_API);
       if (mine !== ticket.current) return;
       setTemplates(Array.isArray(res.templates) ? res.templates : []);
+      setAliases(res.agent_aliases ?? {});
     } catch (err) {
       if (mine !== ticket.current) return;
       setError(toWfError(err, "Vorlagen konnten nicht geladen werden."));
@@ -187,7 +189,7 @@ export function useWorkflowTemplates() {
 
   /** Starts a template run. Never blocks — the DAG continues in the background. */
   const runTemplate = useCallback(
-    async (tplId: string, payload: TemplateRunPayload): Promise<boolean> => {
+    async (tplId: string, payload: TemplateRunPayload): Promise<TemplateRunResponse | null> => {
       setRunning(true);
       setRunOutcome(null);
       setActionError(null);
@@ -199,10 +201,10 @@ export function useWorkflowTemplates() {
         const rejected = (res.status ?? "").toLowerCase() !== "success";
         setRunOutcome({ templateId: tplId, response: res, rejected });
         await load();
-        return !rejected;
+        return rejected ? null : res;
       } catch (err) {
         setActionError(toWfError(err, "Vorlage konnte nicht gestartet werden."));
-        return false;
+        return null;
       } finally {
         setRunning(false);
       }
@@ -273,6 +275,7 @@ export function useWorkflowTemplates() {
 
   return {
     templates,
+    aliases,
     categories,
     customCount,
     isLoading,

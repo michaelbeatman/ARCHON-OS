@@ -5,17 +5,15 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LayoutGrid, Maximize, Minus, Network, Plus } from "lucide-react";
-import { Avatar, Button, Dot, EmptyState } from "@/components/ui";
+import { Network } from "lucide-react";
+import { Avatar, Dot, EmptyState } from "@/components/ui";
+import { CanvasPort, tileUnder, ZOOM_MIN, ZoomBar, type PortSide } from "@/components/ui/Canvas";
 import type { OrgHierarchyLink, OrgHierarchyNode } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { addHierarchyLink, removeHierarchyLink, resolvePortConnection, type PortSide } from "./orgHierarchyLinks";
+import { addHierarchyLink, removeHierarchyLink, resolvePortConnection } from "./orgHierarchyLinks";
 import { linkPath, shortName, TILE } from "./orgLayout";
 import { avatarOf, nameOf, roleOf } from "./people";
 
-const ZOOM_MIN = 0.3;
-const ZOOM_MAX = 1.4;
-const ZOOM_STEP = 0.1;
 const DRAG_THRESHOLD = 4;
 const EDGE = 24;
 
@@ -50,14 +48,6 @@ interface Connecting {
 export function matchesPerson(node: OrgHierarchyNode, query: string): boolean {
   const needle = query.trim().toLowerCase();
   return !needle || `${nameOf(node)} ${roleOf(node)} ${node.id}`.toLowerCase().includes(needle);
-}
-
-function targetUnder(clientX: number, clientY: number, exclude: string): string | null {
-  for (const hit of document.elementsFromPoint(clientX, clientY)) {
-    const id = hit.closest<HTMLElement>("[data-node-id]")?.dataset.nodeId;
-    if (id && id !== exclude) return id;
-  }
-  return null;
 }
 
 export function HierarchyTree({
@@ -166,11 +156,11 @@ export function HierarchyTree({
   };
   const moveConnect = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!connecting) return;
-    setConnecting({ ...connecting, ...toCanvas(e.clientX, e.clientY), target: targetUnder(e.clientX, e.clientY, connecting.id) });
+    setConnecting({ ...connecting, ...toCanvas(e.clientX, e.clientY), target: tileUnder(e.clientX, e.clientY, connecting.id) });
   };
   const endConnect = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!connecting) return;
-    const target = targetUnder(e.clientX, e.clientY, connecting.id);
+    const target = tileUnder(e.clientX, e.clientY, connecting.id);
     const link = target ? resolvePortConnection(connecting.id, connecting.side, target) : null;
     setConnecting(null);
     if (link) addLink(link.from, link.to);
@@ -280,9 +270,8 @@ export function HierarchyTree({
               const name = nameOf(node);
               const marked = connecting?.target === node.id || selectedId === node.id;
               const port = (side: PortSide) => (
-                <button
-                  type="button"
-                  data-port={side}
+                <CanvasPort
+                  side={side}
                   data-node-id={node.id}
                   onPointerDown={(e) => startConnect(e, node, side)}
                   onPointerMove={moveConnect}
@@ -290,13 +279,7 @@ export function HierarchyTree({
                   onPointerCancel={() => setConnecting(null)}
                   title={side === "in" ? "Zum Vorgesetzten ziehen" : "Zu einer unterstellten Person ziehen"}
                   aria-label={side === "in" ? `${name}: Vorgesetzten verbinden` : `${name}: unterstellte Person verbinden`}
-                  className={cn(
-                    "absolute left-1/2 grid h-[18px] w-[18px] -translate-x-1/2 cursor-crosshair touch-none place-items-center rounded-full border-[1.5px] border-[var(--ds-text-muted)] bg-[var(--ds-bg-surface)] transition-transform hover:scale-125 hover:border-[var(--ds-text-primary)]",
-                    side === "in" ? "-top-[9px]" : "-bottom-[9px]",
-                  )}
-                >
-                  <span className="pointer-events-none h-[6px] w-[6px] rounded-full bg-[var(--ds-text-primary)]" />
-                </button>
+                />
               );
               return (
                 <div
@@ -358,22 +341,7 @@ export function HierarchyTree({
         </div>
       ) : null}
 
-      <div className="absolute bottom-3 left-3 flex items-center gap-2">
-        <Button size="sm" variant="secondary" aria-label="Verkleinern" onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP))}>
-          <Minus className="h-3.5 w-3.5" />
-        </Button>
-        <Button size="sm" variant="secondary" aria-label="Vergrößern" onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_STEP))}>
-          <Plus className="h-3.5 w-3.5" />
-        </Button>
-        <Button size="sm" variant="secondary" onClick={showAll}>
-          <Maximize className="h-3.5 w-3.5" />
-          Alles zeigen
-        </Button>
-        <Button size="sm" variant="secondary" onClick={onArrange} title="Alle Kacheln sauber am Raster ausrichten">
-          <LayoutGrid className="h-3.5 w-3.5" />
-          Ordnen
-        </Button>
-      </div>
+      <ZoomBar onZoom={setZoom} onShowAll={showAll} onArrange={onArrange} />
     </div>
   );
 }

@@ -1,267 +1,248 @@
-/* Workflows & Automationen — shell.
- *
- * Three tabs, one confirmation state. Every destructive or long-running action
- * is funnelled through `pending` below so exactly one dialog can be open at a
- * time and a cancelled dialog cannot leak its target into another row:
- *
- *   pending.kind = "delete-template"  → DELETE /api/v2/workflows/templates/{id}
- *   pending.kind = "delete-schedule"  → DELETE /api/v2/workflows/schedules/{id}
- *
- * The other dialogs (run, n8n import, template detail, schedule editor, event
- * emit) are non-destructive and keep their own local state in their component.
- *
- * RBAC note: **all** routes in this view sit behind `require_admin_or_503`, so a
- * 503 is a permission wall (not a crash) and is rendered as a warning banner —
- * see `errors.ts`.
- */
+/** Workflows: Abläufe bauen, Vorlagen starten, Läufe ansehen und Zeitpläne stellen. */
 
-import { useMemo, useState } from "react";
-import { CalendarClock, Layers, ListChecks, Workflow } from "lucide-react";
-import { Tabs } from "@/components/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CircleCheck, X } from "lucide-react";
+import { ConfirmDialog, Hint, Tabs, TextLink } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
-import { ConfirmDialog } from "@/components/ui";
-import { useWorkflowTemplates } from "./useWorkflowTemplates";
+import type { TemplateRunPayload, WorkflowTemplate } from "./contracts";
+import { FlowEditor } from "./FlowEditor";
+import { ImportModal } from "./ImportModal";
+import { runGroup } from "./runText";
+import { RunsPane } from "./RunsPane";
+import { newDraft, type ScheduleDraft } from "./scheduleText";
+import { SchedulesPane } from "./SchedulesPane";
+import { StartDialog } from "./StartForm";
+import { TemplatesPane } from "./TemplatesPane";
+import { cleanTitle } from "./templateText";
+import { DEFAULT_WORKFLOWS_TAB, WORKFLOWS_TABS, type WorkflowsTabId } from "./types";
 import { useWorkflowRuns } from "./useWorkflowRuns";
 import { useWorkflowSchedules } from "./useWorkflowSchedules";
-import { WorkflowMatrixEditor } from "./WorkflowMatrixEditor";
-import { TemplatesTab } from "./TemplatesTab";
-import { RunsTab } from "./RunsTab";
-import { ScheduleTab } from "./ScheduleTab";
-import { RunTemplateDialog } from "./TemplateDialogs";
-import { N8nImportDialog, TemplateDetailDialog } from "./TemplateImportDialogs";
-import { ScheduleEditorDialog } from "./ScheduleEditorDialog";
-import { EventEmitDialog } from "./EventEmitDialog";
-import type { WorkflowSchedule } from "./contracts-schedule";
-import type { WorkflowTemplate } from "./contracts";
-import { DEFAULT_WORKFLOWS_TAB, WORKFLOWS_TABS, tabBadge, type WorkflowsTabId } from "./types";
+import { useWorkflowTemplates } from "./useWorkflowTemplates";
 
-type Pending =
-  | { kind: "delete-template"; template: WorkflowTemplate }
-  | { kind: "delete-schedule"; schedule: WorkflowSchedule }
-  | null;
+function runsSummary(runs: ReturnType<typeof useWorkflowRuns>["runs"]): string {
+  const count = (group: string) => runs.filter((r) => runGroup(r.status) === group).length;
+  const parts = [
+    [count("waiting"), "wartet auf dich", "warten auf dich"],
+    [count("running"), "läuft", "laufen"],
+    [count("failed"), "fehlgeschlagen", "fehlgeschlagen"],
+  ] as const;
+  const text = parts.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+  return text.length ? text.join(", ") : runs.length ? "Alles fertig" : "Noch kein Lauf";
+}
 
-export function WorkflowsView() {
-  const { t, lang } = useI18n();
+export function WorkflowsView({ onSummary }: { onSummary?: (text: string) => void }) {
+  const { t } = useI18n();
   const [active, setActive] = useState<WorkflowsTabId>(DEFAULT_WORKFLOWS_TAB);
-  const [pending, setPending] = useState<Pending>(null);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
-
   const templates = useWorkflowTemplates();
   const runs = useWorkflowRuns();
   const schedules = useWorkflowSchedules();
 
-  const [runTarget, setRunTarget] = useState<WorkflowTemplate | null>(null);
-  const [detailTarget, setDetailTarget] = useState<WorkflowTemplate | null>(null);
-  const [studioTemplate, setStudioTemplate] = useState<WorkflowTemplate | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
-  const [emitOpen, setEmitOpen] = useState(false);
-  const [scheduleEditor, setScheduleEditor] = useState<{ open: boolean; schedule: WorkflowSchedule | null }>({
-    open: false,
-    schedule: null,
-  });
+  const [editRequest, setEditRequest] = useState<{ template: WorkflowTemplate | null } | null>(null);
+  const [planRequest, setPlanRequest] = useState<ScheduleDraft | null>(null);
+  const [startTarget, setStartTarget] = useState<WorkflowTemplate | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WorkflowTemplate | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [started, setStarted] = useState<{ runId: string; text: string } | null>(null);
+  const [wantedFlow, setWantedFlow] = useState<string | null>(null);
+
+  const { openDetail, reloadRuns, reloadCheckpoints } = runs;
+  const { reload: reloadTemplates } = templates;
+  const { reloadSchedules, reloadEvents } = schedules;
+
+  const openRun = useCallback(
+    (id: string) => {
+      setActive("runs");
+      setStarted(null);
+      void openDetail(id);
+    },
+    [openDetail],
+  );
+
+  // Direktlinks: ?run=<id> öffnet einen Lauf, ?flow=<id> eine Vorlage im Editor.
+  useEffect(() => {
+    const follow = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") !== "workflows") return;
+      const run = params.get("run");
+      if (run) openRun(run);
+      setWantedFlow(params.get("flow"));
+    };
+    follow();
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, [openRun]);
+
+  const wanted = wantedFlow ? templates.templates.find((tpl) => tpl.id === wantedFlow) : undefined;
+  useEffect(() => {
+    if (!wanted) return;
+    setWantedFlow(null);
+    setEditRequest({ template: wanted });
+    setActive("studio");
+  }, [wanted]);
+
+  useEffect(() => {
+    const sync = () => {
+      void reloadTemplates();
+      void reloadRuns();
+      void reloadCheckpoints();
+      void reloadSchedules();
+      void reloadEvents();
+    };
+    window.addEventListener("archon:sync", sync);
+    return () => window.removeEventListener("archon:sync", sync);
+  }, [reloadTemplates, reloadRuns, reloadCheckpoints, reloadSchedules, reloadEvents]);
+
+  const summary = {
+    studio: "Abläufe bauen, starten und planen",
+    templates: templates.isLoading && !templates.templates.length ? "Lade …" : `${templates.templates.length} fertige Abläufe`,
+    runs: runsSummary(runs.runs),
+    schedule: "Was von selbst startet",
+  }[active];
+  useEffect(() => onSummary?.(summary), [onSummary, summary]);
 
   const items = useMemo(
     () =>
-      WORKFLOWS_TABS.map((tab) => ({
-        id: tab.id,
-        label: t(tab.labelKey, tab.labelFallback),
-        title: t(tab.labelKey, tab.labelFallback),
-        icon:
-          tab.id === "studio" ? (
-            <Workflow className="w-3.5 h-3.5" />
-          ) : tab.id === "templates" ? (
-            <Layers className="w-3.5 h-3.5" />
-          ) : tab.id === "runs" ? (
-            <ListChecks className="w-3.5 h-3.5" />
-          ) : (
-            <CalendarClock className="w-3.5 h-3.5" />
-          ),
-        badge:
-          tab.id === "runs"
-            ? tabBadge(runs.runs.length || undefined)
-            : tab.id === "schedule"
-              ? tabBadge(schedules.schedules.length || undefined)
-              : undefined,
-      })),
-    [t, runs.runs.length, schedules.schedules.length],
+      WORKFLOWS_TABS.map((tab) => {
+        const count = tab.id === "templates" ? templates.templates.length : tab.id === "runs" ? runs.runs.length : 0;
+        return { id: tab.id, label: t(tab.labelKey, tab.labelFallback), badge: count || undefined };
+      }),
+    [t, templates.templates.length, runs.runs.length],
   );
-
-  const templateIds = useMemo(() => templates.templates.map((tpl) => tpl.id), [templates.templates]);
-
-  const closePending = () => {
-    setPending(null);
-    setConfirmError(null);
+  const show = (tab: WorkflowsTabId) => {
+    templates.setActionError(null);
+    setActive(tab);
   };
+  const head = <Tabs aria-label="Workflows" items={items} value={active} onChange={show} />;
 
-  const confirmPending = async () => {
-    if (!pending) return;
-    setConfirmError(null);
-    if (pending.kind === "delete-template") {
-      const ok = await templates.deleteTemplate(pending.template.id);
-      if (!ok) {
-        setConfirmError("Vorlage konnte nicht gelöscht werden — siehe Fehlermeldung in der Liste.");
-        return;
-      }
-    } else {
-      const ok = await schedules.deleteSchedule(pending.schedule.id);
-      if (!ok) {
-        setConfirmError("Zeitplan konnte nicht gelöscht werden — siehe Fehlermeldung in der Liste.");
-        return;
-      }
-    }
-    closePending();
+  const start = (template: WorkflowTemplate, payload: TemplateRunPayload) =>
+    void templates.runTemplate(template.id, payload).then((res) => {
+      if (!res) return;
+      setStartTarget(null);
+      const made = res.created_tasks?.length ?? 0;
+      setStarted({ runId: res.run_id ?? "", text: payload.execute === false ? `${made === 1 ? "1 Aufgabe" : `${made} Aufgaben`} im Kanban angelegt.` : `„${cleanTitle(template)}“ ist gestartet.` });
+      void reloadRuns();
+    });
+  const plan = (template: WorkflowTemplate, inputs: Record<string, string> = {}) => {
+    setPlanRequest(newDraft(template.id, template.schedule_hint || undefined, inputs));
+    show("schedule");
+  };
+  const edit = (template: WorkflowTemplate | null) => {
+    setEditRequest({ template });
+    show("studio");
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-1 light:bg-white">
-      <div className="overflow-x-auto">
-        <Tabs items={items} value={active} onChange={setActive} />
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
-        <div className={active === "studio" ? "block h-full" : "hidden"}>
-          <WorkflowMatrixEditor
+    <div className="flex h-full min-h-0 flex-col gap-3 px-5 pt-1 pb-3">
+      {started ? (
+        <Hint tone="ok" icon={<CircleCheck />}>
+          <span className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">{started.text}</span>
+            {started.runId ? <TextLink onClick={() => openRun(started.runId)}>Lauf ansehen</TextLink> : null}
+            <button type="button" aria-label="Meldung schließen" onClick={() => setStarted(null)} className="cursor-pointer">
+              <X className="h-4 w-4" />
+            </button>
+          </span>
+        </Hint>
+      ) : null}
+      <div className="min-h-0 flex-1">
+        {/* Der Editor bleibt geladen, damit ein angefangener Ablauf beim Reiterwechsel stehen bleibt. */}
+        <div className={active === "studio" ? "h-full" : "hidden"}>
+          <FlowEditor
+            head={head}
             templates={templates.templates}
-            initialTemplate={studioTemplate}
+            aliases={templates.aliases}
+            request={editRequest}
             scheduleCount={schedules.schedules.length}
-            onReloadTemplates={templates.reload}
-            onRunTemplate={(tpl) => setRunTarget(tpl)}
-            onOpenImport={() => setImportOpen(true)}
-            onOpenSchedules={() => setActive("schedule")}
-            onOpenTemplatesTab={() => setActive("templates")}
+            saving={templates.isSaving}
+            saveError={templates.saveError}
+            onSave={templates.saveTemplate}
+            onStart={setStartTarget}
+            onPlan={(template) => plan(template)}
+            onDelete={setDeleteTarget}
+            onImport={() => setImporting(true)}
+            onOpenSchedules={() => show("schedule")}
           />
         </div>
-
-        {active === "templates" && (
-          <TemplatesTab
-            state={templates}
-            onRun={(tpl) => setRunTarget(tpl)}
-            onDelete={(template) => setPending({ kind: "delete-template", template })}
-            onImport={() => setImportOpen(true)}
-            onEdit={(tpl) => {
-              setStudioTemplate(tpl);
-              setActive("studio");
-            }}
+        {active === "templates" ? (
+          <TemplatesPane
+            head={head}
+            templates={templates.templates}
+            runs={runs.runs}
+            loading={templates.isLoading}
+            error={templates.error ?? (startTarget || importing ? null : templates.actionError)}
+            busy={templates.isRunning}
+            onStart={start}
+            onEdit={edit}
+            onNew={() => edit(null)}
+            onPlan={plan}
+            onDelete={setDeleteTarget}
+            onImport={() => setImporting(true)}
           />
-        )}
-
-        {active === "runs" && <RunsTab state={runs} lang={lang} />}
-
-        {active === "schedule" && (
-          <ScheduleTab
+        ) : null}
+        {active === "runs" ? <RunsPane head={head} state={runs} templates={templates.templates} aliases={templates.aliases} starting={templates.isRunning} onRestart={start} /> : null}
+        {active === "schedule" ? (
+          <SchedulesPane
+            head={head}
             state={schedules}
-            lang={lang}
-            onCreate={() => setScheduleEditor({ open: true, schedule: null })}
-            onEdit={(schedule) => setScheduleEditor({ open: true, schedule })}
-            onDelete={(schedule) => setPending({ kind: "delete-schedule", schedule })}
-            onEmit={() => setEmitOpen(true)}
+            templates={templates.templates}
+            request={planRequest}
+            starting={templates.isRunning}
+            onRequestDone={() => setPlanRequest(null)}
+            onStart={(template, inputs) => start(template, { inputs, execute: true })}
+            onOpenRun={openRun}
           />
-        )}
+        ) : null}
       </div>
 
-      {/* ---- Destructive confirmations ---- */}
-      {pending?.kind === "delete-template" && (
-        <ConfirmDialog
-          open
-          tone="danger"
-          title="Vorlage löschen"
-          description={`Die eigene Vorlage „${pending.template.title || pending.template.id}“ wird aus dem Store entfernt. Laufende Runs bleiben bestehen; neue Starts sind nicht mehr möglich. Eingebaute Vorlagen lassen sich nicht löschen.${confirmError ? `\n\n${confirmError}` : ""}`}
-          confirmLabel="Löschen"
-          loading={templates.isDeleting}
-          onClose={closePending}
-          onConfirm={() => void confirmPending()}
-        />
-      )}
-
-      {pending?.kind === "delete-schedule" && (
-        <ConfirmDialog
-          open
-          tone="danger"
-          title="Zeitplan löschen"
-          description={`Der Zeitplan „${pending.schedule.title || pending.schedule.id}“ für „${pending.schedule.template_id}“ wird gelöscht. Ausgelöste Runs und protokollierte Events bleiben erhalten.${confirmError ? `\n\n${confirmError}` : ""}`}
-          confirmLabel="Löschen"
-          loading={schedules.isDeleting}
-          onClose={closePending}
-          onConfirm={() => void confirmPending()}
-        />
-      )}
-
-      {/* ---- Non-destructive dialogs ---- */}
-      {runTarget && (
-        <RunTemplateDialog
-          template={runTarget}
+      {startTarget ? (
+        <StartDialog
+          template={startTarget}
+          runs={runs.runs}
           busy={templates.isRunning}
           error={templates.actionError}
-          outcome={
-            templates.runOutcome && templates.runOutcome.templateId === runTarget.id && !templates.runOutcome.rejected
-              ? {
-                  runId: templates.runOutcome.response.run_id,
-                  execution: templates.runOutcome.response.execution,
-                  createdTasks: templates.runOutcome.response.created_tasks?.length ?? 0,
-                  dagNodes: templates.runOutcome.response.dag_nodes,
-                }
-              : null
-          }
+          onStart={(payload) => start(startTarget, payload)}
           onClose={() => {
-            setRunTarget(null);
-            templates.clearRunOutcome();
+            setStartTarget(null);
+            templates.setActionError(null);
           }}
-          onSubmit={(payload) => void templates.runTemplate(runTarget.id, payload)}
         />
-      )}
-
-      {importOpen && (
-        <N8nImportDialog
-          busy={templates.isImporting}
-          error={templates.actionError}
+      ) : null}
+      {importing ? (
+        <ImportModal
+          state={templates}
+          onImported={(template) => {
+            setImporting(false);
+            edit(template);
+          }}
           onClose={() => {
-            setImportOpen(false);
-            templates.clearRunOutcome();
-          }}
-          onSubmit={(workflow, title) => {
-            void templates.importN8n(workflow, title).then((tpl) => {
-              if (tpl) {
-                setImportOpen(false);
-                setActive("templates");
-              }
-            });
+            setImporting(false);
+            templates.setActionError(null);
+            templates.clearDagOutcome();
+            void reloadRuns();
           }}
         />
-      )}
-
-      {detailTarget && (
-        <TemplateDetailDialog template={detailTarget} onClose={() => setDetailTarget(null)} />
-      )}
-
-      {scheduleEditor.open && (
-        <ScheduleEditorDialog
-          schedule={scheduleEditor.schedule}
-          templateIds={templateIds}
-          busy={schedules.isSaving}
-          error={schedules.saveError}
-          onClose={() => setScheduleEditor({ open: false, schedule: null })}
-          onSubmit={(payload) => {
-            void schedules.saveSchedule(payload).then((ok) => {
-              if (ok) setScheduleEditor({ open: false, schedule: null });
-            });
-          }}
-        />
-      )}
-
-      {emitOpen && (
-        <EventEmitDialog
-          sources={schedules.eventSources}
-          busy={schedules.isEmitting}
-          error={schedules.actionError}
-          onClose={() => {
-            setEmitOpen(false);
-            schedules.setVerdict(null);
-          }}
-          onSubmit={(payload) => {
-            void schedules.emitEvent(payload).then(() => setEmitOpen(false));
-          }}
-        />
-      )}
+      ) : null}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        tone="danger"
+        title={deleteTarget?.overrides_builtin ? "Auf das Original zurücksetzen?" : "Ablauf löschen?"}
+        description={
+          templates.deleteError?.message ??
+          (deleteTarget?.overrides_builtin
+            ? `Deine Änderungen an „${cleanTitle(deleteTarget)}“ gehen verloren, die mitgelieferte Vorlage kommt zurück.`
+            : deleteTarget
+              ? `„${cleanTitle(deleteTarget)}“ wird gelöscht. Bisherige Läufe bleiben.`
+              : "")
+        }
+        confirmLabel={deleteTarget?.overrides_builtin ? "Zurücksetzen" : "Löschen"}
+        loading={templates.isDeleting}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget || !(await templates.deleteTemplate(deleteTarget.id))) return;
+          setDeleteTarget(null);
+          if (active === "studio") setEditRequest({ template: null });
+        }}
+      />
     </div>
   );
 }

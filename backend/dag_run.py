@@ -487,8 +487,9 @@ async def _run_fanout_node(run: _DagRun, call: _DagNodeCall) -> tuple[Dict[str, 
             "branches": [], "ok_count": 0,
         }, "failed"
     quorum = int(call.node.get("quorum_min") or max(1, len(branches)))
+    # Der Zweig bestimmt den Agenten; der Vorgabewert "default" am Knoten wuerde sonst jeden Zweig uebernehmen.
     results = await asyncio.gather(
-        *(_exec_with_retry_and_timeout(run.executor, {**call.ctx, "branch": b}, call.upstream) for b in branches),
+        *(_exec_with_retry_and_timeout(run.executor, {**call.ctx, "branch": b, "agent_id": b}, call.upstream) for b in branches),
         return_exceptions=True,
     )
     ok_results = [r for r in results if isinstance(r, dict) and r.get("status", "success") != "error"]

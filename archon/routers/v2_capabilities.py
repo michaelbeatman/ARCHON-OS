@@ -110,6 +110,8 @@ class WorkflowTemplateSaveRequest(BaseModel):
     schedule_hint: str = Field(default="", max_length=500)
     n8n_webhook_hint: str = Field(default="", max_length=500)
     inputs: List[Dict[str, Any]] = Field(default_factory=list, max_length=200)
+    max_budget_eur: Optional[float] = Field(default=None, gt=0, le=1000)
+    token_budget: Optional[int] = Field(default=None, gt=0)
     nodes: List[Dict[str, Any]] = Field(default_factory=list, max_length=1000)
     edges: List[Dict[str, Any]] = Field(default_factory=list, max_length=2000)
 
@@ -348,7 +350,8 @@ async def api_v2_workflow_dag_resume(request: Request, run_id: str, payload: Wor
     existing = await asyncio.to_thread(get_workflow_run, run_id)
     if not existing:
         raise HTTPException(status_code=404, detail=f"Workflow run '{run_id}' not found")
-    if existing.get("status") not in ("paused", "running"):
+    # "failed": der Kernel erlaubt den ausdruecklichen zweiten Versuch, fertige Schritte bleiben.
+    if existing.get("status") not in ("paused", "running", "failed"):
         return {"status": "already_terminal", "run": existing}
     # Resume laeuft als Hintergrund-Task: Agenten-Knoten brauchen Minuten, die Route blockiert nicht.
     # Vorgabe 3: schedule_workflow_resume (sync, legt nur einen Task an — nicht blockierend).
@@ -368,8 +371,9 @@ async def api_v2_workflow_dag_resume(request: Request, run_id: str, payload: Wor
 @router.get("/api/v2/workflows/templates")
 async def api_v2_workflow_templates_list(request: Request):
     require_admin_or_503(request)
-    from backend.workflow_templates import list_workflow_templates
-    return {"status": "ok", "templates": await asyncio.to_thread(list_workflow_templates)}
+    from backend.workflow_templates import agent_aliases_in, list_workflow_templates
+    templates = await asyncio.to_thread(list_workflow_templates)
+    return {"status": "ok", "templates": templates, "agent_aliases": agent_aliases_in(templates)}
 
 
 @router.get("/api/v2/workflows/node-plugins")
@@ -556,8 +560,16 @@ async def api_v2_workflow_events_emit(request: Request, req: WorkflowEventEmitRe
 @router.get("/api/v2/workflows/event-policies")
 async def api_v2_workflow_event_policies_list(request: Request):
     require_admin_or_503(request)
-    from backend.workflow_scheduler import EVENT_BUS_SOURCES, EVENT_BUS_TARGETS, list_event_policies
+    from backend.workflow_scheduler import (
+        EVENT_BUS_SOURCES,
+        EVENT_BUS_TARGETS,
+        list_event_policies,
+        template_targets,
+    )
+    from backend.workflow_templates import list_workflow_templates
+    templates = await asyncio.to_thread(list_workflow_templates)
     return {
+        "template_targets": template_targets([t["id"] for t in templates]),
         "status": "ok",
         "sources": EVENT_BUS_SOURCES,
         "targets": EVENT_BUS_TARGETS,

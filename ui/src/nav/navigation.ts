@@ -6,11 +6,9 @@ import {
   ContactRound,
   FolderKanban,
   Gauge,
-  GitBranch,
   Inbox,
   LayoutDashboard,
   LayoutTemplate,
-  MessageSquare,
   Microscope,
   Package,
   Puzzle,
@@ -47,35 +45,14 @@ export interface NavPillar {
 export const NAV_PILLARS: NavPillar[] = [
   {
     id: "operative",
-    title: "Arbeit",
+    title: "Operative Steuerung",
     items: [
-      {
-        id: "dashboard",
-        path: "/dashboard",
-        title: "Übersicht",
-        subtitle: "Was wartet auf mich, Laufendes & Kosten",
-        icon: LayoutDashboard,
-      },
       {
         id: "operations",
         path: "/operations",
-        title: "Projekte & Kanban",
-        subtitle: "Aufgaben, Projekte & Status",
+        title: "Operations",
+        subtitle: "Projekte, Chat & Kanban",
         icon: FolderKanban,
-      },
-      {
-        id: "chat",
-        path: "/master-chat",
-        title: "Chat",
-        subtitle: "Direkter Dialog mit deinen Agenten",
-        icon: MessageSquare,
-      },
-      {
-        id: "workflows",
-        path: "/workflow-engine",
-        title: "Workflows",
-        subtitle: "Abläufe & Automation",
-        icon: GitBranch,
       },
       {
         id: "inbox",
@@ -94,7 +71,7 @@ export const NAV_PILLARS: NavPillar[] = [
       {
         id: "showroom",
         path: "/showroom",
-        title: "Ergebnisse",
+        title: "Showroom",
         subtitle: "Artefakte & Apps",
         icon: LayoutTemplate,
       },
@@ -102,20 +79,20 @@ export const NAV_PILLARS: NavPillar[] = [
   },
   {
     id: "kognition",
-    title: "Wissen",
+    title: "Kognition & Wissen",
     items: [
       {
         id: "watchdog",
         path: "/internet-watchdog",
-        title: "Web-Radar",
-        subtitle: "Beobachtung & Monitoring",
+        title: "Internet-Watchdog",
+        subtitle: "Web-Radar & Monitoring",
         icon: Radar,
       },
       {
         id: "research",
         path: "/research-lab",
-        title: "Recherche",
-        subtitle: "Tiefensuche & Wissensbeschaffung",
+        title: "Research Lab",
+        subtitle: "Deep Search & Wissensbeschaffung",
         icon: Microscope,
       },
       {
@@ -128,15 +105,15 @@ export const NAV_PILLARS: NavPillar[] = [
       {
         id: "ai-mastermind",
         path: "/ai-boardroom",
-        title: "Boardroom",
-        subtitle: "Debatten & Beschlüsse",
+        title: "AI-Boardroom",
+        subtitle: "C-Level Debatten & Beschlüsse",
         icon: BrainCircuit,
       },
     ],
   },
   {
     id: "wirtschaft",
-    title: "Wirtschaft",
+    title: "Wirtschaft & ERP",
     badge: "ALPHA",
     moduleId: "erp_alpha",
     items: [
@@ -172,7 +149,7 @@ export const NAV_PILLARS: NavPillar[] = [
   },
   {
     id: "infrastruktur",
-    title: "System",
+    title: "Infrastruktur & Governance",
     items: [
       {
         id: "plugins",
@@ -191,27 +168,27 @@ export const NAV_PILLARS: NavPillar[] = [
       {
         id: "guardian",
         path: "/token-guard",
-        title: "Budgets",
+        title: "Token Guard",
         subtitle: "Raten- & Budgetwächter",
         icon: Gauge,
       },
       {
         id: "log-stream",
         path: "/telemetrie",
-        title: "Protokolle",
-        subtitle: "Live-Audit & Systemwerte",
+        title: "Telemetrie & Logs",
+        subtitle: "Live-Audit",
         icon: Activity,
       },
     ],
   },
 ];
 
-/** Übersicht (Dashboard) — sowohl direkt über das Logo als auch ganz oben im Menü erreichbar. */
+/** Das Dashboard ist kein Navigationspunkt — es oeffnet sich ueber das Logo. */
 export const DASHBOARD = {
   id: "dashboard",
   path: "/dashboard",
-  title: "Übersicht",
-  subtitle: "Was wartet auf mich, Laufendes & Kosten",
+  title: "Dashboard",
+  subtitle: "Mission Control & Cockpit",
   icon: LayoutDashboard,
 } as const;
 

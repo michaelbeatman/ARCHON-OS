@@ -82,7 +82,7 @@ export function Tabs<T extends string>({
   value,
   onChange,
   className,
-  variant: _variant = "underline",
+  variant = "segmented",
   id,
   "aria-label": ariaLabel,
 }: TabsProps<T>) {
@@ -98,7 +98,9 @@ export function Tabs<T extends string>({
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   };
 
-  // C7: Einheitlicher ruhiger Unterstrich-Stil fuer alle Reiter (segmented/underline/tiles).
+  // Kacheln: ab 8 Tabs kompakte Breite (min-w-58/px-1.5), sonst klassisch 58px/px-1.
+  const tileSizeClass = items.length >= 8 ? "min-w-[58px] px-1.5" : "min-w-[58px] px-1";
+
   return (
     <div
       role="tablist"
@@ -106,7 +108,10 @@ export function Tabs<T extends string>({
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
       className={cn(
-        "os-tabs inline-flex items-end gap-4 border-b border-[var(--ds-border)]",
+        variant === "segmented" &&
+          "os-tabs inline-flex items-center gap-1 p-1 rounded-[var(--ds-radius-md)] bg-[var(--ds-bg-subtle)] border border-[var(--ds-border)]",
+        variant === "underline" && "os-tabs inline-flex items-end gap-4 border-b border-[var(--ds-border)]",
+        variant === "tiles" && "os-tabs inline-flex flex-wrap items-stretch gap-2",
         className,
       )}
     >
@@ -121,23 +126,43 @@ export function Tabs<T extends string>({
             aria-selected={active}
             aria-controls={id ? tabPanelDomId(id, item.id) : undefined}
             tabIndex={active ? 0 : -1}
-            title={item.title ?? (typeof item.label === "string" ? item.label : undefined)}
+            title={item.title ?? (variant === "tiles" && typeof item.label === "string" ? item.label : undefined)}
             onClick={() => onChange(item.id)}
             className={cn(
-              "os-tab inline-flex items-center gap-1.5 px-1 py-2 text-sm font-medium border-b-2 -mb-px transition-colors cursor-pointer select-none whitespace-nowrap [&>img]:h-4 [&>img]:w-4 [&>svg]:h-4 [&>svg]:w-4",
-              active
-                ? "is-active border-[var(--ds-text-primary)] text-[var(--ds-text-primary)] font-semibold"
-                : "border-transparent text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
+              "os-tab transition-all cursor-pointer select-none whitespace-nowrap",
+              ...(variant === "segmented"
+                ? [
+                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ds-tab-radius,var(--ds-radius-sm))] text-xs font-medium",
+                    active
+                      ? "is-active bg-[var(--ds-tab-active-bg,var(--ds-bg-surface))] text-[var(--ds-text-primary)] shadow-[var(--ds-shadow-xs)] border border-[var(--ds-border)] font-semibold"
+                      : "text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)] border border-transparent",
+                  ]
+                : variant === "underline"
+                  ? [
+                      "inline-flex items-center gap-1.5 px-1 py-2 text-xs font-medium border-b-2 -mb-px",
+                      active
+                        ? "is-active border-[var(--ds-accent)] text-[var(--ds-text-primary)] font-semibold"
+                        : "border-transparent text-[var(--ds-text-muted)] hover:text-[var(--ds-text-primary)]",
+                    ]
+                  : [
+                      // V1: klassische Kader-Kachel — 40px Icons + roter aktiver Text wie in /legacy.
+                      "font-mono font-sans! os-tab-tile inline-flex h-[68px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--ds-tab-radius,var(--ds-radius-md))] border-2 py-1 text-xs font-bold tracking-tight [&>img]:h-10 [&>img]:w-10 [&>svg]:h-6 [&>svg]:w-6",
+                      tileSizeClass,
+                      active
+                        ? "is-active bg-[var(--ds-tab-active-bg,var(--ds-bg-surface))] text-[var(--ds-accent)] border-[var(--ds-text-primary)]"
+                        : "bg-transparent text-[var(--ds-text-muted)] border-transparent hover:text-[var(--ds-text-primary)] hover:border-[var(--ds-border)]",
+                    ]),
             )}
           >
             {item.icon}
             <span>{item.label}</span>
-            {item.badge !== undefined && (
+            {/* Kacheln im Kopf bleiben ohne Zähler, damit alle Icons auf gleicher Höhe sitzen. */}
+            {item.badge !== undefined && variant !== "tiles" && (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] text-xs tabular-nums",
+                  "font-mono font-sans! px-1.5 py-0.2 rounded-[var(--ds-badge-radius,var(--ds-radius-full))] text-xs",
                   active
-                    ? "bg-[var(--ds-bg-subtle)] text-[var(--ds-text-primary)] font-semibold"
+                    ? "bg-[var(--ds-accent-soft)] text-[var(--ds-accent)] font-bold"
                     : "bg-[var(--ds-bg-subtle)]/70 text-[var(--ds-text-muted)]",
                 )}
               >

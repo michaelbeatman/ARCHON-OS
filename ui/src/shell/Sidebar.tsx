@@ -374,17 +374,19 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             e.preventDefault();
             onNavigate(item.path);
           }}
-          title={`${item.title} — ${item.subtitle}`}
+          title={`${item.subtitle} (Strg+Klick oder ↗: neuer Tab, Umschalt+Klick: neues Fenster)`}
           style={{
             width: "100%",
             display: "flex",
             alignItems: "center",
             gap: "10px",
-            padding: "6px 24px 6px 8px",
-            borderRadius: 8,
-            border: active ? "1px solid var(--nav-active-line)" : "1px solid transparent",
+            padding: "2px 24px 2px 8px",
+            borderRadius: 6,
+            border: active ? "2px solid var(--nav-active-line)" : "1px solid transparent",
             background: active ? "var(--nav-active-bg)" : "transparent",
-            boxShadow: "none",
+            boxShadow: active
+              ? "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)"
+              : "none",
             color: "var(--nav-link)",
             textAlign: "left",
             textDecoration: "none",
@@ -399,21 +401,36 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
           }}
         >
           <Icon size={16} strokeWidth={2} style={{ flexShrink: 0, color: "var(--nav-icon)" }} />
-          <span
-            style={{
-              minWidth: 0,
-              flex: 1,
-              display: "block",
-              fontSize: "var(--fs-sm)",
-              fontWeight: active ? 600 : 500,
-              lineHeight: "20px",
-              color: "var(--nav-text)",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {item.title}
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span
+              style={{
+                display: "block",
+                fontSize: "var(--fs-sm)",
+                fontWeight: 600,
+                lineHeight: "17px",
+                color: "var(--nav-text)",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {item.title}
+            </span>
+            <span
+              style={{
+                display: "block",
+                fontSize: "var(--fs-xs)",
+                fontFamily:
+                  "var(--ds-font-sans)",
+                lineHeight: "16px",
+                color: "var(--muted-foreground)",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {item.subtitle}
+            </span>
           </span>
         </a>
         <a

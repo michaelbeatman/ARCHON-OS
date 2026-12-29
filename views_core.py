@@ -22,13 +22,13 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 logger = logging.getLogger("archon.views_core")
 
-from pydantic import BaseModel  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
 
-from archon.routers._rbac import require_admin_or_503  # noqa: E402
+from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503  # noqa: E402
 
 try:
     from utils.path_jail import PathJailError, safe_filename, safe_path_within
@@ -408,6 +408,57 @@ async def get_vault_file(request: Request, path: str = Query(...)):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Fehler beim Laden der Datei: {str(e)}")
+
+# Suche, Verweise und Fragen: dieselbe Vault-Wurzel wie der Baum oben.
+class LibraryAskBody(BaseModel):
+    question: str = Field(..., min_length=2, max_length=2000)
+    scope: str = Field("", max_length=500)
+
+
+@router.get("/library/search")
+def library_search_notes(request: Request, q: str = Query(..., max_length=300), scope: str = Query("", max_length=300)):
+    require_admin_or_503(request)
+    from backend import library_search
+
+    return {"results": library_search.search(resolve_obsidian_vault_dir(), q, scope)}
+
+
+@router.get("/library/recent")
+def library_recent_notes(request: Request):
+    require_admin_or_503(request)
+    from backend import library_search
+
+    return {"results": library_search.recent(resolve_obsidian_vault_dir())}
+
+
+@router.get("/library/links")
+def library_note_links(request: Request, path: str = Query(..., max_length=500)):
+    require_admin_or_503(request)
+    from backend import library_search
+
+    return library_search.links(resolve_obsidian_vault_dir(), path)
+
+
+@router.get("/library/ask-model")
+def library_ask_model(request: Request):
+    require_admin_or_503(request)
+    from backend import library_ask
+
+    return library_ask.describe_route()
+
+
+@router.post("/library/ask", dependencies=[Depends(forbid_viewer_writes)])
+async def library_ask_question(request: Request, body: LibraryAskBody):
+    require_admin_or_503(request)
+    from backend import library_ask, watchdog_digest
+
+    try:
+        return await library_ask.ask(resolve_obsidian_vault_dir(), body.question, body.scope)
+    except watchdog_digest.NoFreeModel as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:300])
+
 
 # =========================================================================
 # 3. VIEW: SHOWROOM (/api/views/showroom)

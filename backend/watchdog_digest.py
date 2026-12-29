@@ -90,8 +90,8 @@ def _register_budget() -> str:
     return task_id
 
 
-async def _ask(system: str, user: str) -> str:
-    route = free_route()
+async def _ask(system: str, user: str, route: Optional[Dict[str, str]] = None) -> str:
+    route = route or free_route()
     import api_provider
     from backend.agent_router import router_instance
 

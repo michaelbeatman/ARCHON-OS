@@ -173,6 +173,7 @@
           clientDataJSON: bufToB64u(cred.response.clientDataJSON),
           publicKeySpki: bufToB64u(spki),
           authenticatorData: authDataBuf ? bufToB64u(authDataBuf) : '',
+          attestationObject: bufToB64u(cred.response.attestationObject),
           ...(proofToken ? { passkey_proof_token: proofToken } : {}),
         }),
       });

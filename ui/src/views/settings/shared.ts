@@ -392,6 +392,7 @@ export interface RegistrationVerifyPayload {
   clientDataJSON: string;
   publicKeySpki: string;
   authenticatorData?: string;
+  attestationObject: string;
   passkey_proof_token?: string;
 }
 

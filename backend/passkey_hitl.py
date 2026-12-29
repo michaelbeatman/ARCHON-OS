@@ -512,6 +512,21 @@ def is_passkey_required(user_id: str, category: str = "all") -> bool:
     return bool(cfg["categories"].get(cat, False))
 
 
+def is_disable_protected(user_id: str) -> bool:
+    """Braucht das Ausschalten der Passkey-Pflicht einen Passkey-Nachweis?
+
+    Ohne hinterlegten Passkey kann niemand einen Nachweis erbringen, und der
+    Schalter hat dann auch keine Wirkung: ``is_passkey_required`` antwortet
+    ohne Passkey ein- wie ausgeschaltet gleich, Hochrisiko bleibt gesperrt.
+    Eine unlesbare Konfiguration gilt als geschuetzt.
+    """
+    try:
+        cfg = get_user_passkey_config(user_id)
+    except Exception:
+        return True
+    return bool(cfg["has_credentials"]) and is_passkey_required(user_id, "system")
+
+
 def is_additional_passkey_registration_protected(user_id: str) -> bool:
     """Nur fuer die REGISTRIERUNG EINES WEITEREN Passkeys.
 
@@ -639,6 +654,19 @@ def consume_hitl_proof_token(
     return True
 
 
+def _hardware_allowlist() -> set[str]:
+    """Freigegebene Bauarten (AAGUID) aus ``ARCHON_PASSKEY_AAGUID_ALLOWLIST``.
+
+    Mit Liste gilt der strenge Betrieb: nur Schluessel mit geprueftem
+    Herstellernachweis und Zaehler. Ohne Liste sind normale Passkeys (Windows
+    Hello, Handy, Passwortmanager) zugelassen (Entscheidung vom 29.12.2026).
+    """
+    return {
+        s.strip().lower().replace("-", "")
+        for s in os.environ.get("ARCHON_PASSKEY_AAGUID_ALLOWLIST", "").split(",") if s.strip()
+    }
+
+
 def create_registration_options(user_id: str, username: str, rp_id: str) -> Dict[str, Any]:
     uid = str(user_id or "admin").strip() or "admin"
     challenge_bytes = secrets.token_bytes(32)
@@ -672,8 +700,9 @@ def create_registration_options(user_id: str, username: str, rp_id: str) -> Dict
             {"type": "public-key", "alg": -257},  # RS256
         ],
         "timeout": 60000,
-        # Audit D04/MED: Attestation ist zwingend (kein "none"-Default mehr).
-        "attestation": "direct",
+        # Audit D04/MED: im strengen Betrieb ist der Herstellernachweis Pflicht.
+        # Ohne Liste wird er nicht angefragt, weil ihn niemand auswertet.
+        "attestation": "direct" if _hardware_allowlist() else "none",
         "excludeCredentials": exclude,
         "authenticatorSelection": {
             "residentKey": "preferred",
@@ -892,17 +921,16 @@ def verify_and_store_registration(
     if not (flags & 0x04):  # UV
         raise ValueError("User-Verification-Flag fehlt bei Registrierung (Attestation).")
     aaguid = auth_data[37:53].hex()
-    allowlist = {
-        s.strip().lower().replace("-", "")
-        for s in os.environ.get("ARCHON_PASSKEY_AAGUID_ALLOWLIST", "").split(",") if s.strip()
-    }
+    allowlist = _hardware_allowlist()
     if allowlist and aaguid not in allowlist:
         raise ValueError("AAGUID des Authenticators ist nicht auf der Allowlist.")
 
-    # Attestation-Statement zwingend. ``none`` nur mit documented break-glass.
+    # Im strengen Betrieb ist das Statement zwingend, ``none`` nur mit documented
+    # break-glass. Ohne Liste ist ausdruecklich ``none`` erlaubt; ein fehlendes
+    # oder unlesbares attestationObject bleibt auch dann ein Fehler.
     att_fmt = _attestation_format(attestation_object_b64)
     legacy_none = os.environ.get("ARCHON_PASSKEY_ALLOW_ATTESTATION_NONE", "").strip().lower() in ("1", "true", "yes")
-    if not att_fmt or att_fmt == "none":
+    if not att_fmt or (att_fmt == "none" and allowlist):
         if not legacy_none:
             raise ValueError(
                 "Attestation-Statement zwingend erforderlich (fmt != none). "
@@ -953,7 +981,7 @@ def verify_and_store_registration(
             "origin": _registration_origin(expected_origin, client_data),
             # Audit D04/MED: Attestation-Nachweis mitfuehren.
             "aaguid": aaguid,
-            "attestation_fmt": att_fmt or ("none_break_glass" if legacy_none else ""),
+            "attestation_fmt": att_fmt or "none_break_glass",
             # F1c/F04-06: Nur verifizierte Statements gelten als Nachweis.
             "attestation_verified": att_verified,
             "sign_count": 0,
@@ -982,10 +1010,7 @@ def is_trusted_hardware_credential(user_id: str, credential_id: str) -> bool:
     Massgeblich sind der bei der Registrierung verifizierte Nachweis und die
     AAGUID aus ``ARCHON_PASSKEY_AAGUID_ALLOWLIST``. Ohne Liste gilt: nein.
     """
-    allowlist = {
-        s.strip().lower().replace("-", "")
-        for s in os.environ.get("ARCHON_PASSKEY_AAGUID_ALLOWLIST", "").split(",") if s.strip()
-    }
+    allowlist = _hardware_allowlist()
     uid = str(user_id or "admin").strip() or "admin"
     with _LOCK:
         entry = _load_store()["users"].get(uid) or {}
@@ -1203,20 +1228,17 @@ def verify_hitl_assertion(
         if stored_count and sign_count <= stored_count:
             raise ValueError("Moeglicher Replay/Klon-Angriff (signCount).")
         if sign_count == 0 and stored_count == 0:
-            # Authenticatoren ohne Zaehler: erster Gebrauch nur mit UV und
-            # expliziter AAGUID-Bindung (Step-up). Danach hart gesperrt.
-            allowlist = {
-                s.strip().lower().replace("-", "")
-                for s in os.environ.get("ARCHON_PASSKEY_AAGUID_ALLOWLIST", "").split(",")
-                if s.strip()
-            }
+            # Passkeys ohne Zaehler (synchronisiert, Handy): immer nur mit
+            # Fingerabdruck, Gesicht oder PIN. Eine alte Antwort laesst sich
+            # nicht wiederholen, weil jede Challenge nur einmal gilt.
+            if not uv_ok:
+                raise ValueError(
+                    "Passkey ohne Zaehler: Bestaetigung mit Fingerabdruck, Gesicht oder PIN erforderlich."
+                )
+            # Strenger Betrieb: nur freigegebene Bauart und nur ein Gebrauch.
+            allowlist = _hardware_allowlist()
             cred_aaguid = str(cred.get("aaguid") or "").strip().lower().replace("-", "")
-            if (
-                cred.get("zero_counter_used")
-                or not uv_ok
-                or not allowlist
-                or cred_aaguid not in allowlist
-            ):
+            if allowlist and (cred.get("zero_counter_used") or cred_aaguid not in allowlist):
                 raise ValueError(
                     "Moeglicher Replay/Klon-Angriff (signCount=0 ohne gueltiges Step-up)."
                 )

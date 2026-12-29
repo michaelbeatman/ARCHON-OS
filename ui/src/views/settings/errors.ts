@@ -32,7 +32,7 @@ const HINT: Record<SettingsErrorKind, { key: string; fallback: string }> = {
   forbidden: {
     key: "view.settings.err_hint_forbidden",
     fallback:
-      "Die Rolle „Viewer“ ist schreibgeschützt, und Auth-/Benutzeränderungen sind Administratoren vorbehalten.",
+      "Der Grund steht in der Meldung darüber. Benutzer und Anmeldung ändern dürfen nur Administratoren.",
   },
   admin_required: {
     key: "view.settings.err_hint_admin",

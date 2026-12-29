@@ -207,9 +207,10 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
     [config.enabled, targetUserId],
   );
 
-  /** `category: "all"` so the probe passes both the `system` and `destructive_actions` gates. */
+  /** `force`: the probe always runs the real ceremony, even while the requirement is switched off. */
   const testPasskey = useCallback(async () => {
-    if (!targetUserId) return false;
+    // Without a stored passkey the panel disables the button and says why.
+    if (!targetUserId || credentialCount === 0) return false;
     setIsSaving(true);
     setError(null);
     setMessage(null);
@@ -219,12 +220,12 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
         "all",
         "Passkey-Testfreigabe",
         targetUserId,
+        true,
       );
-      setMessage(
-        proof.required
-          ? "Testfreigabe erfolgreich — der Passkey wurde akzeptiert."
-          : "Für diesen Benutzer ist gerade keine Passkey-Freigabe nötig (HITL nicht aktiv).",
-      );
+      if (!proof.required || !proof.proofToken) {
+        throw new Error("Der Server hat keine Passkey-Prüfung durchgeführt. Der Test zählt nicht.");
+      }
+      setMessage("Testfreigabe erfolgreich — der Passkey wurde akzeptiert.");
       return true;
     } catch (err) {
       setError(toSettingsError(friendlyPasskeyError(err), "Passkey-Test fehlgeschlagen."));
@@ -232,7 +233,7 @@ export function usePasskeyConfig(sessionUserId: string, sessionUserName: string)
     } finally {
       setIsSaving(false);
     }
-  }, [targetUserId]);
+  }, [credentialCount, targetUserId]);
 
   return {
     config,

@@ -59,11 +59,15 @@ def test_poc_passkey_fail_closed_but_registration_begin_allowed(monkeypatch):
     monkeypatch.setattr(auth, "get_current_user_from_request", lambda r: {
         "id": "usr_test", "username": "tester", "role": "admin",
     })
-    res = auth.api_passkey_register_options(
-        _Req(), auth.PasskeyRegisterOptionsRequest(user_id="usr_test")
-    )
-    assert res["status"] == "success"
-    assert res["options"]["attestation"] == "direct"
+    # Mit Bauartliste (strenger Betrieb) bleibt der Herstellernachweis Pflicht, ohne
+    # Liste sind normale Passkeys zugelassen (Entscheidung vom 29.12.2026).
+    for allowlist, attestation in (("11223344556677889900112233445566", "direct"), ("", "none")):
+        monkeypatch.setenv("ARCHON_PASSKEY_AAGUID_ALLOWLIST", allowlist)
+        res = auth.api_passkey_register_options(
+            _Req(), auth.PasskeyRegisterOptionsRequest(user_id="usr_test")
+        )
+        assert res["status"] == "success"
+        assert res["options"]["attestation"] == attestation
 
 
 def test_poc_creator_equals_approver_denied(tmp_path):

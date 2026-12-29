@@ -49,6 +49,7 @@ export function PasskeyPanel({
   const isIpHost = typeof window !== "undefined" && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(window.location.hostname);
   const selectedScope = scope === "selected";
   const credentials = config.credentials ?? [];
+  const noPasskey = credentials.length === 0;
 
   const dirty =
     enabled !== Boolean(config.enabled) ||
@@ -123,7 +124,7 @@ export function PasskeyPanel({
           <CheckRow
             id="passkey-enabled"
             checked={enabled}
-            disabled={state.isSaving}
+            disabled={state.isSaving || (noPasskey && !config.enabled)}
             onChange={setEnabled}
             label={t("settings.users.passkey_enable", "Aktivieren")}
             hint={t(
@@ -180,13 +181,22 @@ export function PasskeyPanel({
             <Button
               size="sm"
               variant="secondary"
-              disabled={state.isSaving || !supported}
+              disabled={state.isSaving || !supported || noPasskey}
               onClick={() => void state.testPasskey()}
             >
               <Fingerprint className="w-3 h-3" />
               <span>{t("settings.users.passkey_test_btn", "Testen")}</span>
             </Button>
           </div>
+
+          {noPasskey && (
+            <p className="text-xs leading-snug text-[var(--status-warning)]">
+              {t(
+                "view.settings.passkey_missing_hint",
+                "Für diesen Benutzer ist noch kein Passkey hinterlegt. Registriere unten zuerst einen, danach kannst du ihn testen und die Pflicht aktivieren.",
+              )}
+            </p>
+          )}
 
           {/* Credentials */}
           <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-2.5">

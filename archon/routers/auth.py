@@ -792,17 +792,17 @@ def api_update_passkey_config(request: Request, payload: PasskeyConfigRequest = 
     data = payload.model_dump()
     from backend.passkey_hitl import (
         consume_hitl_proof_token,
-        is_passkey_required,
+        is_disable_protected,
         update_user_passkey_config,
     )
     target_id, _ = _resolve_target_passkey_user(request, data.get("user_id"))
-    if data.get("enabled") is False and is_passkey_required(target_id, "system"):
+    if data.get("enabled") is False and is_disable_protected(target_id):
         proof = str(data.get("passkey_proof_token") or request.headers.get("x-passkey-proof") or "").strip()
         if not proof or not consume_hitl_proof_token(
             proof, target_id, "system",
             action="Passkey-HITL deaktivieren", resource=target_id,
         ):
-            raise HTTPException(status_code=403, detail="Passkey-Verifizierung erforderlich, um Passkey-HITL zu deaktivieren. Passkey-Registrierung erforderlich: /api/auth/passkey/register/options")
+            raise HTTPException(status_code=403, detail="Passkey-Verifizierung erforderlich, um die Passkey-Pflicht auszuschalten. Bitte die Seite neu laden und mit dem Passkey bestaetigen.")
     cfg = update_user_passkey_config(
         target_id,
         enabled=data.get("enabled"),

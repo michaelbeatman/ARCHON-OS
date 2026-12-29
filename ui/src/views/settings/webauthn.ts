@@ -155,6 +155,7 @@ export async function registerPasskey(
     clientDataJSON: bufToB64u(response.clientDataJSON),
     publicKeySpki: bufToB64u(spki),
     authenticatorData: authData ? bufToB64u(authData) : "",
+    attestationObject: bufToB64u(response.attestationObject),
     ...(proofToken ? { passkey_proof_token: proofToken } : {}),
   };
 

@@ -10,6 +10,7 @@ Die Passkey-Verifizierung stellt kryptographisch sicher, dass sensible **Human-i
 
 1. **System Control Center → Benutzer** öffnen und den gewünschten Benutzer im Abschnitt **Passkey / WebAuthn HITL-Verifizierung (M101)** auswählen.
 2. Auf **+ Passkey registrieren** klicken und den Browser-Dialog (z. B. Google Passkey oder Windows Hello) bestätigen.
+   Zugelassen sind normale Passkeys (Windows Hello, Handy, Passwortmanager). Steht in `ARCHON_PASSKEY_AAGUID_ALLOWLIST` eine Liste von Bauarten, gelten nur noch diese Schlüssel, mit geprüftem Herstellernachweis.
 3. Über **Testen** lässt sich die Challenge-Response-Signaturprüfung direkt verifizieren.
 
 ## Zweistufige Konfiguration

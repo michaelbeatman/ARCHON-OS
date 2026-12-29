@@ -140,10 +140,200 @@ export function MehrScreen({
       className="archon-mobil-scroll"
       style={{ padding: "28px 20px 20px", display: "flex", flexDirection: "column", gap: 26 }}
     >
-      <h1 style={{ margin: 0, fontSize: 32, lineHeight: 1.15, fontWeight: 700, letterSpacing: "-0.02em" }}>
-        Verbindung
-      </h1>
+      <header>
+        <h1 style={{ margin: 0, fontSize: 32, lineHeight: 1.15, fontWeight: 700, letterSpacing: "-0.02em" }}>Mehr</h1>
+        <p style={{ margin: 0, color: "var(--mobil-mute)", fontSize: 15 }}>
+          {offline ? "Nicht verbunden" : "Verbunden"}. Jarvis: {formatJarvisSummary(jarvisStatus)}
+        </p>
+      </header>
 
+      <div style={{ borderTop: "1px solid var(--mobil-line)" }}>
+      <details className="archon-mobil-fach">
+        <summary>
+          <span style={{ display: "block", fontWeight: 600 }}>Jarvis</span>
+          <span style={{ display: "block", fontSize: 14, color: "var(--mobil-mute)" }}>Stimme, Modelle, Tagesbudget</span>
+        </summary>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: 14 }}>
+
+        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 40 }}>
+          <span>Sprachausgabe</span>
+          <input
+            type="checkbox"
+            checked={ttsEnabled}
+            onChange={(e) => setTtsEnabled(e.target.checked)}
+            className="archon-mobil-schalter"
+          />
+        </label>
+
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+          <span style={{ color: "var(--mobil-mute)" }}>Spracherkennung (STT)</span>
+          <select value={sttModel} onChange={(e) => setSttModel(e.target.value)} style={fieldStyle}>
+            {sttChoices.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label} ({m.price_hint})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+          <span style={{ color: "var(--mobil-mute)" }}>Modell mit Werkzeugen</span>
+          <select value={chatModel} onChange={(e) => setChatModel(e.target.value)} style={fieldStyle}>
+            {chatChoices.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label} ({m.price_hint})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+          <span style={{ color: "var(--mobil-mute)" }}>Stimme (TTS)</span>
+          <select value={ttsModel} onChange={(e) => setTtsModel(e.target.value)} style={fieldStyle}>
+            {ttsChoices.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label} ({m.price_hint})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+          <span style={{ color: "var(--mobil-mute)" }}>Tagesbudget (€/Tag)</span>
+          <input
+            type="number"
+            min="0"
+            max="50"
+            step="0.10"
+            value={budgetEur}
+            onChange={(e) => setBudgetEur(e.target.value)}
+            style={fieldStyle}
+          />
+        </label>
+
+        <button
+          type="button"
+          disabled={offline || savingJarvis}
+          onClick={() => void handleSaveJarvis()}
+          style={{
+            height: 44,
+            borderRadius: 12,
+            border: "1px solid var(--mobil-line)",
+            background: "var(--mobil-soft)",
+            fontSize: 15,
+            fontWeight: 600,
+          }}
+        >
+          {savingJarvis ? "Speichere …" : "Jarvis-Einstellungen speichern"}
+        </button>
+
+        {jarvisNotice && (
+          <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>{jarvisNotice}</p>
+        )}
+        </div>
+      </details>
+      <details className="archon-mobil-fach">
+        <summary>
+          <span style={{ display: "block", fontWeight: 600 }}>Darstellung</span>
+          <span style={{ display: "block", fontSize: 14, color: "var(--mobil-mute)" }}>{themeChoices.find((c) => c.id === theme)?.label}</span>
+        </summary>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: 14 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+          {themeChoices.map((choice) => {
+            const active = theme === choice.id;
+            return (
+              <button
+                key={choice.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTheme(choice.id)}
+                style={{
+                  height: 44,
+                  borderRadius: 12,
+                  border: active ? "1px solid var(--mobil-btn)" : "1px solid var(--mobil-line)",
+                  background: active ? "var(--mobil-btn)" : "none",
+                  color: active ? "var(--mobil-btnfg)" : "var(--mobil-ink)",
+                  fontSize: 15,
+                  fontWeight: 500,
+                }}
+              >
+                {choice.label}
+              </button>
+            );
+          })}
+        </div>
+        </div>
+      </details>
+      <details className="archon-mobil-fach">
+        <summary>
+          <span style={{ display: "block", fontWeight: 600 }}>Geräte</span>
+          <span style={{ display: "block", fontSize: 14, color: "var(--mobil-mute)" }}>{pushStatus?.devices?.length ? `${pushStatus.devices.length} für Meldungen` : "Noch keins für Meldungen"}</span>
+        </summary>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: 14 }}>
+          {pushStatus?.devices && pushStatus.devices.length > 0 ? (
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid var(--mobil-line)" }}>
+              {pushStatus.devices.map((dev) => (
+                <li
+                  key={dev.device_id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "12px 0",
+                    borderBottom: "1px solid var(--mobil-line)",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 500 }}>
+                      {dev.device_label}
+                      {dev.is_current ? " (dieses Gerät)" : ""}
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--mobil-mute)", overflowWrap: "anywhere" }}>
+                      {dev.endpoint_host || "Web Push"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={offline || pushBusy}
+                    onClick={() => {
+                      setPushBusy(true);
+                      setPushNotice(null);
+                      void onRemovePushDevice(dev.device_id)
+                        .then(() => setPushNotice(`„${dev.device_label}“ wurde abgemeldet.`))
+                        .catch((err) => setPushNotice(err instanceof Error ? err.message : "Abmelden fehlgeschlagen."))
+                        .finally(() => setPushBusy(false));
+                    }}
+                    style={{
+                      flex: "none",
+                      height: 36,
+                      padding: "0 12px",
+                      borderRadius: 10,
+                      border: "1px solid var(--mobil-line)",
+                      background: "none",
+                      fontSize: 13,
+                      fontWeight: 500,
+                      color: "var(--mobil-red)",
+                    }}
+                  >
+                    Abmelden
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>
+              Noch kein Gerät für Push-Meldungen registriert.
+            </p>
+          )}
+        </div>
+      </details>
+      <details className="archon-mobil-fach">
+        <summary>
+          <span style={{ display: "block", fontWeight: 600 }}>Verbindung</span>
+          <span style={{ display: "block", fontSize: 14, color: "var(--mobil-mute)" }}>{connectionWay(hostname)}</span>
+        </summary>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: 14 }}>
       <dl style={{ margin: 0, borderTop: "1px solid var(--mobil-line)" }}>
         <div
           style={{
@@ -217,114 +407,10 @@ export function MehrScreen({
           <dd style={{ margin: 0, fontWeight: 500 }}>{formatJarvisSummary(jarvisStatus)}</dd>
         </div>
       </dl>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Darstellung</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-          {themeChoices.map((choice) => {
-            const active = theme === choice.id;
-            return (
-              <button
-                key={choice.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTheme(choice.id)}
-                style={{
-                  height: 44,
-                  borderRadius: 12,
-                  border: active ? "1px solid var(--mobil-btn)" : "1px solid var(--mobil-line)",
-                  background: active ? "var(--mobil-btn)" : "none",
-                  color: active ? "var(--mobil-btnfg)" : "var(--mobil-ink)",
-                  fontSize: 15,
-                  fontWeight: 500,
-                }}
-              >
-                {choice.label}
-              </button>
-            );
-          })}
         </div>
+      </details>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Jarvis (OpenRouter)</h2>
-
-        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 40 }}>
-          <span>Sprachausgabe</span>
-          <input
-            type="checkbox"
-            checked={ttsEnabled}
-            onChange={(e) => setTtsEnabled(e.target.checked)}
-            style={{ width: 22, height: 22, accentColor: "var(--mobil-red)" }}
-          />
-        </label>
-
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
-          <span style={{ color: "var(--mobil-mute)" }}>Spracherkennung (STT)</span>
-          <select value={sttModel} onChange={(e) => setSttModel(e.target.value)} style={fieldStyle}>
-            {sttChoices.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label} ({m.price_hint})
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
-          <span style={{ color: "var(--mobil-mute)" }}>Modell mit Werkzeugen</span>
-          <select value={chatModel} onChange={(e) => setChatModel(e.target.value)} style={fieldStyle}>
-            {chatChoices.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label} ({m.price_hint})
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
-          <span style={{ color: "var(--mobil-mute)" }}>Stimme (TTS)</span>
-          <select value={ttsModel} onChange={(e) => setTtsModel(e.target.value)} style={fieldStyle}>
-            {ttsChoices.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label} ({m.price_hint})
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
-          <span style={{ color: "var(--mobil-mute)" }}>Tagesbudget (€/Tag)</span>
-          <input
-            type="number"
-            min="0"
-            max="50"
-            step="0.10"
-            value={budgetEur}
-            onChange={(e) => setBudgetEur(e.target.value)}
-            style={fieldStyle}
-          />
-        </label>
-
-        <button
-          type="button"
-          disabled={offline || savingJarvis}
-          onClick={() => void handleSaveJarvis()}
-          style={{
-            height: 44,
-            borderRadius: 12,
-            border: "1px solid var(--mobil-line)",
-            background: "var(--mobil-soft)",
-            fontSize: 15,
-            fontWeight: 600,
-          }}
-        >
-          {savingJarvis ? "Speichere …" : "Jarvis-Einstellungen speichern"}
-        </button>
-
-        {jarvisNotice && (
-          <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>{jarvisNotice}</p>
-        )}
-      </div>
 
       {canInstallPwa && (
         <button
@@ -376,7 +462,7 @@ export function MehrScreen({
                     .catch((err) => setPushNotice(err instanceof Error ? err.message : "Speichern fehlgeschlagen."))
                     .finally(() => setPushBusy(false));
                 }}
-                style={{ width: 24, height: 24, accentColor: "var(--mobil-red)" }}
+                className="archon-mobil-schalter"
               />
             </label>
 
@@ -410,7 +496,7 @@ export function MehrScreen({
                       .catch((err) => setPushNotice(err instanceof Error ? err.message : "Speichern fehlgeschlagen."))
                       .finally(() => setPushBusy(false));
                   }}
-                  style={{ width: 24, height: 24, accentColor: "var(--mobil-red)" }}
+                  className="archon-mobil-schalter"
                 />
               </label>
             ))}
@@ -475,65 +561,6 @@ export function MehrScreen({
           <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>{pushNotice}</p>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Angemeldete Geräte</h3>
-          {pushStatus?.devices && pushStatus.devices.length > 0 ? (
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid var(--mobil-line)" }}>
-              {pushStatus.devices.map((dev) => (
-                <li
-                  key={dev.device_id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    padding: "12px 0",
-                    borderBottom: "1px solid var(--mobil-line)",
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 500 }}>
-                      {dev.device_label}
-                      {dev.is_current ? " (dieses Gerät)" : ""}
-                    </div>
-                    <div style={{ fontSize: 12, color: "var(--mobil-mute)", overflowWrap: "anywhere" }}>
-                      {dev.endpoint_host || "Web Push"}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={offline || pushBusy}
-                    onClick={() => {
-                      setPushBusy(true);
-                      setPushNotice(null);
-                      void onRemovePushDevice(dev.device_id)
-                        .then(() => setPushNotice(`„${dev.device_label}“ wurde abgemeldet.`))
-                        .catch((err) => setPushNotice(err instanceof Error ? err.message : "Abmelden fehlgeschlagen."))
-                        .finally(() => setPushBusy(false));
-                    }}
-                    style={{
-                      flex: "none",
-                      height: 36,
-                      padding: "0 12px",
-                      borderRadius: 10,
-                      border: "1px solid var(--mobil-line)",
-                      background: "none",
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color: "var(--mobil-red)",
-                    }}
-                  >
-                    Abmelden
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p style={{ margin: 0, fontSize: 13, color: "var(--mobil-mute)" }}>
-              Noch kein Gerät für Push-Meldungen registriert.
-            </p>
-          )}
-        </div>
       </div>
 
       <button

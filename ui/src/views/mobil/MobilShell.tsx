@@ -79,6 +79,8 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
   const [attention, setAttention] = useState<AttentionItem[] | null>([]);
   const [running, setRunning] = useState<MobilRunningItem[]>([]);
   const [budget, setBudget] = useState<MobilBudgetSummary>(EMPTY_BUDGET);
+  const [people, setPeople] = useState<MobilDashboardData["people"]>({});
+  const [finished, setFinished] = useState<MobilDashboardData["finished"]>([]);
   const [passkeyStatus, setPasskeyStatus] = useState<MobilPasskeyStatus>({
     enabled: false,
     hasCredentials: false,
@@ -137,6 +139,8 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
       setAttention(dash.attention);
       setRunning(dash.running);
       setBudget(dash.budget);
+      setPeople(dash.people);
+      setFinished(dash.finished);
       setPasskeyStatus(pk);
       if (jv) setJarvisStatus(jv);
       if (ps) setPushStatus(ps);
@@ -293,6 +297,30 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
       }
     },
     [selectedItem, offline, gateDetail, refresh, markOffline, waiting],
+  );
+
+  // Direkt von der Startseite freigeben (Passkey wird wie im Detail verlangt).
+  const handleQuickApprove = useCallback(
+    async (item: MobilWaitingItem) => {
+      if (offline) return;
+      setActionBusy(true);
+      setErrorMsg(null);
+      try {
+        const res = await approveWaitingItem(item, {});
+        setReceipt(res);
+        setSelectedItem(item);
+        setWaiting((prev) => prev.filter((w) => w.id !== item.id));
+        setScreen("beleg");
+        void refresh();
+      } catch (err) {
+        if (err instanceof MobilOfflineError) markOffline();
+        setErrorMsg(err instanceof Error ? err.message : "Freigabe fehlgeschlagen.");
+        if (err instanceof ContentChangedError) void refresh();
+      } finally {
+        setActionBusy(false);
+      }
+    },
+    [offline, refresh, markOffline],
   );
 
   const handleReject = useCallback(
@@ -551,6 +579,10 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                 errorMsg={errorMsg}
                 onOpenItem={handleOpenItem}
                 onRefresh={() => void refresh()}
+                people={people}
+                busy={actionBusy}
+                onApprove={(it) => void handleQuickApprove(it)}
+                onShowRunning={() => setScreen("laeuft")}
               />
             )}
 
@@ -607,6 +639,9 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                 offline={offline}
                 busyId={stopBusyId}
                 errorMsg={errorMsg}
+                waiting={waiting}
+                finished={finished}
+                onView={handleOpenItem}
                 onStopOne={(it) => void handleStopOne(it)}
                 onStopAll={() => void handleStopAll()}
               />

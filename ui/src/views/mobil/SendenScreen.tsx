@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Link2, Mic, Pause, Play, Square, Type, Upload, Video, X } from "lucide-react";
+import { Camera, Link2, Mic, Pause, Play, Square, Type, Upload, Video, X, Check, Search } from "lucide-react";
 import {
   abortChunkedUpload,
   formatBytesDe,
@@ -25,12 +25,21 @@ interface SendenScreenProps {
 }
 
 const DEFAULT_TARGET: MobilSendTarget = { key: "eingang", type: "eingang", id: "", label: "Eingang" };
+const LAST_TARGET_KEY = "archon:mobil-last-target";
+
+function lastTargetKey(): string {
+  try {
+    return window.localStorage.getItem(LAST_TARGET_KEY) || "";
+  } catch {
+    return "";
+  }
+}
 
 const KIND_OPTIONS: Array<{ id: MobilSendKind; label: string; icon: typeof Camera }> = [
   { id: "photo", label: "Foto", icon: Camera },
   { id: "video", label: "Video", icon: Video },
   { id: "link", label: "Link", icon: Link2 },
-  { id: "prompt", label: "Prompt", icon: Type },
+  { id: "prompt", label: "Text", icon: Type },
 ];
 
 function detectKindFromFile(file: File): MobilSendKind {
@@ -75,6 +84,22 @@ export function SendenScreen({ offline, initialShared, onConsumeShared, onSent }
   const chunksRef = useRef<Blob[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [lastKey, setLastKey] = useState(lastTargetKey);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const chooseTarget = (target: MobilSendTarget) => {
+    setSelectedTarget(target);
+    setSearchOpen(false);
+    setQuery("");
+    if (target.type === "eingang") return;
+    setLastKey(target.key);
+    try {
+      window.localStorage.setItem(LAST_TARGET_KEY, target.key);
+    } catch {
+      /* Merken ist nur eine Bequemlichkeit */
+    }
+  };
 
   // Reale Ziele (Eingang, Agenten, Projekte) laden
   useEffect(() => {
@@ -304,9 +329,9 @@ export function SendenScreen({ offline, initialShared, onConsumeShared, onSent }
     if (!finalUploadId && !cleanUrl && !cleanText && !cleanPrompt) {
       setErrorMsg(
         kind === "prompt"
-          ? "Bitte schreib oder diktiere deinen Prompt."
+          ? "Bitte schreib oder diktiere deinen Text."
           : kind === "link"
-            ? "Bitte gib einen Link an oder schreib einen Prompt."
+            ? "Bitte gib einen Link an oder schreib einen Text."
             : "Bitte wähle eine Datei aus.",
       );
       return;
@@ -339,7 +364,7 @@ export function SendenScreen({ offline, initialShared, onConsumeShared, onSent }
   const isMedia = kind === "photo" || kind === "video";
   const hasSharedMeta = Boolean(sharedTitle.trim() || sharedText.trim());
   const pct = uploadState === "done" ? 100 : progress?.percent ?? 0;
-  const noteLabel = kind === "prompt" ? "Dein Prompt" : "Was soll damit passieren?";
+  const noteLabel = kind === "prompt" ? "Dein Text" : "Was soll damit passieren?";
   const notePlaceholder =
     kind === "prompt" ? "Schreib oder diktiere deinen Auftrag" : "Zum Beispiel: Als Szene 3 verwenden";
 
@@ -647,33 +672,49 @@ export function SendenScreen({ offline, initialShared, onConsumeShared, onSent }
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Für wen?</h2>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {targets.map((t) => {
-            const active = selectedTarget.key === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedTarget(t)}
-                style={{
-                  height: 44,
-                  padding: "0 16px",
-                  borderRadius: 22,
-                  border: active ? "1px solid var(--mobil-btn)" : "1px solid var(--mobil-line)",
-                  background: active ? "var(--mobil-btn)" : "transparent",
-                  color: active ? "var(--mobil-btnfg)" : "var(--mobil-ink)",
-                  fontSize: 15,
-                  fontWeight: 500,
-                }}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
+        {targets
+          .filter((t) => t.type === "eingang" || t.key === selectedTarget.key || t.key === lastKey)
+          .map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={selectedTarget.key === t.key}
+              onClick={() => chooseTarget(t)}
+              className="archon-mobil-ziel"
+            >
+              <span style={{ flex: 1, textAlign: "left" }}>
+                <span style={{ display: "block", fontWeight: 600 }}>{t.label}</span>
+                {t.type === "eingang" ? <span style={{ display: "block", fontSize: 14, color: "var(--mobil-mute)" }}>Archon sucht den Passenden</span> : null}
+              </span>
+              {selectedTarget.key === t.key ? <Check size={20} aria-hidden="true" /> : t.key === lastKey ? <span style={{ fontSize: 13, color: "var(--mobil-mute)" }}>zuletzt</span> : null}
+            </button>
+          ))}
+        <button type="button" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)} className="archon-mobil-ziel">
+          <Search size={20} aria-hidden="true" />
+          <span style={{ flex: 1, textAlign: "left" }}>Anderen Empfänger suchen</span>
+        </button>
+        {searchOpen ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Name eingeben"
+              aria-label="Empfänger suchen"
+              style={{ height: 44, borderRadius: 12, border: "1px solid var(--mobil-line)", background: "none", padding: "0 12px", fontSize: 16 }}
+            />
+            {targets
+              .filter((t) => t.type !== "eingang" && t.label.toLowerCase().includes(query.trim().toLowerCase()))
+              .slice(0, 30)
+              .map((t) => (
+                <button key={t.key} type="button" onClick={() => chooseTarget(t)} className="archon-mobil-ziel">
+                  <span style={{ flex: 1, textAlign: "left" }}>{t.label}</span>
+                </button>
+              ))}
+          </div>
+        ) : null}
       </div>
 
+      <div className="archon-mobil-fest">
       {errorMsg && (
         <div
           role="alert"
@@ -711,6 +752,7 @@ export function SendenScreen({ offline, initialShared, onConsumeShared, onSent }
             ? `Lädt hoch (${pct} %) …`
             : "Senden"}
       </button>
+      </div>
     </main>
   );
 }

@@ -83,3 +83,30 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
+
+/* Karten, Zeilen und Schalter */
+.archon-mobil-karte { border: 1px solid var(--mobil-line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.archon-mobil-zeile-knopf { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 0; list-style: none; }
+.archon-mobil-zeile-knopf::-webkit-details-marker { display: none; }
+.archon-mobil-linie { border-bottom: 1px solid var(--mobil-line); padding: 12px 0; }
+.archon-mobil-zweizeilig { margin: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.archon-mobil-haupt, .archon-mobil-neben { min-height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; font-size: 16px; font-weight: 600; }
+.archon-mobil-root .archon-mobil-haupt { border: 0; background: var(--mobil-btn); color: var(--mobil-btnfg); }
+.archon-mobil-neben { border: 1px solid var(--mobil-line); background: none; }
+.archon-mobil-balken { width: 100%; height: 6px; margin-top: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--mobil-line); }
+.archon-mobil-balken::-webkit-progress-bar { background: var(--mobil-line); }
+.archon-mobil-balken::-webkit-progress-value { background: var(--mobil-ink); }
+.archon-mobil-balken::-moz-progress-bar { background: var(--mobil-ink); }
+.archon-mobil-ziel { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--mobil-line); border-radius: 12px; background: none; }
+.archon-mobil-ziel[aria-pressed="true"] { border-color: var(--mobil-ink); }
+.archon-mobil-fest { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 0; background: var(--mobil-bg); }
+.archon-mobil-fach { border-bottom: 1px solid var(--mobil-line); }
+.archon-mobil-fach > summary { padding: 12px 24px 12px 0; cursor: pointer; list-style: none; position: relative; }
+.archon-mobil-fach > summary::-webkit-details-marker { display: none; }
+.archon-mobil-fach > summary::after { content: "›"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 24px; color: var(--mobil-mute); }
+.archon-mobil-fach[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
+.archon-mobil-schalter { appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--mobil-line); position: relative; cursor: pointer; }
+.archon-mobil-schalter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+.archon-mobil-schalter:checked { background: var(--mobil-ink); }
+.archon-mobil-schalter:checked::after { left: 21px; background: var(--mobil-bg); }
+.archon-mobil-schalter:disabled { opacity: 0.45; }

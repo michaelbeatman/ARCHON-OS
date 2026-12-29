@@ -1,5 +1,6 @@
-import { CheckCircle2, ChevronRight, Fingerprint } from "lucide-react";
-import { formatClockDe, type MobilRunningItem, type MobilWaitingItem } from "@/lib/mobil/aktionen";
+import { ChevronRight, Eye, Fingerprint } from "lucide-react";
+import { formatClockDe, type MobilDashboardData, type MobilRunningItem, type MobilWaitingItem } from "@/lib/mobil/aktionen";
+import { MobilAvatar } from "./MobilTeile";
 import type { AttentionItem } from "@/lib/api/forYou";
 
 interface JetztScreenProps {
@@ -12,6 +13,10 @@ interface JetztScreenProps {
   errorMsg: string | null;
   onOpenItem: (item: MobilWaitingItem) => void;
   onRefresh: () => void;
+  people: MobilDashboardData["people"];
+  busy: boolean;
+  onApprove: (item: MobilWaitingItem) => void;
+  onShowRunning: () => void;
 }
 
 function waitingHeadline(count: number): string {
@@ -32,6 +37,10 @@ export function JetztScreen({
   errorMsg,
   onOpenItem,
   onRefresh,
+  people,
+  busy,
+  onApprove,
+  onShowRunning,
 }: JetztScreenProps) {
   const sub = offline
     ? lastSyncedAt
@@ -96,52 +105,43 @@ export function JetztScreen({
       {loading && waiting.length === 0 && !offline ? (
         <p style={{ margin: 0, color: "var(--mobil-mute)", fontSize: 15 }}>Lade Aufgaben …</p>
       ) : waiting.length > 0 ? (
-        <div style={{ display: "flex", flexDirection: "column", borderTop: "1px solid var(--mobil-line)" }}>
-          {waiting.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onOpenItem(item)}
-              style={{
-                display: "flex",
-                gap: 14,
-                alignItems: "center",
-                width: "100%",
-                minHeight: 76,
-                textAlign: "left",
-                background: "none",
-                border: 0,
-                borderBottom: "1px solid var(--mobil-line)",
-                padding: "16px 0",
-              }}
-            >
-              <span
-                style={{
-                  flex: "none",
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  display: "grid",
-                  placeItems: "center",
-                  color: "#ffffff",
-                  background: item.isVideo ? "var(--mobil-tile-ok)" : "var(--mobil-tile-warn)",
-                }}
-              >
-                {item.requiresPasskey ? (
-                  <Fingerprint size={22} aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 size={22} aria-hidden="true" />
-                )}
-              </span>
-              <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontWeight: 600, fontSize: 17, lineHeight: 1.3, overflowWrap: "anywhere" }}>
-                  {item.shortTitle}
-                </span>
-                <span style={{ color: "var(--mobil-mute)", fontSize: 14 }}>{item.metaLabel}</span>
-              </span>
-              <ChevronRight size={20} color="var(--mobil-mute)" aria-hidden="true" />
-            </button>
-          ))}
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {waiting.map((item) => {
+            // Videos, Abläufe und Befehle werden erst ganz angesehen, dann entschieden.
+            const needsLook = item.isVideo || item.exactIsCode || item.forYouItem?.source === "workflow";
+            return (
+              <article key={item.id} className="archon-mobil-karte">
+                <button type="button" onClick={() => onOpenItem(item)} className="archon-mobil-zeile-knopf">
+                  <MobilAvatar src={item.avatar} name={item.who} />
+                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+                    <span style={{ fontWeight: 600, fontSize: 17, lineHeight: 1.3, overflowWrap: "anywhere" }}>{item.shortTitle}</span>
+                    <span style={{ color: "var(--mobil-mute)", fontSize: 14 }}>
+                      {item.who}, {item.createdAt}
+                    </span>
+                  </span>
+                  <ChevronRight size={20} color="var(--mobil-mute)" aria-hidden="true" />
+                </button>
+                <p className="archon-mobil-zweizeilig">{item.why}</p>
+                <div style={{ display: "grid", gridTemplateColumns: needsLook ? "1fr" : "1fr 1fr", gap: 10 }}>
+                  {needsLook ? (
+                    <button type="button" onClick={() => onOpenItem(item)} className="archon-mobil-haupt">
+                      <Eye size={20} aria-hidden="true" /> Ansehen
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => onOpenItem(item)} className="archon-mobil-neben">
+                        Ablehnen
+                      </button>
+                      <button type="button" disabled={offline || busy} onClick={() => onApprove(item)} className="archon-mobil-haupt">
+                        {item.requiresPasskey ? <Fingerprint size={20} aria-hidden="true" /> : null}
+                        Freigeben
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       ) : (
         <div
@@ -171,25 +171,31 @@ export function JetztScreen({
               ? "Hier gibt es nichts freizugeben. Diese Aufgaben hängen oder warten auf Prüfung."
               : "Hängende Aufgaben konnten gerade nicht geladen werden."}
           </p>
-          {(attention ?? []).map((a) => (
-            <details key={a.id} style={{ borderBottom: "1px solid var(--mobil-line)", padding: "12px 0" }}>
-              <summary style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.35, overflowWrap: "anywhere" }}>
-                {a.title}
-              </summary>
-              <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
-                <span>{a.reason}</span>
-                {a.detail && (
-                  <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "var(--mobil-mid)" }}>
-                    {a.detail}
+          {(attention ?? []).map((a) => {
+            const person = a.agent ? people[a.agent] : undefined;
+            // Technische Kennungen als Titel sagen nichts: dann zählt der Inhalt.
+            const idOnly = /^[\w-]*\d{6,}$/.test(a.title.trim());
+            const title = idOnly ? (a.detail || a.reason || a.title).split("\n")[0] : a.title;
+            return (
+              <details key={a.id} style={{ borderBottom: "1px solid var(--mobil-line)", padding: "12px 0" }}>
+                <summary className="archon-mobil-zeile-knopf">
+                  <MobilAvatar src={person?.avatar} name={person?.name || a.agent || "?"} />
+                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+                    <span style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.35, overflowWrap: "anywhere" }}>{title}</span>
+                    <span style={{ color: "var(--mobil-mute)", fontSize: 14 }}>{a.reason}</span>
                   </span>
-                )}
-                <span style={{ color: "var(--mobil-mute)", overflowWrap: "anywhere" }}>
-                  {a.agent ? `${a.agent} · ` : ""}
-                  {a.id}
-                </span>
-              </div>
-            </details>
-          ))}
+                  <ChevronRight size={20} color="var(--mobil-mute)" aria-hidden="true" />
+                </summary>
+                <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>
+                  {a.detail && <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "var(--mobil-mid)" }}>{a.detail}</span>}
+                  <span style={{ color: "var(--mobil-mute)", overflowWrap: "anywhere" }}>
+                    {person ? `${person.name} · ` : a.agent ? `${a.agent} · ` : ""}
+                    {a.id}
+                  </span>
+                </div>
+              </details>
+            );
+          })}
         </section>
       )}
 
@@ -199,24 +205,17 @@ export function JetztScreen({
           <p style={{ margin: 0, color: "var(--mobil-mute)", fontSize: 14 }}>Gerade läuft kein Agent.</p>
         ) : (
           running.map((r) => (
-            <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>{r.name}</span>
-                <span style={{ color: "var(--mobil-mute)", fontSize: 14, whiteSpace: "nowrap" }}>
-                  {r.task}
+            <button key={r.id} type="button" onClick={onShowRunning} className="archon-mobil-zeile-knopf archon-mobil-linie">
+              <MobilAvatar src={r.avatar} name={r.name} />
+              <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+                <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{r.task}</span>
+                <span style={{ color: "var(--mobil-mute)", fontSize: 14 }}>
+                  {r.name}, {r.state}
                 </span>
-              </div>
-              <div style={{ height: 4, borderRadius: 2, background: "var(--mobil-line)" }}>
-                <div
-                  style={{
-                    height: 4,
-                    borderRadius: 2,
-                    background: "var(--mobil-ink)",
-                    width: r.pct !== null ? `${Math.max(4, Math.min(100, r.pct))}%` : "35%",
-                  }}
-                />
-              </div>
-            </div>
+                {r.pct !== null ? <progress className="archon-mobil-balken" value={r.pct} max={100} /> : null}
+              </span>
+              <ChevronRight size={20} color="var(--mobil-mute)" aria-hidden="true" />
+            </button>
           ))
         )}
       </section>

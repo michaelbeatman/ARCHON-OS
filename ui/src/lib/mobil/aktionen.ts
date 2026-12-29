@@ -49,6 +49,7 @@ export interface MobilWaitingItem {
   isVideo: boolean;
   requiresPasskey: boolean;
   who: string;
+  avatar?: string;
   why: string;
   exactLabel: string;
   exactText: string;
@@ -73,6 +74,17 @@ export interface MobilRunningItem {
   state: string;
   pct: number | null;
   canStop: boolean;
+  avatar?: string;
+  /** Schritte eines Ablaufs mit Stand, falls bekannt. */
+  steps?: Array<{ label: string; status: "done" | "active" | "open" }>;
+}
+
+export interface MobilFinishedItem {
+  id: string;
+  title: string;
+  time: string;
+  name: string;
+  avatar?: string;
 }
 
 export interface MobilBudgetSummary {
@@ -87,6 +99,8 @@ export interface MobilDashboardData {
   attention: AttentionItem[] | null;
   running: MobilRunningItem[];
   budget: MobilBudgetSummary;
+  people: Record<string, { name: string; avatar?: string }>;
+  finished: MobilFinishedItem[];
   fetchedAt: Date;
 }
 
@@ -289,7 +303,7 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
         .then((r) => ({ ok: true as const, data: r }))
         .catch((err) => ({ ok: false as const, err })),
       safeGet<{ profiles?: Array<{ id?: string; status?: string }> }>("/api/v1/gateway/list"),
-      safeGet<Array<{ id?: string; name?: string; person_name?: string; runtime_status?: string; status?: string }>>(
+      safeGet<Array<{ id?: string; name?: string; person_name?: string; avatar?: string; runtime_status?: string; status?: string }>>(
         "/api/hermes/profiles",
       ),
       safeGet<{ columns?: Record<string, Array<Record<string, unknown>>> }>("/api/operations/kanban/tasks"),
@@ -345,10 +359,21 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
 
   // Laufende Aufgaben / Agenten / Workflows zusammentragen
   const profileNames = new Map<string, string>();
+  const people: MobilDashboardData["people"] = {};
   if (Array.isArray(profilesRes)) {
     for (const p of profilesRes) {
-      if (p?.id) profileNames.set(p.id, String(p.person_name || p.name || p.id));
+      if (!p?.id) continue;
+      profileNames.set(p.id, String(p.person_name || p.name || p.id));
+      people[p.id] = { name: String(p.person_name || p.name || p.id), avatar: p.avatar };
     }
+  }
+  for (const item of waiting) {
+    // Dienste sind keine Personen.
+    if (/^workflow[-_]/.test(item.who)) item.who = "Ablauf";
+    const person = people[item.who];
+    if (!person) continue;
+    item.who = person.name;
+    item.avatar = person.avatar;
   }
 
   const running: MobilRunningItem[] = [];
@@ -369,6 +394,7 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
       state: "In Bearbeitung",
       pct: null,
       canStop: true,
+      avatar: people[agentId]?.avatar,
     });
   }
 
@@ -386,11 +412,18 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
       id: `wf:${rid}`,
       kind: "workflow",
       agentId: String(r.workflow_id || rid),
-      name: String(r.title || r.workflow_id || rid),
-      task: String(r.current_node || r.current_step || (st === "paused" ? "Wartet am Haltepunkt" : "Läuft")),
+      name: "Ablauf",
+      task: String(r.title || r.workflow_id || rid),
       state: st === "paused" ? "Wartet auf Freigabe" : "Workflow läuft",
       pct,
       canStop: false,
+      steps: Object.entries(nodesObj).map(([key, n]) => {
+        const status = String(n?.status || "").toLowerCase();
+        return {
+          label: String(n?.title || n?.name || n?.label || key),
+          status: status === "completed" ? "done" : status === "running" || status === "paused" ? "active" : "open",
+        };
+      }),
     });
   }
 
@@ -407,21 +440,46 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
       state: pid === "default" ? "Standard-Gateway" : "Aktiv",
       pct: null,
       canStop: pid !== "default",
+      avatar: people[pid]?.avatar,
     });
   }
+
+  const today = new Date().toDateString();
+  const doneTasks = Array.isArray(kanbanRes?.columns?.done) ? kanbanRes.columns.done : [];
+  const finished: MobilFinishedItem[] = doneTasks
+    .map((t) => {
+      const raw = t.completed_at;
+      const num = Number(raw);
+      const at = Number.isFinite(num) && num > 0 ? new Date(num < 1e12 ? num * 1000 : num) : new Date(String(raw || ""));
+      const agentId = String(t.assignee || t.assignee_id || "");
+      return { t, at, agentId };
+    })
+    .filter((x) => !Number.isNaN(x.at.getTime()) && x.at.toDateString() === today)
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 5)
+    .map(({ t, at, agentId }) => ({
+      id: String(t.id || ""),
+      title: String(t.title || t.id || "Aufgabe"),
+      time: formatClockDe(at),
+      name: profileNames.get(agentId) || agentId,
+      avatar: people[agentId]?.avatar,
+    }));
 
   // Tagesbudget heute
   const todayIso = new Date().toISOString().slice(0, 10);
   const todayTrend = (Array.isArray(statsRes?.trend) ? statsRes.trend : []).find((x) => x.date === todayIso);
-  const spentUsd = typeof todayTrend?.cost === "number" ? todayTrend.cost : null;
+  // Ohne Eintrag für heute wurde heute nichts verbraucht.
+  const spentUsd = typeof todayTrend?.cost === "number" ? todayTrend.cost : Array.isArray(statsRes?.trend) ? 0 : null;
   const limitUsd = typeof cfgRes?.budget_data?.daily_budget === "number" ? cfgRes.budget_data.daily_budget : null;
   const spentEur = spentUsd !== null ? Math.round(spentUsd * 0.92 * 100) / 100 : null;
   const limitEur = limitUsd !== null ? Math.round(limitUsd * 0.92 * 100) / 100 : null;
   const budgetLabel =
     spentEur !== null && limitEur !== null
       ? `Heute ${spentEur.toFixed(2).replace(".", ",")} € von ${limitEur.toFixed(2).replace(".", ",")} € Tagesbudget`
-      : limitEur !== null
-        ? `Tagesbudget: ${limitEur.toFixed(2).replace(".", ",")} €`
+      : spentEur !== null
+        ? `Heute ${spentEur.toFixed(2).replace(".", ",")} € verbraucht`
+        : limitEur !== null
+          ? `Tagesbudget: ${limitEur.toFixed(2).replace(".", ",")} €`
         : "Tagesbudget nicht angegeben";
 
   return {
@@ -429,6 +487,8 @@ export async function loadMobilDashboard(): Promise<MobilDashboardData> {
     attention: Array.isArray(forYouRes?.attention) ? forYouRes.attention : null,
     running,
     budget: { spentEur, limitEur, label: budgetLabel },
+    people,
+    finished,
     fetchedAt: new Date(),
   };
 }

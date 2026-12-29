@@ -3,7 +3,6 @@ import {
   toChatError,
   type ChatAttachment,
   type ChatError,
-  type ChatModelOption,
 } from "@/components/chat";
 
 import {
@@ -204,10 +203,4 @@ export async function runStreamTurn(input: TurnInput): Promise<TurnResult> {
   }
 
   return { sawDone, receivedText };
-}
-
-/** `GET /api/models` returns a bare array of configured model ids. */
-export function toModelOptions(raw: string[] | null | undefined): ChatModelOption[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((id): id is string => typeof id === "string").map((id) => ({ id }));
 }

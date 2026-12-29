@@ -10,7 +10,7 @@ export interface SyncHeaderButtonProps {
 }
 
 /**
- * Einheitlicher Header-Sync-Button (sync_icon.png + rotes „SYNC“-Label),
+ * Einheitlicher Header-Sync-Button (sync_icon.png + graue Beschriftung, Rot bleibt Auswahl und Gefahr),
  * konsistent über alle PageHeader-Views.
  */
 export function SyncHeaderButton({
@@ -37,8 +37,8 @@ export function SyncHeaderButton({
         alt="Sync"
         className={cn("pointer-events-none h-10 w-10 object-contain", spinning && "animate-spin")}
       />
-      <span className="pointer-events-none text-xs font-bold uppercase leading-none tracking-[0.06em] text-[var(--ds-accent)]">
-        SYNC
+      <span className="pointer-events-none text-xs font-medium leading-none text-[var(--ds-text-muted)]">
+        Sync
       </span>
     </button>
   );

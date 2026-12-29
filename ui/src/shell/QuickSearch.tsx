@@ -4,8 +4,7 @@ import { Avatar } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { goTo } from "@/lib/navigate";
 import { appHref, DASHBOARD, NAV_PILLARS } from "@/nav/navigation";
-import { getChatProfiles } from "@/views/chatProfiles";
-import type { ChatProfile } from "@/views/ChatCore";
+import { getChatProfiles, type ChatProfile } from "@/views/chatProfiles";
 
 interface Hit {
   key: string;

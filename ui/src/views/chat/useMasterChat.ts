@@ -5,14 +5,13 @@ import {
   isAbort,
   toChatError,
   type ChatAttachment,
+  type ChatContext,
   type ChatError,
   type ChatMessage,
 } from "@/components/chat";
-import type { ChatProfile } from "@/views/ChatCore";
-import { getChatProfiles } from "@/views/chatProfiles";
+import { getChatProfiles, type ChatProfile } from "@/views/chatProfiles";
 
 import {
-  CHAT_COMPACT_API,
   CHAT_QUARANTINE_API,
   CHAT_SESSIONS_API,
   CHAT_UPLOAD_API,
@@ -22,15 +21,14 @@ import {
   MODELS_API,
   MESSAGES_READ_TIMEOUT_MS,
   MODELS_READ_TIMEOUT_MS,
-  PRICES_API,
   PROVIDERS_API,
   PROFILES_READ_TIMEOUT_MS,
   RENAME_TIMEOUT_MS,
   SESSIONS_READ_TIMEOUT_MS,
   UPLOAD_TIMEOUT_MS,
-  chatContextApi,
   chatMessagesApi,
   chatRenameApi,
+  isAutomaticRun,
   profileSoulModeApi,
   type ChatMessagesResponse,
   type ChatMode,
@@ -41,7 +39,16 @@ import {
 } from "./shared";
 import { runStreamTurn, withAttachmentNotice } from "./chatStream";
 import { applySessionTitle, mapStoredMessages } from "./contracts";
-import type { ChatContextState, MasterChatController } from "./controllerTypes";
+import type { MasterChatController } from "./controllerTypes";
+import {
+  archiveSession,
+  compactSession,
+  deleteSession,
+  fetchContext,
+  fetchPrices,
+  lookupPrice,
+  type PriceEntry,
+} from "./chatExtras";
 import { newSessionId, nextId } from "./ids";
 
 /**
@@ -49,7 +56,7 @@ import { newSessionId, nextId } from "./ids";
  * plus the live-core parity layer ported from `MasterChatCore` (Paket 4b):
  * session-lokale Provider-/Modell-Overrides mit Preis-Lookup, SOUL-Modus
  * pro Profil, Quarantäne-Schalter, Kontext-Status + Kompaktieren (mit
- * `session_id`), Prompt-Optimize (`/api/help/ask`), Anhang-Queue und die
+ * `session_id`), Prompt-Optimize (`/api/help/ask`) und die
  * Inbox→MasterChat-Brücke (Event + sessionStorage-Pending, single-flight
  * über `streamingRef`; die Shell schaltet derweil auf den Chat-Tab).
  *
@@ -67,8 +74,6 @@ import { newSessionId, nextId } from "./ids";
 
 export type { MasterChatController };
 
-type PriceEntry = { prompt_1m?: number; completion_1m?: number };
-
 /** Provider-Ableitung aus der Modell-ID (wie `api_provider.infer_provider_from_model`). */
 export function inferProviderFromModel(model: string): string {
   const m = (model || "").toLowerCase();
@@ -77,27 +82,9 @@ export function inferProviderFromModel(model: string): string {
   return "omniroute";
 }
 
-/** Preis-Eintrag auch bei OmniRoute-Präfixen finden; Sentinel-Werte verwerfen. */
-export function lookupPrice(
-  map: Record<string, PriceEntry>,
-  model: string,
-): { input?: number; output?: number } | undefined {
-  if (!model) return undefined;
-  const found =
-    map[model] ??
-    (() => {
-      const bare = model.replace(/^[^/]+\//, "");
-      return Object.entries(map).find(([k]) => k === bare || k.endsWith("/" + bare))?.[1];
-    })();
-  if (!found) return undefined;
-  const clean = (v?: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1000 ? v : undefined);
-  return { input: clean(found.prompt_1m), output: clean(found.completion_1m) };
-}
-
 // Modulweite Kurzzeit-Caches (30 s) gegen Refetch-Stürme bei Remounts — wie im Live-Kern.
 const _TTL_MS = 30_000;
 let _cachedProviders: { ts: number; data: string[] } | null = null;
-let _cachedPrices: { ts: number; data: Record<string, PriceEntry> } | null = null;
 let _cachedModels: { ts: number; data: string[] } | null = null;
 let _cachedQuarantine: { ts: number; data: Record<string, boolean> } | null = null;
 
@@ -121,8 +108,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   const [modelOverride, setModelOverride] = useState<string | null>(null);
   const [soulOverride, setSoulOverride] = useState<string | null>(null);
   const [quarantine, setQuarantine] = useState<Record<string, boolean>>({});
-  const [ctx, setCtx] = useState<ChatContextState | null>(null);
-  const [pendingAttachments, setPendingAttachments] = useState<ChatAttachment[]>([]);
+  const [ctx, setCtx] = useState<ChatContext | null>(null);
   const [mode, setMode] = useState<ChatMode>(initialMode);
   const [reasoning, setReasoning] = useState("mittel");
 
@@ -135,13 +121,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   /** Guards double-submits without depending on a possibly stale render. */
   const streamingRef = useRef(false);
   const lastTurnRef = useRef<{ text: string; attachments: ChatAttachment[] } | null>(null);
-  const pendingRef = useRef<ChatAttachment[]>([]);
   const hydratedRef = useRef(false);
-
-  useEffect(() => {
-    aliveRef.current = true;
-    pendingRef.current = pendingAttachments;
-  }, [pendingAttachments]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -216,23 +196,10 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
     }
   }, []);
 
-  const loadPrices = useCallback(async (refresh = false) => {
-    if (!refresh && _cachedPrices && Date.now() - _cachedPrices.ts < _TTL_MS) {
-      setPriceMap(_cachedPrices.data);
-      return;
-    }
-    try {
-      const data = await apiFetch<{ prices?: Record<string, PriceEntry> }>(
-        refresh ? `${PRICES_API}?refresh=1` : PRICES_API,
-        { timeoutMs: MODELS_READ_TIMEOUT_MS },
-      );
-      if (!aliveRef.current) return;
-      const map = data?.prices ?? {};
-      _cachedPrices = { ts: Date.now(), data: map };
-      setPriceMap(map);
-    } catch {
-      /* Preise bleiben leer → „–“ in der UI */
-    }
+  const loadPrices = useCallback(async (refresh = false): Promise<Record<string, PriceEntry> | null> => {
+    const map = await fetchPrices(refresh);
+    if (aliveRef.current && map) setPriceMap(map);
+    return map;
   }, []);
 
   const loadModels = useCallback(async () => {
@@ -293,41 +260,8 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   }, []);
 
   const loadContext = useCallback(async (sessionId: string | null) => {
-    if (!sessionId) {
-      setCtx({ percent: null, error: "Keine aktive Sitzung" });
-      return;
-    }
-    try {
-      const d = await apiFetch<{
-        percent?: number;
-        fill_pct?: number;
-        usage_pct?: number;
-        used_tokens?: number;
-        max_tokens?: number;
-        max_context_tokens?: number;
-        message_count?: number;
-        error?: string;
-      }>(chatContextApi(sessionId), { timeoutMs: MODELS_READ_TIMEOUT_MS });
-      if (!aliveRef.current) return;
-      const maxTok = d?.max_context_tokens ?? d?.max_tokens ?? null;
-      const pct =
-        d?.fill_pct ??
-        d?.percent ??
-        d?.usage_pct ??
-        (typeof d?.used_tokens === "number" && typeof maxTok === "number" && maxTok > 0
-          ? Math.round((d.used_tokens / maxTok) * 100)
-          : null);
-      setCtx({
-        percent: pct ?? null,
-        usedTokens: d?.used_tokens ?? null,
-        maxTokens: maxTok,
-        messageCount: d?.message_count ?? null,
-        error: d?.error ? `Kontext nicht verfügbar (${d.error})` : null,
-      });
-    } catch (ctxError) {
-      if (!aliveRef.current || isAbort(ctxError)) return;
-      setCtx({ percent: null, error: `Kontext nicht verfügbar (${toChatError(ctxError).message})` });
-    }
+    const next = await fetchContext(sessionId);
+    if (aliveRef.current && next) setCtx(next);
   }, []);
 
   useEffect(() => {
@@ -355,13 +289,18 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   // Erster geladener Stand: neueste Sitzung aktivieren (Live-Parität).
   useEffect(() => {
     if (hydratedRef.current || sessions.length === 0 || activeSessionId) return;
+    if (!profilesLoaded) return;
     hydratedRef.current = true;
-    const first = sessions[0];
+    const open = sessions.filter((session) => !session.archived);
+    const first = open.find((session) => !isAutomaticRun(session)) ?? open[0];
     if (first?.id) {
       setActiveSessionId(first.id);
+      if (first.profile_name && profiles.some((profile) => profile.id === first.profile_name)) {
+        setProfileIdState(first.profile_name);
+      }
       void loadMessages(first.id);
     }
-  }, [sessions, activeSessionId, loadMessages]);
+  }, [sessions, activeSessionId, loadMessages, profiles, profilesLoaded]);
 
   // Profilwechsel setzt session-lokale Overrides zurück (Live-Parität).
   useEffect(() => {
@@ -379,14 +318,25 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
 
   /* ------------------------------------------------------------- selection */
 
+  /** Ein Chat gehört zu seinem Agenten: beim Öffnen wechselt die Kopfzeile mit. */
+  const adoptProfile = useCallback(
+    (sessionId: string) => {
+      const owner = sessions.find((session) => session.id === sessionId)?.profile_name;
+      if (owner && profiles.some((profile) => profile.id === owner)) setProfileIdState(owner);
+    },
+    [profiles, sessions],
+  );
+
   const selectSession = useCallback(
     (sessionId: string) => {
       if (!sessionId || sessionId === activeSessionId) return;
       abortRef.current?.abort();
       setActiveSessionId(sessionId);
+      lastTurnRef.current = null;
+      adoptProfile(sessionId);
       void loadMessages(sessionId);
     },
-    [activeSessionId, loadMessages],
+    [activeSessionId, adoptProfile, loadMessages],
   );
 
   const startNewSession = useCallback(() => {
@@ -426,6 +376,31 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
       }
     },
     [],
+  );
+
+  const archive = useCallback(
+    async (sessionId: string, archived: boolean) => {
+      try {
+        await archiveSession(sessionId, archived);
+        await loadSessions(false);
+      } catch (archiveError) {
+        setError(toChatError(archiveError));
+      }
+    },
+    [loadSessions],
+  );
+
+  const removeSession = useCallback(
+    async (sessionId: string) => {
+      try {
+        await deleteSession(sessionId);
+        if (sessionId === activeSessionId) startNewSession();
+        await loadSessions(false);
+      } catch (deleteError) {
+        setError(toChatError(deleteError));
+      }
+    },
+    [activeSessionId, loadSessions, startNewSession],
   );
 
   /* ---------------------------------------------------------------- upload */
@@ -468,23 +443,6 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
       if (aliveRef.current) setUploading(false);
     }
   }, []);
-
-  /** Anhang hochladen und in die Send-Queue legen (ChatCore-Attach-Pfad). */
-  const attachFile = useCallback(
-    async (file: File) => {
-      try {
-        const att = await uploadFile(file);
-        if (!att) return;
-        setPendingAttachments((prev) => [...prev, att]);
-        appendSystem(
-          `Anhang hochgeladen: ${att.filename || att.name} (${Math.ceil((att.size || file.size) / 1024)} KB) — wird mit der nächsten Nachricht gesendet.`,
-        );
-      } catch (e) {
-        appendSystem(`Upload fehlgeschlagen: ${e instanceof Error ? e.message : "?"}`);
-      }
-    },
-    [appendSystem, uploadFile],
-  );
 
   /* ------------------------------------------------------ overrides & co. */
 
@@ -529,13 +487,9 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   );
 
   const refreshPrices = useCallback(async () => {
-    await loadPrices(true);
-    appendSystem(
-      effectiveModel
-        ? `Preise für '${effectiveModel}' ${lookupPrice(priceMap, effectiveModel) ? "aktualisiert" : "nicht gefunden — Anzeige bleibt bei „–“"}.`
-        : "Preisliste aktualisiert.",
-    );
-  }, [loadPrices, appendSystem, effectiveModel, priceMap]);
+    const [map] = await Promise.all([loadPrices(true), loadSessions(false), loadContext(activeSessionId)]);
+    if (!map) appendSystem("Die Preisliste ist gerade nicht erreichbar.");
+  }, [activeSessionId, appendSystem, loadContext, loadPrices, loadSessions]);
 
   const selectSoul = useCallback(
     async (id: string) => {
@@ -582,21 +536,8 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   }, [appendSystem, profileId, profiles, quarantine]);
 
   const compactContext = useCallback(async () => {
-    if (!activeSessionId) {
-      appendSystem("Komprimierung nicht möglich: keine aktive Sitzung.");
-      return;
-    }
-    try {
-      await apiFetch(CHAT_COMPACT_API, {
-        method: "POST",
-        body: { session_id: activeSessionId },
-        timeoutMs: MODELS_READ_TIMEOUT_MS,
-      });
-      appendSystem("Kontext-Komprimierung angestoßen.");
-      void loadContext(activeSessionId);
-    } catch (e) {
-      appendSystem(`Komprimierung fehlgeschlagen: ${toChatError(e).message}`);
-    }
+    appendSystem(await compactSession(activeSessionId));
+    void loadContext(activeSessionId);
   }, [activeSessionId, appendSystem, loadContext]);
 
   const optimizePrompt = useCallback(async (text: string): Promise<string> => {
@@ -630,11 +571,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
       if (!trimmed || streamingRef.current) return;
       streamingRef.current = true;
 
-      const atts = attachments ?? pendingRef.current;
-      if (!attachments) {
-        pendingRef.current = [];
-        setPendingAttachments([]);
-      }
+      const atts = attachments ?? [];
       lastTurnRef.current = { text: trimmed, attachments: atts };
 
       const agentId = profileId || profiles[0]?.id || "default";
@@ -748,12 +685,15 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
     [activeSessionId, effectiveModel, effectiveProvider, loadContext, loadSessions, mode, profileId, profiles, reasoning],
   );
 
+  /** Letzte Antwort neu erzeugen; bei einem geladenen Chat aus der letzten Nachricht. */
   const retryLast = useCallback(() => {
-    const last = lastTurnRef.current;
+    if (streamingRef.current) return;
+    const index = messages.map((message) => message.role).lastIndexOf("user");
+    const last = lastTurnRef.current ?? (index >= 0 ? { text: messages[index]?.content ?? "", attachments: [] } : null);
     if (!last) return;
-    setMessages((current) => current.slice(0, Math.max(0, current.length - 1)));
+    if (index >= 0) setMessages((current) => current.slice(0, index));
     void sendMessage(last.text, last.attachments);
-  }, [sendMessage]);
+  }, [messages, sendMessage]);
 
   const dismissError = useCallback(() => setError(null), []);
 
@@ -828,7 +768,6 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
     soulMode,
     quarantined,
     ctx,
-    pendingAttachments,
     sessionsLoading,
     messagesLoading,
     streaming,
@@ -845,7 +784,8 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
     sendMessage,
     abort,
     uploadFile,
-    attachFile,
+    archiveSession: archive,
+    removeSession,
     setProfileId,
     setModelId: selectModel,
     selectProvider,

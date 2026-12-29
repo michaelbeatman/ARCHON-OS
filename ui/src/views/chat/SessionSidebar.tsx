@@ -1,271 +1,287 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { Check, Pencil, Plus, Search, User, Users, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Archive, ArchiveRestore, Check, MoreHorizontal, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 
-import { Badge, Button, EmptyState, Input, Skeleton } from "@/components/ui";
 import { formatDay } from "@/components/chat";
+import { ActionMenu, Avatar, Button, ConfirmDialog, EmptyState, Input, Skeleton, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 
-import { sessionTitle, sessionTypeTone, type ChatSessionItem } from "./shared";
+import { CHAT_TYPE_LABELS, isAutomaticRun, sessionTitle, toEpochMs, type ChatSessionItem } from "./shared";
 
-/**
- * Session list with search, type filter and inline rename.
- *
- * Rename is optimistic-free on purpose: the input stays open until the PATCH
- * resolves, so a rejected title (400 `chat_title_empty`, 503 admin-gate) leaves
- * the user where they were instead of silently discarding their edit.
- */
+/** Chatliste: Gespräche und Läufe getrennt, nach Datum gruppiert, mit Suche und Filter. */
 
 export interface SessionSidebarProps {
   sessions: ReadonlyArray<ChatSessionItem>;
   loading: boolean;
   activeSessionId: string | null;
+  resolvePerson: (id: string) => { name: string; avatarUrl?: string | null } | null;
   onSelect: (id: string) => void;
   onNewSession: () => void;
   onRename: (id: string, title: string) => Promise<boolean>;
-  onReload: () => void;
+  onArchive: (id: string, archived: boolean) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
   className?: string;
+}
+
+type Section = "talks" | "runs";
+type Filter = "all" | "agent" | "group" | "telegram" | "archive";
+
+const FILTERS: ReadonlyArray<{ id: Filter; label: string }> = [
+  { id: "all", label: "Alle" },
+  { id: "agent", label: "Nur Agenten" },
+  { id: "group", label: "Nur Gruppen" },
+  { id: "telegram", label: "Nur Telegram" },
+  { id: "archive", label: "Archiv" },
+];
+
+const DAY_MS = 86_400_000;
+
+function lastActivity(session: ChatSessionItem): number {
+  return toEpochMs(session.last_activity_at ?? session.started_at) ?? 0;
+}
+
+function matchesFilter(session: ChatSessionItem, filter: Filter): boolean {
+  if (filter === "archive") return Boolean(session.archived);
+  if (session.archived) return false;
+  if (filter === "all") return true;
+  const type = (session.chat_type ?? "agent").toLowerCase();
+  if (filter === "agent") return type !== "group" && type !== "telegram";
+  return type === filter;
+}
+
+function matchesQuery(session: ChatSessionItem, needle: string, person: string): boolean {
+  if (!needle) return true;
+  return [sessionTitle(session, ""), session.id, session.profile_name, session.model, person].some((value) =>
+    (value ?? "").toLowerCase().includes(needle),
+  );
+}
+
+/** „Heute“, „Diese Woche“, „Älter“; leere Gruppen fallen weg. */
+function groupByDate(sessions: ReadonlyArray<ChatSessionItem>): Array<{ label: string; items: ChatSessionItem[] }> {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const groups = [
+    { label: "Heute", from: today.getTime(), items: [] as ChatSessionItem[] },
+    { label: "Diese Woche", from: today.getTime() - 6 * DAY_MS, items: [] as ChatSessionItem[] },
+    { label: "Älter", from: -Infinity, items: [] as ChatSessionItem[] },
+  ];
+  for (const session of sessions) groups.find((group) => lastActivity(session) >= group.from)?.items.push(session);
+  return groups.filter((group) => group.items.length > 0);
+}
+
+function RenameField({ initial, onSave, onCancel }: { initial: string; onSave: (title: string) => Promise<boolean>; onCancel: () => void }) {
+  const [draft, setDraft] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (!draft.trim()) return onCancel();
+    setSaving(true);
+    // Bei einer Ablehnung bleibt das Feld offen, damit der Text nicht verloren geht.
+    if (await onSave(draft.trim())) onCancel();
+    setSaving(false);
+  };
+  return (
+    <div className="flex items-center gap-1 py-1">
+      <Input
+        autoFocus
+        value={draft}
+        disabled={saving}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") void save();
+          if (event.key === "Escape") onCancel();
+        }}
+        aria-label="Neuer Name"
+      />
+      <Button size="icon" variant="ghost" disabled={saving} onClick={() => void save()} aria-label="Speichern">
+        <Check className="h-4 w-4" />
+      </Button>
+      <Button size="icon" variant="ghost" onClick={onCancel} aria-label="Abbrechen">
+        <X className="h-4 w-4" />
+      </Button>
+    </div>
+  );
 }
 
 export function SessionSidebar({
   sessions,
   loading,
   activeSessionId,
+  resolvePerson,
   onSelect,
   onNewSession,
   onRename,
+  onArchive,
+  onDelete,
   className,
 }: SessionSidebarProps) {
   const { t, lang } = useI18n();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "group">("all");
+  const [section, setSection] = useState<Section>("talks");
+  const [filter, setFilter] = useState<Filter>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [deleting, setDeleting] = useState<ChatSessionItem | null>(null);
 
   const untitled = t("ui.chat_engine.untitled", "Unbenannte Sitzung");
+  const runCount = sessions.filter((session) => isAutomaticRun(session) && matchesFilter(session, filter)).length;
 
-  const visible = useMemo(() => {
+  const groups = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return sessions.filter((session) => {
-      if (filter !== "all" && (session.chat_type ?? "agent").toLowerCase() !== filter) return false;
-      if (!needle) return true;
-      const title = sessionTitle(session, "").toLowerCase();
-      const profile = (session.profile_name ?? "").toLowerCase();
-      const model = (session.model ?? "").toLowerCase();
+    return groupByDate(
+      sessions.filter(
+        (session) =>
+          isAutomaticRun(session) === (section === "runs") &&
+          matchesFilter(session, filter) &&
+          matchesQuery(session, needle, resolvePerson(session.profile_name ?? "")?.name ?? ""),
+      ),
+    );
+  }, [filter, query, resolvePerson, section, sessions]);
+
+  const renderRow = (session: ChatSessionItem) => {
+    const title = sessionTitle(session, untitled);
+    if (editingId === session.id) {
       return (
-        title.includes(needle) ||
-        session.id.toLowerCase().includes(needle) ||
-        profile.includes(needle) ||
-        model.includes(needle)
+        <RenameField
+          key={session.id}
+          initial={sessionTitle(session, "")}
+          onSave={(next) => onRename(session.id, next)}
+          onCancel={() => setEditingId(null)}
+        />
       );
-    });
-  }, [filter, query, sessions]);
-
-  const beginRename = useCallback((session: ChatSessionItem) => {
-    setEditingId(session.id);
-    setDraft(sessionTitle(session, ""));
-    window.setTimeout(() => inputRef.current?.focus(), 0);
-  }, []);
-
-  const cancelRename = useCallback(() => {
-    setEditingId(null);
-    setDraft("");
-  }, []);
-
-  const commitRename = useCallback(
-    async (sessionId: string) => {
-      const title = draft.trim();
-      if (!title) {
-        cancelRename();
-        return;
-      }
-      setSaving(true);
-      const ok = await onRename(sessionId, title);
-      setSaving(false);
-      if (ok) cancelRename();
-    },
-    [cancelRename, draft, onRename],
-  );
+    }
+    const person = resolvePerson(session.profile_name || "default");
+    const active = session.id === activeSessionId;
+    const details = [
+      title,
+      person?.name ?? session.profile_name,
+      CHAT_TYPE_LABELS[session.chat_type ?? ""],
+      session.message_count ? `${session.message_count} Nachrichten` : "",
+      session.model,
+    ].filter(Boolean);
+    return (
+      <div
+        key={session.id}
+        className={cn(
+          "group relative rounded-[10px] border-[1.5px] transition-colors",
+          active ? "border-[var(--ds-text-primary)]" : "border-transparent hover:bg-[var(--ds-bg-subtle)]",
+        )}
+      >
+        <button
+          type="button"
+          aria-current={active ? "true" : undefined}
+          title={details.join("\n")}
+          onClick={() => onSelect(session.id)}
+          className="flex w-full cursor-pointer items-center gap-2.5 px-2 py-2 pr-8 text-left"
+        >
+          <Avatar src={person?.avatarUrl} name={person?.name ?? title} size={30} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-medium">{title}</span>
+            <span className="block truncate text-[11.5px] text-[var(--ds-text-muted)]">
+              {formatDay(lastActivity(session) / 1000 || undefined, lang)}
+            </span>
+          </span>
+        </button>
+        <ActionMenu
+          className="absolute! right-1 top-1/2 -translate-y-1/2 opacity-0 focus-within:opacity-100 group-hover:opacity-100"
+          trigger={
+            <button
+              type="button"
+              aria-label={`Menü für ${title}`}
+              className="grid h-7 w-7 place-items-center rounded-[8px] text-[var(--ds-text-muted)] hover:bg-[var(--ds-bg-surface)] hover:text-[var(--ds-text-primary)]"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          }
+          items={[
+            { label: "Umbenennen", icon: <Pencil className="h-4 w-4" />, onClick: () => setEditingId(session.id) },
+            session.archived
+              ? { label: "Zurückholen", icon: <ArchiveRestore className="h-4 w-4" />, onClick: () => void onArchive(session.id, false) }
+              : { label: "Archivieren", icon: <Archive className="h-4 w-4" />, onClick: () => void onArchive(session.id, true) },
+            { label: "Löschen", icon: <Trash2 className="h-4 w-4" />, danger: true, onClick: () => setDeleting(session) },
+          ]}
+        />
+      </div>
+    );
+  };
 
   return (
-    <aside
-      className={cn(
-        "flex flex-col min-h-0 border-l border-[var(--border-subtle)] bg-[var(--surface-card)]",
-        className,
-      )}
-    >
-      {/* Legacy-Stil 2-Tab-Header: Agenten | Gruppe */}
-      <div className="grid grid-cols-2 border-b border-[var(--border-subtle)] p-1.5 gap-1">
-        <button
-          type="button"
-          onClick={() => setFilter("all")}
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer",
-            filter !== "group"
-              ? "bg-[var(--surface-muted)] text-[var(--text-primary)]"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          <User className="w-3.5 h-3.5" />
-          <span>Agenten</span>
-          <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 font-mono font-sans! text-xs">
-            {sessions.length}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilter("group")}
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer",
-            filter === "group"
-              ? "bg-[var(--surface-muted)] text-[var(--text-primary)]"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          <Users className="w-3.5 h-3.5" />
-          <span>Gruppe</span>
-          <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 font-mono font-sans! text-xs">
-            {sessions.filter((s) => (s.chat_type ?? "").toLowerCase() === "group").length}
-          </span>
-        </button>
-      </div>
+    <aside className={cn("flex min-h-0 flex-col gap-2.5 border-l border-[var(--ds-border)] pl-3 pr-3", className)}>
+      <Button variant="primary" size="md" onClick={onNewSession} className="w-full shrink-0 justify-center">
+        <Plus className="h-4 w-4" />
+        {t("view.master_chat.action_new_chat", "Neuer Chat")}
+      </Button>
 
-      <div className="px-2.5 py-2 border-b border-[var(--border-subtle)]">
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("view.master_chat.ph_session_search", "Sessions durchsuchen...")}
-          leadingIcon={<Search className="w-3 h-3" />}
-          aria-label={t("view.master_chat.ph_session_search", "Sessions durchsuchen...")}
+      <div className="flex shrink-0 items-center gap-1.5">
+        <div className="min-w-0 flex-1">
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Chats durchsuchen"
+            leadingIcon={<Search className="h-3.5 w-3.5" />}
+            aria-label="Chats durchsuchen"
+          />
+        </div>
+        <ActionMenu
+          trigger={
+            <Button size="icon" variant={filter === "all" ? "secondary" : "primary"} aria-label="Chats filtern" title="Chats filtern">
+              <SlidersHorizontal className="h-4 w-4 shrink-0" />
+            </Button>
+          }
+          items={FILTERS.map((entry) => ({
+            label: entry.label,
+            icon: <Check className={cn("h-4 w-4", entry.id !== filter && "invisible")} />,
+            onClick: () => setFilter(entry.id),
+          }))}
         />
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-1.5 py-1.5">
+      <Tabs<Section>
+        aria-label="Art der Chats"
+        className="grid shrink-0 grid-cols-2 [&>button]:justify-center"
+        items={[
+          { id: "talks", label: "Gespräche" },
+          { id: "runs", label: runCount ? `Läufe ${runCount}` : "Läufe", title: "Aufgaben und Board-Runden, die von selbst entstanden sind" },
+        ]}
+        value={section}
+        onChange={setSection}
+      />
+
+      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
         {loading && sessions.length === 0 ? (
-          <div className="space-y-1.5 p-1.5">
+          <div className="space-y-2">
             {[0, 1, 2, 3, 4].map((key) => (
-              <Skeleton key={key} className="h-12 w-full" />
+              <Skeleton key={key} className="h-11 w-full" />
             ))}
           </div>
-        ) : visible.length === 0 ? (
+        ) : groups.length === 0 ? (
           <EmptyState
-            icon={<Search className="w-4 h-4" />}
-            title={t("ui.chat_engine.empty_direct", "Keine Agenten-Dialoge gefunden.")}
-            description={query ? t("ui.chat.no_match", "Kein Treffer für die Suche.") : undefined}
+            title={query ? "Kein Treffer" : filter === "archive" ? "Das Archiv ist leer" : section === "runs" ? "Noch keine Läufe" : "Noch keine Gespräche"}
           />
         ) : (
-          visible.map((session) => {
-            const isActive = session.id === activeSessionId;
-            const isEditing = editingId === session.id;
-            const edited = session.last_activity_at ?? session.started_at;
-            return (
-              <div
-                key={session.id}
-                className={cn(
-                  "group rounded-[var(--radius-md)] px-2 py-1.5 mb-0.5 transition-colors h-[7%] shadow-[var(--ds-shadow-raised)]",
-                  isActive
-                    ? "bg-[var(--accent-soft)] border border-[var(--accent-primary)]/25"
-                    : "border border-transparent hover:bg-[var(--surface-muted)]",
-                )}
-              >
-                {isEditing ? (
-                  <div className="flex items-center gap-1">
-                    <Input
-                      ref={inputRef}
-                      value={draft}
-                      onChange={(event) => setDraft(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          void commitRename(session.id);
-                        }
-                        if (event.key === "Escape") cancelRename();
-                      }}
-                      disabled={saving}
-                      className="h-6 text-xs"
-                      aria-label={t("ui.chat_engine.rename_session", "Session umbenennen")}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={() => void commitRename(session.id)}
-                      disabled={saving}
-                      aria-label={t("ui.chat_engine.rename_session", "Session umbenennen")}
-                    >
-                      <Check className="w-3 h-3" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={cancelRename}
-                      aria-label={t("ui.chat_engine.remove", "Entfernen")}
-                    >
-                      <X className="w-3 h-3" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex items-start gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onSelect(session.id)}
-                      className="min-w-0 flex-1 text-left cursor-pointer"
-                    >
-                      <p
-                        className={cn(
-                          "truncate text-xs font-medium",
-                          isActive ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]",
-                        )}
-                        title={sessionTitle(session, untitled)}
-                      >
-                        {sessionTitle(session, untitled)}
-                      </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 font-mono font-sans! text-xs text-[var(--text-muted)]">
-                        <span className="shrink-0">{formatDay(edited ?? undefined, lang)}</span>
-                        {typeof session.message_count === "number" && session.message_count > 0 && (
-                          <span className="shrink-0">
-                            · {t("ui.chat_engine.msg_count", "{count} Nachr.", { count: session.message_count })}
-                          </span>
-                        )}
-                      </p>
-                    </button>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      {session.chat_type && (
-                        <Badge tone={sessionTypeTone(session.chat_type)}>{session.chat_type}</Badge>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-5 w-5 opacity-0 group-hover:opacity-100 focus:opacity-100"
-                        onClick={() => beginRename(session)}
-                        title={t("ui.chat_engine.rename_session", "Session umbenennen")}
-                        aria-label={t("ui.chat_engine.rename_session", "Session umbenennen")}
-                      >
-                        <Pencil className="w-2.5 h-2.5" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })
+          groups.map((group) => (
+            <section key={group.label} className="mb-2.5">
+              <h3 className="px-2 pb-1 text-xs font-medium text-[var(--ds-text-muted)]">{group.label}</h3>
+              {group.items.map(renderRow)}
+            </section>
+          ))
         )}
       </div>
 
-      {/* Legacy-Stil: Voller + Neuer Chat Button ganz unten */}
-      <div className="border-t border-[var(--border-subtle)] p-2.5">
-        <button
-          type="button"
-          onClick={onNewSession}
-          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--ds-text-primary)] px-3 py-2 text-xs font-semibold text-[var(--ds-bg-page)] transition hover:opacity-90"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>{t("view.master_chat.action_new_chat", "Neuer Chat")}</span>
-        </button>
-      </div>
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (deleting) await onDelete(deleting.id);
+          setDeleting(null);
+        }}
+        title="Chat löschen?"
+        description={
+          deleting
+            ? `Alle Nachrichten in „${sessionTitle(deleting, untitled)}“ werden endgültig gelöscht. Die Kosten bleiben in der Auswertung.`
+            : undefined
+        }
+        confirmLabel="Löschen"
+        tone="danger"
+      />
     </aside>
   );
 }

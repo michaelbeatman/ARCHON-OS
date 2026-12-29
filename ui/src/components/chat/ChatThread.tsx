@@ -5,7 +5,7 @@ import { Button, EmptyState } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 
-import { ChatMessageBubble } from "./ChatMessageBubble";
+import { ChatMessageBubble, SystemNotes, isShortNote, type ChatPerson } from "./ChatMessageBubble";
 import type { ChatMessage } from "./types";
 
 /**
@@ -15,6 +15,20 @@ import type { ChatMessage } from "./types";
  * Scrolling up pins the view and surfaces a jump-to-latest button, so a long
  * answer never yanks the reader away from what they were reading.
  */
+
+type ThreadItem = { kind: "message"; message: ChatMessage } | { kind: "notes"; notes: ChatMessage[] };
+
+/** Fasst aufeinanderfolgende lange Systemtexte zu einer Zeile zusammen. */
+function groupMessages(messages: ReadonlyArray<ChatMessage>): ThreadItem[] {
+  const items: ThreadItem[] = [];
+  for (const message of messages) {
+    const last = items[items.length - 1];
+    if (message.role !== "system" || isShortNote(message)) items.push({ kind: "message", message });
+    else if (last?.kind === "notes") last.notes.push(message);
+    else items.push({ kind: "notes", notes: [message] });
+  }
+  return items;
+}
 
 /** Distance in px from the bottom still treated as "at the bottom". */
 const PIN_THRESHOLD_PX = 96;
@@ -28,6 +42,10 @@ export interface ChatThreadProps {
   onSpeakMessage?: (message: ChatMessage) => void;
   onEditMessage?: (message: ChatMessage) => void;
   onResendMessage?: (message: ChatMessage) => void;
+  onCreateTask?: (message: ChatMessage) => void;
+  resolvePerson?: (id: string) => ChatPerson | null;
+  /** Anzeige, solange noch nichts geschrieben wurde; ersetzt den Standardhinweis. */
+  emptyState?: React.ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
   className?: string;
@@ -42,6 +60,9 @@ export function ChatThread({
   onSpeakMessage,
   onEditMessage,
   onResendMessage,
+  onCreateTask,
+  resolvePerson,
+  emptyState,
   emptyTitle,
   emptyDescription,
   className,
@@ -97,6 +118,9 @@ export function ChatThread({
   }, [messages.length === 0]);
 
   const isEmpty = messages.length === 0;
+  const items = groupMessages(messages);
+  const lastAnswerIndex = messages.map((message) => message.role).lastIndexOf("assistant");
+  const lastAnswer = messages[lastAnswerIndex];
 
   return (
     <div className={cn("relative flex-1 min-h-0 flex flex-col", className)}>
@@ -105,11 +129,11 @@ export function ChatThread({
         onScroll={onScroll}
         className={cn(
           "flex-1 min-h-0 overflow-y-auto overflow-x-hidden",
-          compact ? "px-2.5 py-2 space-y-3" : "px-4 py-3.5 space-y-4",
+          compact ? "px-2.5 py-2 space-y-3" : "px-1 py-4 space-y-5",
         )}
       >
         {isEmpty ? (
-          <EmptyState
+          emptyState ?? <EmptyState
             icon={<MessagesSquare className="w-5 h-5" />}
             title={emptyTitle ?? t("ui.chat_engine.ready_title", "Bereit für Instruktionen")}
             description={
@@ -121,19 +145,27 @@ export function ChatThread({
             }
           />
         ) : (
-          messages.map((message) => (
-            <ChatMessageBubble
-              key={message.id}
-              message={message}
-              counterpartName={counterpartName}
-              counterpartAvatar={counterpartAvatar}
-              compact={compact}
-              onRetry={onRetry}
-              onSpeak={onSpeakMessage}
-              onEdit={onEditMessage}
-              onResend={onResendMessage}
-            />
-          ))
+          items.map((item) =>
+            item.kind === "notes" ? (
+              <SystemNotes key={item.notes[0]?.id} notes={item.notes} />
+            ) : (
+              <ChatMessageBubble
+                key={item.message.id}
+                message={item.message}
+                counterpartName={counterpartName}
+                counterpartAvatar={counterpartAvatar}
+                compact={compact}
+                isLast={item.message.id === lastAnswer?.id}
+                answered={messages.indexOf(item.message) < lastAnswerIndex}
+                onRetry={onRetry}
+                onSpeak={onSpeakMessage}
+                onEdit={onEditMessage}
+                onResend={onResendMessage}
+                onCreateTask={onCreateTask}
+                resolvePerson={resolvePerson}
+              />
+            ),
+          )
         )}
       </div>
 

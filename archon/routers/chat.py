@@ -70,6 +70,7 @@ from archon.routers._chat_turn import _warn_price_lookup_once as _warn_price_loo
 from archon.routers._profile_lock import ensure_unlocked
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
+from archon.services.chat_shelf import apply_shelf, delete_session, set_archived
 
 # F2: explizite Re-Exports (as-Selbstalias gegen F401). isort haelt
 # as-Importe in getrennten Statements (combine-as-imports=false).
@@ -107,7 +108,7 @@ def api_get_chat_sessions(profile_id: Optional[str] = None):
     Unterstützt strikte Filterung nach profile_id und bindet profil-spezifische Datenbanken (wie telegram_bot) nahtlos ein.
     """
     try:
-        raw_sessions = _db_get_sessions(profile_id)
+        raw_sessions = apply_shelf(_db_get_sessions(profile_id))
 
         # Sortiere nach Aktualität
         sorted_sessions = sorted(
@@ -331,6 +332,28 @@ def api_rename_chat_session(request: Request, session_id: str, req: RenameSessio
     except Exception as e:
         logger.error(f"[Chat Rename] Fehler beim Umbenennen von {session_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+class ArchiveSessionRequest(BaseModel):
+    archived: bool
+
+
+@router.post("/api/chat/sessions/{session_id}/archive")
+def api_archive_chat_session(request: Request, session_id: str, req: ArchiveSessionRequest):
+    """Legt einen Chat ins Archiv oder holt ihn zurück."""
+    require_admin_or_503(request)
+    set_archived(session_id, req.archived)
+    return {"status": "success", "session_id": session_id, "archived": req.archived}
+
+
+@router.delete("/api/chat/sessions/{session_id}")
+def api_delete_chat_session(request: Request, session_id: str):
+    """Löscht Nachrichten und Titel eines Chats; die Verbrauchszahlen bleiben."""
+    require_admin_or_503(request)
+    if not delete_session(session_id):
+        raise HTTPException(status_code=404, detail={"code": "chat_session_not_found", "params": {}})
+    logger.info(f"[Chat Delete] Session {session_id} geleert")
+    return {"status": "success", "session_id": session_id}
 
 
 @router.get("/api/chat/quarantine")

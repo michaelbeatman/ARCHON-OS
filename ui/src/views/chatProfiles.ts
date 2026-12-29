@@ -3,7 +3,18 @@
  * /api/hermes/profiles ist ~1 MB (72 Profile mit vollem Prompt, bis ~25 s Antwort)
  * — EINMAL laden und cachen, nicht pro Wrapper/Tick.
  */
-import type { ChatProfile } from "./ChatCore";
+export type ChatProfile = {
+  id: string;
+  person_name?: string;
+  name?: string;
+  category?: string;
+  description?: string;
+  avatar_url?: string;
+  avatar?: string;
+  provider?: string;
+  model?: string;
+  soul_mode?: string;
+};
 
 let cache: ChatProfile[] | null = null;
 let lade: Promise<ChatProfile[]> | null = null;

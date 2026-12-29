@@ -4,12 +4,15 @@ import { apiFetch, type AgentProfile } from "@/lib/api";
 import {
   isAbort,
   toChatError,
+  toggleSpeech,
   type ChatAttachment,
+  type ChatContext,
   type ChatError,
   type ChatMessage,
   type ChatProfileOption,
 } from "@/components/chat";
 import { runStreamTurn } from "@/views/chat/chatStream";
+import { compactSession, fetchContext, fetchPrices, lookupPrice, type PriceEntry } from "@/views/chat/chatExtras";
 import { mapStoredMessages } from "@/views/chat/contracts";
 import { inferProviderFromModel } from "@/views/chat/useMasterChat";
 import {
@@ -19,6 +22,7 @@ import {
   PROVIDERS_API,
   chatMessagesApi,
   chatRenameApi,
+  profileSoulModeApi,
   type ChatMode,
   type ChatSessionItem,
   type ChatSessionsResponse,
@@ -126,6 +130,17 @@ export interface ProfileChatController {
   speakMessage: (message: ChatMessage) => void;
   optimizePrompt: (text: string) => Promise<{ text: string; fallback?: boolean }>;
   profileOption: ChatProfileOption | null;
+  /** Effektives Modell und Anbieter dieses Chats (Auswahl oder Profil). */
+  modelId: string;
+  providerId: string;
+  soulMode: string;
+  selectSoul: (value: string) => Promise<void>;
+  context: ChatContext | null;
+  compactContext: () => Promise<void>;
+  prices: { input?: number; output?: number };
+  /** Bisherige Kosten der offenen Sitzung; `null` ohne gespeicherte Sitzung. */
+  sessionCost: number | null;
+  refreshCosts: () => Promise<void>;
 }
 
 const EMPTY_CONVERSATION: ProfileConversation = { messages: [], noticeDismissed: false, sessionId: null };
@@ -295,6 +310,7 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
     (sessionId: string) => {
       if (!profileId || !sessionId) return;
       abortRef.current?.abort();
+      lastTurnRef.current = null;
       patch(profileId, (c) => ({ ...c, sessionId, messages: [] }));
       void (async () => {
         try {
@@ -467,9 +483,19 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
   );
 
   const retryLast = useCallback(() => {
-    const last = lastTurnRef.current;
     const id = profileId;
-    if (!last || !id || pendingIdRef.current !== null) return;
+    if (!id || pendingIdRef.current !== null) return;
+    const last = lastTurnRef.current;
+    if (!last) {
+      // Geladener Chat: die letzte Nachricht noch einmal stellen.
+      const shown = byProfile[id]?.messages ?? [];
+      const index = shown.map((message) => message.role).lastIndexOf("user");
+      const question = shown[index]?.content;
+      if (!question) return;
+      patch(id, (current) => ({ ...current, messages: current.messages.slice(0, index) }));
+      send({ text: question, attachments: [] });
+      return;
+    }
     pendingIdRef.current = id;
     setPendingFor(id);
     setErrorFor(null);
@@ -485,7 +511,7 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
     });
     const sessionId = byProfile[id]?.sessionId ?? null;
     void runTurn(id, last.outbound, assistantId, sessionId === null, sessionId);
-  }, [byProfile, patch, profileId, runTurn]);
+  }, [byProfile, patch, profileId, runTurn, send]);
 
   const resendMessage = useCallback(
     (message: ChatMessage) => {
@@ -499,24 +525,78 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
     setComposerInject({ text: message.content, nonce: Date.now() });
   }, []);
 
-  const speakMessage = useCallback((message: ChatMessage) => {
-    try {
-      const synth = window.speechSynthesis;
-      if (!synth) {
-        setErrorFor({
-          id: profileId,
-          error: { kind: "invalid", status: 0, message: "Vorlesen wird von diesem Browser nicht unterstützt." },
-        });
-        return;
+  const speakMessage = useCallback(
+    (message: ChatMessage) => {
+      if (toggleSpeech(message.content)) return;
+      setErrorFor({
+        id: profileId,
+        error: { kind: "invalid", status: 0, message: "Vorlesen wird von diesem Browser nicht unterstützt." },
+      });
+    },
+    [profileId],
+  );
+
+  /* ------------------------------------------- SOUL, Kontext und Kosten */
+
+  const [soulOverride, setSoulOverride] = useState<{ id: string; mode: string } | null>(null);
+  const [context, setContext] = useState<ChatContext | null>(null);
+  const [priceMap, setPriceMap] = useState<Record<string, PriceEntry>>({});
+
+  const note = useCallback(
+    (text: string) =>
+      patch(profileId, (current) => ({
+        ...current,
+        messages: [...current.messages, { id: nextId("sys"), role: "system", content: text, createdAt: Date.now() }],
+      })),
+    [patch, profileId],
+  );
+
+  const stored = profile?.soul_mode === "full" || profile?.soul_mode === "pro" ? profile.soul_mode : "standard";
+  const soulMode = soulOverride?.id === profileId ? soulOverride.mode : stored;
+
+  const selectSoul = useCallback(
+    async (value: string) => {
+      setSoulOverride({ id: profileId, mode: value });
+      try {
+        await apiFetch(profileSoulModeApi(profileId), { method: "POST", body: { soul_mode: value }, timeoutMs: 20_000 });
+        window.dispatchEvent(new CustomEvent("archon:profiles-changed"));
+      } catch (thrown) {
+        setSoulOverride(null);
+        note(`SOUL-Stufe nicht gespeichert: ${toChatError(thrown).message}`);
       }
-      synth.cancel();
-      const utterance = new SpeechSynthesisUtterance(message.content);
-      utterance.lang = "de-DE";
-      synth.speak(utterance);
-    } catch {
-      /* TTS ist Komfort — kein Fehlerpfad nötig */
-    }
-  }, [profileId]);
+    },
+    [note, profileId],
+  );
+
+  const pending = pendingFor === profileId;
+  const loadContext = useCallback(async () => {
+    const next = await fetchContext(activeSessionId);
+    if (aliveRef.current && next) setContext(next);
+  }, [activeSessionId]);
+
+  // Nach jeder Antwort neu messen.
+  useEffect(() => {
+    if (!pending) void loadContext();
+  }, [loadContext, pending]);
+
+  useEffect(() => {
+    void fetchPrices().then((map) => {
+      if (aliveRef.current && map) setPriceMap(map);
+    });
+  }, []);
+
+  const compactContext = useCallback(async () => {
+    note(await compactSession(activeSessionId));
+    await loadContext();
+  }, [activeSessionId, loadContext, note]);
+
+  const refreshCosts = useCallback(async () => {
+    const [map] = await Promise.all([fetchPrices(true), loadSessions(profileId), loadContext()]);
+    if (map) setPriceMap(map);
+    else note("Die Preisliste ist gerade nicht erreichbar.");
+  }, [loadContext, loadSessions, note, profileId]);
+
+  const modelId = modelOverride ?? profile?.model ?? "";
 
   const optimizePrompt = useCallback(
     async (text: string): Promise<{ text: string; fallback?: boolean }> => {
@@ -590,7 +670,7 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
   return {
     messages: conversation.messages,
     noticeDismissed: conversation.noticeDismissed,
-    pending: pendingFor === profileId,
+    pending,
     uploading,
     error,
     sessions,
@@ -633,5 +713,14 @@ export function useProfileChat(profile: AgentProfile | null): ProfileChatControl
     speakMessage,
     optimizePrompt,
     profileOption,
+    modelId,
+    providerId: providerOverride ?? profile?.provider ?? "omniroute",
+    soulMode,
+    selectSoul,
+    context,
+    compactContext,
+    prices: lookupPrice(priceMap, modelId) ?? {},
+    sessionCost: sessions.find((session) => session.id === activeSessionId)?.estimated_cost_usd ?? null,
+    refreshCosts,
   };
 }

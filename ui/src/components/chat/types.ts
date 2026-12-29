@@ -53,12 +53,6 @@ export interface ChatMessage {
   notices?: string[];
 }
 
-/** One selectable LLM. `id` is the value posted as `model`. */
-export interface ChatModelOption {
-  id: string;
-  label?: string;
-}
-
 /** One selectable agent profile. `id` is the value posted as `agent_id`. */
 export interface ChatProfileOption {
   id: string;
@@ -117,8 +111,6 @@ export interface ChatPanelProps {
   lockedProfileId?: string;
   /** Shows the upload button. Defaults to `false`. */
   allowUpload?: boolean;
-  /** Shows the profile/model pickers. Defaults to `false`. */
-  allowModelPicker?: boolean;
   placeholder?: string;
   /** Text shown when `messages` is empty. */
   emptyTitle?: string;
@@ -132,11 +124,19 @@ export interface ChatPanelProps {
 
   /** Profile options for the picker. */
   profiles?: ReadonlyArray<ChatProfileOption>;
-  models?: ReadonlyArray<ChatModelOption>;
   profileId?: string;
-  modelId?: string;
-  onProfileChange?: (profileId: string) => void;
-  onModelChange?: (modelId: string) => void;
+
+  /** „Aufgabe daraus machen“ an jeder Antwort. */
+  onCreateTask?: (message: ChatMessage) => void;
+  /** Name und Bild zu einer Agenten-ID, für Übergabe-Karten. */
+  resolvePerson?: (id: string) => { name: string; avatarUrl?: string | null } | null;
+  onPromptStudio?: () => void;
+  /** Modell-Knopf im Eingabefeld. */
+  modelControl?: React.ReactNode;
+  /** Zeile unter dem Eingabefeld, z. B. Kosten. */
+  footer?: React.ReactNode;
+  /** Ersetzt den Standardhinweis im leeren Chat. */
+  emptyState?: React.ReactNode;
 
   /** Extra content rendered between banner and thread (e.g. KPI strip). */
   header?: React.ReactNode;

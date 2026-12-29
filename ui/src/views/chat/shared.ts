@@ -101,35 +101,20 @@ export type ChatSessionItem = ChatSessionSummary;
 
 export type ChatDataKey = "sessions" | "messages" | "profiles" | "models";
 
-export type SessionFilter = "all" | "master" | "telegram" | "quickchat" | "task" | "agent" | "boardroom";
-
-export const SESSION_FILTERS: ReadonlyArray<{ id: SessionFilter; labelKey: string; fallback: string }> = [
-  { id: "all", labelKey: "ui.chat.filter_all", fallback: "Alle" },
-  { id: "master", labelKey: "view.master_chat.tab_agents", fallback: "Master" },
-  { id: "agent", labelKey: "ui.chat.filter_agent", fallback: "Agenten" },
-  { id: "telegram", labelKey: "ui.chat.filter_telegram", fallback: "Telegram" },
-  { id: "quickchat", labelKey: "ui.chat.filter_quickchat", fallback: "Quick-Chat" },
-];
-
-/** Chip tone per server-classified `chat_type`. */
-export function sessionTypeTone(
-  type: string | null | undefined,
-): "neutral" | "accent" | "info" | "warning" | "success" {
-  switch ((type ?? "").toLowerCase()) {
-    case "master":
-      return "accent";
-    case "telegram":
-      return "info";
-    case "quickchat":
-      return "success";
-    case "task":
-      return "warning";
-    case "boardroom":
-      return "info";
-    default:
-      return "neutral";
-  }
+/** Aufgabenläufe und Board-Runden entstehen von selbst, sie stehen unter „Läufe“. */
+export function isAutomaticRun(session: ChatSessionItem): boolean {
+  return session.id.startsWith("task_") || ["task", "boardroom"].includes((session.chat_type ?? "").toLowerCase());
 }
+
+export const CHAT_TYPE_LABELS: Record<string, string> = {
+  master: "Master Chat",
+  agent: "Agent",
+  group: "Gruppe",
+  telegram: "Telegram",
+  quickchat: "Quick-Chat",
+  task: "Aufgabe",
+  boardroom: "Boardroom",
+};
 
 /** Readable session title with the same fallback chain the legacy UI uses. */
 export function sessionTitle(session: ChatSessionItem, fallback: string): string {

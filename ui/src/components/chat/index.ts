@@ -9,6 +9,9 @@ export { ChatThread } from "./ChatThread";
 export { ChatComposer } from "./ChatComposer";
 export { ChatMessageBubble, ChatErrorBanner } from "./ChatMessageBubble";
 
+export { ChatCostLine, ContextBar, ModelMenu, ModeSwitch, SoulSwitch, type ChatContext, type ChatRunMode } from "./ChatChrome";
+export { toggleSpeech } from "./speak";
+
 export {
   isAbort,
   toChatError,
@@ -38,7 +41,6 @@ export type {
   ChatComposerChange,
   ChatMessage,
   ChatMessageMeta,
-  ChatModelOption,
   ChatPanelProps,
   ChatProfileOption,
   ChatRole,

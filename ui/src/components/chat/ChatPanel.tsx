@@ -26,7 +26,6 @@ export function ChatPanel({
   compact = false,
   lockedProfileId,
   allowUpload = false,
-  allowModelPicker = false,
   placeholder,
   emptyTitle,
   emptyDescription,
@@ -34,14 +33,16 @@ export function ChatPanel({
   uploading = false,
   uploadAccept = ".pdf,.txt,.csv,.md,.json,.png,.jpg,.jpeg,.webp",
   profiles,
-  models,
   profileId,
-  modelId,
-  onProfileChange,
-  onModelChange,
   onSpeakMessage,
   onEditMessage,
   onResendMessage,
+  onCreateTask,
+  resolvePerson,
+  onPromptStudio,
+  modelControl,
+  footer,
+  emptyState,
   allowDictation,
   promptChips,
   onOptimizePrompt,
@@ -97,14 +98,14 @@ export function ChatPanel({
   return (
     <div
       className={cn(
-        "flex flex-col min-h-0 min-w-0 flex-1 bg-[var(--surface-canvas)]",
+        "flex flex-col min-h-0 min-w-0 flex-1",
         className,
       )}
     >
       {header}
 
       {(activeError || onDismissError) && activeError && (
-        <div className={compact ? "px-2.5 pt-2" : "px-4 pt-3"}>
+        <div className={"pt-2"}>
           <ChatErrorBanner
             error={activeError}
             onDismiss={() => {
@@ -125,6 +126,9 @@ export function ChatPanel({
         onSpeakMessage={onSpeakMessage}
         onEditMessage={onEditMessage}
         onResendMessage={onResendMessage}
+        onCreateTask={onCreateTask}
+        resolvePerson={resolvePerson}
+        emptyState={emptyState}
         emptyTitle={emptyTitle}
         emptyDescription={emptyDescription}
       />
@@ -141,19 +145,14 @@ export function ChatPanel({
         uploadAccept={uploadAccept}
         attachments={attachments}
         onRemoveAttachment={removeAttachment}
-        allowModelPicker={allowModelPicker}
-        lockedProfileId={lockedProfileId}
-        profiles={profiles}
-        models={models}
-        profileId={profileId}
-        modelId={modelId}
-        onProfileChange={onProfileChange}
-        onModelChange={onModelChange}
         allowDictation={allowDictation}
         promptChips={promptChips}
         onOptimizePrompt={onOptimizePrompt}
         composerTextInject={composerTextInject}
+        onPromptStudio={onPromptStudio}
+        modelControl={modelControl}
       />
+      {footer}
     </div>
   );
 }

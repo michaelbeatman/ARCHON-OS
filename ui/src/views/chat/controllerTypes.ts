@@ -1,26 +1,17 @@
-import type { ChatProfile } from "@/views/ChatCore";
+import type { ChatProfile } from "@/views/chatProfiles";
 import type {
   ChatAttachment,
+  ChatContext,
   ChatError,
   ChatMessage,
 } from "@/components/chat";
 
 import type { ChatMode, ChatSessionItem } from "./shared";
 
-/** Kontext-Status der aktiven Sitzung (`GET /api/chat/context-status`). */
-export interface ChatContextState {
-  percent: number | null;
-  usedTokens?: number | null;
-  maxTokens?: number | null;
-  messageCount?: number | null;
-  error?: string | null;
-}
-
 /**
  * The controller surface handed to the view (Paket 4b: volle Parität mit
  * dem früheren `MasterChatCore` — Provider-/Modell-Overrides mit Preisen,
- * SOUL pro Profil, Quarantäne, Kontext/Kompakt, Prompt-Optimize,
- * Anhang-Queue, Inbox-Brücke).
+ * SOUL pro Profil, Quarantäne, Kontext/Kompakt, Prompt-Optimize, Inbox-Brücke).
  */
 export interface MasterChatController {
   sessions: ChatSessionItem[];
@@ -45,8 +36,7 @@ export interface MasterChatController {
   prices: { input?: number; output?: number };
   soulMode: string;
   quarantined: boolean;
-  ctx: ChatContextState | null;
-  pendingAttachments: ChatAttachment[];
+  ctx: ChatContext | null;
   reasoning: string;
 
   error: ChatError | null;
@@ -55,10 +45,13 @@ export interface MasterChatController {
   selectSession: (sessionId: string) => void;
   startNewSession: () => void;
   renameSession: (sessionId: string, title: string) => Promise<boolean>;
+  /** Ins Archiv legen oder zurückholen. */
+  archiveSession: (sessionId: string, archived: boolean) => Promise<void>;
+  /** Nachrichten endgültig löschen. */
+  removeSession: (sessionId: string) => Promise<void>;
   sendMessage: (text: string, attachments?: ChatAttachment[]) => Promise<void>;
   abort: () => void;
   uploadFile: (file: File) => Promise<ChatAttachment | null>;
-  attachFile: (file: File) => Promise<void>;
   setProfileId: (id: string) => void;
   setModelId: (id: string) => void;
   selectProvider: (provider: string) => void;

@@ -147,6 +147,7 @@ export interface ChatSessionSummary {
   last_activity_at_formatted?: string | null;
   /** Serverseitig klassifiziert: quickchat | telegram | master | boardroom | task | agent */
   chat_type?: string | null;
+  archived?: boolean;
 }
 
 

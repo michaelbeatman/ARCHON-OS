@@ -13,7 +13,14 @@ import { assigneeLabel, formatMoment, taskTitle } from "@/views/operations/forma
 import { type TFn } from "@/views/operations/shared";
 import { TaskComposer } from "@/views/operations/TaskComposer";
 import { TaskHistory } from "@/views/operations/TaskHistory";
-import { QualityReviewBlock } from "@/views/operations/TaskDetailParts";
+import { TaskDetailArchive } from "@/views/operations/TaskDetailArchive";
+import { useChatResult } from "@/views/operations/TaskDetailChatFallback";
+import { TaskDetailDecision } from "@/views/operations/TaskDetailDecision";
+import { FeedbackStatus } from "@/views/operations/TaskDetailFeedback";
+import { TaskDetailGovernance } from "@/views/operations/TaskDetailGovernance";
+import { isArchivedStatus, type TaskMetaPatch } from "@/views/operations/TaskDetailModel";
+import { TaskDetailProject } from "@/views/operations/TaskDetailProject";
+import { TaskDetailQualityGate } from "@/views/operations/TaskDetailQualityGate";
 import { statusLabel, TaskProperties } from "@/views/operations/TaskProperties";
 import { VoiceOverStudioModal } from "@/views/operations/VoiceOverStudioModal";
 import { WorkflowScriptReview } from "@/views/operations/WorkflowScriptReview";
@@ -36,7 +43,7 @@ export interface TaskDetailDrawerProps {
   onRework: (task: KanbanTask, text: string) => Promise<boolean>;
   onRate: (task: KanbanTask, good: boolean, correction: string) => Promise<boolean>;
   onEdit: (changes: Record<string, unknown>) => Promise<boolean>;
-  onMeta: (meta: { due?: string; clear_due?: boolean; tags?: string[] }) => void;
+  onMeta: (meta: TaskMetaPatch) => void;
   onCopy: (task: KanbanTask) => void;
   onQualityReview: () => void;
   onApprove: (taskId: string) => void;
@@ -72,11 +79,16 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
 
   const rec = (task ?? {}) as Record<string, unknown>;
   const status = String(task?.status ?? "todo").trim().toLowerCase();
+  const archived = isArchivedStatus(status);
   const deliverable = String(rec.result ?? rec.output ?? rec.deliverable ?? rec.last_error ?? "").trim();
-  const isWorkflowGate = String(task?.decision?.typ ?? "") === "workflow_hitl_gate";
-  const decisionStatus = String(task?.decision?.status ?? "offen").trim().toLowerCase();
-  const openGate = isWorkflowGate && decisionStatus === "offen";
-  const canDecide = isWorkflowGate ? openGate : status !== "done" && status !== "archived";
+  const decision = task?.decision && typeof task.decision === "object" ? (task.decision as Record<string, unknown>) : null;
+  const isWorkflowGate = String(decision?.typ ?? "") === "workflow_hitl_gate";
+  const chatFallback = useChatResult(task, !deliverable && Boolean(task) && !archived && !isWorkflowGate);
+  const resultText = deliverable || chatFallback || "";
+  const decisionStatus = String(decision?.status ?? "offen").trim().toLowerCase();
+  const decisionOpen = Boolean(decision) && decisionStatus === "offen";
+  const openGate = isWorkflowGate && decisionOpen;
+  const canDecide = decision ? decisionOpen : status !== "done" && status !== "archived";
   const name = task ? assigneeLabel(task, t) : "";
   const cost = Number(task?.cost ?? 0);
 
@@ -140,42 +152,63 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
             ) : (
               <div className="grid grid-cols-1 gap-7 pt-3 pb-4 md:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex min-w-0 flex-col gap-4">
+                  <TaskDetailArchive task={task} />
                   {isWorkflowGate && detail?.workflow_gate_context ? <WorkflowScriptReview gateContext={detail.workflow_gate_context} /> : null}
-                  <Brief task={task} locked={isWorkflowGate || status === "in_progress"} busy={busy} onEdit={props.onEdit} />
+                  <Brief
+                    task={task}
+                    locked={isWorkflowGate || status === "in_progress" || archived}
+                    busy={busy}
+                    onEdit={props.onEdit}
+                  />
+                  {decision ? <TaskDetailDecision taskId={taskId} decision={decision} /> : null}
                   <Subtasks items={(detail?.subtasks ?? []) as Array<Record<string, unknown>>} />
                   <WorkflowOffer deliverable={deliverable} busy={busy} onAccepted={() => props.onStatusChange("done")} />
-                  {deliverable ? (
+                  {resultText ? (
                     <Result
-                      text={deliverable}
+                      taskId={taskId}
+                      text={resultText}
+                      sourceNote={!deliverable && chatFallback ? "Ergebnis aus zugehöriger Chat-Session" : undefined}
                       busy={busy}
-                      ratable={!isWorkflowGate}
+                      ratable={!isWorkflowGate && !archived}
                       onGood={() => props.onRate(task, true, "")}
                       onBad={(correction) => props.onRate(task, false, correction)}
                       onRework={() => setComposerFocus((n) => n + 1)}
                     />
                   ) : null}
-                  {task.quality_review ? (
-                    <section>
-                      <h3 className="mb-1.5 text-[13px] font-semibold">Zweitprüfung</h3>
-                      <QualityReviewBlock review={task.quality_review} t={t} />
-                    </section>
-                  ) : null}
+                  <TaskDetailProject taskId={taskId} obsidian={String(task.obsidian ?? "")} />
+                  <TaskDetailQualityGate
+                    taskId={taskId}
+                    task={task}
+                    busy={busy}
+                    t={t}
+                    onReview={props.onQualityReview}
+                    onRefresh={() => props.onMeta({})}
+                  />
                   <TaskHistory comments={detail?.comments ?? []} events={detail?.events ?? []} agentName={name} />
                 </div>
-                <TaskProperties
-                  task={task}
-                  status={status}
-                  profiles={props.profiles}
-                  busy={busy}
-                  locked={isWorkflowGate}
-                  t={t}
-                  onEdit={(changes) => void props.onEdit(changes)}
-                  onMeta={props.onMeta}
-                  onStatusChange={props.onStatusChange}
-                  onRetry={() => props.onHitl(taskId, "retry")}
-                  onReview={props.onQualityReview}
-                  onVoiceOver={() => setVoOpen(true)}
-                />
+                <div className="flex min-w-0 flex-col gap-4">
+                  <TaskProperties
+                    task={task}
+                    status={status}
+                    profiles={props.profiles}
+                    busy={busy}
+                    locked={isWorkflowGate || archived}
+                    t={t}
+                    onEdit={(changes) => void props.onEdit(changes)}
+                    onMeta={props.onMeta}
+                    onStatusChange={props.onStatusChange}
+                    onRetry={() => props.onHitl(taskId, "retry")}
+                    onReview={props.onQualityReview}
+                    onVoiceOver={() => setVoOpen(true)}
+                  />
+                  <TaskDetailGovernance
+                    key={`gov-${taskId}-${String(task.soul_mode ?? "")}-${String(task.reasoning_effort ?? "")}-${String(task.tool_preset ?? "")}-${String(task.token_budget ?? "")}-${task.require_hitl ? "1" : "0"}`}
+                    task={task}
+                    busy={busy}
+                    disabled={isWorkflowGate || archived}
+                    onMeta={props.onMeta}
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -187,16 +220,18 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
                   {error}
                 </p>
               ) : null}
-              <TaskComposer
-                name={name}
-                busy={busy}
-                canRework={!isWorkflowGate && !task.decision && status !== "in_progress"}
-                focusSignal={composerFocus}
-                onComment={props.onComment}
-                onRework={(text) => props.onRework(task, text)}
-              />
+              {archived ? null : (
+                <TaskComposer
+                  name={name}
+                  busy={busy}
+                  canRework={!isWorkflowGate && !task.decision && status !== "in_progress"}
+                  focusSignal={composerFocus}
+                  onComment={props.onComment}
+                  onRework={(text) => props.onRework(task, text)}
+                />
+              )}
               <footer className="flex flex-wrap items-center gap-2 pt-3">
-                {isWorkflowGate ? null : (
+                {isWorkflowGate || archived ? null : (
                   <Button variant="ghost" size="sm" disabled={busy} onClick={() => props.onArchive(taskId)}>
                     Archivieren
                   </Button>
@@ -204,13 +239,13 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
                 {openGate ? <span className="text-xs text-[var(--ds-text-muted)]">Freigeben setzt den Workflow fort, Ablehnen beendet den ganzen Lauf.</span> : null}
                 {canDecide ? (
                   <div className="ml-auto flex gap-2">
-                    <Button disabled={busy} onClick={() => (openGate ? setConfirmReject(true) : props.onHitl(taskId, "abort"))}>
+                    <Button disabled={busy} onClick={() => (decisionOpen ? setConfirmReject(true) : props.onHitl(taskId, "abort"))}>
                       Ablehnen
                     </Button>
                     <Button
                       variant="primary"
                       disabled={busy}
-                      onClick={() => (openGate && props.onDecide ? props.onDecide(taskId, "approve") : props.onApprove(taskId))}
+                      onClick={() => (decisionOpen && props.onDecide ? props.onDecide(taskId, "approve") : props.onApprove(taskId))}
                     >
                       Freigeben
                     </Button>
@@ -227,11 +262,16 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
         onClose={() => setConfirmReject(false)}
         onConfirm={() => {
           setConfirmReject(false);
-          props.onDecide?.(taskId, "reject");
+          if (decisionOpen) {
+            if (props.onDecide) props.onDecide(taskId, "reject");
+            else props.onHitl(taskId, "abort");
+          } else {
+            props.onHitl(taskId, "abort");
+          }
         }}
         title="Wirklich ablehnen?"
-        description="Ablehnen beendet den gesamten Workflow-Lauf."
-        confirmLabel="Ja, Lauf beenden"
+        description={openGate ? "Ablehnen beendet den gesamten Workflow-Lauf." : "Die Aufgabe wird abgelehnt."}
+        confirmLabel={openGate ? "Ja, Lauf beenden" : "Ja, ablehnen"}
         cancelLabel="Abbrechen"
       />
       <VoiceOverStudioModal
@@ -320,14 +360,18 @@ function Subtasks({ items }: { items: Array<Record<string, unknown>> }) {
 }
 
 function Result({
+  taskId,
   text,
+  sourceNote,
   busy,
   ratable,
   onGood,
   onBad,
   onRework,
 }: {
+  taskId: string;
   text: string;
+  sourceNote?: string;
   busy: boolean;
   ratable: boolean;
   onGood: () => Promise<boolean>;
@@ -341,6 +385,7 @@ function Result({
     <section className="rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)]">
       <div className="max-h-[340px] overflow-y-auto px-4 pt-3 pb-2">
         <h3 className="mb-1.5 text-[13px] font-semibold">Ergebnis</h3>
+        {sourceNote ? <p className="mb-1.5 text-xs text-[var(--ds-text-muted)]">{sourceNote}</p> : null}
         <MarkdownView text={text} className="text-[13px] text-[var(--ds-text-primary)]" />
       </div>
       {ratable ? (
@@ -355,8 +400,9 @@ function Result({
               ) : null}
             </p>
           ) : correction === null ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="flex-1 text-[13px] text-[var(--ds-text-muted)]">War das Ergebnis gut?</span>
+              <FeedbackStatus taskId={taskId} />
               <Button size="sm" disabled={busy} onClick={() => void onGood().then((ok) => ok && setRated("good"))}>
                 <ThumbsUp className="h-3.5 w-3.5" />
                 Ja

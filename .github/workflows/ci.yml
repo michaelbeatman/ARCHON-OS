@@ -350,6 +350,7 @@ jobs:
               ("ops.db", "tasks"),
               ("business.db", "deals"),
               ("memory.db", "learnings"),
+              ("agentic_memory.db", "learnings"),
               ("pb_data.db", "kontakte"),
           )
           with tempfile.TemporaryDirectory() as tmp:

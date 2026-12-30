@@ -31,10 +31,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Set, Optional
 
 # Httpx bevorzugen, Fallback auf urllib
+httpx: Any = None
 try:
-    import httpx
+    import httpx as _httpx
+    httpx = _httpx
 except ImportError:
-    httpx = None
+    pass
 
 
 # Embedding eines Buchkapitels dauert auf schwacher CPU mehrere Minuten.

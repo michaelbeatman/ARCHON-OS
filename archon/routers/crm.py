@@ -160,7 +160,6 @@ def api_crm_avatar(contact_id: str, filename: str):
     if any(sep in contact_id or sep in filename for sep in ("/", "\\")) or ".." in contact_id or ".." in filename:
         raise HTTPException(status_code=400, detail="Ungueltige Pfadparameter")
 
-    from archon.core.runtime import WORKSPACE_DIR
     from utils.path_jail import safe_filename, safe_path_within, PathJailError
 
     clean_cid = safe_filename(contact_id)

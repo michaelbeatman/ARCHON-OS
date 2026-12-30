@@ -11,6 +11,7 @@ import sys
 import json
 import logging
 import contextlib
+from typing import Any
 
 import requests
 
@@ -61,7 +62,7 @@ def pb_request(method, url, *, json_payload=None, headers=None, timeout=10):
     """
     tc = _trace_ctx()
     hdrs = dict(headers or {})
-    kwargs = {}
+    kwargs: dict[str, Any] = {}
     if json_payload is not None:
         traced = tc.inject_payload(json_payload) if tc is not None else dict(json_payload)
         # `inject_payload` setzt auch span_id/tracestate; das sind keine

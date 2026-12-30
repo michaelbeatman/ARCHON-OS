@@ -68,7 +68,7 @@ except ImportError:  # pragma: no cover - defensive fail-closed path
 _GUARD_ERROR_CODE = "SECURITY_GUARD_UNAVAILABLE"
 
 
-def scan_prompt_injection(text, **kwargs):  # type: ignore[misc]
+def scan_prompt_injection(text, **kwargs):
     if _SECURITY_GUARD_IMPORT_FAILED or _guard_scan is None:
         return {
             "verdict": "suspicious", "is_safe": False, "pattern_matches": [],
@@ -84,7 +84,7 @@ def scan_prompt_injection(text, **kwargs):  # type: ignore[misc]
         }
 
 
-def sanitize_injection_text(text):  # type: ignore[misc]
+def sanitize_injection_text(text):
     if _SECURITY_GUARD_IMPORT_FAILED or _guard_sanitize is None:
         return ""
     try:
@@ -94,7 +94,7 @@ def sanitize_injection_text(text):  # type: ignore[misc]
         return ""
 
 
-def validate_ai_output(task, result, **kwargs):  # type: ignore[misc]
+def validate_ai_output(task, result, **kwargs):
     if _SECURITY_GUARD_IMPORT_FAILED or _guard_validate is None:
         return {
             "score": 0, "recommendation": "UNVERIFIED", "passed": False,
@@ -375,7 +375,7 @@ def search_duckduckgo(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
                 if isinstance(topic, dict) and topic.get("Text") and _is_valid_http_url(topic.get("FirstURL")):
                     results.append({
                         "title": topic.get("Text")[:60] + "...",  # type: ignore[index]
-                        "snippet": sanitize_injection_text(topic.get("Text")),  # type: ignore[arg-type]
+                        "snippet": sanitize_injection_text(topic.get("Text")),
                         "url": topic.get("FirstURL"),
                         "source": "DuckDuckGo",
                         "domain": urlparse(topic.get("FirstURL")).netloc,

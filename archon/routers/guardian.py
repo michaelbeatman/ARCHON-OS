@@ -76,7 +76,6 @@ _GUARDIAN_STATS_CACHE: Dict[str, Any] = {}
 @router.get("/api/guardian/stats")
 def api_get_guardian_stats(timeframe: str = "all"):
     """Aggregiert Token-, Kosten- und Verlaufsstatistiken aller Profile aus SQLite state.db."""
-    import sqlite3, glob, datetime
 
     # D-21: Freier Query-Parameter -> unbeschaenkter Cache + Vollscan pro Miss.
     if timeframe not in _GUARDIAN_ALLOWED_TIMEFRAMES:
@@ -296,7 +295,7 @@ def api_get_guardian_stats(timeframe: str = "all"):
 @router.get("/api/guardian/config")
 def api_get_guardian_config():
     """Liest die aktuellen Wächter-Einstellungen und ALLE registrierten Plugins dynamisch aus."""
-    import yaml, glob
+    import yaml
     config_file = os.path.expanduser("~/.hermes/config.yaml")
     if not os.path.exists(config_file):
         config_file = HERMES_CONFIG_YAML

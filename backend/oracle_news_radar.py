@@ -76,7 +76,7 @@ class OracleNewsRadar:
 
     def fetch_hacker_news(self, limit: int = 25) -> List[Dict[str, Any]]:
         """Liest aktuelle Hacker News Top-Stories und filtert nach AI/Agenten/Tech."""
-        items = []
+        items: List[Dict[str, Any]] = []
         top_ids = self._fetch_url("https://hacker-news.firebaseio.com/v0/topstories.json")
         if not top_ids or not isinstance(top_ids, list):
             return items
@@ -111,7 +111,7 @@ class OracleNewsRadar:
 
     def fetch_huggingface_trending(self, limit: int = 10) -> List[Dict[str, Any]]:
         """Liest trending Modelle von Hugging Face Hub."""
-        items = []
+        items: List[Dict[str, Any]] = []
         models = self._fetch_url(f"https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit={limit}")
         if not models or not isinstance(models, list):
             return items
@@ -142,7 +142,7 @@ class OracleNewsRadar:
 
     def fetch_github_trending(self, limit: int = 8) -> List[Dict[str, Any]]:
         """Liest stark wachsende GitHub Repositories im Agentic- und LLM-Bereich."""
-        items = []
+        items: List[Dict[str, Any]] = []
         cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=30)).strftime("%Y-%m-%d")
         url = f"https://api.github.com/search/repositories?q=agentic+OR+llm+pushed:>{cutoff}&sort=stars&order=desc&per_page=12"
         data = self._fetch_url(url)

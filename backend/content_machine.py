@@ -150,7 +150,8 @@ def _load_content_asset_sync(asset_id: str, db_path: Optional[str] = None) -> Op
     # D08/HIGH-01: read-only + kurzer Timeout + close() im finally; nur via to_thread.
     import sqlite3
     from backend.db_paths import DB_BUSY_TIMEOUT_S, resolve_db
-    path = str(db_path or "business.db"); path = path if os.path.isabs(path) else resolve_db(path)
+    path = str(db_path or "business.db")
+    path = path if os.path.isabs(path) else resolve_db(path)
     conn = sqlite3.connect(f"file:{path.replace(os.sep, '/')}?mode=ro", uri=True, timeout=DB_BUSY_TIMEOUT_S)
     try:
         conn.row_factory = sqlite3.Row

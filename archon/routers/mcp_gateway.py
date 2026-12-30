@@ -250,7 +250,6 @@ async def mcp_sse_stream(request: Request):
     _authenticate_mcp_request(request)
     session_id = request.headers.get("mcp-session-id") or mcp_gateway.sessions.create()
     initial_tp = ""
-    trace_headers: Dict[str, str] = {}
 
     async def _event_generator():
         # M5: Trace-Kontext IM Generator oeffnen — der Kontext der

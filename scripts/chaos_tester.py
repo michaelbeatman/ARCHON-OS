@@ -762,6 +762,7 @@ class ArchonChaosTester:
         # 15-s-Recovery-SLA messen; fehlt er, ist der Gate failed.
         print("[3/4] Teste Container Recovery & Resilience...")
         target, target_reason = resolve_restart_target()
+        r_res: Dict[str, Any]
         if not target:
             r_res = {
                 "status": "failed",

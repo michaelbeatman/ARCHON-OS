@@ -629,15 +629,12 @@ def send_notification_push(
 
     auth_enabled = bool(auth_service.is_auth_enabled())
     subs = _load_target_subscriptions(user_id=user_id, device_id=device_id)
-    stats = {
+    stats: Dict[str, int] = {
         "sent": 0,
         "failed": 0,
         "pruned": 0,
         "skipped_expired": 0,
         "skipped_prefs": 0,
-        "blocked_zero_egress": False,
-        "suppressed_by_quiet_hours": False,
-        "reason": "",
     }
     pref_cache: Dict[str, Dict[str, Any]] = {}
 
@@ -688,7 +685,12 @@ def send_notification_push(
                     status_code,
                 )
 
-    return stats
+    return {
+        **stats,
+        "blocked_zero_egress": False,
+        "suppressed_by_quiet_hours": False,
+        "reason": "",
+    }
 
 
 def get_push_status(

@@ -38,7 +38,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Tuple
 
 import httpx
 
@@ -154,9 +154,9 @@ class _ClosingConn(sqlite3.Connection):
         super().__enter__()
         return self
 
-    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> Literal[False]:
         try:
-            super().__exit__(exc_type, exc_val, exc_tb)
+            return super().__exit__(exc_type, exc_val, exc_tb)
         finally:
             self.close()
 
@@ -632,7 +632,8 @@ def _sanitize_suggested_action(raw: Mapping[str, Any]) -> Optional[Dict[str, Any
     if action not in _ALLOWED_UI_ACTIONS:
         return None
     params: Dict[str, Any] = {}
-    src_params = raw.get("params") if isinstance(raw.get("params"), Mapping) else raw
+    nested_params = raw.get("params")
+    src_params = nested_params if isinstance(nested_params, Mapping) else raw
     for key in ("item_id", "task_id", "request_id", "agent_id", "message", "title", "screen"):
         val = src_params.get(key)
         if isinstance(val, str) and val.strip():

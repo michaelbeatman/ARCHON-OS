@@ -456,6 +456,21 @@ def fetch_task_details(task_id: str, deps: KanbanMetaDeps) -> Dict[str, Any]:
         )
         children = [dict(r) for r in cursor.fetchall()]
 
+        # Eine Blockier-Abhängigkeit ist keine übergeordnete Aufgabe.
+        if not task.get("parent_id"):
+            parent = cursor.execute(
+                """
+                SELECT l.parent_id FROM task_links l
+                JOIN tasks p ON p.id = l.parent_id
+                WHERE l.child_id = ? AND l.parent_id <> l.child_id
+                  AND COALESCE(l.kind, 'subtask') = 'subtask'
+                ORDER BY l.parent_id LIMIT 1
+                """,
+                (task_id,),
+            ).fetchone()
+            if parent:
+                task["parent_id"] = parent["parent_id"]
+
         res_payload: Dict[str, Any] = {
             "status": "success",
             "task": task,

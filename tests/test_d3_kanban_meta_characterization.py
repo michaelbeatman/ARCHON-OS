@@ -162,6 +162,33 @@ def test_d3_4_save_kanban_meta_wip_and_validation(monkeypatch: pytest.MonkeyPatc
     assert exc_due.value.status_code == 400
 
 
+def test_task_detail_parent_only_for_subtask_links(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    db_path = tmp_path / "parents.db"
+    _init_meta_kanban_db(db_path)
+    monkeypatch.setattr(ops_api, "_get_kanban_connection", _conn_factory(db_path))
+    monkeypatch.setattr(ops_api, "_load_kanban_meta", lambda: {"tasks": {}})
+    monkeypatch.setattr(ops_api, "_resolve_task_obsidian_rel", lambda *_a, **_kw: None)
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.executemany(
+            "INSERT INTO task_links (parent_id, child_id, kind) VALUES (?, ?, ?)",
+            [
+                ("t-arch", "t-blk", "blocks"),
+                ("t-done", "t-blk", "subtask"),
+                ("t-arch", "t-done", "blocks"),
+                ("t-done", "t-done", "subtask"),
+                ("missing", "t-arch", "subtask"),
+            ],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    assert ops_api.get_task_details("t-blk")["task"]["parent_id"] == "t-done"
+    assert not ops_api.get_task_details("t-done")["task"].get("parent_id")
+    assert not ops_api.get_task_details("t-arch")["task"].get("parent_id")
+
+
 def test_d3_4_kanban_stats_details_and_comments(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

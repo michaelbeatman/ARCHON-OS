@@ -10,7 +10,7 @@ import logging
 import re
 import threading
 from email.utils import parseaddr
-from typing import Any, Dict
+from typing import Any, Dict, TypedDict
 
 from backend.delegation_isolation import _load_profiles
 from backend.email_draft_engine import email_draft_engine
@@ -45,10 +45,19 @@ def _quote(text: str) -> str:
     return re.sub(r"</?\s*nachricht\s*>", "", text, flags=re.IGNORECASE)[:_MAX_SOURCE_CHARS]
 
 
+class _WriterRoute(TypedDict, total=False):
+    model: str
+    provider: str
+
+
 def _write(profile: Dict[str, Any], prompt: str) -> str:
     import core_dispatcher
 
-    route = {key: str(profile[key]) for key in ("model", "provider") if profile.get(key)}
+    route: _WriterRoute = {}
+    if profile.get("model"):
+        route["model"] = str(profile["model"])
+    if profile.get("provider"):
+        route["provider"] = str(profile["provider"])
     result = asyncio.run(core_dispatcher.dispatch_to_omniroute_or_container(
         agent_id=str(profile.get("id") or "default"),
         agent_name=str(profile.get("person_name") or profile.get("name") or "Archon"),

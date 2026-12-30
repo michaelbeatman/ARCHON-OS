@@ -283,7 +283,8 @@ def _gate_card_details(ref_id: str, who: str, exact_text: str, where: str) -> Tu
         if not isinstance(gate, dict):
             return who, exact_text, exact_is_code, where
         who = str(gate.get("requested_by") or who).strip()
-        payload = gate.get("payload") if isinstance(gate.get("payload"), dict) else {}
+        raw_payload = gate.get("payload")
+        payload = raw_payload if isinstance(raw_payload, dict) else {}
         if gate.get("kind") == "paket_installation" and payload.get("permission_id"):
             from backend.tool_permission_manager import ToolPermissionManager
 
@@ -309,7 +310,8 @@ def _card_details(task: Dict[str, Any], decision: Dict[str, Any]) -> Dict[str, A
 
     typ = str(decision.get("typ") or "").strip()
     ref_id = str(decision.get("ref_id") or "").strip()
-    extra = decision.get("extra") if isinstance(decision.get("extra"), dict) else {}
+    raw_extra = decision.get("extra")
+    extra = raw_extra if isinstance(raw_extra, dict) else {}
     who = str(decision.get("created_by") or extra.get("requested_by") or "").strip()
     exact_text = str(decision.get("body") or "").strip()
     exact_is_code = False

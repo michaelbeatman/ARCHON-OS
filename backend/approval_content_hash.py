@@ -51,7 +51,8 @@ def _lookup_install_proposal(permission_id: str) -> Dict[str, Any]:
 
 def content_hash_for_gate(gate: Mapping[str, Any]) -> str:
     """Pruefwert fuer ein Permission-Gate (config/permission_gates.json)."""
-    payload = gate.get("payload") if isinstance(gate.get("payload"), Mapping) else {}
+    raw_payload = gate.get("payload")
+    payload = raw_payload if isinstance(raw_payload, Mapping) else {}
     kind = str(gate.get("kind") or "").strip()
     install_info: Dict[str, Any] = {}
     if kind == "paket_installation":
@@ -103,7 +104,8 @@ def content_hash_for_decision(
     task_row: Optional[Mapping[str, Any]] = None,
 ) -> str:
     """Pruefwert fuer einen Decision-Block (Kanban / ForYou / Mission)."""
-    extra = dec.get("extra") if isinstance(dec.get("extra"), Mapping) else {}
+    raw_extra = dec.get("extra")
+    extra = raw_extra if isinstance(raw_extra, Mapping) else {}
     canonical: Dict[str, Any] = {
         "source": "decision",
         "task_id": str(task_id or "").strip(),

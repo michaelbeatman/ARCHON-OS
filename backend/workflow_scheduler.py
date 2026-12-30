@@ -1563,7 +1563,7 @@ def list_event_policies() -> List[Dict[str, Any]]:
         out: List[Dict[str, Any]] = []
         for src in EVENT_BUS_SOURCES:
             for tgt in EVENT_BUS_TARGETS:
-                out.append(saved.pop((src, tgt), None) or _default_policy_for(src, tgt))
+                out.append(saved.pop((src, tgt), {}) or _default_policy_for(src, tgt))
         # Eigene Regeln fuer weitere Quellen oder Ziele bleiben sichtbar.
         return out + list(saved.values())
     finally:

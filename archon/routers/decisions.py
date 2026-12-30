@@ -360,7 +360,7 @@ def _notify_registered_decision(
                 wf_id = str((wf_ctx or {}).get("workflow_id") or "")
                 _, _, node_id = str(ref_id).partition(":")
                 nodes = (get_workflow_template(wf_id) or {}).get("nodes") or []
-                node = next((n for n in nodes if str(n.get("id") or "") == node_id), {})
+                node: Dict[str, Any] = next((n for n in nodes if str(n.get("id") or "") == node_id), {})
                 if "abnehmen" in (node.get("user_actions") or []):
                     push_kind = "video"
                     push_cat = "video"

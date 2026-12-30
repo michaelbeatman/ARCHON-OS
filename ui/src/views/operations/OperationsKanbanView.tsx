@@ -369,6 +369,7 @@ export default function OperationsKanbanView() {
         error={controller.actionError?.message}
         t={t}
         onClose={controller.closeDetail}
+        onOpenTask={(taskId) => void controller.openDetail(taskId)}
         onStatusChange={(status) => {
           const id = controller.detailId;
           if (!id) return;

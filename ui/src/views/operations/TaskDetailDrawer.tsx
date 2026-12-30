@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Circle, Copy, ExternalLink, Pencil, ThumbsDown, ThumbsUp, Workflow, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, Copy, ExternalLink, Pencil, ThumbsDown, ThumbsUp, Workflow, X } from "lucide-react";
 import { Button, ConfirmDialog, Skeleton } from "@/components/ui";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import type { AgentProfile, KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
@@ -38,6 +38,7 @@ export interface TaskDetailDrawerProps {
   error?: string | null;
   t: TFn;
   onClose: () => void;
+  onOpenTask: (taskId: string) => void;
   onStatusChange: (status: string) => void;
   onComment: (body: string) => Promise<boolean>;
   onRework: (task: KanbanTask, text: string) => Promise<boolean>;
@@ -64,6 +65,7 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
   const [confirmReject, setConfirmReject] = useState(false);
   const [composerFocus, setComposerFocus] = useState(0);
   const task = detail?.task;
+  const parentId = task?.parent_id?.trim();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -116,6 +118,12 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
         >
           <header className="flex shrink-0 items-start gap-2 px-7 pt-5 pb-1.5">
             <div className="min-w-0 flex-1">
+              {parentId && parentId !== taskId ? (
+                <Button type="button" variant="ghost" size="sm" disabled={busy || loading} onClick={() => props.onOpenTask(parentId)}>
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Zurück zum Parent-Task
+                </Button>
+              ) : null}
               <h2 id="ops-task-heading" className="truncate text-[22px]! leading-tight font-medium! tracking-[-0.5px]">
                 {task ? taskTitle(task) : taskId}
               </h2>

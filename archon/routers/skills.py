@@ -19,7 +19,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query
 from archon.routers._rbac import require_admin_or_503
 from utils.path_jail import safe_filename, PathJailError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, RootModel, ValidationError
 
 from archon.core.paths import OPT_DATA_DIR
 from archon.core.runtime import APP_ROOT, DATA_DIR, MEMORY_DIR, WORKSPACE_DIR, add_ticker, logger
@@ -46,7 +46,6 @@ def configure(**deps: Any) -> None:
 import shutil
 
 from archon.routers._validated_body import (
-    PassthroughBody,
     StrictMcpExecuteBody,
     as_payload,
 )
@@ -516,8 +515,12 @@ def api_skills_rag_query(prompt: str):
     return _DEPS["skills_engine"].rag.query_knowledge_base(prompt)
 
 
+class RagStoreBody(RootModel[Dict[str, Any]]):
+    """Body fuer POST /api/v1/skills/rag/store: freie System-Metrik als Objekt."""
+
+
 @router.post("/api/v1/skills/rag/store")
-def api_skills_rag_store(request: Request, event_data: PassthroughBody = Body(...)):
+def api_skills_rag_store(request: Request, event_data: RagStoreBody = Body(...)):
     require_admin_or_503(request)
     event_payload = as_payload(event_data)
     if not _DEPS.get("skills_engine"):

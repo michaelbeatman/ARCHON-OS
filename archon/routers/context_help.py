@@ -1,4 +1,5 @@
 from fastapi import Depends as _ArchonDepends
+from pydantic import Field
 
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
@@ -17,9 +18,14 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, Body, HTTPException
 
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import TypedBody, as_payload
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["context-help"])
+
+
+class HelpAskBody(TypedBody):
+    view_id: str = Field(default="operations", max_length=128)
+    question: str = Field(default="", max_length=20_000)
 
 HELP_CONTEXT_DATA = {
     "operations": {
@@ -260,7 +266,7 @@ async def _load_support_profile_async(profile_id: str) -> Dict[str, Any]:
 
 
 @router.post("/api/help/ask")
-async def api_ask_help_assistant(payload: PassthroughBody = Body(...)):
+async def api_ask_help_assistant(payload: HelpAskBody = Body(...)):
     payload = as_payload(payload)  # type: ignore[assignment]
     view_id = payload.get("view_id", "operations")  # type: ignore[attr-defined]
     question = payload.get("question", "").strip()  # type: ignore[attr-defined]

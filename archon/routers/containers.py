@@ -22,7 +22,7 @@ import httpx
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.responses import Response as _HttpResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from archon.core.cache import ttl_cache
 from archon.core.config import config
@@ -52,9 +52,24 @@ def configure(**deps: Any) -> None:
     """Registriert Dependencies (z.B. detect_container_port, post_docker_container_action)."""
     _DEPS.update(deps)
 
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import PassthroughBody as PassthroughBody  # noqa: F401
+from archon.routers._validated_body import TypedBody, as_payload
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["containers"])
+
+
+class ContainerSettingsBody(TypedBody):
+    web_ui_url: Optional[str] = Field(default=None, max_length=2048)
+    web_ui_port: Optional[int] = Field(default=None, ge=1, le=65535)
+    dashboard_port: Optional[int] = Field(default=None, ge=1, le=65535)
+    model: Optional[str] = Field(default=None, max_length=256)
+    prompt: Optional[str] = Field(default=None, max_length=100_000)
+    system_prompt: Optional[str] = Field(default=None, max_length=100_000)
+
+
+class ContainerInjectBody(TypedBody):
+    model: str = Field(default="free-forever", max_length=256)
+    system_prompt: str = Field(default="", max_length=100_000)
 
 
 def _vault_config_path() -> str:
@@ -151,9 +166,9 @@ def get_container_settings(container_name: str):
 
 
 @router.post("/api/v1/container/settings")
-def save_container_settings(request: Request, container_name: str, config: PassthroughBody = Body(...)):
+def save_container_settings(request: Request, container_name: str, config: ContainerSettingsBody = Body(...)):
     require_admin_or_503(request)  # RBAC: Admin-Sache
-    config = as_payload(config)  # type: ignore[assignment]
+    config = as_payload(config, exclude_none=True)  # type: ignore[assignment]
     try:
         save_agent_config(container_name, config)  # type: ignore[arg-type]
     except Exception as exc:
@@ -499,7 +514,7 @@ def run_container_action(request: Request, req: ContainerActionRequest):
 
 
 @router.post("/api/v1/container/inject_config")
-async def inject_container_config(request: Request, container_name: str, config: PassthroughBody = Body(...)):
+async def inject_container_config(request: Request, container_name: str, config: ContainerInjectBody = Body(...)):
     require_admin_or_503(request)  # RBAC: Admin-Sache
     config = as_payload(config)  # type: ignore[assignment]
     ports_map = {

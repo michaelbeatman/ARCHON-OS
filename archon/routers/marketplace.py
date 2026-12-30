@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional, cast
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi import Depends as _ArchonDepends
+from pydantic import Field
 
 from archon.core.paths import HERMES_PROFILES_BASE, HERMES_PROFILES_DIR
 from archon.core.profiles import (
@@ -21,7 +22,8 @@ from archon.core.runtime import add_ticker, logger
 from archon.routers._profile_lock import ensure_id_unlocked
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import PassthroughBody as PassthroughBody  # noqa: F401
+from archon.routers._validated_body import TypedBody, as_payload
 
 _DEPS: Dict[str, Any] = {}
 
@@ -31,6 +33,19 @@ def configure(**deps: Any) -> None:
 
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["marketplace"])
+
+
+class MarketplaceAssignBody(TypedBody):
+    profile_id: str = Field(default="", max_length=128)
+    skill_name: Optional[str] = Field(default=None, max_length=128)
+    skill_id: Optional[str] = Field(default=None, max_length=128)
+
+
+class MarketplaceRecruitBody(TypedBody):
+    source: str = Field(default="fabric", max_length=64)
+    template_id: Optional[str] = Field(default=None, max_length=256)
+    id: Optional[str] = Field(default=None, max_length=256)
+    name: Optional[str] = Field(default=None, max_length=256)
 
 _MARKETPLACE_IMPORT_ERRORS: Dict[str, str] = {}
 
@@ -170,7 +185,7 @@ def api_get_skill_detail(source: str = Query(...), id: str = Query(...)):
 
 
 @router.post("/api/marketplace/skills/assign")
-def api_assign_skill_to_profile(request: Request, data: PassthroughBody = Body(...)):
+def api_assign_skill_to_profile(request: Request, data: MarketplaceAssignBody = Body(...)):
     require_admin_or_503(request)  # RBAC: Admin-Sache
     data_payload = as_payload(data)
     import re as _re
@@ -267,7 +282,7 @@ def api_assign_skill_to_profile(request: Request, data: PassthroughBody = Body(.
 
 
 @router.post("/api/marketplace/recruit")
-def api_marketplace_recruit(request: Request, data: PassthroughBody = Body(...)):
+def api_marketplace_recruit(request: Request, data: MarketplaceRecruitBody = Body(...)):
     require_admin_or_503(request)  # RBAC: Admin-Sache
     data_payload = as_payload(data)
     source = data_payload.get("source", "fabric")

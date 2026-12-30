@@ -10,11 +10,31 @@ import os
 from typing import Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
+from pydantic import Field
 
 logger = logging.getLogger("archon.routers.inbox_tools")
 
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import TypedBody, as_payload
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["inbox_tools"])
+
+
+class InboxWatcherConfigBody(TypedBody):
+    enabled: Optional[bool] = None
+    watch_folder: Optional[str] = Field(default=None, max_length=1024)
+    processed_folder: Optional[str] = Field(default=None, max_length=1024)
+    interval_seconds: Optional[int] = Field(default=None, ge=1, le=86_400)
+    auto_assignee: Optional[str] = Field(default=None, max_length=128)
+
+
+class ToolProposalCreateBody(TypedBody):
+    tool_name: str = Field(default="", max_length=256)
+    tool_type: str = Field(default="pip", max_length=64)
+    reason: str = Field(default="", max_length=20_000)
+    command: str = Field(default="", max_length=4_000)
+
+
+class ToolProposalResolveBody(TypedBody):
+    action: str = Field(default="grant", max_length=32)
 
 
 def _require_admin(request: Request):
@@ -36,9 +56,9 @@ def api_get_inbox_watcher_config():
 
 
 @router.post("/api/inbox-watcher/config")
-def api_save_inbox_watcher_config(request: Request, payload: PassthroughBody = Body(...)):
+def api_save_inbox_watcher_config(request: Request, payload: InboxWatcherConfigBody = Body(...)):
     _require_admin(request)
-    data = as_payload(payload)
+    data = as_payload(payload, exclude_none=True)
     from backend.inbox_watcher import get_inbox_config, save_inbox_config
 
     current = get_inbox_config()
@@ -70,7 +90,7 @@ def api_list_tool_proposals(status: Optional[str] = None):
 
 
 @router.post("/api/tools/proposals")
-def api_create_tool_proposal(request: Request, payload: PassthroughBody = Body(...)):
+def api_create_tool_proposal(request: Request, payload: ToolProposalCreateBody = Body(...)):
     _require_admin(request)
     data = as_payload(payload)
     from backend.tool_permission_manager import request_owner_approval, tool_permission_manager
@@ -90,7 +110,7 @@ def api_create_tool_proposal(request: Request, payload: PassthroughBody = Body(.
 
 
 @router.post("/api/tools/proposals/{permission_id}/resolve")
-def api_resolve_tool_proposal(request: Request, permission_id: str, payload: PassthroughBody = Body(...)):
+def api_resolve_tool_proposal(request: Request, permission_id: str, payload: ToolProposalResolveBody = Body(...)):
     _require_admin(request)
     data = as_payload(payload)
     from backend.tool_permission_manager import tool_permission_manager

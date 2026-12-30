@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, cast  # noqa: E402
 
 from fastapi import APIRouter, Body, File, HTTPException, Request, UploadFile  # noqa: E402
 from fastapi.responses import StreamingResponse  # noqa: E402
-from pydantic import BaseModel, Field  # noqa: E402
+from pydantic import BaseModel, Field, RootModel  # noqa: E402
 
 import core_dispatcher  # noqa: F401,E402
 from archon.core.runtime import (  # noqa: F401,E402
@@ -53,7 +53,7 @@ def configure(**deps: Any) -> None:
 from copy import deepcopy as _deepcopy  # noqa: E402
 
 from archon.routers import boardroom_desk as _desk  # noqa: E402
-from archon.routers._validated_body import PassthroughBody, as_payload  # noqa: E402
+from archon.routers._validated_body import as_payload  # noqa: E402
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
 
@@ -376,8 +376,12 @@ def api_get_boardroom_frameworks(lang: Optional[str] = None, request: Request = 
     return core_dispatcher.CATEGORIZED_FRAMEWORKS
 
 
+class BoardroomFrameworksBody(RootModel[Dict[str, Dict[str, Any]]]):
+    """Body fuer POST /api/boardroom/frameworks: Kategorie -> Name -> Prompt/Objekt."""
+
+
 @router.post("/api/boardroom/frameworks")
-def api_save_boardroom_frameworks(request: Request, frameworks: PassthroughBody = Body(...)):
+def api_save_boardroom_frameworks(request: Request, frameworks: BoardroomFrameworksBody = Body(...)):
     require_admin_or_503(request)  # RBAC: Admin-Sache
     frameworks = as_payload(frameworks)  # type: ignore[assignment]
     core_dispatcher.CATEGORIZED_FRAMEWORKS = frameworks  # type: ignore[assignment]

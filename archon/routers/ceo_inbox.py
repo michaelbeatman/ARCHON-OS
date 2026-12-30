@@ -8,15 +8,24 @@ Endpunkte verlangen eine verifizierte Admin-Session.
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Body, Depends as FastDepend, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import Depends as FastDepend
+from pydantic import Field
 
 from archon.routers._rbac import forbid_viewer_writes
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import TypedBody, as_payload
 from backend.ceo_inbox import count_messages, list_messages, submit_to_ceo
 
 router = APIRouter(dependencies=[FastDepend(forbid_viewer_writes)], tags=["ceo-inbox"])
+
+
+class CeoInboxSubmitBody(TypedBody):
+    source: str = Field(default="", max_length=200)
+    priority: str = Field(default="P2", max_length=16)
+    payload: Dict[str, Any] = Field(default_factory=dict)
+    trace_id: str = Field(default="", max_length=200)
 
 
 def _require_admin(request: Request) -> None:
@@ -26,7 +35,7 @@ def _require_admin(request: Request) -> None:
 
 
 @router.post("/api/ceo-inbox/submit", dependencies=[FastDepend(_require_admin)])
-def api_submit_to_ceo(body: PassthroughBody = Body(...)) -> dict:
+def api_submit_to_ceo(body: CeoInboxSubmitBody = Body(...)) -> dict:
     payload = as_payload(body)
     try:
         quittung = submit_to_ceo(

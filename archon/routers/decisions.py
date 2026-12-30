@@ -15,6 +15,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
 from fastapi.responses import JSONResponse
+from pydantic import Field
 
 from archon.core.constants import _DECISION_TYPEN
 from archon.core.permissions import (
@@ -61,7 +62,7 @@ from archon.routers._decision_steps import (
     _write_decision_receipt,
 )
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import TypedBody, as_payload
 from backend.tool_permission_manager import (
     GATE_KIND_INSTALL,
     ToolPermissionManager,
@@ -107,11 +108,30 @@ def _execute_gate(app_main: Any, kind: str, gate_id: str, payload: dict) -> str:
     return ""
 
 
+class PermissionGateDecisionBody(TypedBody):
+    """Body fuer POST /api/permission-gates/{gate_id}/decide."""
+
+    decision: str = Field(default="", max_length=32)
+    actor_proof: Optional[str] = Field(default=None, max_length=2048)
+    passkey_proof_token: Optional[str] = Field(default=None, max_length=512)
+
+
+class DecisionDecideBody(TypedBody):
+    """Body fuer POST /api/decisions/decide."""
+
+    task_id: str = Field(default="", max_length=256)
+    decision: str = Field(default="", max_length=32)
+    change_request: str = Field(default="", max_length=20_000)
+    passkey_proof_token: Optional[str] = Field(default=None, max_length=512)
+    actor_proof: Optional[str] = Field(default=None, max_length=2048)
+    content_hash: Optional[str] = Field(default=None, max_length=256)
+
+
 @router.post(
     "/api/permission-gates/{gate_id}/decide",
     dependencies=[_ArchonDepends(_require_internal_gate_call)],
 )
-def api_decide_permission_gate(request: Request, gate_id: str, body: PassthroughBody = Body(...)):
+def api_decide_permission_gate(request: Request, gate_id: str, body: PermissionGateDecisionBody = Body(...)):
     """Interner Executor für Gate-Freigaben nach der zentralen Entscheidung.
 
     12.10: bewusst SYNCHRON (fastapi-Threadpool) - als async blockierte
@@ -881,7 +901,7 @@ def _finalize_decided_assets(run_id: str, decision: str) -> str:
 
 
 @router.post("/api/decisions/decide", dependencies=[_ArchonDepends(_decision_api._require_admin)])
-async def api_decide_decision(request: Request, body: PassthroughBody = Body(...)):
+async def api_decide_decision(request: Request, body: DecisionDecideBody = Body(...)):
     body = as_payload(body)  # type: ignore[assignment]
     """EINZIGER Schreibpfad für Entscheidungen — Telegram UND Kanban rufen ihn."""
     from archon.core.provider_registry import get_provider

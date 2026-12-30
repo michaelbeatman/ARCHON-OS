@@ -13,14 +13,23 @@ from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi import Depends as _ArchonDepends
+from pydantic import Field
 
 from archon.core.runtime import OBSIDIAN_VAULT_DIR, logger
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
-from archon.routers._validated_body import PassthroughBody, as_payload
+from archon.routers._validated_body import TypedBody, as_payload
 from utils.path_jail import PathJailError, safe_path, safe_path_within
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["vault"])
+
+
+class VaultEditBody(TypedBody):
+    path: str = Field(default="", max_length=2048)
+    content: str = Field(default="", max_length=5_000_000)
+    expected_mtime: Optional[float] = None
+    expected_size: Optional[int] = None
+    expected_hash: Optional[str] = Field(default=None, max_length=128)
 
 _VAULT_FILES_CACHE: Dict[str, Any] = {"ts": 0.0, "data": []}
 
@@ -251,7 +260,7 @@ def api_read_vault_file_direct(path: str = Query(...), request: Request = None):
 
 
 @router.post("/api/vault/edit", dependencies=[_ArchonDepends(_forbid_viewer_writes)])
-def api_edit_vault_file_direct(request: Request, payload: PassthroughBody = Body(...)):
+def api_edit_vault_file_direct(request: Request, payload: VaultEditBody = Body(...)):
     require_admin_or_503(request)
     data = as_payload(payload)
     path = data.get("path", "")

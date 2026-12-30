@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from archon.core.paths import SETTINGS_FILE
 from archon.core.profiles import materialize_role_avatars
@@ -19,8 +19,8 @@ from archon.core.runtime import (
 from archon.routers._profile_lock import locked_ids
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._validated_body import (
-    PassthroughBody,
     StrictSettingsBody,
+    TypedBody,
     as_payload,
 )
 from backend.platform_paths import OBSIDIAN_VAULT
@@ -28,6 +28,11 @@ from backend.platform_paths import OBSIDIAN_VAULT
 logger = logging.getLogger("archon.routers.core_settings")
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["core_settings"])
+
+
+class JevTestBody(TypedBody):
+    base_url: Optional[str] = Field(default=None, max_length=2048)
+    api_key: Optional[str] = Field(default=None, max_length=512)
 
 
 class TopLevelSettingsBody(StrictSettingsBody):
@@ -206,9 +211,9 @@ def api_save_roles(request: Request, roles: List[Dict]):
 
 
 @router.post("/api/v1/jev/test")
-def api_test_jev(request: Request, payload: PassthroughBody = Body(None)):
+def api_test_jev(request: Request, payload: Optional[JevTestBody] = Body(None)):
     _require_admin(request)
-    data = as_payload(payload)
+    data = as_payload(payload) if payload is not None else {}
     import jev_router
     from utils.egress_guard import EgressBlocked, check_public_url
 

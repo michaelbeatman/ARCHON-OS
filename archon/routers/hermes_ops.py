@@ -5,13 +5,15 @@ import json
 import logging
 import os
 import sqlite3
-from typing import Any, Dict
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
+from pydantic import Field
 
 from archon.core.paths import HERMES_CONFIG_YAML, OPT_DATA_DIR, STATE_DB_PATH
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from archon.routers._validated_body import TypedBody, as_payload
 
 try:
     from backend.db_paths import DB_BUSY_TIMEOUT_MS
@@ -20,9 +22,20 @@ except Exception:  # pragma: no cover - SSOT nicht importierbar
 
 logger = logging.getLogger("archon.routers.hermes_ops")
 
-from archon.routers._validated_body import PassthroughBody, as_payload
-
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["hermes_ops"])
+
+
+class HermesConfigSaveBody(TypedBody):
+    """Hermes-Config: entweder als `config`-Objekt oder als flache Top-Level-Felder."""
+
+    config: Optional[Dict[str, Any]] = None
+    default_model: Optional[str] = Field(default=None, max_length=200)
+    default_temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0)
+    global_tools: Optional[List[str]] = Field(default=None, max_length=200)
+
+
+class HermesMemoryPurgeBody(TypedBody):
+    mode: Literal["empty_and_orphaned", "all_sessions"] = "empty_and_orphaned"
 
 
 def _require_admin(request: Request):
@@ -122,9 +135,9 @@ def _restore_masked_dict_secrets(existing: Any, updated: Any) -> Any:
 
 
 @router.post("/api/hermes/config")
-def api_save_hermes_config(request: Request, payload: PassthroughBody = Body(...)):
+def api_save_hermes_config(request: Request, payload: HermesConfigSaveBody = Body(...)):
     _require_admin(request)
-    payload = as_payload(payload)  # type: ignore[assignment]
+    data = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else dict(payload or {})
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
@@ -133,7 +146,7 @@ def api_save_hermes_config(request: Request, payload: PassthroughBody = Body(...
     if hasattr(app_main, "create_rolling_backup"):
         app_main.create_rolling_backup(cfg_file, max_backups=3)
 
-    config_data = payload.get("config", payload)  # type: ignore[attr-defined]
+    config_data = data.get("config", data)
     # Vorhandene Secrets wiederherstellen, falls Client maskierte '••••'-Werte zuruecksendet
     if os.path.exists(cfg_file) and isinstance(config_data, dict):
         try:
@@ -211,13 +224,13 @@ def _purge_state_memory(purge_options: Dict) -> Dict:
 @router.post("/api/hermes/memory/purge")
 def api_hermes_memory_purge(
     request: Request,
-    purge_options: PassthroughBody = Body(default_factory=PassthroughBody),
+    purge_options: HermesMemoryPurgeBody = Body(default_factory=HermesMemoryPurgeBody),
 ):
     """Cleans sessions and chat messages while strictly preserving session_model_usage."""
     _require_admin(request)
-    purge_options = as_payload(purge_options)  # type: ignore[assignment]
+    options = as_payload(purge_options)
     try:
-        return _purge_state_memory(purge_options)  # type: ignore[arg-type]
+        return _purge_state_memory(options)
     except Exception as e:
         logger.error(f"[Memory Purge Error]: {e}")
         raise HTTPException(

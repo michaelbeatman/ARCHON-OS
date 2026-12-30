@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Dict
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi import Depends as _ArchonDepends
@@ -15,7 +15,7 @@ from archon.routers._rbac import (
 from archon.routers._rbac import (
     require_admin_or_503,
 )
-from archon.routers._validated_body import PassthroughBody, TypedBody, as_payload
+from archon.routers._validated_body import TypedBody, as_payload
 
 logger = logging.getLogger("archon.routers.autonomy_settings")
 
@@ -50,6 +50,71 @@ class SemanticLookupRequest(TypedBody):
     prompt: str = Field(..., min_length=1)
     model: str = "any"
     similarity_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class AutonomyModulesBody(TypedBody):
+    """Autonomie-Module: je Sektion ein Einstellungsblock (unbekannte Sektionen verworfen)."""
+
+    concurrency: Optional[Dict[str, Any]] = None
+    circuit_breaker: Optional[Dict[str, Any]] = None
+    task_self_healer: Optional[Dict[str, Any]] = None
+    ephemeral_sandbox: Optional[Dict[str, Any]] = None
+    time_travel_snapshots: Optional[Dict[str, Any]] = None
+    consensus_gate: Optional[Dict[str, Any]] = None
+    war_room: Optional[Dict[str, Any]] = None
+    sla_contracts: Optional[Dict[str, Any]] = None
+    inbox_watcher: Optional[Dict[str, Any]] = None
+    fleet_and_hygiene: Optional[Dict[str, Any]] = None
+    memory_consolidation: Optional[Dict[str, Any]] = None
+    semantic_cache: Optional[Dict[str, Any]] = None
+    map_reduce: Optional[Dict[str, Any]] = None
+    speculative_hedger: Optional[Dict[str, Any]] = None
+    context_compactor: Optional[Dict[str, Any]] = None
+    write_batcher: Optional[Dict[str, Any]] = None
+    hybrid_search: Optional[Dict[str, Any]] = None
+    knowledge_graph: Optional[Dict[str, Any]] = None
+    corrective_rag: Optional[Dict[str, Any]] = None
+    core_memory_tier: Optional[Dict[str, Any]] = None
+    citation_pinning: Optional[Dict[str, Any]] = None
+    structured_outputs: Optional[Dict[str, Any]] = None
+    durable_checkpointing: Optional[Dict[str, Any]] = None
+    idempotency_guard: Optional[Dict[str, Any]] = None
+    dry_run_shadow: Optional[Dict[str, Any]] = None
+    dead_letter_queue: Optional[Dict[str, Any]] = None
+    pii_scrubber: Optional[Dict[str, Any]] = None
+    egress_firewall: Optional[Dict[str, Any]] = None
+    agent_rbac_jail: Optional[Dict[str, Any]] = None
+    output_policy_linter: Optional[Dict[str, Any]] = None
+    execution_receipts: Optional[Dict[str, Any]] = None
+    prompt_optimizer: Optional[Dict[str, Any]] = None
+    eval_regression_suite: Optional[Dict[str, Any]] = None
+    bandit_router: Optional[Dict[str, Any]] = None
+    ephemeral_teams: Optional[Dict[str, Any]] = None
+    resource_backpressure: Optional[Dict[str, Any]] = None
+    notification_policy: Optional[Dict[str, Any]] = None
+    self_evolving_tooling: Optional[Dict[str, Any]] = None
+    mcts_reasoning: Optional[Dict[str, Any]] = None
+    speculative_prefetcher: Optional[Dict[str, Any]] = None
+    jit_persona_induction: Optional[Dict[str, Any]] = None
+    zero_egress_governance: Optional[Dict[str, Any]] = None
+    jarvis: Optional[Dict[str, Any]] = None
+
+
+class SemanticCacheStoreBody(TypedBody):
+    prompt: str = Field(default="", max_length=100_000)
+    response: str = Field(default="", max_length=500_000)
+    model: str = Field(default="any", max_length=200)
+
+
+class OptimizeRolePromptBody(TypedBody):
+    agent_role: str = Field(default="backend_architect", max_length=100)
+    current_prompt: str = Field(default="Du bist ein präziser System-Agent.", max_length=50_000)
+    recent_failures: list[str] = Field(default_factory=list, max_length=200)
+
+
+class EvalSuiteRunBody(TypedBody):
+    candidate_label: str = Field(default="v2026.10-release", max_length=200)
+    simulated_outputs: Optional[Dict[str, str]] = None
 
 
 def guardian_limits_path() -> str:
@@ -127,9 +192,9 @@ def api_get_autonomy_modules_settings():
 
 
 @router.post("/api/settings/autonomy-modules")
-def api_save_autonomy_modules_settings(request: Request, payload: PassthroughBody = Body(...)):
+def api_save_autonomy_modules_settings(request: Request, payload: AutonomyModulesBody = Body(...)):
     _require_admin(request)
-    data = as_payload(payload)
+    data = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else dict(payload or {})
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
     from backend.autonomy_settings import save_autonomy_settings
@@ -210,7 +275,7 @@ def api_semantic_cache_lookup(payload: SemanticLookupRequest = Body(...)):
 
 
 @router.post("/api/cache/semantic-store")
-def api_semantic_cache_store(payload: PassthroughBody = Body(...)):
+def api_semantic_cache_store(payload: SemanticCacheStoreBody = Body(...)):
     data = as_payload(payload)
     from backend.semantic_cache import semantic_cache_manager
 
@@ -240,7 +305,7 @@ def api_semantic_cache_clear(request: Request):
 
 
 @router.post("/api/evolution/optimize-prompt")
-def api_optimize_role_prompt(request: Request, payload: PassthroughBody = Body(...)):
+def api_optimize_role_prompt(request: Request, payload: OptimizeRolePromptBody = Body(...)):
     _require_admin(request)
     data = as_payload(payload)
     from backend.prompt_optimizer import prompt_optimizer
@@ -255,7 +320,7 @@ def api_optimize_role_prompt(request: Request, payload: PassthroughBody = Body(.
 @router.post("/api/evolution/eval-suite/run")
 def api_run_eval_regression_suite(
     request: Request,
-    payload: PassthroughBody = Body(default_factory=PassthroughBody),
+    payload: EvalSuiteRunBody = Body(default_factory=EvalSuiteRunBody),
     simulation: bool = Query(False),
 ):
     # Audit D01/D12: dieser Endpoint konnte clientseitige simulated_outputs als

@@ -1,31 +1,30 @@
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
-"""
-Hermes Config & Live-Editor Router fuer Archon OS.
+"""Hermes Config & Live-Editor Router fuer Archon OS.
 Verwaltet /api/hermes/settings und /api/hermes/raw_config (792 Zeilen).
 Extrahiert aus main.py zur Modularisierung.
 """
 
 import os
-import sys
-import json
 import shutil
+from typing import Any, Dict, List, Optional
+
 import yaml
-from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, HTTPException, Query, Body, Request
-from archon.routers._rbac import require_admin_or_503
-from archon.core.runtime import APP_ROOT, add_ticker, logger
+from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import Depends as _ArchonDepends
+from pydantic import Field
+
 from archon.core.paths import (
     HERMES_CONFIG_YAML,
     HERMES_PROFILES_BASE,
-    HERMES_PROFILES_DIR,
     OPT_DATA_DIR,
-    SETTINGS_FILE,
 )
 from archon.core.profile_files import write_text_atomic, write_yaml_atomic
 from archon.core.profiles import invalidate_hermes_profiles_cache
+from archon.core.runtime import APP_ROOT, add_ticker, logger
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from archon.routers._rbac import require_admin_or_503
+from archon.routers._validated_body import TypedBody, as_payload
 from backend.platform_paths import HERMES_HOME
-from utils.path_jail import safe_path, PathJailError
+from utils.path_jail import PathJailError, safe_path
 
 _DEPS: Dict[str, Any] = {}
 
@@ -33,8 +32,121 @@ def configure(**deps: Any) -> None:
     """Registriert Dependencies (z.B. _sync_org_hierarchy_node)."""
     _DEPS.update(deps)
 
-from archon.routers._validated_body import PassthroughBody, as_payload
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["hermes-config"])
+
+
+class HermesFormSettings(TypedBody):
+    """Flache Formularwerte aus dem Hermes-Config-Tab (nur gesendete Felder wirken)."""
+
+    command_allowlist: Optional[List[str]] = Field(default=None, max_length=500)
+    model_default: Optional[str] = Field(default=None, max_length=4000)
+    model_provider: Optional[str] = Field(default=None, max_length=4000)
+    base_url: Optional[str] = Field(default=None, max_length=4000)
+    reasoning_effort: Optional[str] = Field(default=None, max_length=4000)
+    language: Optional[str] = Field(default=None, max_length=4000)
+    busy_input_mode: Optional[str] = Field(default=None, max_length=4000)
+    background_process_notifications: Optional[str] = Field(default=None, max_length=4000)
+    tool_progress: Optional[str] = Field(default=None, max_length=4000)
+    timestamp_format: Optional[str] = Field(default=None, max_length=4000)
+    skin: Optional[str] = Field(default=None, max_length=4000)
+    dashboard_theme: Optional[str] = Field(default=None, max_length=4000)
+    terminal_backend: Optional[str] = Field(default=None, max_length=4000)
+    terminal_cwd: Optional[str] = Field(default=None, max_length=4000)
+    terminal_home_mode: Optional[str] = Field(default=None, max_length=4000)
+    prompt_cache_ttl: Optional[str] = Field(default=None, max_length=4000)
+    session_reset_mode: Optional[str] = Field(default=None, max_length=4000)
+    moa_fanout: Optional[str] = Field(default=None, max_length=4000)
+    moa_degraded_policy: Optional[str] = Field(default=None, max_length=4000)
+    moa_aggregator_provider: Optional[str] = Field(default=None, max_length=4000)
+    moa_aggregator_model: Optional[str] = Field(default=None, max_length=4000)
+    aux_vision_provider: Optional[str] = Field(default=None, max_length=4000)
+    aux_vision_model: Optional[str] = Field(default=None, max_length=4000)
+    aux_web_provider: Optional[str] = Field(default=None, max_length=4000)
+    aux_web_model: Optional[str] = Field(default=None, max_length=4000)
+    browser_cloud_provider: Optional[str] = Field(default=None, max_length=4000)
+    tool_search_enabled: Optional[str] = Field(default=None, max_length=4000)
+    tool_search_listing: Optional[str] = Field(default=None, max_length=4000)
+    stt_provider: Optional[str] = Field(default=None, max_length=4000)
+    stt_language: Optional[str] = Field(default=None, max_length=4000)
+    stt_groq_model: Optional[str] = Field(default=None, max_length=4000)
+    stt_openai_model: Optional[str] = Field(default=None, max_length=4000)
+    stt_local_model: Optional[str] = Field(default=None, max_length=4000)
+    updates_local_changes: Optional[str] = Field(default=None, max_length=4000)
+    max_context_tokens: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    max_history_messages: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    task_timeout_seconds: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    max_turns: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    code_max_tool_calls: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    code_timeout: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    terminal_timeout: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    terminal_container_memory: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    terminal_container_disk: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    terminal_lifetime_seconds: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    warn_exact_failure: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    warn_same_tool_failure: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    warn_idempotent_no_progress: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    stop_exact_failure: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    stop_same_tool_failure: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    stop_idempotent_no_progress: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    compression_protect_last_n: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    compression_protect_first_n: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    memory_char_limit: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    user_char_limit: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    memory_flush_min_turns: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    memory_nudge_interval: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    session_reset_at_hour: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    session_reset_idle_minutes: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    skills_creation_nudge_interval: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    delegation_max_iterations: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    delegation_max_concurrent_children: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    moa_max_tokens: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    browser_inactivity_timeout: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    tool_search_limit: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    tool_search_threshold_pct: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    updates_backup_keep: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+    terminal_container_cpu: Optional[float] = Field(default=None, ge=0.0, le=1000.0)
+    compression_threshold: Optional[float] = Field(default=None, ge=0.0, le=1000.0)
+    compression_target_ratio: Optional[float] = Field(default=None, ge=0.0, le=1000.0)
+    verify_on_stop: Optional[bool] = None
+    verbose: Optional[bool] = None
+    reasoning_full: Optional[bool] = None
+    show_cost: Optional[bool] = None
+    timestamps: Optional[bool] = None
+    bell_on_complete: Optional[bool] = None
+    compact: Optional[bool] = None
+    interim_assistant_messages: Optional[bool] = None
+    long_running_notifications: Optional[bool] = None
+    cleanup_progress: Optional[bool] = None
+    streaming_enabled: Optional[bool] = None
+    multiplex_profiles: Optional[bool] = None
+    a2a_enabled: Optional[bool] = None
+    telegram_enabled: Optional[bool] = None
+    webhook_enabled: Optional[bool] = None
+    api_server_enabled: Optional[bool] = None
+    group_sessions_per_user: Optional[bool] = None
+    terminal_container_persistent: Optional[bool] = None
+    terminal_docker_mount_cwd: Optional[bool] = None
+    loop_warnings_enabled: Optional[bool] = None
+    loop_hard_stop_enabled: Optional[bool] = None
+    compression_enabled: Optional[bool] = None
+    compression_codex_autoraise: Optional[bool] = None
+    memory_enabled: Optional[bool] = None
+    user_profile_enabled: Optional[bool] = None
+    moa_enabled: Optional[bool] = None
+    browser_use_gateway: Optional[bool] = None
+    stt_enabled: Optional[bool] = None
+    voice_auto_tts: Optional[bool] = None
+    updates_pre_backup: Optional[bool] = None
+
+
+class HermesFormConfigBody(TypedBody):
+    config_path: Optional[str] = Field(default=None, max_length=512)
+    settings: HermesFormSettings = Field(default_factory=HermesFormSettings)
+
+
+class HermesRawConfigBody(TypedBody):
+    config_path: Optional[str] = Field(default=None, max_length=512)
+    yaml_content: str = Field(default="", max_length=2_000_000)
 
 
 def _get_hermes_config_paths():
@@ -285,10 +397,9 @@ def api_get_hermes_form_config(path: Optional[str] = None):
     }
 
 @router.post("/api/hermes/settings")
-def api_save_hermes_form_config(request: Request, payload: PassthroughBody = Body(...)):
+def api_save_hermes_form_config(request: Request, payload: HermesFormConfigBody = Body(...)):
     require_admin_or_503(request)  # RBAC: Admin-Sache
-    data = as_payload(payload)
-    import yaml, shutil
+    data = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else dict(payload or {})
     target_path = data.get("config_path")
     settings = data.get("settings", {})
     
@@ -696,10 +807,9 @@ def api_get_hermes_raw_config(request: Request, path: Optional[str] = None):
     }
 
 @router.post("/api/hermes/raw_config")
-def api_save_hermes_raw_config(request: Request, payload: PassthroughBody = Body(...)):
+def api_save_hermes_raw_config(request: Request, payload: HermesRawConfigBody = Body(...)):
     require_admin_or_503(request)  # RBAC: Admin-Sache
     data = as_payload(payload)
-    import yaml, shutil
     target_path = data.get("config_path")
     yaml_content = data.get("yaml_content", "")
     

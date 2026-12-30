@@ -23,7 +23,7 @@ from archon.core.paths import THEME_FILE, THEME_LIVE_FILE, THEMES_DIR
 from archon.core.runtime import _load_json, _save_json
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
-from archon.routers._validated_body import PassthroughBody, TypedBody, as_payload
+from archon.routers._validated_body import TypedBody, as_payload
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["theme"])
 
@@ -32,6 +32,133 @@ os.makedirs(THEMES_DIR, exist_ok=True)
 _DEPS = {
     "require_admin": require_admin_or_503,
 }
+
+
+ThemeScalar = str | int | float | bool
+
+
+class ThemeSettingsBody(TypedBody):
+    """Theme-Datei: CSS-Studio-Theme (css) plus klassische Customizer-Felder."""
+
+    css: Optional[str] = Field(default=None, max_length=2_000_000)
+    sidebarWidth: Optional[ThemeScalar] = None
+    borderRadius: Optional[ThemeScalar] = None
+    cardPadding: Optional[ThemeScalar] = None
+    fontSize: Optional[ThemeScalar] = None
+    fontFamily: Optional[ThemeScalar] = None
+    borderWidth: Optional[ThemeScalar] = None
+    colorBg: Optional[ThemeScalar] = None
+    colorSidebar: Optional[ThemeScalar] = None
+    colorCard: Optional[ThemeScalar] = None
+    colorInput: Optional[ThemeScalar] = None
+    colorBorder: Optional[ThemeScalar] = None
+    colorBorderStrong: Optional[ThemeScalar] = None
+    colorAccent: Optional[ThemeScalar] = None
+    colorTextPrimary: Optional[ThemeScalar] = None
+    colorTextSecondary: Optional[ThemeScalar] = None
+    colorTextMuted: Optional[ThemeScalar] = None
+    colorTextLabel: Optional[ThemeScalar] = None
+    tagBg: Optional[ThemeScalar] = None
+    tagText: Optional[ThemeScalar] = None
+    tagBorder: Optional[ThemeScalar] = None
+    tagRadius: Optional[ThemeScalar] = None
+    catPillBg: Optional[ThemeScalar] = None
+    catPillText: Optional[ThemeScalar] = None
+    catPillBorder: Optional[ThemeScalar] = None
+    catPillActiveBg: Optional[ThemeScalar] = None
+    catPillActiveText: Optional[ThemeScalar] = None
+    catPillActiveBorder: Optional[ThemeScalar] = None
+    profPanelBg: Optional[ThemeScalar] = None
+    profPanelBorder: Optional[ThemeScalar] = None
+    profCardBg: Optional[ThemeScalar] = None
+    profCardBorder: Optional[ThemeScalar] = None
+    profCardSelectedBg: Optional[ThemeScalar] = None
+    profCardSelectedBorder: Optional[ThemeScalar] = None
+    profSkillBg: Optional[ThemeScalar] = None
+    profSkillText: Optional[ThemeScalar] = None
+    profSkillBorder: Optional[ThemeScalar] = None
+    profInputBg: Optional[ThemeScalar] = None
+    profInputBorder: Optional[ThemeScalar] = None
+    profInputText: Optional[ThemeScalar] = None
+    profTitleColor: Optional[ThemeScalar] = None
+    profRoleColor: Optional[ThemeScalar] = None
+    profLabelColor: Optional[ThemeScalar] = None
+    profDescColor: Optional[ThemeScalar] = None
+    profToolActiveBg: Optional[ThemeScalar] = None
+    profToolActiveBorder: Optional[ThemeScalar] = None
+    profToolActiveText: Optional[ThemeScalar] = None
+    profToolInactiveBg: Optional[ThemeScalar] = None
+    profToolInactiveBorder: Optional[ThemeScalar] = None
+    profToolInactiveText: Optional[ThemeScalar] = None
+    buttonShadow: Optional[ThemeScalar] = None
+    panelShadow: Optional[ThemeScalar] = None
+    mmCardBg: Optional[ThemeScalar] = None
+    mmBubbleBg: Optional[ThemeScalar] = None
+    mmBubbleBorder: Optional[ThemeScalar] = None
+    mmBubbleText: Optional[ThemeScalar] = None
+    kanbanColBg: Optional[ThemeScalar] = None
+    kanbanColBorder: Optional[ThemeScalar] = None
+    kanbanCardBg: Optional[ThemeScalar] = None
+    kanbanCardBorder: Optional[ThemeScalar] = None
+    kanbanCardText: Optional[ThemeScalar] = None
+    dashCardBg: Optional[ThemeScalar] = None
+    dashCardBorder: Optional[ThemeScalar] = None
+    dashTerminalBg: Optional[ThemeScalar] = None
+    dashTerminalText: Optional[ThemeScalar] = None
+    paModalBg: Optional[ThemeScalar] = None
+    paModalBorder: Optional[ThemeScalar] = None
+    paModalRadius: Optional[ThemeScalar] = None
+    paHeaderBg: Optional[ThemeScalar] = None
+    paCardBg: Optional[ThemeScalar] = None
+    paCardBorder: Optional[ThemeScalar] = None
+    paTitleText: Optional[ThemeScalar] = None
+    paBodyText: Optional[ThemeScalar] = None
+    paMutedText: Optional[ThemeScalar] = None
+    paAccentColor: Optional[ThemeScalar] = None
+    paBackdropOpacity: Optional[ThemeScalar] = None
+    gradientEnable: Optional[ThemeScalar] = None
+    gradientStart: Optional[ThemeScalar] = None
+    gradientEnd: Optional[ThemeScalar] = None
+    logoUrl: Optional[str] = Field(default=None, max_length=5_000_000)
+    bgImageUrl: Optional[str] = Field(default=None, max_length=5_000_000)
+    bgOpacity: Optional[ThemeScalar] = None
+    colorTextCode: Optional[ThemeScalar] = None
+    tagFontSize: Optional[ThemeScalar] = None
+
+
+class DesignThemesBody(TypedBody):
+    active_theme_id: Optional[str] = Field(default=None, max_length=128)
+    active_mode: Optional[str] = Field(default=None, max_length=16)
+    themes: Optional[Dict[str, Any]] = None
+    theme: Optional[Dict[str, Any]] = None
+    set_active: Optional[bool] = None
+
+
+class ThemeLiveOverridesBody(TypedBody):
+    rawCss: Optional[str] = Field(default=None, max_length=2_000_000)
+    rules: Optional[Dict[str, Any]] = None
+    textOverrides: Optional[Dict[str, Any]] = None
+    htmlOverrides: Optional[Dict[str, Any]] = None
+    migration_version: Optional[str] = Field(default=None, max_length=128)
+    updated_at: Optional[str] = Field(default=None, max_length=64)
+
+
+class ThemeBakeBody(TypedBody):
+    grunddesign: Optional[bool] = None
+    rules: Optional[Dict[str, Any]] = None
+    textOverrides: Optional[Dict[str, Any]] = None
+    htmlOverrides: Optional[Dict[str, Any]] = None
+
+
+class DesignTextLocateBody(TypedBody):
+    needle: str = Field(default="", max_length=1000)
+
+
+class DesignTextReplaceBody(TypedBody):
+    needle: str = Field(default="", max_length=2000)
+    replacement: str = Field(default="", max_length=100_000)
+    file: str = Field(default="", max_length=500)
+    replace_all: bool = False
 
 
 def configure(*, require_admin=None):
@@ -132,8 +259,8 @@ def api_get_theme_by_name(theme_name: str):
 
 
 @router.post("/api/themes/{theme_name}", dependencies=[_ArchonDepends(_check_admin)])
-def api_save_theme_by_name(theme_name: str, theme_data: PassthroughBody = Body(...)):
-    data = as_payload(theme_data)
+def api_save_theme_by_name(theme_name: str, theme_data: ThemeSettingsBody = Body(...)):
+    data = theme_data.model_dump(exclude_unset=True) if hasattr(theme_data, "model_dump") else dict(theme_data or {})
     path = _safe_theme_path(theme_name)
     _save_json_delegate(path, data)
     return {"status": "success", "theme_name": theme_name}
@@ -166,8 +293,8 @@ def api_get_design_themes():
 
 
 @router.post("/api/design/themes", dependencies=[_ArchonDepends(_check_admin)])
-def api_save_design_themes(payload: PassthroughBody = Body(...)):
-    data = as_payload(payload)
+def api_save_design_themes(payload: DesignThemesBody = Body(...)):
+    data = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else dict(payload or {})
     current = api_get_design_themes()
     if "active_theme_id" in data:
         current["active_theme_id"] = data["active_theme_id"]
@@ -231,8 +358,8 @@ def api_get_theme():
 
 
 @router.post("/api/theme", dependencies=[_ArchonDepends(_check_admin)])
-def api_save_theme(theme_data: PassthroughBody = Body(...)):
-    data = as_payload(theme_data)
+def api_save_theme(theme_data: ThemeSettingsBody = Body(...)):
+    data = theme_data.model_dump(exclude_unset=True) if hasattr(theme_data, "model_dump") else dict(theme_data or {})
     save_theme(data)
     return {"status": "success"}
 
@@ -291,8 +418,8 @@ def api_get_theme_live_overrides():
 
 
 @router.post("/api/theme/live-overrides", dependencies=[_ArchonDepends(_check_admin)])
-def api_save_theme_live_overrides(payload: PassthroughBody = Body(...)):
-    data = as_payload(payload)
+def api_save_theme_live_overrides(payload: ThemeLiveOverridesBody = Body(...)):
+    data = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else dict(payload or {})
     target_file = _get_theme_live_file()
     existing = _load_json_delegate(target_file, {"rules": {}, "rawCss": "", "textOverrides": {}, "htmlOverrides": {}})
     merged = dict(existing) if isinstance(existing, dict) else {}
@@ -493,14 +620,14 @@ def _write_css(path: str, css: str) -> None:
 
 
 @router.post("/api/theme/bake-into-main-design", dependencies=[_ArchonDepends(_check_admin)])
-def api_bake_theme_into_main_design(payload: PassthroughBody = Body(None)):
+def api_bake_theme_into_main_design(payload: ThemeBakeBody | None = Body(None)):
     """Schreibt alle Live-Studio-Regeln fest und leert danach die temporären Overrides.
 
     Ohne `grunddesign` gelten sie nur in dieser Installation (Datenordner). Mit
     `grunddesign: true` wandern sie samt den bisher eingebrannten Regeln nach
     config/grunddesign.css und kommen nach dem Hochladen auf GitHub überall an.
     """
-    body = as_payload(payload) or {}
+    body = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else dict(payload or {})
     target_file = _get_theme_live_file()
     live_data = _load_json_delegate(target_file, {})
     into_base = body.get("grunddesign") is True
@@ -626,7 +753,7 @@ def _text_edit_jailed_path(rel_path: str) -> Optional[str]:
 
 
 @router.post("/api/design/text-locate", dependencies=[_ArchonDepends(_check_admin)])
-def api_design_text_locate(payload: PassthroughBody = Body(...)):
+def api_design_text_locate(payload: DesignTextLocateBody = Body(...)):
     body = as_payload(payload)
     needle = str(body.get("needle") or "").strip()
     if len(needle) < 2:
@@ -672,7 +799,7 @@ def api_design_text_locate(payload: PassthroughBody = Body(...)):
 
 
 @router.post("/api/design/text-replace", dependencies=[_ArchonDepends(_check_admin)])
-def api_design_text_replace(payload: PassthroughBody = Body(...)):
+def api_design_text_replace(payload: DesignTextReplaceBody = Body(...)):
     body = as_payload(payload)
     needle = str(body.get("needle") or "")
     replacement = str(body.get("replacement") or "")

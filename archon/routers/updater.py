@@ -1,17 +1,23 @@
 """Router fuer Hermes Core Updates (/api/v1/hermes/update/*)."""
 from __future__ import annotations
-from fastapi import Depends as _ArchonDepends
-from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 import logging
-from typing import Dict
 
 from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import Depends as _ArchonDepends
+from pydantic import Field
+
+from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
+from archon.routers._validated_body import TypedBody, as_payload
 
 logger = logging.getLogger("archon.routers.updater")
 
-from archon.routers._validated_body import PassthroughBody, as_payload
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["updater"])
+
+
+class HermesUpdateApplyBody(TypedBody):
+    channel: str = Field(default="latest", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    restart: bool = True
 
 
 @router.get("/api/v1/hermes/update/check")
@@ -24,7 +30,7 @@ def api_hermes_update_check(force: bool = False):
 @router.post("/api/v1/hermes/update/apply")
 def api_hermes_update_apply(
     request: Request,
-    payload: PassthroughBody = Body(default_factory=PassthroughBody),
+    payload: HermesUpdateApplyBody = Body(default_factory=HermesUpdateApplyBody),
 ):
     data = as_payload(payload)
     from archon.core.provider_registry import get_provider

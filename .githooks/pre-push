@@ -1,0 +1,16 @@
+#!/bin/sh
+# Pflicht-Pre-Push-Hook fuer Archon OS (aktiviert via `git config core.hooksPath .githooks`).
+# Leitet die lokalen CI-Checks dynamisch aus .github/workflows/ci.yml ab.
+
+set -e
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+if [ -x "$REPO_ROOT/.ci_venv/Scripts/python.exe" ]; then
+  PY="$REPO_ROOT/.ci_venv/Scripts/python.exe"
+elif [ -x "$REPO_ROOT/.ci_venv/bin/python" ]; then
+  PY="$REPO_ROOT/.ci_venv/bin/python"
+else
+  PY="python3"
+fi
+
+exec "$PY" "$REPO_ROOT/scripts/pre_push_ci_check.py"

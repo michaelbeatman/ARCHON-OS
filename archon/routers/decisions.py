@@ -902,7 +902,8 @@ def _finalize_decided_assets(run_id: str, decision: str) -> str:
 
 @router.post("/api/decisions/decide", dependencies=[_ArchonDepends(_decision_api._require_admin)])
 async def api_decide_decision(request: Request, body: DecisionDecideBody = Body(...)):
-    body = as_payload(body)  # type: ignore[assignment]
+    payload_dict: Dict[str, Any] = as_payload(body)
+    body = payload_dict  # type: ignore[assignment]
     """EINZIGER Schreibpfad für Entscheidungen — Telegram UND Kanban rufen ihn."""
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
@@ -918,7 +919,7 @@ async def api_decide_decision(request: Request, body: DecisionDecideBody = Body(
         raise HTTPException(status_code=400, detail="decision muss approve oder reject sein")
     if not task_id:
         raise HTTPException(status_code=400, detail="task_id fehlt")
-    wish = await asyncio.to_thread(_change_wish, body, decision)
+    wish = await asyncio.to_thread(_change_wish, payload_dict, decision)
 
     global _APP_LOOP
     _decision_api._APP_LOOP = asyncio.get_running_loop()

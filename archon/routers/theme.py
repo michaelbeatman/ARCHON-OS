@@ -627,7 +627,7 @@ def api_bake_theme_into_main_design(payload: ThemeBakeBody | None = Body(None)):
     `grunddesign: true` wandern sie samt den bisher eingebrannten Regeln nach
     config/grunddesign.css und kommen nach dem Hochladen auf GitHub überall an.
     """
-    body = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else dict(payload or {})
+    body = payload.model_dump(exclude_unset=True) if payload is not None else {}
     target_file = _get_theme_live_file()
     live_data = _load_json_delegate(target_file, {})
     into_base = body.get("grunddesign") is True

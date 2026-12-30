@@ -56,3 +56,13 @@ Entscheidung von Michael (29.12.2026): Auf der Startseite stehen **keine vorsorg
 - Bilder und Skripte nie von fremden Servern laden, das sagt die Datenschutzerklärung zu.
 
 Die Texte liegen in `site/i18n/home/*.json`, geprüft von `tests/test_site_home.py`.
+
+---
+
+## VERBINDLICHES PRE-PUSH-CI-GATE
+
+Vor jedem `git push` auf `main` (durch Menschen oder beliebige Agenten) muss lokal das gebündelte Pre-Push-Gate grün laufen:
+```powershell
+.\.ci_venv\Scripts\python.exe scripts\pre_push_ci_check.py
+```
+Es prüft `check_arch_boundaries.py`, die CI-Wächter-Tests (SSOT, Domain-09-Grenzen, Site-i18n-Parität, Router-Zähler, Grunddesign) und den UI-Build (`tsc + vite`), damit keine bekannten Snapshot-Fehler mehr rot auf GitHub Actions landen.

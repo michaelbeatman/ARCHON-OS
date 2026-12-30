@@ -834,7 +834,8 @@ def _page_specialists(lang: str) -> tuple[str, str, str, str, str, str]:
             desc = str((p.get("description") if is_de else (p.get("description_en") or p.get("description"))) or "")
             neg = str((p.get("negative_scope") if is_de else (p.get("negative_scope_en") or p.get("negative_scope"))) or "")
             cap = p.get("daily_cost_limit_eur")
-            cap_str = f" · {cap:.2f} € {"pro Tag" if is_de else "per day"}" if isinstance(cap, (int, float)) else ""
+            unit = "pro Tag" if is_de else "per day"
+            cap_str = f" · {cap:.2f} € {unit}" if isinstance(cap, (int, float)) else ""
             neg_html = (
                 f'<p style="margin-top:0.45rem;font-size:0.78rem;color:var(--silver)">{"Grenze" if is_de else "Limit"}: {_esc(neg[:160])}</p>'
                 if neg

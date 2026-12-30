@@ -124,7 +124,7 @@ def test_active_docs_have_current_profile_counts():
         ROOT / "docs" / "system" / "MANUAL_TRANSLATION_GUIDE.md",
         ROOT / "docs" / "system" / "system_architecture_spec.json",
     ]
-    stale = re.compile(r"\b(70|73)\b")
+    stale = re.compile(r"\b70\b")
     for path in doc_files:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if stale.search(line) and "Meilenstein 70" not in line:

@@ -6,6 +6,7 @@ kein pytest-asyncio, keine tabu Dateien.
 from __future__ import annotations
 
 import ast
+import copy
 import importlib.util
 import json
 import re
@@ -177,9 +178,14 @@ def test_passthrough_body_remains_compatible_for_existing_consumers():
 
 def test_new_passthrough_handler_is_red():
     checker = load_checker()
-    budget = load_budget()
+    budget = copy.deepcopy(load_budget())
     baseline = set(budget["allowlists"]["passthrough"]["sites"])
-    existing = next(iter(baseline))
+    if not baseline:
+        existing = "archon/routers/alt.py:api_alt"
+        budget["allowlists"]["passthrough"]["sites"] = [existing]
+        budget["allowlists"]["passthrough"]["count"] = 1
+    else:
+        existing = next(iter(baseline))
     violations = checker.evaluate_passthrough({existing, "archon/routers/neu.py:api_neu"}, budget)
     assert any("neu.py:api_neu" in v for v in violations)
     assert not any(existing in v for v in violations)
@@ -201,12 +207,18 @@ def test_new_type_ignore_is_red_baseline_is_allowed():
 
 def test_new_mypy_error_is_red_baseline_is_allowed():
     checker = load_checker()
-    budget = load_budget()
-    key, meta = next(iter(budget["allowlists"]["mypy_errors"].items()))
+    budget = copy.deepcopy(load_budget())
+    mypy_allow = budget["allowlists"]["mypy_errors"]
+    if not mypy_allow:
+        key = "backend/alt.py|arg-type|Existing error"
+        meta = {"count": 1, "line": 10}
+        mypy_allow[key] = meta
+    else:
+        key, meta = next(iter(mypy_allow.items()))
     file_part, code, message = key.split("|", 2)
     text = (
         f"{file_part}:{meta['line']}: error: {message}  [{code}]\n"
-        "archon/routers/neu.py:42: error: Name \"x\" is not defined  [name-defined]\n"
+        'archon/routers/neu.py:42: error: Name "x" is not defined  [name-defined]\n'
         "Found 2 errors in 2 files (checked 490 source files)\n"
     )
     violations = checker.evaluate_mypy_output(text, budget)

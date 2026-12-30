@@ -558,6 +558,28 @@ def recreate_container_with_new_image(docker_cli: "DockerApiClient", container_n
         return False, f"Fehler bei Neu-Instanziierung ({status}): {resp[:200]}"
 
 
+def _persist_updated_version_state(
+    docker_cli: "DockerApiClient", target_container: str, channel: str
+) -> None:
+    """Protokolliert die neue Hermes-Version zur aktuellen Container-Image-ID (bei EXEC=0)."""
+    try:
+        c_after = docker_cli.get_json(f"/containers/{target_container}/json") if hasattr(docker_cli, "get_json") else None
+        new_image_id = (c_after or {}).get("Image", "")
+        if not new_image_id:
+            return
+        target_ver = channel if channel.startswith("v") else ""
+        target_sha = ""
+        if channel == "latest":
+            upd = check_hermes_updates(force_refresh=True)
+            latest_rel = upd.get("latest_release") or {}
+            target_ver = str(upd.get("latest_release_tag") or latest_rel.get("version") or "")
+            target_sha = str(upd.get("latest_commit_sha") or "")
+        if target_ver:
+            _write_installed_version_state(new_image_id, target_ver, DEFAULT_INSTALLED_CODENAME, target_sha)
+    except Exception as _state_err:
+        logger.debug(f"[HermesUpdater] Could not persist version state: {_state_err}")
+
+
 def apply_hermes_update(channel: str = "latest", auto_restart: bool = True) -> Dict[str, Any]:
     """
     Führt das Hermes Agent Core Update aus:
@@ -650,21 +672,7 @@ def apply_hermes_update(channel: str = "latest", auto_restart: bool = True) -> D
 
     # Installierte Version zur neuen Container-Image-ID protokollieren (wichtig bei EXEC=0 am Socket-Proxy)
     if recreated or not auto_restart:
-        try:
-            c_after = docker_cli.get_json(f"/containers/{target_container}/json") if hasattr(docker_cli, "get_json") else None
-            new_image_id = (c_after or {}).get("Image", "")
-            if new_image_id:
-                target_ver = channel if channel.startswith("v") else ""
-                target_sha = ""
-                if channel == "latest":
-                    upd = check_hermes_updates(force_refresh=True)
-                    latest_rel = upd.get("latest_release") or {}
-                    target_ver = str(latest_rel.get("version") or "")
-                    target_sha = str(upd.get("latest_commit_sha") or "")
-                if target_ver:
-                    _write_installed_version_state(new_image_id, target_ver, DEFAULT_INSTALLED_CODENAME, target_sha)
-        except Exception as _state_err:
-            logger.debug(f"[HermesUpdater] Could not persist version state: {_state_err}")
+        _persist_updated_version_state(docker_cli, target_container, channel)
 
     # Aktuelle Version ermitteln
     updated_info = get_installed_hermes_info(force_check=True)

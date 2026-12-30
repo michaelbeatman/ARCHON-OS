@@ -244,94 +244,17 @@
       ]
     },
     "methods": {},
-    "mypy_errors": {
-      "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"bool | None\"": {
-        "count": 1,
-        "line": 0
-      },
-      "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"bool | str | None\"": {
-        "count": 1,
-        "line": 0
-      },
-      "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"bool\"": {
-        "count": 1,
-        "line": 0
-      },
-      "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"str | tuple[str, str] | None\"": {
-        "count": 1,
-        "line": 0
-      },
-      "archon_crm_mcp.py|arg-type|Argument 5 to \"request\" has incompatible type \"**dict[str, Any | dict[Any, Any]]\"; expected \"tuple[str, str] | AuthBase | Callable[[PreparedRequest], PreparedRe": {
-        "count": 1,
-        "line": 0
-      },
-      "core_dispatcher.py|union-attr|Item \"None\" of \"Any | dict[Any, Any] | None\" has no attribute \"get\"": {
-        "count": 1,
-        "line": 0
-      },
-      "core_dispatcher.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 8,
-        "line": 0
-      },
-      "backend/oracle_news_radar.py|var-annotated|Need type annotation for \"items\" (hint: \"items: list[<type>] = ...\")": {
-        "count": 3,
-        "line": 0
-      },
-      "research_engine.py|unused-ignore|Unused \"type: ignore\" comment": {
-        "count": 4,
-        "line": 0
-      },
-      "scripts/chaos_tester.py|arg-type|Argument 1 to \"_record_result\" of \"ArchonChaosTester\" has incompatible type \"float | str | None\"; expected \"str\"": {
-        "count": 1,
-        "line": 0
-      },
-      "tools/sync_vault_to_rag.py|assignment|Incompatible types in assignment (expression has type \"None\", variable has type Module)": {
-        "count": 1,
-        "line": 0
-      }
-    },
+    "mypy_errors": {},
     "mypy_meta": {
-      "files_with_errors": 6,
-      "keys": 11,
+      "files_with_errors": 0,
+      "keys": 0,
       "measured_with": "full-run ueber --mypy-files (identischer Scope wie CI)",
       "mypy_version": "2.4.1",
-      "total_errors": 23
+      "total_errors": 0
     },
     "passthrough": {
-      "count": 31,
-      "sites": [
-        "archon/routers/autonomy_settings.py:api_optimize_role_prompt",
-        "archon/routers/autonomy_settings.py:api_run_eval_regression_suite",
-        "archon/routers/autonomy_settings.py:api_save_autonomy_modules_settings",
-        "archon/routers/autonomy_settings.py:api_semantic_cache_store",
-        "archon/routers/boardroom.py:api_save_boardroom_frameworks",
-        "archon/routers/ceo_inbox.py:api_submit_to_ceo",
-        "archon/routers/containers.py:inject_container_config",
-        "archon/routers/containers.py:save_container_settings",
-        "archon/routers/context_help.py:api_ask_help_assistant",
-        "archon/routers/core_settings.py:api_test_jev",
-        "archon/routers/decisions.py:api_decide_decision",
-        "archon/routers/decisions.py:api_decide_permission_gate",
-        "archon/routers/hermes_config.py:api_save_hermes_form_config",
-        "archon/routers/hermes_config.py:api_save_hermes_raw_config",
-        "archon/routers/hermes_ops.py:api_hermes_memory_purge",
-        "archon/routers/hermes_ops.py:api_save_hermes_config",
-        "archon/routers/inbox_tools.py:api_create_tool_proposal",
-        "archon/routers/inbox_tools.py:api_resolve_tool_proposal",
-        "archon/routers/inbox_tools.py:api_save_inbox_watcher_config",
-        "archon/routers/marketplace.py:api_assign_skill_to_profile",
-        "archon/routers/marketplace.py:api_marketplace_recruit",
-        "archon/routers/skills.py:api_skills_rag_store",
-        "archon/routers/theme.py:api_bake_theme_into_main_design",
-        "archon/routers/theme.py:api_design_text_locate",
-        "archon/routers/theme.py:api_design_text_replace",
-        "archon/routers/theme.py:api_save_design_themes",
-        "archon/routers/theme.py:api_save_theme",
-        "archon/routers/theme.py:api_save_theme_by_name",
-        "archon/routers/theme.py:api_save_theme_live_overrides",
-        "archon/routers/updater.py:api_hermes_update_apply",
-        "archon/routers/vault.py:api_edit_vault_file_direct"
-      ]
+      "count": 0,
+      "sites": []
     },
     "router_imports_main": {
       "marker": "sha256:7ab0edf9fcc67e8f4b6fb3f6555832df6f790f9622c48a330f4340968502b8e2",
@@ -351,7 +274,6 @@
       "archon/routers/containers.py": 10,
       "archon/routers/context_help.py": 7,
       "archon/routers/decisions.py": 16,
-      "archon/routers/hermes_ops.py": 4,
       "archon/routers/hermes_profiles.py": 1,
       "archon/routers/hermes_proxy.py": 1,
       "archon/routers/notebooks.py": 1,
@@ -401,7 +323,7 @@
       "local_memory_bridge.py": 5,
       "local_security_guard.py": 1,
       "main.py": 7,
-      "research_engine.py": 13,
+      "research_engine.py": 9,
       "research_engine_v2.py": 3,
       "scripts/check_arch_boundaries.py": 3,
       "scripts/crm_dedupe_deep.py": 1,
@@ -416,9 +338,9 @@
       "watchdog_daemon.py": 18
     },
     "type_ignores_meta": {
-      "files": 76,
+      "files": 75,
       "note": "2026-12-21: backend/wasm_sandbox.py 2 -> 0 (unused type: ignore entfernt); Gesamtzahl 362 -> 360 in 73 Dateien.",
-      "total": 347
+      "total": 339
     }
   },
   "audit_context": {

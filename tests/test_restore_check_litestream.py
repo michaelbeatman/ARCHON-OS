@@ -70,3 +70,10 @@ def test_real_lag_stays_an_error(tmp_path, monkeypatch):
     assert rt._confirmed_lag_s(str(replica), "x", 4990.0) > rt.LITESTREAM_MAX_AGE_S
     monkeypatch.setattr(rt, "_replica_matches_live", lambda *_a: True)
     assert rt._confirmed_lag_s(str(replica), "x", 4990.0) == 0.0
+
+
+def test_checked_copies_are_removed_before_the_next_one(tmp_path):
+    (tmp_path / "a.db").write_bytes(b"x")
+    (tmp_path / "a.db-litestream").mkdir()
+    rt._empty_sandbox(str(tmp_path))
+    assert os.listdir(tmp_path) == []

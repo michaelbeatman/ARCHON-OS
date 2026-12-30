@@ -380,6 +380,16 @@ def _is_private_foreign_replica(replica: str) -> bool:
     )
 
 
+def _empty_sandbox(sandbox_dir: str) -> None:
+    """Gepruefte Kopien sofort entfernen: /tmp ist im Container nur 256 MB gross."""
+    for name in os.listdir(sandbox_dir):
+        path = os.path.join(sandbox_dir, name)
+        try:
+            shutil.rmtree(path) if os.path.isdir(path) else os.unlink(path)
+        except OSError:
+            pass
+
+
 def _has_tables(path: str) -> bool:
     """False nur bei einer nachweislich leeren SQLite-Datei ohne Tabellen."""
     if not path.endswith(".db"):
@@ -754,6 +764,7 @@ class AutomatedRestoreTester:
 
         with tempfile.TemporaryDirectory() as sandbox_dir:
             for item in self.dbs_to_test:
+                _empty_sandbox(sandbox_dir)
                 db_name = item["name"]
                 src_path = item["source"]
                 req_table = item["required_table"]
@@ -915,6 +926,7 @@ class AutomatedRestoreTester:
             replicas = [r for r in replicas if r not in orphaned and r not in unreadable]
             results["litestream_replicas_found"] = len(replicas)
             for replica in replicas:
+                _empty_sandbox(sandbox_dir)
                 rep_name = os.path.basename(replica.rstrip("/").rstrip(os.sep))
                 rreport: Dict[str, Any] = {
                     "database": f"LITESTREAM_RESTORE:{rep_name}",

@@ -34,6 +34,7 @@ import {
   type MobileAccessStatus,
   type SettingsError,
 } from "./shared";
+import { AndroidApkSection } from "./AndroidApkSection";
 
 const DOWNLOAD_LINKS = [
   { label: "Windows", href: "https://tailscale.com/download/windows" },
@@ -406,6 +407,17 @@ export function MobileAccessCard({ compact = false }: { compact?: boolean }) {
             )}
           </section>
         )}
+
+        {/* 5. Android-App (APK), QR-Code & Obtainium */}
+        <AndroidApkSection
+          mobileOrigin={
+            (status?.mobile_origins ?? []).find((o) => o.startsWith("https://")) ??
+            allowedIdentities.find((e) => e.origin.startsWith("https://"))?.origin ??
+            null
+          }
+          copiedId={copiedId}
+          onCopy={handleCopy}
+        />
       </div>
     </Card>
   );

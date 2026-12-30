@@ -1,5 +1,5 @@
 
-Current release: v0.7.4.3 (pre-1.0).
+Current release: v0.7.4.4 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.4.3 (pre-1.0).
 **Self-Hosted Multi-Agent Orchestration Suite — Governance-First, Fail-Closed Zero-Egress & Local Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.4.3](https://img.shields.io/badge/Release-v0.7.4.3-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.4.4](https://img.shields.io/badge/Release-v0.7.4.4-6366f1.svg)](CHANGELOG.md)
 [![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
 [![Agents: 73 Profiles](https://img.shields.io/badge/Profiles-73%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2082%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
@@ -45,9 +45,11 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 **Pre-1.0, and we say that up front:** interfaces and config keys may still evolve before `v1.0`, the ERP/CRM suite is Alpha, and multi-user role enforcement is continuously hardened. Issues and PRs are welcome.
 
-### Current Release State (`v0.7.4.3`, 2026-12-29)
+### Current Release State (`v0.7.4.4`, 2026-12-30)
 
-The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.4.3` and recent releases:
+The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.4.4` and recent releases:
+
+- **Hardening Wave & Task Detail Parity (new in `v0.7.4.4`):** all 31 remaining `PassthroughBody` router handlers migrated to typed Pydantic schemas (target 0 reached), 0 MyPy errors across all 760 checked Python modules, 158+ new tests (including 92 tests for the 4 previously untested routers), and full legacy parity in the Kanban Task Detail Drawer (4-eyes quality gate with passkey override, Obsidian project bridge, decision reader, archive clone, governance fields, and parent-task navigation).
 
 - **Studio Look Restored & Fixes (new in `v0.7.4.3`):** the hand-tuned Studio look is the base design again, now built directly into the UI components, with the familiar sidebar and tile tabs; the UI overhaul packages 1–4 and the quick search from `v0.7.4.2` were withdrawn. Fixes for org-chart relations, dunning text, report templates, and two wrong API endpoints.
 - **Mobile PWA (`/app/mobil`), Jarvis & Unsigned Android Debug APK (new in `v0.7.4.2`):** Mobile web app with *Now*, *Approvals*, *Video Review*, *Running*, and *Send* (8 MB chunked uploads up to 300 MB & Share Target), **Jarvis** voice assistant via OpenRouter (0.50 EUR daily budget), **Web Push** (`pywebpush`/VAPID), and an **unsigned native Android debug APK** (`android-app/`, optional opt-in `NotificationListenerService` for self-hosted use). Guides: [MOBILE_ZUGANG_GUIDE.md](docs/system/MOBILE_ZUGANG_GUIDE.md) · [ANDROID_APK_GUIDE.md](docs/system/ANDROID_APK_GUIDE.md).

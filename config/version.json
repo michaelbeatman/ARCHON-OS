@@ -1,10 +1,11 @@
 {
-  "version": "v0.7.4.3",
-  "codename": "Studio-Look als festes Grunddesign",
-  "released_at": "2026-12-29",
-  "previous_version": "v0.7.4.2",
-  "commit": "tag: v0.7.4.3",
+  "version": "v0.7.4.4",
+  "codename": "Härtungswelle: 0 Passthrough-Handler, 0 MyPy-Fehler & Task-Detail-Parität",
+  "released_at": "2026-12-30",
+  "previous_version": "v0.7.4.3",
+  "commit": "tag: v0.7.4.4",
   "features": [
+    "v0.7.4.4 Härtungswelle (API-Schemas, Typsicherheit, Router-Tests & Task-Detail-Parität): Alle 31 PassthroughBody-Handler auf typisierte Pydantic-Schemas umgestellt (Zielwert 0 erreicht, inkl. Passkey-Bindung in decisions.py); 0 MyPy-Fehler über alle 760 geprüften Python-Module (Allowlist auf 0 gesenkt) und Ruff F811/E702 bereinigt; 158+ neue Tests (u. a. für die 4 bisher ungetesteten Router operations_dag_spec, operations_emails, operations_pbd, watchdog_radars); Task-Detail-Drawer im Kanban um alle Legacy-Funktionen erweitert (Archiv-Vollkopie, Entscheidungs-Panel & Bericht-Reader, Obsidian-Projektbrücke, 4-Augen-Gate mit Passkey-Override, Human-Feedback, Chat-Ergebnis-Fallback, Governance-Felder und Zurück-zum-Parent-Task-Navigation).",
     "v0.7.4.3 Studio-Look als festes Grunddesign: Das Design steckt direkt in den Bausteinen und Seiten der Oberfläche, die UI-Pakete 1–4 samt Strg+K-Schnellsuche aus v0.7.4.2 sind zurückgenommen; Organigramm-Beziehungen ziehen und Vorgesetzte bearbeiten; Mahntext, Berichtsvorlagen und zwei API-Adressen korrigiert.",
     "v0.7.4.2 Mobile PWA, Android-APK, Passkey-Schutzstufen, 15 neue ARCX-Bausteine & UI-Überarbeitung: Mobile PWA unter /app/mobil (Jetzt, Freigabe, Video-Abnahme, Läuft, Senden mit 8-MB-Chunked-Upload bis 300 MB & Share Target, Jarvis über OpenRouter mit 0,50-€-Tagesbudget, Web Push via pywebpush/VAPID); unsignierte native Android-Debug-APK (android-app/, optionaler Opt-in-NotificationListenerService); Multi-Origin-Passkeys (ARCHON_PASSKEY_ORIGINS), SHA-256-Content-Hash-Bindung, 4 wirksame Passkey-Schutzstufen (off/guard/strict/paranoid, Standard guard), Preiszuschlag-Regel, 1-€-Standard-Kostengrenze für Workflows, Tailscale-Karte in Setup-Wizard/Settings; 15 neue ARCX-Bausteine (55 lokal / 52 in ARCHON-NEXUS); UI-Überarbeitung Pakete 1–4 (Grunddesign, einheitliche Bausteine, ruhige 1-Zeilen-Navigation, Unterstrich-Reiter, neue Dashboard-Hierarchie, globale Strg+K-Schnellsuche)",
     "v0.7.4.1 Windows-Desktop-App, Einzelplatz-Zeitplaner & Begleitdienst-Assistent: Native Windows-Desktop-App (Tauri 2 + eingebettetes Python 3.13, ohne Docker, mit eigenem Datenordner und Studio-Look); 4 feste System-Zeitpläne im Einzelplatz-Betrieb statt n8n (Morgen-Briefing, DB-Sicherung, stündlicher RSS/Inbox-Scan, tägliche Themen); Start-Screen mit Archon-Logo, automatischer SetupWizard beim Erststart und 1-Klick-Nachladen für Ollama, Hermes und optional OmniRoute; GitHub-Build-Workflow für Windows, Linux und macOS",

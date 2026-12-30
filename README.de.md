@@ -1,5 +1,5 @@
 
-Current release: v0.7.4.3 (pre-1.0).
+Current release: v0.7.4.4 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.4.3 (pre-1.0).
 **Self-Hosted Multi-Agenten-Orchestrierungs-Suite — Governance-First, Fail-Closed Zero-Egress & Lokales Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.4.3](https://img.shields.io/badge/Release-v0.7.4.3-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.4.4](https://img.shields.io/badge/Release-v0.7.4.4-6366f1.svg)](CHANGELOG.md)
 [![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
 [![Agenten: 73 Profile](https://img.shields.io/badge/Profile-73%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2082%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
@@ -43,9 +43,11 @@ Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrie
 
 ---
 
-### Aktueller Release-Stand (`v0.7.4.3`, 29.12.2026)
+### Aktueller Release-Stand (`v0.7.4.4`, 30.12.2026)
 
-Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.4.3` und den jüngsten Releases:
+Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.4.4` und den jüngsten Releases:
+
+- **Härtungswelle & Task-Detail-Parität (neu in `v0.7.4.4`):** Alle 31 verbliebenen `PassthroughBody`-Router-Handler auf typisierte Pydantic-Schemas umgestellt (Zielwert 0 erreicht), 0 MyPy-Fehler über alle 760 geprüften Python-Module, 158+ neue Tests (inkl. 92 Tests für die 4 bisher ungetesteten Router) sowie vollständige Legacy-Parität im Kanban Task-Detail-Drawer (4-Augen-Qualitäts-Gate mit Passkey-Override, Obsidian-Projektbrücke, Entscheidungs-Reader, Archiv-Vollkopie, Governance-Felder und Parent-Task-Navigation).
 
 - **Studio-Look zurück & Fehlerbehebungen (neu in `v0.7.4.3`):** Das abgestimmte Studio-Design ist wieder das Grunddesign und steckt jetzt fest in den Bausteinen der Oberfläche, mit gewohnter Seitenleiste und Reiter-Kacheln; die UI-Überarbeitung (Pakete 1–4) samt Schnellsuche aus `v0.7.4.2` wurde zurückgenommen. Korrigiert: Organigramm-Beziehungen, Mahntexte, Berichtsvorlagen und zwei falsche API-Adressen.
 - **Mobile PWA (`/app/mobil`), Jarvis & unsignierte Android-Debug-APK (neu in `v0.7.4.2`):** Mobile Oberfläche mit *Jetzt*, *Freigabe*, *Video-Abnahme*, *Läuft* und *Senden* (8-MB-Chunked-Upload bis 300 MB & Share Target), **Jarvis**-Sprachassistent über OpenRouter (0,50-€-Tagesbudget), **Web Push** (`pywebpush`/VAPID) sowie einer **unsignierten nativen Android-Debug-APK** (`android-app/`, optionaler Opt-in-`NotificationListenerService` für den eigenen Betrieb). Anleitungen: [MOBILE_ZUGANG_GUIDE.md](docs/system/MOBILE_ZUGANG_GUIDE.md) · [ANDROID_APK_GUIDE.md](docs/system/ANDROID_APK_GUIDE.md).

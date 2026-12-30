@@ -7,6 +7,13 @@
 - **Fenster und Handy:** Agenten-Gateway, Modellpreise, Prompt Studio und Einrichtung neu aufgebaut; am Handy lässt sich direkt auf der Startseite freigeben.
 - **Behoben:** fehlende deutsche Texte in der Einrichtung, falscher Fortschrittsbalken am Handy, Versionsnummer in der Verfahrensdokumentation, gelegentlicher Fehler im KI-Verzeichnis.
 
+## [v0.7.4.4] — 2026-12-30
+
+- **API-Schema-Härtung (PassthroughBody 31 → 0):** Alle 31 verbliebenen `PassthroughBody`-Router-Handler wurden auf typisierte Pydantic-Schemas mit Längen- und Typgrenzen umgestellt (inkl. `passkey_proof_token`, `actor_proof` und `content_hash` in `decisions.py`) und mit 51 neuen Happy-Path- und 422-Negativtests abgesichert.
+- **Typsicherheit & Codequalität (MyPy 0 Fehler):** Alle 23 gelisteten sowie 21 vorbestehenden MyPy-Fehler im 760-Dateien-Scope wurden sauber behoben (`allowlists.mypy_errors` auf `{}` abgesenkt), doppelte Importe/Definitionen (`F811`/`E702`) bereinigt und `type: ignore`-Marker von 347 auf 339 reduziert.
+- **Router-Testabdeckung:** 92 neue isolierte RBAC- und Endpunkt-Tests für die 4 bisher ungetesteten Router `operations_dag_spec`, `operations_emails`, `operations_pbd` und `watchdog_radars`.
+- **Task-Detail-Drawer (Legacy-Parität):** Archiv-Banner mit Vollkopie nach To-Do, Entscheidungs-Panel mit Bericht-Reader, Obsidian-Projektbrücke (Dateiliste & Hauptdokument), 4-Augen-Qualitäts-Gate inkl. gehärtetem Passkey-Override, Human-Feedback-Status, Chat-Ergebnis-Fallback, Governance-Felder und „Zurück zum Parent-Task“-Navigation inkl. Backend-Lookup für Subtask-Beziehungen (`operations_kanban_meta.py`).
+
 ## [v0.7.4.3] — 2026-12-29
 
 - **Grunddesign fest eingebaut:** Der Studio-Look steckt direkt in den Bausteinen und Seiten der Oberfläche statt in einer Überlagerung. `tests/test_grunddesign_fest.py` schlägt an, wenn er verändert wird.

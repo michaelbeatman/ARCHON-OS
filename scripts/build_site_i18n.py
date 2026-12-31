@@ -529,21 +529,36 @@ VIDEO_CLIPS_DE = (
 )
 
 
+VIDEO_CLIPS_EN = (
+    ("datenschutz", "Privacy and EU AI Act", "Zero Egress, human oversight, a log you can check."),
+    ("kosten", "Costs and control", "A budget with a limit, clear approvals, sourced results."),
+    ("virtuelle-firma", "A company in your pocket", "Your team of AI agents. The phone app is in development."),
+    ("technik", "What is new about it", "One plug for everything, protection against hidden commands, passkeys."),
+)
+
+
 def build_video_section(lang: str) -> str:
-    """Render the four self-hosted portrait clips; empty for languages without own clips."""
-    if lang != "de":
+    """Die vier Hochformat-Clips. Gesprochen wird im Bild Deutsch, Englisch bekommt einen Hinweis."""
+    if lang not in ("de", "en"):
         return ""
+    base = "../" if lang == "de" else ""
+    clips = VIDEO_CLIPS_DE if lang == "de" else VIDEO_CLIPS_EN
+    heading, note = (
+        ("Archon in einer Minute", "Nachgestellt mit Beispieldaten. Mit Musik, der Text steht im Bild.")
+        if lang == "de"
+        else ("Archon in one minute", "Staged with sample data. The on-screen text is in German.")
+    )
     cards = "".join(
         '<figure class="clip"><video controls playsinline preload="none" width="720" height="1280" '
-        f'poster="../assets/video/{slug}.jpg" aria-label="{title}">'
-        f'<source src="../assets/video/{slug}.mp4" type="video/mp4"></video>'
+        f'poster="{base}assets/video/{slug}.jpg" aria-label="{title}">'
+        f'<source src="{base}assets/video/{slug}.mp4" type="video/mp4"></video>'
         f"<figcaption><strong>{title}</strong><span>{text}</span></figcaption></figure>\n"
-        for slug, title, text in VIDEO_CLIPS_DE
+        for slug, title, text in clips
     )
     return (
-        '<h2 class="sec" id="videos">Archon in einer Minute</h2>\n'
+        f'<h2 class="sec" id="videos">{heading}</h2>\n'
         f'<div class="clips" data-reveal>\n{cards}</div>\n'
-        '<p class="clips-note">Nachgestellt mit Beispieldaten. Mit Musik, der Text steht im Bild.</p>\n\n    '
+        f'<p class="clips-note">{note}</p>\n\n    '
     )
 
 

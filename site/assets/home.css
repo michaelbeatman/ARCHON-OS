@@ -21,7 +21,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.6 "
 img, video { max-width: 100%; }
 img { height: auto; display: block; }
 .wrap { width: min(76rem, 100% - 3rem); margin-inline: auto; }
-section { padding: clamp(4.5rem, 9vw, 8rem) 0; }
+section { padding: clamp(3rem, 5.5vw, 4.75rem) 0; }
 h1, h2, h3, p, ul, ol, figure, pre { margin: 0; }
 h1, h2 { letter-spacing: -.035em; text-wrap: balance; }
 h1 { font-size: clamp(2.35rem, 6.6vw, 5.4rem); line-height: 1.02; font-weight: 700; }
@@ -91,7 +91,7 @@ a:hover { color: var(--red); }
 
 /* Team */
 .team { padding-top: 0; }
-.hero + .team { padding-top: clamp(4rem, 8vw, 7rem); }
+.hero + .team { padding-top: clamp(3rem, 5.5vw, 4.75rem); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 6vw, 6rem); align-items: start; }
 .domains { list-style: none; padding: 0; }
 .domains li { display: flex; justify-content: space-between; gap: 1rem; padding: .78rem 0; border-top: 1px solid var(--line); }
@@ -152,7 +152,7 @@ a:hover { color: var(--red); }
 @media (max-width: 1080px) {
   .gains { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
   .data .wrap > * { max-width: none; }
-  .works { position: relative; top: auto; right: auto; translate: none; width: min(24rem, 84%); margin: 0 auto 2.5rem; }
+  .works { position: relative; top: auto; right: auto; translate: none; width: min(13rem, 50%); margin: 0 auto 1.5rem; }
 }
 
 /* Start */

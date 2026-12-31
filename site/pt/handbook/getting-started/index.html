@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primeiros passos | Archon OS</title>
+<meta name="description" content="Da instalação à primeira tarefa concluída em meia hora.">
+<meta name="author" content="Michael Keller (Michael Beatman)">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/getting-started/">
+<link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/erste-schritte/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
+<link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/getting-started/">
+<link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/getting-started/">
+<link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/getting-started/">
+<link rel="alternate" hreflang="pt" href="https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/getting-started/">
+<link rel="alternate" hreflang="nl" href="https://michaelbeatman.github.io/ARCHON-OS/nl/handbook/getting-started/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
+<link rel="icon" type="image/webp" href="../../../archon_hand.webp">
+<link rel="preload" href="../../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/home.css">
+<link rel="stylesheet" href="../../../assets/sub.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Archon OS">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/getting-started/">
+<meta property="og:title" content="Primeiros passos | Archon OS">
+<meta property="og:description" content="Da instalação à primeira tarefa concluída em meia hora.">
+<meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-pt.png">
+<meta property="og:image:secure_url" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-pt.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Archon OS: A sua equipa de IA. No seu computador. Sob o seu controlo.">
+<meta name="twitter:image:width" content="1200">
+<meta name="twitter:image:height" content="630">
+<meta name="twitter:image:alt" content="Archon OS: A sua equipa de IA. No seu computador. Sob o seu controlo.">
+<meta property="article:published_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:modified_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:author" content="Michael Keller (Michael Beatman)">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Primeiros passos | Archon OS">
+<meta name="twitter:description" content="Da instalação à primeira tarefa concluída em meia hora.">
+<meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-pt.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Archon OS",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/pt/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Primeiros passos",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/getting-started/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/getting-started/#article",
+      "headline": "Primeiros passos",
+      "name": "Primeiros passos | Archon OS",
+      "description": "Da instalação à primeira tarefa concluída em meia hora.",
+      "inLanguage": "pt",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/getting-started/",
+      "dateModified": "2026-12-28",
+      "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-pt.png",
+      "author": {
+        "@type": "Person",
+        "name": "Michael Keller",
+        "alternateName": "Michael Beatman",
+        "url": "https://github.com/michaelbeatman",
+        "sameAs": [
+          "https://github.com/michaelbeatman",
+          "https://www.linkedin.com/in/michael-keller-a43b6611b/"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Archon OS",
+        "url": "https://michaelbeatman.github.io/ARCHON-OS/"
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "@id": "https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/getting-started/#software",
+        "name": "Archon OS",
+        "softwareVersion": "0.7.4.4"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body data-copy="Copiar" data-copied="Copiado">
+<a class="skip-link" href="#main">Ir para o conteúdo</a>
+<div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../../pt/"><img src="../../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+    <nav id="main-nav" aria-label="Navegação principal"><a href="../../../pt/">Início</a><a href="../../../architecture/">Arquitetura</a><a href="../../../gdpr-zero-egress/">RGPD</a><a href="../../../compare/">Comparativo</a><a href="../../../pt/boardroom-frameworks/">Frameworks</a><a href="../../../specialists/">Especialistas</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/getting-started/">EN · English</option><option value="../../../de/handbuch/erste-schritte/">DE · Deutsch</option><option value="../../../es/handbook/getting-started/">ES · Español</option><option value="../../../fr/handbook/getting-started/">FR · Français</option><option value="../../../it/handbook/getting-started/">IT · Italiano</option><option value="../../../nl/handbook/getting-started/">NL · Nederlands</option><option value="../../../pt/handbook/getting-started/" selected>PT · Português</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="sub-hero">
+    <div class="wrap">
+      <div>
+        <h1>Primeiros passos</h1>
+        <p class="lead">Da instalação à primeira tarefa concluída em meia hora.</p>
+        <div class="cta"><a class="btn primary" href="../pdf/01_getting_started.pdf" download>Baixar PDF</a></div>
+      </div>
+      <div class="plate" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div class="wrap sub-body">
+    <div class="doc"><p class="version-note">As capturas de tela mostram a interface em alemão.</p><details class="doc-toc" open><summary>Índice</summary><ol><li><a href="#o-que-é-o-archon-os">O que é o Archon OS?</a></li><li><a href="#instalação">Instalação</a></li><li><a href="#a-interface-em-um-minuto">A interface em um minuto</a></li><li><a href="#conectar-um-modelo">Conectar um modelo</a></li><li><a href="#sua-primeira-tarefa">Sua primeira tarefa</a></li><li><a href="#se-nada-acontecer">Se nada acontecer</a></li><li><a href="#e-agora">E agora?</a></li></ol></details><h1 id="o-que-é-o-archon-os">O que é o Archon OS?</h1>
+<p>O Archon OS roda no seu próprio computador e coloca vários agentes de IA para trabalhar por você. Você descreve o que quer obter. O Archon distribui o trabalho, mostra em que pé está e consulta você quando uma decisão é sua.</p>
+<p>Diferente de uma simples janela de chat, o Archon trabalha com tarefas: cada uma tem um objetivo, um agente responsável, um status e, no fim, um resultado que você aceita.</p>
+<p>Três conceitos bastam para começar:</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Termo</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Agent</td>
+<td>Um colaborador de IA com um papel fixo, por exemplo direção ou pesquisa</td>
+</tr>
+<tr class="even">
+<td>Tarefa</td>
+<td>Um trabalho com um objetivo. Avança no quadro Kanban até «Concluído»</td>
+</tr>
+<tr class="odd">
+<td>Aprovação</td>
+<td>O seu consentimento, sem o qual uma etapa sensível não é executada</td>
+</tr>
+</tbody>
+</table></div>
+<p>Neste documento você instala o Archon, conecta um modelo de linguagem e passa o primeiro trabalho.</p>
+<h1 id="instalação">Instalação</h1>
+<h2 id="do-que-você-precisa">Do que você precisa</h2>
+<ul>
+<li>Um computador com Windows, Linux ou macOS.</li>
+<li><strong>Docker</strong> (no Windows: Docker Desktop). O Docker é um programa que inicia o Archon e todos os componentes em pacotes isolados, sem precisar instalar nada separadamente.</li>
+<li>A pasta do projeto Archon OS.</li>
+<li>Para as respostas, um <strong>modelo local</strong> no seu computador ou uma <strong>chave</strong> de um provedor de modelos.</li>
+</ul>
+<h2 id="como-fazer">Como fazer</h2>
+<ol type="1">
+<li>Inicie o Docker.</li>
+<li>Na pasta do projeto, execute <code>setup.bat</code> no Windows, ou <code>install.sh</code> no Linux ou macOS.</li>
+<li>Responda às perguntas na janela. A primeira inicialização demora mais, porque os pacotes são baixados.</li>
+<li>Abra <code>http://localhost:8501</code> no navegador.</li>
+</ol>
+<p>Depois, você inicia o Archon com <code>start.bat</code> e o encerra com <code>stop.bat</code>.</p>
+<blockquote>
+<p>Observação: por padrão, o Archon só é acessível no seu computador. O acesso pelo celular ou de fora está descrito no Guia do usuário e na Technical Reference (em inglês).</p>
+</blockquote>
+<h2 id="o-assistente-de-configuração">O assistente de configuração</h2>
+<p>Na primeira inicialização, um assistente conduz você em cinco passos pelo essencial. Você pode parar quando quiser e continuar depois. Ele pergunta, entre outras coisas, o nome da empresa, as áreas que você quer usar e uma pessoa responsável. Ela é necessária antes que agentes de alto risco possam trabalhar, por exemplo em direito ou finanças.</p>
+<h1 id="a-interface-em-um-minuto">A interface em um minuto</h1>
+<figure>
+<img loading="lazy" src="../../../de/handbuch/bilder/dashboard.webp" alt="A página inicial «Mission Control»" />
+<figcaption aria-hidden="true">A página inicial «Mission Control»</figcaption>
+</figure>
+<p>À esquerda fica o menu em três grupos:</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Grupo</th>
+<th>Contém</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Controle operacional</td>
+<td>Tarefas, caixa de entrada, agentes e resultados</td>
+</tr>
+<tr class="even">
+<td>Cognição e conhecimento</td>
+<td>Monitoramento, pesquisa, biblioteca, conselho, ideias</td>
+</tr>
+<tr class="odd">
+<td>Infraestrutura e governança</td>
+<td>Plugins, aprovações, custos e logs</td>
+</tr>
+</tbody>
+</table></div>
+<p>No canto superior direito você alterna entre as abas de uma área. O logotipo no canto superior esquerdo leva à página inicial. Com <strong>Ctrl + K</strong> você pesquisa em tudo. O ponto de interrogação ao lado de um título explica a área.</p>
+<p>No canto inferior esquerdo estão o seu nome, o status do sistema e pequenos ícones para configurações, aparência e exibição dos grupos do menu. Em <strong>Seções</strong> você oculta as áreas de que não precisa.</p>
+<h1 id="conectar-um-modelo">Conectar um modelo</h1>
+<p>Nenhum agente trabalha sem um modelo de linguagem. Você o configura uma única vez.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Opção</th>
+<th>Vantagem</th>
+<th>Desvantagem</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Modelo local</td>
+<td>Os dados ficam com você, sem custos correntes</td>
+<td>Exige um computador potente, as respostas costumam ser mais fracas</td>
+</tr>
+<tr class="even">
+<td>Provedor na nuvem</td>
+<td>Modelos fortes, mesmo em um computador modesto</td>
+<td>Seus textos vão para o provedor, em geral com custo</td>
+</tr>
+</tbody>
+</table></div>
+<ol type="1">
+<li>Abra as configurações (engrenagem no canto inferior esquerdo).</li>
+<li>Escolha <strong>Modelos e acessos</strong>.</li>
+<li>O mais fácil é o botão <strong>Configurar</strong> no canto superior direito, que guia você passo a passo.</li>
+<li>Com um provedor: crie uma conta lá, gere uma chave e insira no Archon. Trate-a como uma senha.</li>
+</ol>
+<figure>
+<img loading="lazy" src="../../../de/handbuch/bilder/modelle.webp" alt="Configurações, Modelos e acessos" />
+<figcaption aria-hidden="true">Configurações, Modelos e acessos</figcaption>
+</figure>
+<blockquote>
+<p>Bom saber: em <strong>Segurança</strong> você define o que pode sair do computador. «O sensível fica aqui» faz com que finanças, contratos e clientes só sejam tratados por um modelo local. Precisa haver um modelo local disponível.</p>
+</blockquote>
+<p>Defina já um pequeno orçamento diário: <strong>Token Guard</strong>, aba <strong>Limites</strong>, «No máximo por dia». Assim nada sai do controle enquanto você experimenta.</p>
+<h1 id="sua-primeira-tarefa">Sua primeira tarefa</h1>
+<p>Como exemplo, pedimos a comparação de três ferramentas de newsletter.</p>
+<h2 id="descrever-o-trabalho">Descrever o trabalho</h2>
+<p>Na página inicial, clique em <strong>Nova Tarefa</strong>.</p>
+<figure>
+<img loading="lazy" src="../../../de/handbuch/bilder/aufgabe.webp" alt="A janela «Nova Tarefa»" />
+<figcaption aria-hidden="true">A janela «Nova Tarefa»</figcaption>
+</figure>
+<ol type="1">
+<li><strong>Título:</strong> «Comparar três ferramentas de newsletter».</li>
+<li><strong>O que deve sair disso?</strong> «Comparar três fornecedores em preço, funções e proteção de dados. Resultado em tabela com uma breve recomendação.»</li>
+<li><strong>Quem faz?</strong> Deixe «Automático». O Archon encontra o agente certo.</li>
+<li><strong>Aprovar antes de começar:</strong> ative nesta primeira tentativa.</li>
+<li><strong>Crie a tarefa.</strong></li>
+</ol>
+<blockquote>
+<p>Bom saber: no campo <strong>Limite de custo</strong> você define quanto a tarefa pode custar no máximo.</p>
+</blockquote>
+<h2 id="aprovar-e-acompanhar">Aprovar e acompanhar</h2>
+<p>Como você ativou a aprovação, a tarefa está esperando por você. Abra <strong>Operações</strong>, aba <strong>Human Interaction</strong>, selecione o item e aprove.</p>
+<p>Depois, em <strong>Operações</strong>, aba <strong>Kanban</strong>, você vê a tarefa avançar: «A fazer», «Em Andamento», «Revisão», «Concluído». Se precisar de você, ela está em «Bloqueado».</p>
+<figure>
+<img loading="lazy" src="../../../de/handbuch/bilder/kanban.webp" alt="O quadro Kanban" />
+<figcaption aria-hidden="true">O quadro Kanban</figcaption>
+</figure>
+<h2 id="aceitar-o-resultado">Aceitar o resultado</h2>
+<p>Quando a tarefa estiver em «Revisão», abra o cartão, leia o resultado e clique em <strong>Aceitar</strong>. Se faltar algo, escreva exatamente o quê. Os arquivos prontos também estão no <strong>Showroom</strong>.</p>
+<p>Na primeira vez, confira pessoalmente: os preços nos sites dos fornecedores estão certos? Assim você percebe o quanto o seu modelo é confiável.</p>
+<h1 id="se-nada-acontecer">Se nada acontecer</h1>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Verificar</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Há um modelo conectado?</td>
+<td>Configurações, Modelos e acessos</td>
+</tr>
+<tr class="even">
+<td>A tarefa está esperando o seu consentimento?</td>
+<td>Operations, Human Interaction</td>
+</tr>
+<tr class="odd">
+<td>O agente está em pausa?</td>
+<td>Quadro de Agentes</td>
+</tr>
+<tr class="even">
+<td>O orçamento diário acabou?</td>
+<td>Token Guard</td>
+</tr>
+<tr class="odd">
+<td>Há uma mensagem de erro?</td>
+<td>Telemetria e Registro</td>
+</tr>
+</tbody>
+</table></div>
+<h1 id="e-agora">E agora?</h1>
+<p>O <strong>Guia do usuário</strong> mostra oito tarefas típicas, dos projetos ao freio de custos. A <strong>Visão geral das funções</strong> resume o que o Archon faz. <strong>Métodos do Boardroom</strong> explica as ferramentas de raciocínio para decisões.</p>
+<h2>Mais manuais</h2><ul><li><a href="../../../pt/handbook/user-guide/">Manual do usuário</a></li><li><a href="../../../pt/handbook/feature-overview/">Visão geral das funções</a></li><li><a href="../../../pt/handbook/boardroom-methods/">Métodos do Boardroom</a></li><li><a href="../../../handbook/technical-reference/">Referência técnica (em inglês)</a></li></ul></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="../../../pt/">Início</a> <a href="../../../impressum/">Aviso legal</a> <a href="../../../datenschutz/">Privacidade</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/LICENSE">Licença MIT</a> <a href="https://www.linkedin.com/in/michael-keller-a43b6611b/" rel="noopener me">LinkedIn</a> <a href="mailto:archon.os.system@gmail.com">archon.os.system@gmail.com</a></p>
+  </div>
+</footer>
+<script src="../../../assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boardroom 方法 | Archon OS</title>
+<meta name="description" content="82 种思考工具，通俗讲解并附示例。">
+<meta name="author" content="Michael Keller (Michael Beatman)">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/zh/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/boardroom-methoden/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="pt" href="https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="nl" href="https://michaelbeatman.github.io/ARCHON-OS/nl/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="pl" href="https://michaelbeatman.github.io/ARCHON-OS/pl/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="tr" href="https://michaelbeatman.github.io/ARCHON-OS/tr/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="ru" href="https://michaelbeatman.github.io/ARCHON-OS/ru/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="ja" href="https://michaelbeatman.github.io/ARCHON-OS/ja/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="ko" href="https://michaelbeatman.github.io/ARCHON-OS/ko/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="zh-CN" href="https://michaelbeatman.github.io/ARCHON-OS/zh/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/boardroom-methods/">
+<link rel="icon" type="image/webp" href="../../../archon_hand.webp">
+<link rel="preload" href="../../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/home.css">
+<link rel="stylesheet" href="../../../assets/sub.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Archon OS">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/zh/handbook/boardroom-methods/">
+<meta property="og:title" content="Boardroom 方法 | Archon OS">
+<meta property="og:description" content="82 种思考工具，通俗讲解并附示例。">
+<meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-zh.png">
+<meta property="og:image:secure_url" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-zh.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Archon OS: 你的 AI 团队。在你的电脑上。由你掌控。">
+<meta name="twitter:image:width" content="1200">
+<meta name="twitter:image:height" content="630">
+<meta name="twitter:image:alt" content="Archon OS: 你的 AI 团队。在你的电脑上。由你掌控。">
+<meta property="article:published_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:modified_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:author" content="Michael Keller (Michael Beatman)">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Boardroom 方法 | Archon OS">
+<meta name="twitter:description" content="82 种思考工具，通俗讲解并附示例。">
+<meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-zh.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Archon OS",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/zh/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Boardroom 方法",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/zh/handbook/boardroom-methods/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/zh/handbook/boardroom-methods/#article",
+      "headline": "Boardroom 方法",
+      "name": "Boardroom 方法 | Archon OS",
+      "description": "82 种思考工具，通俗讲解并附示例。",
+      "inLanguage": "zh-CN",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/zh/handbook/boardroom-methods/",
+      "dateModified": "2026-12-28",
+      "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-zh.png",
+      "author": {
+        "@type": "Person",
+        "name": "Michael Keller",
+        "alternateName": "Michael Beatman",
+        "url": "https://github.com/michaelbeatman",
+        "sameAs": [
+          "https://github.com/michaelbeatman",
+          "https://www.linkedin.com/in/michael-keller-a43b6611b/"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Archon OS",
+        "url": "https://michaelbeatman.github.io/ARCHON-OS/"
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "@id": "https://michaelbeatman.github.io/ARCHON-OS/zh/handbook/boardroom-methods/#software",
+        "name": "Archon OS",
+        "softwareVersion": "0.7.4.4"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body data-copy="复制" data-copied="已复制">
+<a class="skip-link" href="#main">跳到正文</a>
+<div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../../zh/"><img src="../../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">菜单</button>
+    <nav id="main-nav" aria-label="主导航"><a href="../../../zh/">首页</a><a href="../../../architecture/">系统架构</a><a href="../../../gdpr-zero-egress/">GDPR合规</a><a href="../../../compare/">框架对比</a><a href="../../../zh/boardroom-frameworks/">决策框架</a><a href="../../../specialists/">专家团队</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/boardroom-methods/">EN · English</option><option value="../../../de/handbuch/boardroom-methoden/">DE · Deutsch</option><option value="../../../es/handbook/boardroom-methods/">ES · Español</option><option value="../../../fr/handbook/boardroom-methods/">FR · Français</option><option value="../../../it/handbook/boardroom-methods/">IT · Italiano</option><option value="../../../ja/handbook/boardroom-methods/">JA · 日本語</option><option value="../../../ko/handbook/boardroom-methods/">KO · 한국어</option><option value="../../../nl/handbook/boardroom-methods/">NL · Nederlands</option><option value="../../../pt/handbook/boardroom-methods/">PT · Português</option><option value="../../../ru/handbook/boardroom-methods/">RU · Русский</option><option value="../../../zh/handbook/boardroom-methods/" selected>ZH · 中文</option><option value="../../../pl/handbook/boardroom-methods/">PL · Polski</option><option value="../../../tr/handbook/boardroom-methods/">TR · Türkçe</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="sub-hero">
+    <div class="wrap">
+      <div>
+        <h1>Boardroom 方法</h1>
+        <p class="lead">82 种思考工具，通俗讲解并附示例。</p>
+        <div class="cta"><a class="btn primary" href="../pdf/05_boardroom_methods.pdf" download>下载 PDF</a></div>
+      </div>
+      <div class="plate" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div class="wrap sub-body">
+    <div class="doc"><p class="version-note">截图显示的是德语界面。</p><details class="doc-toc" open><summary>目录</summary><ol><li><a href="#如何使用本文档">如何使用本文档</a></li><li><a href="#agile-design-innovation">1. Agile, Design &amp; Innovation</a></li><li><a href="#root-cause-analysis-logic-problem-solving">2. Root-Cause Analysis, Logic &amp; Problem Solving</a></li><li><a href="#operations-lean-quality-excellence">3. Operations, Lean &amp; Quality Excellence</a></li><li><a href="#corporate-strategy-prioritization-change">4. Corporate Strategy, Prioritization &amp; Change</a></li><li><a href="#cognitive-debiasing-critical-thinking">5. Cognitive Debiasing &amp; Critical Thinking</a></li><li><a href="#systems-thinking-complexity">6. Systems Thinking &amp; Complexity</a></li><li><a href="#foresight-risk-resilience">7. Foresight, Risk &amp; Resilience</a></li><li><a href="#communication-negotiation-crisis">8. Communication, Negotiation &amp; Crisis</a></li><li><a href="#finance-liquidity-performance-steering">9. Finance, Liquidity &amp; Performance Steering</a></li></ol></details><h1 id="如何使用本文档">如何使用本文档</h1>
+<p>方法是一套固定的提问步骤。在 AI Boardroom 中，它让智能体逐步回答问题，而不是凭感觉。您无需掌握任何一种：选“自动选择”时 Archon 替您挑选。若想自己选，这里对每种方法说明它是什么、何时适用、何时不适用、如何进行，并附一个小企业的例子。例子均为虚构。</p>
+<p>名称沿用 Archon 中的写法，便于在列表中查找。专业术语在正文中解释。</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>您想要</th>
+<th>分组</th>
+<th>合适的起点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>开发并检验新想法</td>
+<td>1. Agile, Design &amp; Innovation</td>
+<td>Double Diamond, Jobs-to-be-Done</td>
+</tr>
+<tr class="even">
+<td>查明某事为何出错</td>
+<td>2. Root-Cause Analysis, Logic &amp; Problem Solving</td>
+<td>5-Whys, Ishikawa Fishbone Diagram</td>
+</tr>
+<tr class="odd">
+<td>改进流程</td>
+<td>3. Operations, Lean &amp; Quality Excellence</td>
+<td>PDCA Cycle</td>
+</tr>
+<tr class="even">
+<td>确定方向，先做重要的事</td>
+<td>4. Corporate Strategy, Prioritization &amp; Change</td>
+<td>Eisenhower Matrix、SWOT 分析</td>
+</tr>
+<tr class="odd">
+<td>发现思维误区</td>
+<td>5. Cognitive Debiasing &amp; Critical Thinking</td>
+<td>Pre-Mortem Analysis</td>
+</tr>
+<tr class="even">
+<td>理解事物之间的联系</td>
+<td>6. Systems Thinking &amp; Complexity</td>
+<td>Iceberg Model</td>
+</tr>
+<tr class="odd">
+<td>推演风险</td>
+<td>7. Foresight, Risk &amp; Resilience</td>
+<td>FMEA, Scenario Planning</td>
+</tr>
+<tr class="even">
+<td>准备一场谈话或应对危机</td>
+<td>8. Communication, Negotiation &amp; Crisis</td>
+<td>Nonviolent Communication</td>
+</tr>
+<tr class="odd">
+<td>管理资金和数字</td>
+<td>9. Finance, Liquidity &amp; Performance Steering</td>
+<td>13 周现金流预测</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>须知：方法让结果更周密，但不会自动让它正确。您没有提供给智能体的数字都是估计，行动前请核实。您在 AI Boardroom 的“方法”中所做的修改会保存，并优先于随附列表。</p>
+</blockquote>
+<h1 id="agile-design-innovation">1. Agile, Design &amp; Innovation</h1>
+<p>当要创造新东西、还不知道是否有人需要时，这些方法很有帮助。</p>
+<h2 id="clear-model">CLEAR Model</h2>
+<p>分五遍检查的框架，使答案简洁、连贯、扎实。CLEAR 指 Concise、Logical、Explicit、Adaptive、Reflective（简洁、有逻辑、明确、可调整、经反思）。</p>
+<p><strong>适用于：</strong>需要对纷乱问题给出清晰答案时。<strong>不适用于：</strong>想先自由收集想法时。</p>
+<p><strong>步骤：</strong>用两三句话概括问题。建立论证链（如果、那么、因为）。写明数字、工具和负责人。在条件变化时检验方案。最后寻找自身弱点。</p>
+<p><strong>例子：</strong>一家油漆公司问是否改用电子报价。结论：是，用某工具、在某日期前完成，并明确工地没有网络时怎么办。</p>
+<h2 id="create-behavioral-framework">CREATE Behavioral Framework</h2>
+<p>来自行为研究的模型，探究人们为何做或不做某事。字母代表提示、即时反应、评估、能力、时机和执行。</p>
+<p><strong>适用于：</strong>希望客户或员工真正采取行动时。<strong>不适用于：</strong>纯技术问题。</p>
+<p><strong>步骤：</strong>什么触发行动？第一印象如何？细想后利弊各是什么？难度多大？为何是现在？最后一步是什么样？</p>
+<p><strong>例子：</strong>几乎没有客人留评价。分析发现缺少提醒且路径太长。账单上直达表单的二维码同时解决两点。</p>
+<h2 id="design-sprint-gv-jake-knapp">Design Sprint (GV / Jake Knapp)</h2>
+<p>几天内从问题走到经过检验的方案。这里的原型指看起来像成品的简易模型。</p>
+<p><strong>适用于：</strong>涉及大量金钱或时间且无人知道想法能否成功时。<strong>不适用于：</strong>小而明确的任务。</p>
+<p><strong>步骤：</strong>梳理问题和目标（Map）。勾画方案（Sketch）。选定一个（Decide）。做模型（Prototype）。找真人测试（Test）。</p>
+<p><strong>例子：</strong>自行车修理铺想做网上预约。不急着编程，先做可点击的草案让五位老客户试用。</p>
+<h2 id="double-diamond-design-council">Double Diamond (Design Council)</h2>
+<p>该方法像两个连续的菱形：先发散，再收敛，重复两次，以免仓促解决错误的问题。</p>
+<p><strong>适用于：</strong>问题究竟是什么尚不清楚时。<strong>不适用于：</strong>任务已确定、只需执行时。</p>
+<p><strong>步骤：</strong>探索（观察、收集）。定义（选定问题）。开发（多种方案）。交付（做出一个并测试）。</p>
+<p><strong>例子：</strong>咖啡馆下午生意差。探索发现问题不在蛋糕，而是缺少办公座位。</p>
+<h2 id="lean-startup-build-measure-learn">Lean Startup (Build-Measure-Learn)</h2>
+<p>不做长期规划，而是做小版本、测量人们反应、从中学习。假设是可检验的猜想。</p>
+<p><strong>适用于：</strong>想测试新产品或服务时。<strong>不适用于：</strong>出错危险或代价极高的场合，如安全或法律。</p>
+<p><strong>步骤：</strong>写出假设。做最小可用版本。测量。总结并决定：继续、调整或放弃。</p>
+<p><strong>例子：</strong>面包店认为办公室会订购早餐套餐。向三家公司试供两周，统计几家续订。</p>
+<h2 id="okrs-objectives-and-key-results">OKRs (Objectives and Key Results)</h2>
+<p>目标与衡量：目标说明要到哪里，两到四项结果说明怎样算到达。</p>
+<p><strong>适用于：</strong>团队需在数月内朝同一方向努力时。<strong>不适用于：</strong>当作每日待办清单。</p>
+<p><strong>步骤：</strong>一句话目标。带数字和日期的可衡量结果。为之服务的行动。</p>
+<p><strong>例子：</strong>目标“让客户回头”。到六月的结果：常客占 30%、新增 50 位订阅。行动：推出积分卡。</p>
+<h2 id="steeple-pestel-macro-analysis">STEEPLE / PESTEL Macro Analysis</h2>
+<p>审视从外部影响您且无法控制的一切：社会、技术、经济、环境、政治、法律和伦理。</p>
+<p><strong>适用于：</strong>规划未来几年时。<strong>不适用于：</strong>自身流程的问题。</p>
+<p><strong>步骤：</strong>逐一考察七个领域，各记一至三项变化，判断是利是弊。</p>
+<p><strong>例子：</strong>园艺公司看到：干旱增多（环境）、地面硬化新规（法律）、学徒减少（社会）。由此推出节水花园服务。</p>
+<h2 id="steffi-kieffer-boardroom">Steffi Kieffer Boardroom</h2>
+<p>角色固定的模拟董事会。各角色视角不同，最后由主席决定。</p>
+<p><strong>适用于：</strong>想要权衡正反理由的决定时。<strong>不适用于：</strong>只有唯一答案的事实问题。</p>
+<p><strong>步骤：</strong>主持人提出问题。怀疑者找风险，乐观者找机会。实干者检查可行性。主席权衡并决定。</p>
+<p><strong>例子：</strong>“要不要开第二家门店？”您得到四种视角和一条有理据的建议。</p>
+<h2 id="jobs-to-be-done-jtbd-clayton-christensen">Jobs-to-be-Done (JTBD / Clayton Christensen)</h2>
+<p>人们并非购买产品，而是“雇用”它在特定情境下达成某事。要问的是这项任务，而非年龄或住址。</p>
+<p><strong>适用于：</strong>想了解为何购买或更换供应商时。<strong>不适用于：</strong>内部流程。</p>
+<p><strong>步骤：</strong>描述情境和缘由。区分实际、情感和社会目标。检查四种力量：什么推离旧方案、什么吸引向新方案、什么令人担忧、什么因习惯而留住。由此得出方案。</p>
+<p><strong>例子：</strong>外卖客户要的不是“饭菜”，而是不用操心的晚上。固定周菜单比长菜单更有用。</p>
+<h2 id="blue-ocean-strategy-errc-grid">Blue Ocean Strategy (ERRC Grid)</h2>
+<p>不在拥挤市场（红海）拼价格，而寻找几乎无竞争的产品（蓝海）。ERRC 表问：剔除什么、减少什么、增加什么、创造什么？</p>
+<p><strong>适用于：</strong>人人提供同样东西、只比价格时。<strong>不适用于：</strong>核心业务尚在建立时。</p>
+<p><strong>步骤：</strong>列出大家的共同点。回答四个问题。把新产品画成一条曲线与他人对比。</p>
+<p><strong>例子：</strong>健身房取消桑拿和课程，延长营业时间，提供固定指导的双人训练。</p>
+<h1 id="root-cause-analysis-logic-problem-solving">2. Root-Cause Analysis, Logic &amp; Problem Solving</h1>
+<p>这些方法寻找真正原因，在行动前理清事情。</p>
+<h2 id="whys-root-cause-analysis">5-Whys Root-Cause Analysis</h2>
+<p>连续多次追问“为什么”，直到越过表象找到原因。五次只是经验值。</p>
+<p><strong>适用于：</strong>错误反复出现且链条清晰时。<strong>不适用于：</strong>多种原因同时作用时，应改用鱼骨图。</p>
+<p><strong>步骤：</strong>准确描述问题。问为何发生。每次回答后继续追问。针对原因定对策。</p>
+<p><strong>例子：</strong>发票迟了。为什么？缺工时单。为什么？放在车里。为什么？没有上交期限。对策：周五拍照发送。</p>
+<h2 id="cynefin-sense-making-framework-dave-snowden">Cynefin Sense-Making Framework (Dave Snowden)</h2>
+<p>先判断面对的是哪类情况，再相应行动。Cynefin 是威尔士语词。情况分为清晰（套用规则）、繁杂（请教专家）、复杂（试验观察）和混乱（立即行动）。</p>
+<p><strong>适用于：</strong>不知该规划、请教还是试验时。<strong>不适用于：</strong>情况一目了然时。</p>
+<p><strong>步骤：</strong>给情况归类，选择相应做法。</p>
+<p><strong>例子：</strong>店里漏水是混乱：先关水。顾客为何不来属于复杂问题：做小试验而非大计划。</p>
+<h2 id="first-principles-thinking">First Principles Thinking</h2>
+<p>把问题拆到确定为真的部分，从那里重新构建方案，不受“向来如此”束缚。</p>
+<p><strong>适用于：</strong>某行业多年一成不变且成本高昂时。<strong>不适用于：</strong>运转良好的例行工作。</p>
+<p><strong>步骤：</strong>列出假设。保留可证实的部分。由此构建新方案。</p>
+<p><strong>例子：</strong>“必须印目录。”确定的只是顾客要看到商品和价格。一张带二维码的单页就够了。</p>
+<h2 id="ishikawa-fishbone-diagram-6ms">Ishikawa Fishbone Diagram (6Ms)</h2>
+<p>又称鱼骨图：问题在鱼头，鱼刺是六类原因：人、机、法、料、环、测。</p>
+<p><strong>适用于：</strong>可能原因有多个时。<strong>不适用于：</strong>原因单一明显时。</p>
+<p><strong>步骤：</strong>为每根鱼刺收集可能原因，标出最可能的并加以验证。</p>
+<p><strong>例子：</strong>小面包上色不均。收集到：新温度、烤箱左侧更热、没有固定流程、面粉不同、穿堂风、时钟不准。</p>
+<h2 id="porters-five-forces">Porter’s Five Forces</h2>
+<p>决定一个市场赚钱难度的五种力量：现有竞争、新进入者、供应商议价力、客户议价力和替代品。</p>
+<p><strong>适用于：</strong>考察市场是否值得进入时。<strong>不适用于：</strong>改进单个流程。</p>
+<p><strong>步骤：</strong>把每种力量评为弱、中或强并说明理由，再决定如何自保。</p>
+<p><strong>例子：</strong>想开网上咖啡店会发现卖家多、进入容易、顾客换店快。没有特色会很难。</p>
+<h2 id="swot-tows-strategic-matrix">SWOT &amp; TOWS Strategic Matrix</h2>
+<p>四个格子：优势和劣势（自身），机会和威胁（外部）。SWOT 是英文缩写。</p>
+<p><strong>适用于：</strong>决策前想看清全貌时。<strong>不适用于：</strong>代替决策：清单本身不说明该做什么，为此有 TOWS 矩阵。</p>
+<p><strong>步骤：</strong>用具体、可核查的要点填格，标出最重要的三项。</p>
+<p><strong>例子：</strong>木工坊。优势：定制。劣势：只有一人负责销售。机会：阁楼改造需求。威胁：木材涨价。</p>
+<h2 id="mece-minto-pyramid-principle-barbara-minto">MECE &amp; Minto Pyramid Principle (Barbara Minto)</h2>
+<p>清晰汇报的两条规则。MECE：各部分不重叠、合起来无遗漏。金字塔：先给答案，再给理由，然后证据。</p>
+<p><strong>适用于：</strong>想说服他人或清晰拆分大问题时。<strong>不适用于：</strong>自由头脑风暴。</p>
+<p><strong>步骤：</strong>一句话主旨。分成清晰部分。开头交代情境、冲突、问题和答案。下面是证据。</p>
+<p><strong>例子：</strong>“我们应当租货车”，下分三条独立理由：费用、故障风险、税务，各附数字。</p>
+<h2 id="kepner-tregoe-problem-analysis-is-is-not">Kepner-Tregoe Problem Analysis (IS / IS NOT)</h2>
+<p>通过对比缩小故障范围：哪里出现，哪里本可出现却没有？</p>
+<p><strong>适用于：</strong>技术故障令人费解时。<strong>不适用于：</strong>观点或战略之争。</p>
+<p><strong>步骤：</strong>描述问题。什么、哪里、何时、多大，各分“是”与“不是”。找出差异和变化，据此检验猜想。</p>
+<p><strong>例子：</strong>读卡器只在 2 号收银台、只在下午失灵。差异：那时同一电路上的洗碗机在运行。</p>
+<h2 id="fault-tree-analysis-fta-iec-61025">Fault Tree Analysis (FTA / IEC 61025)</h2>
+<p>从严重事件倒推画树：必须发生什么？“与”表示缺一不可，“或”表示任一即可。</p>
+<p><strong>适用于：</strong>某种故障绝不能发生时。<strong>不适用于：</strong>日常小事。</p>
+<p><strong>步骤：</strong>把事件写在顶端。用“与”“或”分支。找出导致故障的最小组合并加以防护。</p>
+<p><strong>例子：</strong>“冷库升温”：压缩机坏了，或（停电且无报警）。电池供电的温度报警器消除第二条路径。</p>
+<h2 id="pareto-analysis-8020-leverage">Pareto Analysis (80/20 Leverage)</h2>
+<p>少部分往往带来大部分结果。80/20 是经验法则，不是自然定律。</p>
+<p><strong>适用于：</strong>清单长而时间少时。<strong>不适用于：</strong>罕见情况却非常危险时。</p>
+<p><strong>步骤：</strong>连同数字列出全部。按影响排序。处理少数大项，其余搁置。</p>
+<p><strong>例子：</strong>店主发现 300 种商品中有 40 种贡献大部分营业额。这些绝不能断货，滞销品下架。</p>
+<h2 id="rapid-decision-roles-decision-quality-audit">RAPID Decision Roles &amp; Decision Quality Audit</h2>
+<p>厘清决策中谁能做什么、决策是否成熟。RAPID 是角色：建议、同意（有否决权）、执行、提供意见和决定。决定者只有一方。</p>
+<p><strong>适用于：</strong>人人插手导致决策停滞时。<strong>不适用于：</strong>小事。</p>
+<p><strong>步骤：</strong>分配角色。按百分比评六项：问题对不对、有无真正备选、信息可用、价值清楚、推理自洽、执行意愿。低于 80% 的加以改进。</p>
+<p><strong>例子：</strong>新收银软件：销售主管建议，会计同意，店主决定。检查发现只有一份报价，于是先取第二份。</p>
+<h1 id="operations-lean-quality-excellence">3. Operations, Lean &amp; Quality Excellence</h1>
+<p>这里关注流程：更少错误、更少等待、更少浪费。“Lean”即精益。</p>
+<h2 id="dmaic-six-sigma">DMAIC (Six Sigma)</h2>
+<p>基于测量的五步改进项目：定义、测量、分析、改进、控制。</p>
+<p><strong>适用于：</strong>流程常出错且能收集数据时。<strong>不适用于：</strong>无可测量时。</p>
+<p><strong>步骤：</strong>设定目标和范围（Define）。收集现状数据（Measure）。查找原因（Analyze）。做出改变（Improve）。固化规则和检查（Control）。</p>
+<p><strong>例子：</strong>每 100 个包裹错发 6 个。测量并找原因后，封箱前增加扫描，每周核查比例。</p>
+<h2 id="pdca-cycle-deming-wheel">PDCA Cycle (Deming Wheel)</h2>
+<p>循环：计划、尝试、检查、修正，再重来。</p>
+<p><strong>适用于：</strong>想逐步改进时。<strong>不适用于：</strong>一次性大改造。</p>
+<p><strong>步骤：</strong>带预期效果做计划（Plan）。小范围试行（Do）。结果对照预期（Check）。采纳或调整（Act）。</p>
+<p><strong>例子：</strong>诊所试行固定回电时段一周，统计电话干扰是否减少。</p>
+<h2 id="theory-of-constraints-toc-eliyahu-goldratt">Theory of Constraints (TOC / Eliyahu Goldratt)</h2>
+<p>瓶颈理论：企业的速度取决于最慢环节，提速别处没有用。</p>
+<p><strong>适用于：</strong>工作堆积在某一处时。<strong>不适用于：</strong>看不到堵点时。</p>
+<p><strong>步骤：</strong>找出瓶颈。充分利用。让其余环节服从它。扩充它。再找下一个。</p>
+<p><strong>例子：</strong>修车厂一切都等那台举升机。现在车升起前先在地面做完准备。</p>
+<h2 id="value-stream-mapping-vsm-lean-flow">Value Stream Mapping (VSM / Lean Flow)</h2>
+<p>画出订单全程，把为客户创造价值的工作与等待、查找、返工分开。七种浪费日语称“muda”。</p>
+<p><strong>适用于：</strong>订单耗时长而实际工作少时。<strong>不适用于：</strong>独自的创造性工作。</p>
+<p><strong>步骤：</strong>画出现状并标时间。计算实际工作占总时间比例。指出浪费。画出目标流程。</p>
+<p><strong>例子：</strong>一份报价用了六天，实际工作仅 40 分钟，其余都在等答复。</p>
+<h2 id="a3-problem-solving-toyota-production-system">A3 Problem-Solving (Toyota Production System)</h2>
+<p>问题的全部内容写在一张 A3 纸上。篇幅有限迫使表达清晰。</p>
+<p><strong>适用于：</strong>多人需理解并跟进问题时。<strong>不适用于：</strong>紧急情况。</p>
+<p><strong>步骤：</strong>背景、现状、目标、原因、带负责人的措施、效果检查。</p>
+<p><strong>例子：</strong>安装投诉很多：休息室一张纸列出数字、原因（缺少测量照片）以及谁在何时前改什么。</p>
+<h2 id="sipoc-raci-process-governance">SIPOC &amp; RACI Process Governance</h2>
+<p>两张总表。SIPOC 列出供应方、输入、流程、输出和客户。RACI 确定谁执行、谁负责、咨询谁、告知谁。</p>
+<p><strong>适用于：</strong>交接中常有遗漏时。<strong>不适用于：</strong>单人任务。</p>
+<p><strong>步骤：</strong>划定流程边界。每一步指定唯一负责人。规范交接。</p>
+<p><strong>例子：</strong>展会：谁订传单、谁批准、通知谁？之后没人再说“我以为是你在做”。</p>
+<h1 id="corporate-strategy-prioritization-change">4. Corporate Strategy, Prioritization &amp; Change</h1>
+<p>这些方法帮助决定先做什么、企业走向何方、如何推行变革。</p>
+<h2 id="eisenhower-priority-matrix">Eisenhower Priority Matrix</h2>
+<p>用两个问题给任务分类：重要吗？紧急吗？</p>
+<p><strong>适用于：</strong>什么都显得同样紧迫时。<strong>不适用于：</strong>涉及数字的重大决定。</p>
+<p><strong>步骤：</strong>重要且紧急：立即做。重要不紧急：排期。紧急不重要：交给别人。两者皆否：放弃。</p>
+<p><strong>例子：</strong>水管爆裂立即处理，网站改版定日期，预约确认交给智能体，旧广告信扔掉。</p>
+<h2 id="kano-customer-value-model">Kano Customer Value Model</h2>
+<p>并非每项特性带来同样喜悦。有基本型（缺了才注意）、期望型（越多越好）、兴奋型（意外之喜）以及无差异或反感型。</p>
+<p><strong>适用于：</strong>决定产品应包含什么时。<strong>不适用于：</strong>费用问题。</p>
+<p><strong>步骤：</strong>把每项特性归类。保证基本项，加强期望项，选一两个惊喜，去掉令人反感的。</p>
+<p><strong>例子：</strong>酒店：浴室干净是基本，网速快是期望，附周边地图的小欢迎礼令人惊喜。</p>
+<h2 id="kotter-8-step-change-model">Kotter 8-Step Change Model</h2>
+<p>让变革不至于两周后消散的路线图。</p>
+<p><strong>适用于：</strong>需要很多人参与时。<strong>不适用于：</strong>只关乎自己的改变。</p>
+<p><strong>步骤：</strong>说明紧迫性。争取盟友。形成愿景。反复讲解。清除障碍。尽快展示成果。持续推进。使之成为习惯。</p>
+<p><strong>例子：</strong>从纸质工时单转为电子版：先让最有影响力的同事试用，一周后展示节省的时间。</p>
+<h2 id="mckinsey-7s-alignment-model">McKinsey 7S Alignment Model</h2>
+<p>必须相互匹配的七要素：战略、结构、系统、共同价值观、领导风格、人员和技能。</p>
+<p><strong>适用于：</strong>新事物可能受企业其他部分阻碍时。<strong>不适用于：</strong>狭窄任务。</p>
+<p><strong>步骤：</strong>描述每一项，找出矛盾并消除。</p>
+<p><strong>例子：</strong>公司想更快交付（战略），但每张订单都要老板签字（系统和风格）。</p>
+<h2 id="nabc-value-proposition-pitch-sri-international">NABC Value Proposition Pitch (SRI International)</h2>
+<p>四部分的简短陈述：需求、方法、收益和竞争。</p>
+<p><strong>适用于：</strong>要在两分钟内介绍想法时。<strong>不适用于：</strong>寻找想法阶段。</p>
+<p><strong>步骤：</strong>谁有什么问题？您如何解决？量化收益是什么？为何优于现状？</p>
+<p><strong>例子：</strong>在银行：护理服务机构排路线耗时。我们的方案每天省一小时，且比现有软件便宜。</p>
+<h2 id="rice-quantitative-prioritization">RICE Quantitative Prioritization</h2>
+<p>项目打分：覆盖面乘影响乘信心，除以工作量。RICE 是英文首字母。</p>
+<p><strong>适用于：</strong>许多需求争夺有限时间时。<strong>不适用于：</strong>所有数值都只能瞎猜时。</p>
+<p><strong>步骤：</strong>估计每项：影响多少人、程度多大、把握多高、需几天。计算并排序。</p>
+<p><strong>例子：</strong>网上预约胜过新网站，因为惠及客户更多且只需三天。</p>
+<h2 id="make-or-buy-36-month-tco-scoring">Make-or-Buy &amp; 36-Month TCO Scoring</h2>
+<p>自建、购买还是合作？TCO 是一段时间内的总成本，这里按三年计，而非仅购买价。</p>
+<p><strong>适用于：</strong>决定软件或服务商时。<strong>不适用于：</strong>小额采购。</p>
+<p><strong>步骤：</strong>这是核心业务吗？36 个月全部成本。多快需要？数据在哪里、谁掌控？</p>
+<p><strong>例子：</strong>工资核算自己做还是找会计事务所：算上培训和责任后事务所更划算，尽管软件看似便宜。</p>
+<h2 id="ansoff-growth-matrix">Ansoff Growth Matrix</h2>
+<p>按产品和客户的新旧分四条增长路径：向现有客户多卖、开发新客户、推新产品，或两者皆新（风险最高）。</p>
+<p><strong>适用于：</strong>想增长但不知如何时。<strong>不适用于：</strong>需先稳住局面时。</p>
+<p><strong>步骤：</strong>为每条路径写出想法和风险，再分配资金和时间。</p>
+<p><strong>例子：</strong>肉铺：会员卡、送货到邻村、即食餐，或企业烹饪课。</p>
+<h2 id="bcg-growth-share-portfolio-matrix">BCG Growth-Share Portfolio Matrix</h2>
+<p>按市场增长和自身份额划分产品。“现金牛”带来收入，“明星”增长且需投入，“问号”前景未定，“瘦狗”几乎无利。</p>
+<p><strong>适用于：</strong>有多项产品需分配资源时。<strong>不适用于：</strong>只有一项时。</p>
+<p><strong>步骤：</strong>把每项放入四格之一并决定：维持、扩大、试验或结束。</p>
+<p><strong>例子：</strong>自行车店：修理赚钱，电动车是明星，货运车是问号，收银台旁的唱片架可撤掉。</p>
+<h2 id="vrio-competitive-advantage-framework">VRIO Competitive Advantage Framework</h2>
+<p>检验优势是否持久。“护城河”是他人难以逾越的保护。问：是否有价值、稀缺、难模仿并被企业真正利用？</p>
+<p><strong>适用于：</strong>想知道可依靠什么时。<strong>不适用于：</strong>日常事务。</p>
+<p><strong>步骤：</strong>每项长处过一遍四个问题。任一不成立，优势只是暂时的或并不存在。</p>
+<p><strong>例子：</strong>祖传配方有价值且稀有，但只在一个人脑中。记录并保护后才成为优势。</p>
+<h2 id="playing-to-win-lafley-martin">Playing to Win (Lafley / Martin)</h2>
+<p>战略是层层相扣的五项选择。</p>
+<p><strong>适用于：</strong>确定多年方向时。<strong>不适用于：</strong>单项措施。</p>
+<p><strong>步骤：</strong>何谓取胜？在哪里竞争（哪里不做）？如何取胜？需具备什么能力？靠什么管理？</p>
+<p><strong>例子：</strong>“本县无障碍浴室首选”：只做 60 岁以上私人客户、固定联系人、培训团队、每月复盘询单。</p>
+<h2 id="good-strategy-kernel-richard-rumelt">Good Strategy Kernel (Richard Rumelt)</h2>
+<p>好战略的内核有三部分：诚实的诊断、指导方针和连贯行动。美好愿望不是战略。</p>
+<p><strong>适用于：</strong>计划只写着“提高营业额”时。<strong>不适用于：</strong>纯执行事务。</p>
+<p><strong>步骤：</strong>指出真正障碍。确定如何应对。少量相互强化的行动。</p>
+<p><strong>例子：</strong>诊断：订单太小，不划算。方针：只做整包服务。行动：最低订单额、新价目表、上门咨询。</p>
+<h2 id="three-horizons-of-growth-h1-h2-h3">Three Horizons of Growth (H1 / H2 / H3)</h2>
+<p>同时在三个层面思考：当前业务、下一支柱和面向未来的试验。</p>
+<p><strong>适用于：</strong>日常事务吞噬一切时。<strong>不适用于：</strong>严重危机中。</p>
+<p><strong>步骤：</strong>为每个层面列出项目并分配时间和资金，如 70%、20% 和 10%。</p>
+<p><strong>例子：</strong>印刷厂：维护商务印刷、发展橱窗广告、尝试一次服装印花。</p>
+<h2 id="business-model-canvas-osterwalder">Business Model Canvas (Osterwalder)</h2>
+<p>用一页九格描述商业模式：客户、价值、渠道、关系、收入、资源、活动、伙伴和成本。</p>
+<p><strong>适用于：</strong>创业或重新定位时。<strong>不适用于：</strong>单个问题。</p>
+<p><strong>步骤：</strong>填写各格并找矛盾：成本与收入、客户与渠道是否匹配？</p>
+<p><strong>例子：</strong>宠物美容店发现目标是“常客”，却没安排预约提醒。</p>
+<h2 id="balanced-scorecard-kaplan-norton">Balanced Scorecard (Kaplan &amp; Norton)</h2>
+<p>不只看钱，还看客户、流程和学习的指标面板。</p>
+<p><strong>适用于：</strong>想在日常中跟踪战略时。<strong>不适用于：</strong>不愿定期测量时。</p>
+<p><strong>步骤：</strong>每个视角定两三项带目标值的指标。</p>
+<p><strong>例子：</strong>财务：利润率。客户：推荐数。流程：出报价天数。学习：人均培训天数。</p>
+<h2 id="ge-mckinsey-9-box-portfolio-matrix">GE-McKinsey 9-Box Portfolio Matrix</h2>
+<p>类似 BCG 矩阵但更细：九个格子，两轴（市场吸引力、自身实力）各由若干加权标准构成。</p>
+<p><strong>适用于：</strong>两个数字不够时。<strong>不适用于：</strong>产品少且清晰时。</p>
+<p><strong>步骤：</strong>确定标准和权重，给每项打分并定位：投资、选择性维持或退出。</p>
+<p><strong>例子：</strong>广告公司评估网站、社交媒体和展台制作，把新增时间投向市场和能力都高之处。</p>
+<h2 id="porters-value-chain-analysis">Porter’s Value Chain Analysis</h2>
+<p>把公司分为基本活动（从采购到服务）和支持活动（人事、技术、管理），看清价值在哪里产生、钱在哪里流失。</p>
+<p><strong>适用于：</strong>利润率下滑而原因不明时。<strong>不适用于：</strong>纯市场问题。</p>
+<p><strong>步骤：</strong>列出活动，标注成本和价值，选出最强杠杆。</p>
+<p><strong>例子：</strong>饮料批发商发现空瓶分拣比预想贵，于是改变回收流程。</p>
+<h2 id="tows-strategic-matrix">TOWS Strategic Matrix</h2>
+<p>通过交叉组合把 SWOT 清单变成行动。</p>
+<p><strong>适用于：</strong>已有 SWOT 分析时。<strong>不适用于：</strong>没有这项准备时。</p>
+<p><strong>步骤：</strong>用优势抓机会（SO）。借机会弥补劣势（WO）。用优势抵御威胁（ST）。同时缩小劣势和威胁（WT）。</p>
+<p><strong>例子：</strong>定制能力加阁楼机会，推出“斜顶衣柜”套餐。</p>
+<h1 id="cognitive-debiasing-critical-thinking">5. Cognitive Debiasing &amp; Critical Thinking</h1>
+<p>每个人和每个语言模型都可能说服自己相信某事。这些方法与之对抗。“Cognitive debiasing”指识别并纠正思维误区。</p>
+<h2 id="ladder-of-inference-chris-argyris">Ladder of Inference (Chris Argyris)</h2>
+<p>推论阶梯揭示人如何不知不觉从观察跳到行动：挑选数据、解读、假设、下结论。</p>
+<p><strong>适用于：</strong>判断来得又快又重时。<strong>不适用于：</strong>纯计算。</p>
+<p><strong>步骤：</strong>逐级写下：发生了什么？我选了什么？怎么理解？假设了什么？得出什么？我在做什么？</p>
+<p><strong>例子：</strong>客户没回复。“他不想要了”已是第四级。能证实的只有：五天没有回复。那就追问。</p>
+<h2 id="pre-mortem-analysis-gary-klein">Pre-Mortem Analysis (Gary Klein)</h2>
+<p>假定一年后项目失败了，讲述原因。这样疑虑就可以说出口。</p>
+<p><strong>适用于：</strong>计划即将启动、人人兴奋时。<strong>不适用于：</strong>尚无计划时。</p>
+<p><strong>步骤：</strong>写下失败故事。收集原因。确定预防措施。</p>
+<p><strong>例子：</strong>“网店失败是因为没人每天查订单。”于是开业前指定负责人。</p>
+<h2 id="red-teaming-adversarial-analysis">Red Teaming &amp; Adversarial Analysis</h2>
+<p>一方有意扮演对手，设法攻破方案。“Adversarial”即对抗性的。</p>
+<p><strong>适用于：</strong>可能有欺诈、攻击或激烈竞争时。<strong>不适用于：</strong>创意初期的脆弱阶段。</p>
+<p><strong>步骤：</strong>寻找攻击途径。推演后果。确定防御。</p>
+<p><strong>例子：</strong>优惠券活动：红队发现同一代码可无限使用。现在每码只能用一次。</p>
+<h2 id="six-thinking-hats-edward-de-bono">Six Thinking Hats (Edward de Bono)</h2>
+<p>六顶想象的帽子，各代表一种视角。大家同时戴同一顶，避免各说各话。</p>
+<p><strong>适用于：</strong>讨论原地打转时。<strong>不适用于：</strong>紧急小事。</p>
+<p><strong>步骤：</strong>白帽：事实。红帽：感受。黑帽：风险。黄帽：益处。绿帽：新点子。蓝帽：流程与结论。</p>
+<p><strong>例子：</strong>四天工作制：先只看数字，再谈感受、风险、机会、变体，最后决定试行。</p>
+<h2 id="game-theoretic-mechanism-design">Game-Theoretic Mechanism Design</h2>
+<p>博弈论研究结果取决于他人时人们如何行动。“机制设计”反过来问：什么规则能引出期望行为？</p>
+<p><strong>适用于：</strong>涉及激励、佣金、价格或招标时。<strong>不适用于：</strong>没有会做出反应的对方时。</p>
+<p><strong>步骤：</strong>参与者及其目标。查找不良激励。看不干预会走向何方。修改规则。</p>
+<p><strong>例子：</strong>只按营业额提成导致大幅打折；按利润提成则改变行为。</p>
+<h2 id="bayesian-updating-superforecasting-tetlock">Bayesian Updating &amp; Superforecasting (Tetlock)</h2>
+<p>用数字估计概率，有新线索时修正。贝叶斯是一条计算规则；Tetlock 研究过优秀的预测者。</p>
+<p><strong>适用于：</strong>在不确定中做决定时。<strong>不适用于：</strong>能确切查明时：请核实而非估计。</p>
+<p><strong>步骤：</strong>这类事通常多常发生？本例有何支持或反对？更新估计。明确什么会改变看法。</p>
+<p><strong>例子：</strong>能拿到大单吗？通常四中一。客户追问两次：约 45%。若周五前没消息，数值下调。</p>
+<h2 id="inversion-thinking-charlie-munger-jacobi">Inversion Thinking (Charlie Munger / Jacobi)</h2>
+<p>从结局倒想：不只问如何成功，也问如何必然失败，然后恰恰避开。</p>
+<p><strong>适用于：</strong>错误代价高于错失机会时。<strong>不适用于：</strong>单独使用，因为它还给不出方案。</p>
+<p><strong>步骤：</strong>写明目标。描述反面。堵住这些路。走剩下的路。</p>
+<p><strong>例子：</strong>怎样必然吓跑新客户？不回电话、价格含糊、忘记预约。由此得出三条固定规矩。</p>
+<h2 id="steelmanning-hegelian-dialectic">Steelmanning &amp; Hegelian Dialectic</h2>
+<p>把对方观点表述到最强（steelman，与稻草人相反）。由正题和反题产生更好的第三种方案。</p>
+<p><strong>适用于：</strong>两方都有道理却分歧时。<strong>不适用于：</strong>明确的事实。</p>
+<p><strong>步骤：</strong>正题。最强反题。指出真正争点。兼顾双方的方案。</p>
+<p><strong>例子：</strong>“周日营业”对“团队需要休息”。争点是夏季营业额。方案：仅六至八月周日营业，由志愿者值班。</p>
+<h2 id="customer-panel-competitor-pain-audit">Customer-Panel &amp; Competitor-Pain-Audit</h2>
+<p>虚拟客户小组检验想法，同时看竞争对手客户抱怨什么。这些声音是模拟的，不能代替真实调查。</p>
+<p><strong>适用于：</strong>准备产品或定价时。<strong>不适用于：</strong>内部事务。</p>
+<p><strong>步骤：</strong>收集三至五条对其他供应商的抱怨。询问四个角色：管理层、财务控制、数据保护、团队主管。打磨产品。核查说法并打分。</p>
+<p><strong>例子：</strong>供暖维护合同：小组批评隐性上门费。现在报价写明固定价格。</p>
+<h2 id="skeptic-veto-rem-evidence-audit">Skeptic-Veto &amp; REM Evidence Audit</h2>
+<p>每项主张都需证据，怀疑者角色可行使否决权，即在澄清前暂停决定。</p>
+<p><strong>适用于：</strong>涉及数字、法律或广告承诺时。<strong>不适用于：</strong>头脑风暴。</p>
+<p><strong>步骤：</strong>逐条列出主张。各附来源或文件，否则标为未证实。怀疑者审查。批准或附条件。</p>
+<p><strong>例子：</strong>广告称“节能 30%”。没有测量或厂商数据，该句保持冻结。</p>
+<h1 id="systems-thinking-complexity">6. Systems Thinking &amp; Complexity</h1>
+<p>系统思维关注的不是单个部分，而是它们如何相互影响。后果常常滞后出现。</p>
+<h2 id="causal-loop-diagrams-system-dynamics">Causal Loop Diagrams (System Dynamics)</h2>
+<p>因果回路：画出什么增强或抑制什么。</p>
+<p><strong>适用于：</strong>某事自我加剧时。<strong>不适用于：</strong>一次性故障。</p>
+<p><strong>步骤：</strong>列出变量。找增强回路。找平衡回路。标出延迟。</p>
+<p><strong>例子：</strong>订单多、加班多、错误多、返工多、加班更多。限制接单可打破回路。</p>
+<h2 id="iceberg-model-systems-thinking">Iceberg Model (Systems Thinking)</h2>
+<p>可见事件只是冰山一角，下面是模式、结构和信念。</p>
+<p><strong>适用于：</strong>同样的事一再发生时。<strong>不适用于：</strong>需立即行动时。</p>
+<p><strong>步骤：</strong>事件。什么模式？什么结构造成它？什么信念维持它？</p>
+<p><strong>例子：</strong>员工辞职。模式：新人三个月后离开。结构：没有入职培训。信念：“能干的人自己会适应。”</p>
+<h2 id="second-order-thinking-howard-marks">Second-Order Thinking (Howard Marks)</h2>
+<p>不只问“然后呢？”，还要问“再然后呢？”。</p>
+<p><strong>适用于：</strong>方案简单得诱人时。<strong>不适用于：</strong>无后果的小事。</p>
+<p><strong>步骤：</strong>直接后果。后果的后果。第三轮。</p>
+<p><strong>例子：</strong>打折带来营业额。之后顾客等下次打折。再后来难以守住原价。</p>
+<h2 id="wardley-mapping-simon-wardley">Wardley Mapping (Simon Wardley)</h2>
+<p>一张地图：上面是客户需要什么，下面是它依赖什么，横向是各部分成熟度，从试验品到大宗商品。</p>
+<p><strong>适用于：</strong>决定自建还是购买时。<strong>不适用于：</strong>人事谈话。</p>
+<p><strong>步骤：</strong>以客户需求为北极星。其下列依赖。标成熟度。通用的购买，独特的自建。</p>
+<p><strong>例子：</strong>配送公司不自建支付系统，但为老城窄巷自建路线规划。</p>
+<h2 id="donella-meadows-12-leverage-points">Donella Meadows 12 Leverage Points</h2>
+<p>杠杆点：对系统的干预有的几乎无效，有的影响很大。调数字最弱，改变目标和思维方式最强。Archon 把十二个点归为四个层级。</p>
+<p><strong>适用于：</strong>以往修补无效时。<strong>不适用于：</strong>小幅调整即可时。</p>
+<p><strong>步骤：</strong>数值与缓冲。信息流与反馈速度。规则与激励。目标与思维方式。</p>
+<p><strong>例子：</strong>针对缺料，工位上每日清点差错比再添一架备件更有效。</p>
+<h2 id="viable-system-model-vsm-stafford-beer">Viable System Model (VSM / Stafford Beer)</h2>
+<p>可存续企业模型的五项职能：执行、协调、（抽查式）控制、对外前瞻、确立原则。</p>
+<p><strong>适用于：</strong>需组织团队或智能体群时。<strong>不适用于：</strong>单项任务。</p>
+<p><strong>步骤：</strong>查明五项职能各由谁承担。消除空缺和重复。</p>
+<p><strong>例子：</strong>发展中的护理机构发现无人向前看：大家只计划下周。</p>
+<h1 id="foresight-risk-resilience">7. Foresight, Risk &amp; Resilience</h1>
+<p>韧性就是挺过来的能力。这些方法追问什么可能出错，您准备得如何。</p>
+<h2 id="antifragility-analysis-nassim-nicholas-taleb">Antifragility Analysis (Nassim Nicholas Taleb)</h2>
+<p>脆弱的受压即碎，坚固的能扛住，反脆弱的受到扰动反而变得更好。</p>
+<p><strong>适用于：</strong>想找出依赖关系时。<strong>不适用于：</strong>细节规划。</p>
+<p><strong>步骤：</strong>把每个领域归入三类之一，为脆弱处加保障或替换。</p>
+<p><strong>例子：</strong>占营业额 60% 的大客户是脆弱的。从每起投诉中改进的处理机制是反脆弱的。</p>
+<h2 id="fmea-failure-mode-and-effects-analysis">FMEA (Failure Mode and Effects Analysis)</h2>
+<p>失效模式与影响分析：列出可能失效之处，从 1 到 10 评三项：多常发生、多严重、多难发现。乘积为风险数（RPN）。</p>
+<p><strong>适用于：</strong>想在启动前预防错误时。<strong>不适用于：</strong>不了解流程时。</p>
+<p><strong>步骤：</strong>收集失效、评分，先处理风险数最高的。极严重者即使分低也要看。</p>
+<p><strong>例子：</strong>餐饮配送：冷链中断（少见、很严重、难发现）排在首位。记录式温度计可降低分值。</p>
+<h2 id="ooda-loop-john-boyd">OODA Loop (John Boyd)</h2>
+<p>观察、判断、决策、行动，且快过局势变化。</p>
+<p><strong>适用于：</strong>一切快速变化时。<strong>不适用于：</strong>长期合同。</p>
+<p><strong>步骤：</strong>现在发生什么？对我们意味着什么？做什么？执行后再观察。</p>
+<p><strong>例子：</strong>店前道路施工提前开始。上午清点，中午公布送货服务，晚上检查。</p>
+<h2 id="scenario-planning-shell-matrix-method">Scenario Planning (Shell Matrix Method)</h2>
+<p>描述三种可能的未来而不预言任何一种，检验计划在每种情形下是否站得住。壳牌公司使其闻名。</p>
+<p><strong>适用于：</strong>不确定性大时。<strong>不适用于：</strong>未来几天。</p>
+<p><strong>步骤：</strong>选最不确定的因素。构造三种差异明显的情景。各定措施和预警信号。</p>
+<p><strong>例子：</strong>能源持续昂贵、降价或间歇短缺。更节能的制冷在三种情况下都划算。</p>
+<h2 id="monte-carlo-expected-value-decision-tree">Monte Carlo &amp; Expected Value Decision Tree</h2>
+<p>用区间代替单一数字。期望值是按概率加权的结果平均数。蒙特卡洛即推演大量随机情况。</p>
+<p><strong>适用于：</strong>在不确定中投入资金时。<strong>不适用于：</strong>无法估计区间时。</p>
+<p><strong>步骤：</strong>给不确定量设上下限。画结果树。查最坏情况是否危及公司。分阶段投入。</p>
+<p><strong>例子：</strong>集市摊位：60% 盈利 2000 欧元，40% 亏损 500 欧元，期望值 1000 欧元。可接受，因为 500 欧元承担得起。</p>
+<h2 id="swiss-cheese-model-james-reason-defense-in-depth">Swiss Cheese Model (James Reason / Defense-in-Depth)</h2>
+<p>每层防护都像奶酪片有孔。只有孔对成一线时才出事故。</p>
+<p><strong>适用于：</strong>关乎安全或质量时。<strong>不适用于：</strong>寻找点子。</p>
+<p><strong>步骤：</strong>指明危害和损失。设多层独立防护。找孔并弥补。</p>
+<p><strong>例子：</strong>错误汇款：发票核对、超额需第二人、账号变更时回电确认。</p>
+<h1 id="communication-negotiation-crisis">8. Communication, Negotiation &amp; Crisis</h1>
+<p>这些方法用于准备谈话、公告和紧急情况。</p>
+<h2 id="harvard-negotiation-batna-zopa">Harvard Negotiation (BATNA &amp; ZOPA)</h2>
+<p>对事强硬，对人公平。BATNA 是谈不成时的最佳替代方案。ZOPA 是双方仍可达成一致的区间。</p>
+<p><strong>适用于：</strong>就价格或合同谈判时。<strong>不适用于：</strong>无可谈判时。</p>
+<p><strong>步骤：</strong>把人与问题分开。询问利益而非要求。明确自己的替代方案和协议区间。寻找对双方公平的标准和方案。</p>
+<p><strong>例子：</strong>涨租：您另有看中的场地（BATNA）。房东想要稳定。以较小涨幅换较长合同对双方有利。</p>
+<h2 id="difficult-conversations-third-story">Difficult Conversations (Third Story)</h2>
+<p>用于艰难对话。“第三方故事”是中立旁观者的视角，从它开始，而不是从自己的指责开始。</p>
+<p><strong>适用于：</strong>牵涉情绪时。<strong>不适用于：</strong>必须承担后果的明确违规。</p>
+<p><strong>步骤：</strong>双方各自看到发生了什么？有哪些感受、自我形象受何威胁？中立开场。</p>
+<p><strong>例子：</strong>不说“你靠不住”，而说：“我们对客户约定的看法不同。我想了解双方的情况。”</p>
+<h2 id="nonviolent-communication-nvc-rosenberg">Nonviolent Communication (NVC / Rosenberg)</h2>
+<p>不带指责地提出批评的四个步骤。</p>
+<p><strong>适用于：</strong>关系需要维持时。<strong>不适用于：</strong>需要明确指令的危险时刻。</p>
+<p><strong>步骤：</strong>不带评判的观察。感受或影响。背后的需要。具体请求。</p>
+<p><strong>例子：</strong>“昨天没有点收银款。我有些不安，因为这事我得能放心。今天打烊前你能点一下吗？”</p>
+<h2 id="sbi-sbii-feedback-model">SBI / SBII Feedback Model</h2>
+<p>反馈：情境、行为和影响。第二个 I 询问意图。</p>
+<p><strong>适用于：</strong>简明反馈，包括表扬。<strong>不适用于：</strong>深层冲突。</p>
+<p><strong>步骤：</strong>何时何地？具体做了什么？引起什么结果？本意是什么？</p>
+<p><strong>例子：</strong>“今天会上你让客户把话说完，他就说出了预算。你当时怎么想的？”</p>
+<h2 id="message-house-core-narrative-proof">Message House (Core Narrative &amp; Proof)</h2>
+<p>把信息搭成房子：屋顶是核心句，三根柱子是理由，地基是证据和问题答复。</p>
+<p><strong>适用于：</strong>多人需口径一致时。<strong>不适用于：</strong>私人谈话。</p>
+<p><strong>步骤：</strong>核心句。三根柱子。证据。常见问题与回答。</p>
+<p><strong>例子：</strong>屋顶：“我们维修而非更换。”柱子：更便宜、更环保、有保修。</p>
+<h2 id="oasis-communications-strategy">OASIS Communications Strategy</h2>
+<p>分五阶段策划活动：目标、受众、策略与渠道、实施、成效测量。</p>
+<p><strong>适用于：</strong>策划活动或推行时。<strong>不适用于：</strong>单封邮件。</p>
+<p><strong>步骤：</strong>明确可衡量的行为。了解受众。信息与渠道。时间表和负责人。测量效果。</p>
+<p><strong>例子：</strong>开放日 40 人报名：周边家庭、广告和本地群组、三周计划、统计报名。</p>
+<h2 id="scct-crisis-communication-strategy">SCCT Crisis Communication Strategy</h2>
+<p>危机回应取决于外界认定您有多大责任：受害者、意外或可避免。SCCT 是 Timothy Coombs 的理论。</p>
+<p><strong>适用于：</strong>声誉受威胁时。<strong>不适用于：</strong>当作法律咨询：发生损害时先弄清可以说什么。</p>
+<p><strong>步骤：</strong>给危机归类。考虑过往记录。先发安全信息，再表同情和坦诚，然后补救。</p>
+<p><strong>例子：</strong>配料标错：立即警示、道歉、退款，并说明新的检查措施。</p>
+<h2 id="cerc-emergency-risk-communication">CERC Emergency Risk Communication</h2>
+<p>依据美国卫生机构 CDC 指南的紧急沟通：迅速、准确、可信、有同理心、重行动、尊重人。</p>
+<p><strong>适用于：</strong>数据泄露或故障等事件正在发生时。<strong>不适用于：</strong>事后从容复盘。</p>
+<p><strong>步骤：</strong>区分已确认与未确认。首条通告给出明确指引。告知下次通报时间。</p>
+<p><strong>例子：</strong>“预订系统自 9 点起故障，请电话联系。下次通报 12 点。”</p>
+<h1 id="finance-liquidity-performance-steering">9. Finance, Liquidity &amp; Performance Steering</h1>
+<p>流动性指手头有足够现金支付。企业可能盈利却仍无力付款。结果仅为计算辅助，不能代替税务或财务咨询。</p>
+<h2 id="business-case-builder-capital-budgeting-npv-irr">Business Case Builder &amp; Capital Budgeting (NPV / IRR)</h2>
+<p>投资划算吗？净现值（NPV）把未来现金流折为今天的价值并减去成本。内部收益率（IRR）是项目的回报率。</p>
+<p><strong>适用于：</strong>面临较大采购时。<strong>不适用于：</strong>小额支出。</p>
+<p><strong>步骤：</strong>只计新增收支。计算指标。检验结果对各假设的敏感度。</p>
+<p><strong>例子：</strong>一台 2 万欧元的新机器每年节省 6000 欧元。按五年、6% 计，净现值约 5300 欧元，划算。若只能用三年则不划算。</p>
+<h2 id="week-cash-flow-runway-forecast">13-Week Cash Flow &amp; Runway Forecast</h2>
+<p>逐周规划账户进出款项。“Runway”指资金还能撑多久。</p>
+<p><strong>适用于：</strong>资金紧张或波动大时。<strong>不适用于：</strong>代替记账。</p>
+<p><strong>步骤：</strong>账户余额。按实际日期预计收款。含税款和工资的支出。推算糟糕情形。</p>
+<p><strong>例子：</strong>第 7 周税款与工资撞期。及早发现后提前开出阶段账单。</p>
+<h2 id="driver-based-budgeting-rolling-forecast">Driver-Based Budgeting &amp; Rolling Forecast</h2>
+<p>不按“去年加 3%”，而按产生收入的数量来规划。预测每月向后滚动一个月。</p>
+<p><strong>适用于：</strong>营业额取决于几项可测变量时。<strong>不适用于：</strong>没有数据时。</p>
+<p><strong>步骤：</strong>找出驱动因素。向前测算十二个月。构建好、中、差三种走势。</p>
+<p><strong>例子：</strong>诊所收入 = 诊室数 × 小时数 × 利用率 × 平均单价。</p>
+<h2 id="working-capital-analysis-ccc-dso-dpo">Working Capital Analysis (CCC / DSO / DPO)</h2>
+<p>资金占压在未收账款和库存中。DSO 是客户付款天数，DPO 是您向供应商付款天数，CCC 是资金占用周期。</p>
+<p><strong>适用于：</strong>订单不错但账上没钱时。<strong>不适用于：</strong>无库存的现金交易。</p>
+<p><strong>步骤：</strong>计算天数。找最大杠杆。规划释放资金。</p>
+<p><strong>例子：</strong>客户 45 天付款，供应商要求 14 天。交付当天开票并收定金可缓解。</p>
+<h2 id="saas-unit-economics-cac-ltv-nrr">SaaS Unit Economics (CAC, LTV &amp; NRR)</h2>
+<p>用于订阅业务（SaaS 即租用软件）：CAC 是获客成本，LTV 是客户长期价值，NRR 反映老客户付费比以前多还是少。</p>
+<p><strong>适用于：</strong>销售周期性收费时。<strong>不适用于：</strong>一次性销售。</p>
+<p><strong>步骤：</strong>获客与回本期。留存与增购。评判增长是否划算。</p>
+<p><strong>例子：</strong>维护订阅：每位客户广告成本 90 欧元，每月贡献 30 欧元结余，三个月回本。</p>
+<h2 id="kpi-value-driver-tree-variance-analysis">KPI Value Driver Tree &amp; Variance Analysis</h2>
+<p>把指标（KPI）层层分解，直到看到可改变之处，再解释实际与计划的偏差。</p>
+<p><strong>适用于：</strong>某数字低于预期时。<strong>不适用于：</strong>没有计划值时。</p>
+<p><strong>步骤：</strong>画分解树。标出各分支偏差。提出措施。</p>
+<p><strong>例子：</strong>营业额低于计划 8%：客人没少，而是点单变小。于是推出含饮品的套餐。</p>
+<h2 id="weighted-decision-matrix-utility-analysis">Weighted Decision Matrix (Utility Analysis)</h2>
+<p>按加权标准给选项打分，无法用欧元衡量的因素也计入。</p>
+<p><strong>适用于：</strong>在多个报价中选择时。<strong>不适用于：</strong>硬性条件只剩一个选项时。</p>
+<p><strong>步骤：</strong>打分前确定标准和权重。评分并加总。看改变权重是否换了胜者。</p>
+<p><strong>例子：</strong>三款货车按载货空间（40%）、费用（40%）和离修理厂远近（20%）比较。</p>
+<h2>其他手册</h2><ul><li><a href="../../../zh/handbook/getting-started/">入门指南</a></li><li><a href="../../../zh/handbook/user-guide/">用户手册</a></li><li><a href="../../../zh/handbook/feature-overview/">功能概览</a></li><li><a href="../../../handbook/technical-reference/">技术参考 (英文)</a></li></ul></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="../../../zh/">首页</a> <a href="../../../impressum/">法律信息</a> <a href="../../../datenschutz/">隐私</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/LICENSE">MIT 许可证</a> <a href="https://www.linkedin.com/in/michael-keller-a43b6611b/" rel="noopener me">LinkedIn</a> <a href="mailto:archon.os.system@gmail.com">archon.os.system@gmail.com</a></p>
+  </div>
+</footer>
+<script src="../../../assets/site.js" defer></script>
+</body>
+</html>

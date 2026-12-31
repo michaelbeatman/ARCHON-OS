@@ -238,3 +238,4 @@ footer p + p { margin-top: .8rem; }
 .row-links { display: flex; gap: 1.2rem; font-weight: 600; white-space: nowrap; }
 .row-links a { color: var(--fg); padding: .5rem 0; }
 @media (max-width: 860px) { .hb { grid-template-columns: 1fr; } .hb .row { grid-template-columns: 1fr; gap: .2rem; } }
+.hb-note { color: var(--muted); font-size: .92rem; margin-top: 1.2rem; }

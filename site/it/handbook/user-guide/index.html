@@ -13,6 +13,7 @@
 <link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/user-guide/">
 <link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/user-guide/">
 <link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/user-guide/">
+<link rel="alternate" hreflang="nl" href="https://michaelbeatman.github.io/ARCHON-OS/nl/handbook/user-guide/">
 <link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/user-guide/">
 <link rel="icon" type="image/webp" href="../../../archon_hand.webp">
 <link rel="preload" href="../../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -104,7 +105,7 @@
   <div class="wrap">
     <a class="brand" href="../../../it/"><img src="../../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
-    <nav id="main-nav" aria-label="Navigazione principale"><a href="../../../it/">Home</a><a href="../../../architecture/">Architettura</a><a href="../../../gdpr-zero-egress/">GDPR</a><a href="../../../compare/">Confronto</a><a href="../../../it/boardroom-frameworks/">Framework</a><a href="../../../specialists/">Specialisti</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/user-guide/">EN · English</option><option value="../../../de/handbuch/benutzerhandbuch/">DE · Deutsch</option><option value="../../../es/handbook/user-guide/">ES · Español</option><option value="../../../fr/handbook/user-guide/">FR · Français</option><option value="../../../it/handbook/user-guide/" selected>IT · Italiano</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+    <nav id="main-nav" aria-label="Navigazione principale"><a href="../../../it/">Home</a><a href="../../../architecture/">Architettura</a><a href="../../../gdpr-zero-egress/">GDPR</a><a href="../../../compare/">Confronto</a><a href="../../../it/boardroom-frameworks/">Framework</a><a href="../../../specialists/">Specialisti</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/user-guide/">EN · English</option><option value="../../../de/handbuch/benutzerhandbuch/">DE · Deutsch</option><option value="../../../es/handbook/user-guide/">ES · Español</option><option value="../../../fr/handbook/user-guide/">FR · Français</option><option value="../../../it/handbook/user-guide/" selected>IT · Italiano</option><option value="../../../nl/handbook/user-guide/">NL · Nederlands</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
   </div>
 </header>
 
@@ -128,7 +129,7 @@
 <h2 id="come-lavora-archon">Come lavora Archon</h2>
 <p>Un <strong>agente</strong> è un collaboratore di IA con un ruolo fisso, come direzione, diritto o marketing. Le sue istruzioni di lavoro si chiamano <strong>SOUL</strong>. Stabiliscono come pensa, che cosa può fare e dove sono i suoi limiti.</p>
 <p>Un agente non possiede di per sé conoscenze sicuramente corrette. Usa un <strong>modello linguistico</strong> che gira sul tuo computer o presso un fornitore. Da questo modello dipendono la qualità dei risultati e il loro costo.</p>
-<p>Un <strong>compito</strong> è un incarico con un obiettivo. Passa per stazioni fisse: Da fare, In corso, Revisione, Fatto. Se l’agente ha bisogno di una risposta o di un permesso, compare in «Ti aspetta».</p>
+<p>Un <strong>compito</strong> è un incarico con un obiettivo. Passa per stazioni fisse: Da fare, In corso, Revisione, Fatto. Se l’agente ha bisogno di una risposta o di un permesso, compare in «Bloccato».</p>
 <p>Un’<strong>approvazione</strong> è il tuo consenso. Senza di essa un passo delicato, per esempio un’e-mail all’esterno o una spesa elevata, non viene eseguito.</p>
 <h2 id="che-cosa-devi-fare-tu">Che cosa devi fare tu</h2>
 <p>Archon ti toglie lavoro, non la responsabilità. Tre abitudini valgono la pena: guarda una volta al giorno che cosa ti aspetta. Leggi i risultati prima di inoltrarli, soprattutto cifre, nomi e questioni legali. All’inizio controlla i costi ogni settimana.</p>
@@ -136,10 +137,10 @@
 <p><strong>Obiettivo:</strong> un agente fa qualcosa per te e tu accetti il risultato.</p>
 <p>Un compito è la strada giusta quando alla fine deve esserci qualcosa di finito: un confronto, una bozza, un piano. Per una domanda breve usa la chat (più avanti).</p>
 <h2 id="creare-il-compito">Creare il compito</h2>
-<p>Fai clic su <strong>Nuovo compito</strong> nella pagina iniziale o nel Kanban.</p>
+<p>Fai clic su <strong>Nuovo task</strong> nella pagina iniziale o nel Kanban.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/aufgabe.webp" alt="La finestra «Nuovo compito»" />
-<figcaption aria-hidden="true">La finestra «Nuovo compito»</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/aufgabe.webp" alt="La finestra «Nuovo task»" />
+<figcaption aria-hidden="true">La finestra «Nuovo task»</figcaption>
 </figure>
 <ol type="1">
 <li>Inserisci il <strong>titolo</strong>. Breve, per riconoscere il compito in un elenco.</li>
@@ -190,12 +191,12 @@
 <p>Quando l’agente ha finito, il compito è in <strong>Revisione</strong>. Apri la scheda, leggi il risultato e fai clic su <strong>Accetta</strong>.</p>
 <p>Se non va bene, di’ esattamente che cosa manca. «Aggiungi per ogni fornitore dove sono conservati i dati» aiuta più di «Rifallo». La tua indicazione viene aggiunta all’incarico e il compito riparte. Puoi anche valutare i risultati: quelli buoni l’agente li ricorda come esempio; per quelli cattivi Archon chiede che cosa non andava e come sarebbe corretto.</p>
 <h2 id="domande-brevi-in-chat">Domande brevi in chat</h2>
-<p>Apri <strong>Operations</strong>, scheda <strong>Master Chat</strong>, scegli in alto l’agente e scrivi.</p>
+<p>Apri <strong>Operazioni</strong>, scheda <strong>Master Chat</strong>, scegli in alto l’agente e scrivi.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/chat.webp" alt="Master Chat" />
 <figcaption aria-hidden="true">Master Chat</figcaption>
 </figure>
-<p>Ci sono due modalità: <strong>Diretta</strong> è una conversazione con quell’agente. <strong>Missione</strong> trasforma il tuo messaggio in un incarico che viene pianificato e distribuito tra agenti.</p>
+<p>Ci sono due modalità: <strong>Diretto</strong> è una conversazione con quell’agente. <strong>Missione</strong> trasforma il tuo messaggio in un incarico che viene pianificato e distribuito tra agenti.</p>
 <p>Con <strong>SOUL</strong> regoli quante istruzioni di lavoro dell’agente vengono inviate: <strong>Standard</strong> è breve ed economico, <strong>Pro</strong> più dettagliato, <strong>Full</strong> completo e il più caro. <strong>Comprimi</strong> riassume una conversazione lunga perché costi meno. Con <strong>Prompt Studio</strong> componi una richiesta da modelli. Sotto il campo di immissione si vede quanto è costata la chat.</p>
 <blockquote>
 <p>Buono a sapersi: se un agente si comporta in modo strano, la <strong>Quarantena</strong> lo zittisce. Resta bloccato finché non lo riammetti.</p>
@@ -238,7 +239,7 @@
 <h1 id="compito-2-dare-approvazioni-e-fissare-regole">Compito 2: dare approvazioni e fissare regole</h1>
 <p><strong>Obiettivo:</strong> nulla di importante accade senza di te e le inezie non ti rallentano.</p>
 <h2 id="che-cosa-ti-aspetta">Che cosa ti aspetta</h2>
-<p><strong>Operations</strong>, scheda <strong>Human Interaction</strong>, raccoglie tutto ciò che ha bisogno di te: approvazioni, domande, risultati finiti e compiti bloccati. Il numero in «In attesa» indica quanto è aperto. Un clic mostra la voce a sinistra e i dettagli a destra.</p>
+<p><strong>Operazioni</strong>, scheda <strong>Human Interaction</strong>, raccoglie tutto ciò che ha bisogno di te: approvazioni, domande, risultati finiti e compiti bloccati. Il numero in «In attesa» indica quanto è aperto. Un clic mostra la voce a sinistra e i dettagli a destra.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/wartet.webp" alt="Human Interaction" />
 <figcaption aria-hidden="true">Human Interaction</figcaption>
@@ -305,7 +306,7 @@
 <p>Nella scheda <strong>Autonomia</strong> scegli uno di tre livelli:</p>
 <ul>
 <li><strong>Prudente:</strong> chiede di più e controlla due volte. Buono all’inizio e per lavori delicati.</li>
-<li><strong>Equilibrato:</strong> l’impostazione consigliata.</li>
+<li><strong>Bilanciato:</strong> l’impostazione consigliata.</li>
 <li><strong>Autonomo:</strong> chiede solo le cose importanti.</li>
 </ul>
 <figure>
@@ -401,7 +402,7 @@
 <td>Aspettare</td>
 </tr>
 <tr class="odd">
-<td>Ti aspetta</td>
+<td>Bloccato</td>
 <td>Manca una risposta o un consenso</td>
 <td>Aprire la scheda e decidere</td>
 </tr>
@@ -411,13 +412,13 @@
 <td>Leggere e accettare</td>
 </tr>
 <tr class="odd">
-<td>Fatto</td>
+<td>Completato</td>
 <td>Accettato</td>
 <td>Archiviare se serve</td>
 </tr>
 </tbody>
 </table></div>
-<p>In alto passi tra <strong>Board</strong>, <strong>Gantt</strong> (linea del tempo), <strong>Graph</strong> (quale compito dipende da quale) e <strong>Scrum</strong> (lavoro a tappe chiamate sprint, con obiettivi e retrospettiva). <strong>Filtro</strong> e ricerca restringono, <strong>Archivio</strong> mostra il passato.</p>
+<p>In alto passi tra <strong>Bacheca</strong>, <strong>Gantt</strong> (linea del tempo), <strong>Grafo</strong> (quale compito dipende da quale) e <strong>Scrum</strong> (lavoro a tappe chiamate sprint, con obiettivi e retrospettiva). <strong>Filtro</strong> e ricerca restringono, <strong>Archivio</strong> mostra il passato.</p>
 <p>I compiti possono dipendere l’uno dall’altro: uno parte da solo quando l’altro è finito. Se una colonna ha un massimo ed è raggiunto, fai prima avanzare una scheda o alza il limite.</p>
 <h2 id="appuntamenti">Appuntamenti</h2>
 <p>La scheda <strong>Calendario</strong> mostra gli appuntamenti per giorno, settimana, mese, anno o come elenco, oltre alle esecuzioni previste di Archon.</p>
@@ -494,7 +495,7 @@
 </figure>
 <p>Regola pratica: se bisogna capire o formulare qualcosa, usa un workflow. Se bisogna solo passare dati da un servizio a un altro, usa n8n.</p>
 <h2 id="reagire-agli-eventi">Reagire agli eventi</h2>
-<p>In <strong>Telemetria e registri</strong>, scheda <strong>Eventi</strong>, vedi che cosa è successo, per esempio un appuntamento, e se vi è collegato un processo. Con <strong>Crea un processo per questo</strong> li unisci. Un evento «senza processo» non è un errore.</p>
+<p>In <strong>Telemetria &amp; Log</strong>, scheda <strong>Eventi</strong>, vedi che cosa è successo, per esempio un appuntamento, e se vi è collegato un processo. Con <strong>Crea un processo per questo</strong> li unisci. Un evento «senza processo» non è un errore.</p>
 <h1 id="compito-5-fare-ricerche-e-creare-un-dossier">Compito 5: fare ricerche e creare un dossier</h1>
 <p><strong>Obiettivo:</strong> una risposta con fonti che potrai ritrovare.</p>
 <p>Una chat risponde a memoria dal modello, che può essere superato o inventato. Il Research Lab cerca in rete e indica da dove viene ogni affermazione.</p>
@@ -547,10 +548,10 @@
 <figcaption aria-hidden="true">Fonti di ricerca</figcaption>
 </figure>
 <h2 id="far-sorvegliare-il-web">Far sorvegliare il web</h2>
-<p>Il <strong>guardiano di Internet</strong> controlla le fonti a intervalli fissi, così non devi cercare tu.</p>
+<p>Il <strong>Internet Watchdog</strong> controlla le fonti a intervalli fissi, così non devi cercare tu.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/radar.webp" alt="Guardiano di Internet" />
-<figcaption aria-hidden="true">Guardiano di Internet</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/radar.webp" alt="Internet Watchdog" />
+<figcaption aria-hidden="true">Internet Watchdog</figcaption>
 </figure>
 <p>Nel <strong>Radar</strong> scegli un ritrovamento e decidi che cosa farne: post, analisi, compito, caso d’uso, nel <strong>Cestino della spesa</strong> oppure non interessante. Nel cestino raccogli più ritrovamenti e li fai elaborare insieme.</p>
 <p>Altre schede: <strong>Free-Tier</strong> (offerte gratuite di fornitori di modelli), <strong>YouTube</strong> (tendenze e canali seguiti; per le tendenze serve una chiave YouTube), <strong>Mercato</strong> (quotazioni in sola lettura, Archon non fa operazioni), <strong>Fonti</strong> e <strong>Opzioni</strong> (che cosa viene controllato, con quale frequenza e quali parole chiave fanno scattare un allarme).</p>
@@ -613,13 +614,13 @@
 <li>In <strong>Di che si tratta?</strong> descrivi la questione con cifre e condizioni. Allega documenti con <strong>File</strong> (fino a 25 MB).</li>
 <li>Controlla <strong>chi siede al tavolo</strong>. La prima persona guida. Con <strong>Aggiungi posto</strong> allarghi il gruppo.</li>
 <li>Lascia il <strong>metodo</strong> su «Scegli automaticamente» o scegline uno. Tutti gli 82 sono spiegati nel documento <strong>Metodi del Boardroom</strong>.</li>
-<li>Scegli il livello di dettaglio: <strong>Parsimonioso</strong>, <strong>Economico</strong>, <strong>Equilibrato</strong> o <strong>Approfondito</strong>. Più giri costano di più.</li>
+<li>Scegli il livello di dettaglio: <strong>Parsimonioso</strong>, <strong>Economico</strong>, <strong>Bilanciato</strong> o <strong>Approfondito</strong>. Più giri costano di più.</li>
 <li>Avvia il dibattito.</li>
 </ol>
 <p><strong>Esempio:</strong> «La nostra impresa di tinteggiatura con cinque persone deve prendere un secondo furgone in leasing o comprarlo usato? Budget 600 € al mese, 15.000 km l’anno.» Al tavolo: direzione, finanze e qualcuno del cantiere.</p>
 <p>I giri conclusi si trovano in <strong>Delibere</strong>. <strong>Ferma tutto</strong> interrompe tutti i dibattiti in corso, anche quelli di altre finestre.</p>
 <h2 id="vedere-e-adattare-i-metodi">Vedere e adattare i metodi</h2>
-<p>Nella scheda <strong>Metodi</strong> tutte le procedure sono divise in nove gruppi. Puoi leggerle, modificarle e salvarle. <strong>Reset</strong> ripristina lo stato originale.</p>
+<p>Nella scheda <strong>Metodi</strong> tutte le procedure sono divise in nove gruppi. Puoi leggerle, modificarle e salvarle. <strong>Ripristina</strong> ripristina lo stato originale.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/methoden.webp" alt="Metodi del Boardroom" />
 <figcaption aria-hidden="true">Metodi del Boardroom</figcaption>
@@ -752,7 +753,7 @@
 <img loading="lazy" src="../../../de/handbuch/bilder/audit.webp" alt="Registro di audit" />
 <figcaption aria-hidden="true">Registro di audit</figcaption>
 </figure>
-<p>Con <strong>Verifica ora</strong> controlli che la catena sia integra. Se Archon segnala «Catena danneggiata», non cambiare nulla nel registro e cerca la causa. Può essere innocua, come una chiave di registro cambiata.</p>
+<p>Con <strong>Controlla ora</strong> controlli che la catena sia integra. Se Archon segnala «Catena danneggiata», non cambiare nulla nel registro e cerca la causa. Può essere innocua, come una chiave di registro cambiata.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/ereignisse.webp" alt="Eventi" />
 <figcaption aria-hidden="true">Eventi</figcaption>
@@ -765,13 +766,13 @@
 </figure>
 <h1 id="parte-2-tutte-le-aree">Parte 2: tutte le aree</h1>
 <h2 id="cruscotto-mission-control">Cruscotto (Mission Control)</h2>
-<p>La pagina iniziale risponde a colpo d’occhio a tre domande: c’è qualcosa che mi aspetta? Che cosa è in esecuzione? Quanto costa? Mostra inoltre il consumo di token nel tempo, gli ultimi eventi e lo stato dei servizi. Da qui parti con <strong>Nuovo compito</strong>.</p>
+<p>La pagina iniziale risponde a colpo d’occhio a tre domande: c’è qualcosa che mi aspetta? Che cosa è in esecuzione? Quanto costa? Mostra inoltre il consumo di token nel tempo, gli ultimi eventi e lo stato dei servizi. Da qui parti con <strong>Nuovo task</strong>.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/dashboard.webp" alt="Mission Control" />
 <figcaption aria-hidden="true">Mission Control</figcaption>
 </figure>
 <p>Con <strong>Ctrl + K</strong> cerchi aree, agenti e funzioni da ovunque.</p>
-<h2 id="operations">Operations</h2>
+<h2 id="operazioni">Operazioni</h2>
 <p>L’area del lavoro quotidiano.</p>
 <div class="table-wrap"><table>
 <colgroup>
@@ -837,11 +838,11 @@
 <blockquote>
 <p>Buono a sapersi: i contenuti esterni possono contenere comandi nascosti per l’IA. Archon lo controlla in arrivo. Diffida comunque di richieste inattese nei messaggi.</p>
 </blockquote>
-<h2 id="organico-degli-agenti">Organico degli agenti</h2>
+<h2 id="quadro-agenti">Quadro agenti</h2>
 <p>Tutti gli agenti, per area. In origine è attiva solo una piccola parte; gli altri sono in pausa. Un agente in pausa non accetta compiti. <strong>Attiva</strong> lo rende operativo.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/kader.webp" alt="Organico degli agenti" />
-<figcaption aria-hidden="true">Organico degli agenti</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/kader.webp" alt="Quadro agenti" />
+<figcaption aria-hidden="true">Quadro agenti</figcaption>
 </figure>
 <div class="table-wrap"><table>
 <thead>
@@ -864,7 +865,7 @@
 <td>Le istruzioni di lavoro dell’agente</td>
 </tr>
 <tr class="even">
-<td>Capacità</td>
+<td>Competenze</td>
 <td>Quali abilità e strumenti può usare</td>
 </tr>
 <tr class="odd">
@@ -880,7 +881,7 @@
 <td>Modelli per nuovi ruoli</td>
 </tr>
 <tr class="even">
-<td>Operations</td>
+<td>Operazioni</td>
 <td>I suoi compiti in corso</td>
 </tr>
 </tbody>
@@ -892,16 +893,16 @@
 </figure>
 <p>Il fascicolo mostra che cosa ha fatto un agente: tasso di completamento, quota senza rilavorazioni, durata, token, costi e valutazioni. Così sai a chi affidare compiti difficili.</p>
 <h3 id="soul-e-capacità">SOUL e capacità</h3>
-<p>Nel <strong>SOUL</strong> c’è scritto chi è l’agente e come lavora. La riga «Limiti» è obbligatoria; senza, Archon non salva. In <strong>Capacità</strong> stabilisci che cosa può usare, come ricerca web o file.</p>
+<p>Nel <strong>SOUL</strong> c’è scritto chi è l’agente e come lavora. La riga «Limiti» è obbligatoria; senza, Archon non salva. In <strong>Competenze</strong> stabilisci che cosa può usare, come ricerca web o file.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/faehigkeiten.webp" alt="Capacità" />
-<figcaption aria-hidden="true">Capacità</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/faehigkeiten.webp" alt="Competenze" />
+<figcaption aria-hidden="true">Competenze</figcaption>
 </figure>
 <p>Dai solo ciò che serve al ruolo: meno strumenti significa meno rischio e meno costi. Se modifichi una <strong>skill</strong> (un’istruzione salvata), vale per tutti gli agenti che la usano.</p>
 <h3 id="agenti-propri">Agenti propri</h3>
 <p><strong>Nuovo profilo</strong> crea un agente tuo: nome, personalità, area e modello sono obbligatori. Nel <strong>Mercato</strong> trovi dei modelli. I profili di sistema come «Default» non si possono eliminare. L’eliminazione di altri profili richiede un’ulteriore conferma via Telegram; fino ad allora non succede nulla.</p>
 <h2 id="showroom">Showroom</h2>
-<p>Qui c’è ciò che consegnano gli agenti: <strong>Esplora</strong> (tutti i file per progetto), <strong>Rapporti</strong> (testi finiti da leggere e copiare) e <strong>App web</strong>. Ciò che elimini va prima nel cestino e si può recuperare. Le pagine web dei risultati sono mostrate solo come codice sorgente, non eseguite.</p>
+<p>Qui c’è ciò che consegnano gli agenti: <strong>Esplora</strong> (tutti i file per progetto), <strong>Report</strong> (testi finiti da leggere e copiare) e <strong>Web-App</strong>. Ciò che elimini va prima nel cestino e si può recuperare. Le pagine web dei risultati sono mostrate solo come codice sorgente, non eseguite.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/showroom.webp" alt="Showroom" />
 <figcaption aria-hidden="true">Showroom</figcaption>
@@ -934,7 +935,7 @@
 <p>Schede Approvazioni, Regole, Autonomia, Documentazione e Registro. Vedi compito 2.</p>
 <h2 id="token-guard">Token Guard</h2>
 <p>Schede Consumo, Budget, Limiti e Moduli. Vedi compito 7.</p>
-<h2 id="telemetria-e-registri">Telemetria e registri</h2>
+<h2 id="telemetria-log">Telemetria &amp; Log</h2>
 <p>Vedi compito 8.</p>
 <h2 id="impostazioni">Impostazioni</h2>
 <p>Alle impostazioni si arriva con l’ingranaggio in basso a sinistra. Il campo di ricerca in alto trova le singole impostazioni.</p>

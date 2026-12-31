@@ -13,6 +13,7 @@
 <link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/user-guide/">
 <link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/user-guide/">
 <link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/user-guide/">
+<link rel="alternate" hreflang="nl" href="https://michaelbeatman.github.io/ARCHON-OS/nl/handbook/user-guide/">
 <link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/user-guide/">
 <link rel="icon" type="image/webp" href="../../../archon_hand.webp">
 <link rel="preload" href="../../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -104,7 +105,7 @@
   <div class="wrap">
     <a class="brand" href="../../../es/"><img src="../../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menú</button>
-    <nav id="main-nav" aria-label="Navegación principal"><a href="../../../es/">Inicio</a><a href="../../../architecture/">Arquitectura</a><a href="../../../gdpr-zero-egress/">RGPD</a><a href="../../../compare/">Comparativa</a><a href="../../../es/boardroom-frameworks/">Frameworks</a><a href="../../../specialists/">Especialistas</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/user-guide/">EN · English</option><option value="../../../de/handbuch/benutzerhandbuch/">DE · Deutsch</option><option value="../../../es/handbook/user-guide/" selected>ES · Español</option><option value="../../../fr/handbook/user-guide/">FR · Français</option><option value="../../../it/handbook/user-guide/">IT · Italiano</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+    <nav id="main-nav" aria-label="Navegación principal"><a href="../../../es/">Inicio</a><a href="../../../architecture/">Arquitectura</a><a href="../../../gdpr-zero-egress/">RGPD</a><a href="../../../compare/">Comparativa</a><a href="../../../es/boardroom-frameworks/">Frameworks</a><a href="../../../specialists/">Especialistas</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/user-guide/">EN · English</option><option value="../../../de/handbuch/benutzerhandbuch/">DE · Deutsch</option><option value="../../../es/handbook/user-guide/" selected>ES · Español</option><option value="../../../fr/handbook/user-guide/">FR · Français</option><option value="../../../it/handbook/user-guide/">IT · Italiano</option><option value="../../../nl/handbook/user-guide/">NL · Nederlands</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
   </div>
 </header>
 
@@ -128,7 +129,7 @@
 <h2 id="cómo-trabaja-archon">Cómo trabaja Archon</h2>
 <p>Un <strong>agente</strong> es un empleado de IA con un rol fijo, como dirección, derecho o marketing. Sus instrucciones de trabajo se llaman <strong>SOUL</strong>. Determinan cómo piensa, qué puede hacer y dónde están sus límites.</p>
 <p>Un agente no tiene por sí mismo un conocimiento correcto sin más. Usa un <strong>modelo de lenguaje</strong> que se ejecuta en tu ordenador o en un proveedor. De ese modelo depende lo buenos que sean los resultados y lo que cuesten.</p>
-<p>Una <strong>tarea</strong> es un encargo con un objetivo. Pasa por etapas fijas: Por hacer, En curso, Revisión, Hecho. Si el agente necesita una respuesta o un permiso, aparece en «Te espera».</p>
+<p>Una <strong>tarea</strong> es un encargo con un objetivo. Pasa por etapas fijas: Por hacer, En curso, Revisión, Hecho. Si el agente necesita una respuesta o un permiso, aparece en «Bloqueado».</p>
 <p>Una <strong>aprobación</strong> es tu consentimiento. Sin ella no se ejecuta un paso delicado, como un correo al exterior o un gasto grande.</p>
 <h2 id="lo-que-debes-hacer-tú">Lo que debes hacer tú</h2>
 <p>Archon te quita trabajo, pero no la responsabilidad. Tres hábitos merecen la pena: mira una vez al día qué te está esperando. Lee los resultados antes de reenviarlos, sobre todo cifras, nombres y cuestiones legales. Al principio revisa los costes cada semana.</p>
@@ -190,7 +191,7 @@
 <p>Cuando el agente termina, la tarea queda en <strong>Revisión</strong>. Abre la tarjeta, lee el resultado y haz clic en <strong>Aceptar</strong>.</p>
 <p>Si no encaja, di exactamente qué falta. «Añade en cada proveedor dónde se guardan los datos» ayuda más que «Otra vez». Tu indicación se añade al encargo y la tarea vuelve a empezar. También puedes valorar resultados: los buenos el agente los recuerda como ejemplo; con los malos, Archon pregunta qué falló y cómo sería correcto.</p>
 <h2 id="preguntas-cortas-en-el-chat">Preguntas cortas en el chat</h2>
-<p>Abre <strong>Operations</strong>, pestaña <strong>Master Chat</strong>, elige arriba el agente y empieza a escribir.</p>
+<p>Abre <strong>Operaciones</strong>, pestaña <strong>Master Chat</strong>, elige arriba el agente y empieza a escribir.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/chat.webp" alt="Master Chat" />
 <figcaption aria-hidden="true">Master Chat</figcaption>
@@ -238,7 +239,7 @@
 <h1 id="tarea-2-dar-aprobaciones-y-fijar-reglas">Tarea 2: Dar aprobaciones y fijar reglas</h1>
 <p><strong>Objetivo:</strong> nada importante ocurre sin ti y las minucias no te frenan.</p>
 <h2 id="lo-que-te-espera">Lo que te espera</h2>
-<p><strong>Operations</strong>, pestaña <strong>Human Interaction</strong>, reúne todo lo que te necesita: aprobaciones, consultas, resultados terminados y tareas atascadas. El número de «Esperando» indica cuánto hay abierto. Un clic muestra la entrada a la izquierda y los detalles a la derecha.</p>
+<p><strong>Operaciones</strong>, pestaña <strong>Human Interaction</strong>, reúne todo lo que te necesita: aprobaciones, consultas, resultados terminados y tareas atascadas. El número de «Esperando» indica cuánto hay abierto. Un clic muestra la entrada a la izquierda y los detalles a la derecha.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/wartet.webp" alt="Human Interaction" />
 <figcaption aria-hidden="true">Human Interaction</figcaption>
@@ -315,9 +316,9 @@
 <p>Debajo están los interruptores por grupos: funcionamiento estable (desatascar tareas, parar bucles, reparar errores), trabajo en equipo (revisor y comité), velocidad y costes, memoria, fiabilidad, protección de datos y aprendizaje. Un <strong>comité</strong> significa que, a partir de cierta prioridad, varios agentes deciden juntos. Ninguno de los tres niveles cambia la protección de datos ni el aislamiento.</p>
 <h2 id="seguridad-extra-la-passkey">Seguridad extra: la passkey</h2>
 <p>Una <strong>passkey</strong> es un inicio de sesión con huella, rostro o llave de seguridad. Puedes definir qué aprobaciones la exigen. Rechazar siempre es posible sin ella. Las aprobaciones con passkey no se pueden dar por Telegram.</p>
-<p>Se configura en <strong>Ajustes</strong>, <strong>Usuarios</strong>: primero registrar, luego probar y después hacerla obligatoria. Cada dirección con la que abres Archon necesita su propia passkey. Para ello abre Archon con <code>http://localhost:8501</code> o una dirección HTTPS; con una simple dirección IP no funciona.</p>
+<p>Se configura en <strong>Configuración</strong>, <strong>Usuarios</strong>: primero registrar, luego probar y después hacerla obligatoria. Cada dirección con la que abres Archon necesita su propia passkey. Para ello abre Archon con <code>http://localhost:8501</code> o una dirección HTTPS; con una simple dirección IP no funciona.</p>
 <h2 id="elegir-el-nivel-de-protección-de-datos">Elegir el nivel de protección de datos</h2>
-<p>En <strong>Ajustes</strong>, <strong>Seguridad</strong> defines qué puede salir de tu ordenador.</p>
+<p>En <strong>Configuración</strong>, <strong>Seguridad</strong> defines qué puede salir de tu ordenador.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/sicherheit.webp" alt="Ajustes, Seguridad" />
 <figcaption aria-hidden="true">Ajustes, Seguridad</figcaption>
@@ -396,12 +397,12 @@
 <td>El orden lo marca la prioridad</td>
 </tr>
 <tr class="even">
-<td>En curso</td>
+<td>En progreso</td>
 <td>Un agente trabaja en ella</td>
 <td>Esperar</td>
 </tr>
 <tr class="odd">
-<td>Te espera</td>
+<td>Bloqueado</td>
 <td>Falta una respuesta o un consentimiento</td>
 <td>Abrir la tarjeta y decidir</td>
 </tr>
@@ -417,7 +418,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>Arriba cambias entre <strong>Board</strong>, <strong>Gantt</strong> (cronograma), <strong>Graph</strong> (qué tarea depende de cuál) y <strong>Scrum</strong> (trabajo por etapas, llamadas sprints, con objetivos y retrospectiva). <strong>Filtro</strong> y la búsqueda acotan, <strong>Archivo</strong> muestra lo antiguo.</p>
+<p>Arriba cambias entre <strong>Board</strong>, <strong>Gantt</strong> (cronograma), <strong>Grafo</strong> (qué tarea depende de cuál) y <strong>Scrum</strong> (trabajo por etapas, llamadas sprints, con objetivos y retrospectiva). <strong>Filtro</strong> y la búsqueda acotan, <strong>Archivo</strong> muestra lo antiguo.</p>
 <p>Las tareas pueden depender unas de otras: una arranca sola en cuanto otra termina. Si una columna tiene un máximo y se ha alcanzado, avanza antes una tarjeta o sube el límite.</p>
 <h2 id="citas">Citas</h2>
 <p>La pestaña <strong>Calendario</strong> muestra citas por día, semana, mes, año o como lista, además de las ejecuciones previstas de Archon.</p>
@@ -494,7 +495,7 @@
 </figure>
 <p>Regla práctica: si hay que entender o redactar algo, usa un workflow. Si solo hay que pasar datos de un servicio a otro, usa n8n.</p>
 <h2 id="reaccionar-a-eventos">Reaccionar a eventos</h2>
-<p>En <strong>Telemetría y registros</strong>, pestaña <strong>Eventos</strong>, ves lo que ha pasado, por ejemplo una cita, y si tiene un proceso asociado. Con <strong>Crear un proceso para esto</strong> enlazas ambos. Que un evento diga «sin proceso» no es un error.</p>
+<p>En <strong>Telemetría y Registro</strong>, pestaña <strong>Eventos</strong>, ves lo que ha pasado, por ejemplo una cita, y si tiene un proceso asociado. Con <strong>Crear un proceso para esto</strong> enlazas ambos. Que un evento diga «sin proceso» no es un error.</p>
 <h1 id="tarea-5-investigar-y-crear-un-dosier">Tarea 5: Investigar y crear un dosier</h1>
 <p><strong>Objetivo:</strong> una respuesta con fuentes que puedas volver a encontrar.</p>
 <p>Un chat responde desde la memoria del modelo, que puede estar desfasada o inventada. El Research Lab busca en la red e indica de dónde procede cada afirmación.</p>
@@ -552,10 +553,10 @@
 <figcaption aria-hidden="true">Fuentes de búsqueda</figcaption>
 </figure>
 <h2 id="hacer-vigilar-la-web">Hacer vigilar la web</h2>
-<p>El <strong>vigilante de Internet</strong> revisa fuentes a intervalos fijos para que no tengas que buscar tú.</p>
+<p>El <strong>Internet Watchdog</strong> revisa fuentes a intervalos fijos para que no tengas que buscar tú.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/radar.webp" alt="Vigilante de Internet" />
-<figcaption aria-hidden="true">Vigilante de Internet</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/radar.webp" alt="Internet Watchdog" />
+<figcaption aria-hidden="true">Internet Watchdog</figcaption>
 </figure>
 <p>En el <strong>Radar</strong> eliges un hallazgo y decides qué hacer con él: publicación, análisis, tarea, caso de uso, a la <strong>Cesta</strong> o sin interés. En la cesta reúnes varios hallazgos y haces que se desarrollen juntos.</p>
 <p>Otras pestañas: <strong>Free-Tier</strong> (ofertas gratuitas de proveedores de modelos), <strong>YouTube</strong> (tendencias y canales seguidos; para las tendencias necesitas una clave de YouTube), <strong>Mercado</strong> (cotizaciones solo para leer, Archon no opera), <strong>Fuentes</strong> y <strong>Opciones</strong> (qué se revisa, con qué frecuencia y con qué palabras clave salta una alarma).</p>
@@ -624,7 +625,7 @@
 <p><strong>Ejemplo:</strong> «¿Debe nuestra empresa de pintura de cinco personas alquilar en leasing una segunda furgoneta o comprarla usada? Presupuesto 600 € al mes, 15.000 km al año.» En la mesa: dirección, finanzas y alguien de la obra.</p>
 <p>Las rondas terminadas están en <strong>Resoluciones</strong>. <strong>Detener todo</strong> interrumpe todos los debates en curso, también los de otras ventanas.</p>
 <h2 id="ver-y-adaptar-los-métodos">Ver y adaptar los métodos</h2>
-<p>En la pestaña <strong>Métodos</strong> todos los procedimientos están ordenados en nueve grupos. Puedes leerlos, cambiarlos y guardarlos. <strong>Reset</strong> restablece el estado de fábrica.</p>
+<p>En la pestaña <strong>Métodos</strong> todos los procedimientos están ordenados en nueve grupos. Puedes leerlos, cambiarlos y guardarlos. <strong>Restablecer</strong> restablece el estado de fábrica.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/methoden.webp" alt="Métodos del Boardroom" />
 <figcaption aria-hidden="true">Métodos del Boardroom</figcaption>
@@ -776,7 +777,7 @@
 <figcaption aria-hidden="true">Mission Control</figcaption>
 </figure>
 <p>Con <strong>Ctrl + K</strong> buscas áreas, agentes y funciones desde cualquier sitio.</p>
-<h2 id="operations">Operations</h2>
+<h2 id="operaciones">Operaciones</h2>
 <p>El área del trabajo diario.</p>
 <div class="table-wrap"><table>
 <colgroup>
@@ -842,11 +843,11 @@
 <blockquote>
 <p>Conviene saber: los contenidos externos pueden contener órdenes ocultas para la IA. Archon lo comprueba en las entradas. Aun así, desconfía de peticiones inesperadas en los mensajes.</p>
 </blockquote>
-<h2 id="plantilla-de-agentes">Plantilla de agentes</h2>
+<h2 id="cuadro-de-agentes">Cuadro de agentes</h2>
 <p>Todos los agentes, por áreas. De fábrica solo está activa una pequeña parte; los demás están en pausa. Un agente en pausa no acepta tareas. <strong>Activar</strong> lo deja listo.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/kader.webp" alt="Plantilla de agentes" />
-<figcaption aria-hidden="true">Plantilla de agentes</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/kader.webp" alt="Cuadro de agentes" />
+<figcaption aria-hidden="true">Cuadro de agentes</figcaption>
 </figure>
 <div class="table-wrap"><table>
 <thead>
@@ -885,7 +886,7 @@
 <td>Plantillas para nuevos roles</td>
 </tr>
 <tr class="even">
-<td>Operations</td>
+<td>Operaciones</td>
 <td>Sus tareas en curso</td>
 </tr>
 </tbody>
@@ -906,7 +907,7 @@
 <h3 id="agentes-propios">Agentes propios</h3>
 <p><strong>Nuevo perfil</strong> crea un agente propio: nombre, persona, área y modelo son obligatorios. En el <strong>Mercado</strong> encuentras plantillas. Los perfiles de sistema como «Default» no se pueden borrar. Borrar otros perfiles requiere una confirmación adicional por Telegram; hasta entonces no pasa nada.</p>
 <h2 id="showroom">Showroom</h2>
-<p>Aquí está lo que entregan los agentes: <strong>Explorador</strong> (todos los archivos por proyecto), <strong>Informes</strong> (textos terminados para leer y copiar) y <strong>Apps web</strong>. Lo borrado va primero a la papelera y se puede recuperar. Las páginas web de los resultados solo se muestran como código fuente, no se ejecutan.</p>
+<p>Aquí está lo que entregan los agentes: <strong>Explorador</strong> (todos los archivos por proyecto), <strong>Informes</strong> (textos terminados para leer y copiar) y <strong>Aplicaciones web</strong>. Lo borrado va primero a la papelera y se puede recuperar. Las páginas web de los resultados solo se muestran como código fuente, no se ejecutan.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/showroom.webp" alt="Showroom" />
 <figcaption aria-hidden="true">Showroom</figcaption>
@@ -939,9 +940,9 @@
 <p>Pestañas Aprobaciones, Reglas, Autonomía, Justificantes y Registro. Véase la tarea 2.</p>
 <h2 id="token-guard">Token Guard</h2>
 <p>Pestañas Consumo, Presupuestos, Límites y Módulos. Véase la tarea 7.</p>
-<h2 id="telemetría-y-registros">Telemetría y registros</h2>
+<h2 id="telemetría-y-registro">Telemetría y Registro</h2>
 <p>Véase la tarea 8.</p>
-<h2 id="ajustes">Ajustes</h2>
+<h2 id="configuración">Configuración</h2>
 <p>Se accede a los ajustes con la rueda dentada de abajo a la izquierda. El campo de búsqueda de arriba encuentra ajustes concretos.</p>
 <div class="table-wrap"><table>
 <colgroup>
@@ -994,7 +995,7 @@
 </tbody>
 </table></div>
 <h3 id="modelos-y-claves">Modelos y claves</h3>
-<p>Una <strong>clave</strong> (API key) es como la contraseña de tu cuenta en el proveedor. Tras guardarla, Archon solo la muestra oculta. En <strong>Enrutamiento de modelos por tarea</strong> das a cada tipo de trabajo su modelo, por ejemplo uno potente para estrategia y uno barato para trabajo en masa. Solo tiene efecto con la casilla «activo» marcada.</p>
+<p>Una <strong>clave</strong> (API key) es como la contraseña de tu cuenta en el proveedor. Tras guardarla, Archon solo la muestra oculta. En <strong>Enrutado de modelos por tarea</strong> das a cada tipo de trabajo su modelo, por ejemplo uno potente para estrategia y uno barato para trabajo en masa. Solo tiene efecto con la casilla «activo» marcada.</p>
 <h3 id="modo-de-trabajo">Modo de trabajo</h3>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/arbeitsweise.webp" alt="Ajustes, Modo de trabajo" />

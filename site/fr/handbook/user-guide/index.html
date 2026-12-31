@@ -13,6 +13,7 @@
 <link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/user-guide/">
 <link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/user-guide/">
 <link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/user-guide/">
+<link rel="alternate" hreflang="nl" href="https://michaelbeatman.github.io/ARCHON-OS/nl/handbook/user-guide/">
 <link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/user-guide/">
 <link rel="icon" type="image/webp" href="../../../archon_hand.webp">
 <link rel="preload" href="../../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -104,7 +105,7 @@
   <div class="wrap">
     <a class="brand" href="../../../fr/"><img src="../../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
-    <nav id="main-nav" aria-label="Navigation principale"><a href="../../../fr/">Accueil</a><a href="../../../architecture/">Architecture</a><a href="../../../gdpr-zero-egress/">RGPD</a><a href="../../../compare/">Comparatif</a><a href="../../../fr/boardroom-frameworks/">Frameworks</a><a href="../../../specialists/">Spécialistes</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/user-guide/">EN · English</option><option value="../../../de/handbuch/benutzerhandbuch/">DE · Deutsch</option><option value="../../../es/handbook/user-guide/">ES · Español</option><option value="../../../fr/handbook/user-guide/" selected>FR · Français</option><option value="../../../it/handbook/user-guide/">IT · Italiano</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+    <nav id="main-nav" aria-label="Navigation principale"><a href="../../../fr/">Accueil</a><a href="../../../architecture/">Architecture</a><a href="../../../gdpr-zero-egress/">RGPD</a><a href="../../../compare/">Comparatif</a><a href="../../../fr/boardroom-frameworks/">Frameworks</a><a href="../../../specialists/">Spécialistes</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/user-guide/">EN · English</option><option value="../../../de/handbuch/benutzerhandbuch/">DE · Deutsch</option><option value="../../../es/handbook/user-guide/">ES · Español</option><option value="../../../fr/handbook/user-guide/" selected>FR · Français</option><option value="../../../it/handbook/user-guide/">IT · Italiano</option><option value="../../../nl/handbook/user-guide/">NL · Nederlands</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
   </div>
 </header>
 
@@ -128,7 +129,7 @@
 <h2 id="comment-travaille-archon">Comment travaille Archon</h2>
 <p>Un <strong>agent</strong> est un employé d’IA avec un rôle fixe, comme la direction, le droit ou le marketing. Ses instructions de travail s’appellent <strong>SOUL</strong>. Elles déterminent sa façon de penser, ce qu’il peut faire et où sont ses limites.</p>
 <p>Un agent ne possède pas de lui-même un savoir simplement exact. Il utilise un <strong>modèle de langage</strong> qui tourne sur votre ordinateur ou chez un fournisseur. La qualité des résultats et leur coût dépendent de ce modèle.</p>
-<p>Une <strong>tâche</strong> est une mission avec un objectif. Elle passe par des stations fixes : À faire, En cours, Vérification, Terminé. Si l’agent a besoin d’une réponse ou d’une autorisation, elle apparaît sous « Vous attend ».</p>
+<p>Une <strong>tâche</strong> est une mission avec un objectif. Elle passe par des stations fixes : À faire, En cours, Vérification, Terminé. Si l’agent a besoin d’une réponse ou d’une autorisation, elle apparaît sous « Bloqué ».</p>
 <p>Une <strong>approbation</strong> est votre accord. Sans elle, une étape délicate, par exemple un courriel vers l’extérieur ou une dépense importante, n’est pas exécutée.</p>
 <h2 id="ce-que-vous-devez-faire-vous-même">Ce que vous devez faire vous-même</h2>
 <p>Archon vous épargne du travail, pas la responsabilité. Trois habitudes valent la peine : regardez une fois par jour ce qui vous attend. Lisez les résultats avant de les transmettre, surtout les chiffres, les noms et les questions juridiques. Au début, contrôlez les coûts chaque semaine.</p>
@@ -184,13 +185,13 @@
 </table></div>
 <h2 id="autres-indications">Autres indications</h2>
 <p>La <strong>priorité</strong> (Normale, Haute, Urgente) règle l’ordre quand plusieurs tâches attendent. <strong>Échéance</strong> fixe une date limite. La <strong>limite de coût</strong> borne ce que cette tâche peut coûter au maximum.</p>
-<p>Avec <strong>Pièce jointe</strong>, vous fournissez des documents, par exemple trois offres en PDF. Avec <strong>Dicter</strong>, vous dictez la mission. <strong>Améliorer le texte</strong> développe vos mots-clés. Lisez le nouveau texte avant de l’accepter.</p>
+<p>Avec <strong>Pièce jointe</strong>, vous fournissez des documents, par exemple trois offres en PDF. Avec <strong>Dictée</strong>, vous dictez la mission. <strong>Améliorer le texte</strong> développe vos mots-clés. Lisez le nouveau texte avant de l’accepter.</p>
 <p>Sous <strong>Avancé</strong> se trouvent le choix du modèle et la répétition, si la tâche doit s’exécuter régulièrement. Les missions fréquentes s’enregistrent avec <strong>Enregistrer comme modèle</strong> et se rechargent avec <strong>Charger un modèle</strong>.</p>
 <h2 id="valider-le-résultat">Valider le résultat</h2>
-<p>Quand l’agent a terminé, la tâche est en <strong>Vérification</strong>. Ouvrez la carte, lisez le résultat et cliquez sur <strong>Valider</strong>.</p>
+<p>Quand l’agent a terminé, la tâche est en <strong>Revue</strong>. Ouvrez la carte, lisez le résultat et cliquez sur <strong>Valider</strong>.</p>
 <p>Si cela ne convient pas, dites précisément ce qui manque. « Ajoute pour chaque fournisseur le lieu de stockage des données » aide plus que « Recommence ». Votre remarque est ajoutée à la mission et la tâche recommence. Vous pouvez aussi noter les résultats : l’agent retient les bons comme exemples ; pour les mauvais, Archon demande ce qui n’allait pas et comment ce serait juste.</p>
 <h2 id="courtes-questions-dans-la-discussion">Courtes questions dans la discussion</h2>
-<p>Ouvrez <strong>Operations</strong>, onglet <strong>Master Chat</strong>, choisissez l’agent en haut et écrivez.</p>
+<p>Ouvrez <strong>Opérations</strong>, onglet <strong>Master Chat</strong>, choisissez l’agent en haut et écrivez.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/chat.webp" alt="Master Chat" />
 <figcaption aria-hidden="true">Master Chat</figcaption>
@@ -238,7 +239,7 @@
 <h1 id="tâche-2-accorder-des-approbations-et-fixer-des-règles">Tâche 2 : accorder des approbations et fixer des règles</h1>
 <p><strong>Objectif :</strong> rien d’important ne se passe sans vous et les détails ne vous freinent pas.</p>
 <h2 id="ce-qui-vous-attend">Ce qui vous attend</h2>
-<p><strong>Operations</strong>, onglet <strong>Human Interaction</strong>, rassemble tout ce qui a besoin de vous : approbations, questions, résultats terminés et tâches bloquées. Le chiffre sous « En attente » indique ce qui est ouvert. Un clic affiche l’entrée à gauche et les détails à droite.</p>
+<p><strong>Opérations</strong>, onglet <strong>Human Interaction</strong>, rassemble tout ce qui a besoin de vous : approbations, questions, résultats terminés et tâches bloquées. Le chiffre sous « En attente » indique ce qui est ouvert. Un clic affiche l’entrée à gauche et les détails à droite.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/wartet.webp" alt="Human Interaction" />
 <figcaption aria-hidden="true">Human Interaction</figcaption>
@@ -249,9 +250,9 @@
 <li><strong>Refuser :</strong> rien ne se passe. L’agent l’apprend et propose autre chose. Écrivez brièvement pourquoi. Il le lit.</li>
 </ul>
 <p>En cas de doute, posez une question plutôt que de deviner. Si le contenu a changé depuis son affichage, Archon exige de recharger et de revérifier. Ainsi vous n’approuvez jamais rien que vous n’avez pas vu.</p>
-<p>Dans le Kanban : déplacer une carte en attente vers une autre colonne ne suffit pas. Ouvrez la carte et cliquez en bas sur « Approuver » ou « Refuser ».</p>
+<p>Dans le Kanban : déplacer une carte en attente vers une autre colonne ne suffit pas. Ouvrez la carte et cliquez en bas sur « Valider » ou « Refuser ».</p>
 <h2 id="suppléance">Suppléance</h2>
-<p>Sous <strong>Autonomie et approbations</strong>, onglet <strong>Approbations</strong>, elles sont classées en « Ouvertes » et « Traitées ». Si vous êtes absent, choisissez une autre personne sous <strong>Suppléance</strong>. Elle reprend toutes les approbations ouvertes, y compris le second contrôle.</p>
+<p>Sous <strong>Autonomie et approbations</strong>, onglet <strong>Validations</strong>, elles sont classées en « Ouvertes » et « Traitées ». Si vous êtes absent, choisissez une autre personne sous <strong>Suppléance</strong>. Elle reprend toutes les approbations ouvertes, y compris le second contrôle.</p>
 <h2 id="fixer-des-règles">Fixer des règles</h2>
 <p>L’onglet <strong>Règles</strong> contient les limites, classées par argent, courriel et sécurité.</p>
 <figure>
@@ -401,12 +402,12 @@
 <td>Attendre</td>
 </tr>
 <tr class="odd">
-<td>Vous attend</td>
+<td>Bloqué</td>
 <td>Il manque une réponse ou un accord</td>
 <td>Ouvrir la carte et décider</td>
 </tr>
 <tr class="even">
-<td>Vérification</td>
+<td>Revue</td>
 <td>Le résultat est prêt à être validé</td>
 <td>Lire et valider</td>
 </tr>
@@ -417,7 +418,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>En haut, vous passez entre <strong>Board</strong>, <strong>Gantt</strong> (frise chronologique), <strong>Graph</strong> (quelle tâche dépend de laquelle) et <strong>Scrum</strong> (travail par étapes appelées sprints, avec objectifs et rétrospective). <strong>Filtre</strong> et la recherche restreignent, <strong>Archive</strong> montre l’ancien.</p>
+<p>En haut, vous passez entre <strong>Board</strong>, <strong>Gantt</strong> (frise chronologique), <strong>Graphe</strong> (quelle tâche dépend de laquelle) et <strong>Scrum</strong> (travail par étapes appelées sprints, avec objectifs et rétrospective). <strong>Filtre</strong> et la recherche restreignent, <strong>Archive</strong> montre l’ancien.</p>
 <p>Les tâches peuvent dépendre les unes des autres : l’une démarre seule quand l’autre est terminée. Si une colonne a un maximum atteint, faites d’abord avancer une carte ou relevez la limite.</p>
 <h2 id="rendez-vous">Rendez-vous</h2>
 <p>L’onglet <strong>Calendrier</strong> montre les rendez-vous par jour, semaine, mois, année ou en liste, ainsi que les exécutions prévues d’Archon.</p>
@@ -494,7 +495,7 @@
 </figure>
 <p>Règle simple : s’il faut comprendre ou formuler quelque chose, prenez un workflow. S’il faut seulement transférer des données d’un service à un autre, prenez n8n.</p>
 <h2 id="réagir-aux-événements">Réagir aux événements</h2>
-<p>Sous <strong>Télémétrie et journaux</strong>, onglet <strong>Événements</strong>, vous voyez ce qui s’est passé, par exemple un rendez-vous, et si un déroulement y est lié. <strong>Créer un déroulement pour cela</strong> les associe. Un événement « sans déroulement » n’est pas une erreur.</p>
+<p>Sous <strong>Télémétrie et Journal</strong>, onglet <strong>Événements</strong>, vous voyez ce qui s’est passé, par exemple un rendez-vous, et si un déroulement y est lié. <strong>Créer un déroulement pour cela</strong> les associe. Un événement « sans déroulement » n’est pas une erreur.</p>
 <h1 id="tâche-5-faire-des-recherches-et-constituer-un-dossier">Tâche 5 : faire des recherches et constituer un dossier</h1>
 <p><strong>Objectif :</strong> une réponse avec sources que vous pourrez retrouver.</p>
 <p>Une discussion répond de mémoire à partir du modèle, qui peut être dépassée ou inventée. Le Research Lab cherche sur le réseau et indique d’où vient chaque affirmation.</p>
@@ -547,10 +548,10 @@
 <figcaption aria-hidden="true">Sources de recherche</figcaption>
 </figure>
 <h2 id="faire-surveiller-le-web">Faire surveiller le web</h2>
-<p>Le <strong>veilleur Internet</strong> examine des sources à intervalles fixes pour que vous n’ayez pas à chercher.</p>
+<p>Le <strong>Internet Watchdog</strong> examine des sources à intervalles fixes pour que vous n’ayez pas à chercher.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/radar.webp" alt="Veilleur Internet" />
-<figcaption aria-hidden="true">Veilleur Internet</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/radar.webp" alt="Internet Watchdog" />
+<figcaption aria-hidden="true">Internet Watchdog</figcaption>
 </figure>
 <p>Dans le <strong>Radar</strong>, vous choisissez une trouvaille et décidez ce qu’on en fait : publication, analyse, tâche, cas d’usage, dans le <strong>Panier</strong> ou sans intérêt. Dans le panier, vous rassemblez plusieurs trouvailles et les faites développer ensemble.</p>
 <p>Autres onglets : <strong>Free-Tier</strong> (offres gratuites de fournisseurs de modèles), <strong>YouTube</strong> (tendances et chaînes suivies ; pour les tendances, il faut une clé YouTube), <strong>Marché</strong> (cours en lecture seule, Archon ne négocie pas), <strong>Sources</strong> et <strong>Options</strong> (ce qui est examiné, à quelle fréquence et quels mots-clés déclenchent une alerte).</p>
@@ -619,7 +620,7 @@
 <p><strong>Exemple :</strong> « Notre entreprise de peinture de cinq personnes doit-elle prendre un second fourgon en leasing ou l’acheter d’occasion ? Budget 600 € par mois, 15 000 km par an. » À la table : direction, finances et quelqu’un du chantier.</p>
 <p>Les débats terminés se trouvent sous <strong>Résolutions</strong>. <strong>Tout arrêter</strong> interrompt tous les débats en cours, y compris ceux d’autres fenêtres.</p>
 <h2 id="voir-et-adapter-les-méthodes">Voir et adapter les méthodes</h2>
-<p>Dans l’onglet <strong>Méthodes</strong>, tous les procédés sont classés en neuf groupes. Vous pouvez les lire, les modifier et les enregistrer. <strong>Reset</strong> rétablit l’état d’origine.</p>
+<p>Dans l’onglet <strong>Méthodes</strong>, tous les procédés sont classés en neuf groupes. Vous pouvez les lire, les modifier et les enregistrer. <strong>Réinitialiser</strong> rétablit l’état d’origine.</p>
 <figure>
 <img loading="lazy" src="../../../de/handbuch/bilder/methoden.webp" alt="Méthodes du Boardroom" />
 <figcaption aria-hidden="true">Méthodes du Boardroom</figcaption>
@@ -771,7 +772,7 @@
 <figcaption aria-hidden="true">Mission Control</figcaption>
 </figure>
 <p>Avec <strong>Ctrl + K</strong>, cherchez domaines, agents et fonctions de partout.</p>
-<h2 id="operations">Operations</h2>
+<h2 id="opérations">Opérations</h2>
 <p>Le domaine du travail quotidien.</p>
 <div class="table-wrap"><table>
 <colgroup>
@@ -837,11 +838,11 @@
 <blockquote>
 <p>Bon à savoir : les contenus externes peuvent contenir des ordres cachés destinés à l’IA. Archon vérifie cela à l’arrivée. Méfiez-vous tout de même des demandes inattendues dans les messages.</p>
 </blockquote>
-<h2 id="effectif-des-agents">Effectif des agents</h2>
+<h2 id="cadre-des-agents">Cadre des agents</h2>
 <p>Tous les agents, classés par domaine. À l’origine, seule une petite partie est active ; les autres sont en pause. Un agent en pause ne prend pas de tâches. <strong>Activer</strong> le rend opérationnel.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/kader.webp" alt="Effectif des agents" />
-<figcaption aria-hidden="true">Effectif des agents</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/kader.webp" alt="Cadre des agents" />
+<figcaption aria-hidden="true">Cadre des agents</figcaption>
 </figure>
 <div class="table-wrap"><table>
 <colgroup>
@@ -868,7 +869,7 @@
 <td>Les instructions de travail de l’agent</td>
 </tr>
 <tr class="even">
-<td>Capacités</td>
+<td>Compétences</td>
 <td>Les compétences et outils qu’il peut utiliser</td>
 </tr>
 <tr class="odd">
@@ -884,7 +885,7 @@
 <td>Modèles pour de nouveaux rôles</td>
 </tr>
 <tr class="even">
-<td>Operations</td>
+<td>Opérations</td>
 <td>Ses tâches en cours</td>
 </tr>
 </tbody>
@@ -896,10 +897,10 @@
 </figure>
 <p>Le dossier montre ce qu’un agent a réalisé : taux d’achèvement, part sans retouche, durée, tokens, coûts et évaluations. Vous savez ainsi à qui confier les tâches difficiles.</p>
 <h3 id="soul-et-capacités">SOUL et capacités</h3>
-<p>Le <strong>SOUL</strong> dit qui est l’agent et comment il travaille. La ligne « Limites » est obligatoire ; sans elle, Archon n’enregistre pas. Sous <strong>Capacités</strong>, vous fixez ce qu’il peut utiliser, comme la recherche web ou les fichiers.</p>
+<p>Le <strong>SOUL</strong> dit qui est l’agent et comment il travaille. La ligne « Limites » est obligatoire ; sans elle, Archon n’enregistre pas. Sous <strong>Compétences</strong>, vous fixez ce qu’il peut utiliser, comme la recherche web ou les fichiers.</p>
 <figure>
-<img loading="lazy" src="../../../de/handbuch/bilder/faehigkeiten.webp" alt="Capacités" />
-<figcaption aria-hidden="true">Capacités</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/faehigkeiten.webp" alt="Compétences" />
+<figcaption aria-hidden="true">Compétences</figcaption>
 </figure>
 <p>Ne donnez que ce dont le rôle a besoin : moins d’outils, c’est moins de risque et de coût. Si vous modifiez un <strong>skill</strong> (une instruction enregistrée), cela vaut pour tous les agents qui l’utilisent.</p>
 <h3 id="vos-propres-agents">Vos propres agents</h3>
@@ -938,7 +939,7 @@
 <p>Onglets Approbations, Règles, Autonomie, Justificatifs et Journal. Voir la tâche 2.</p>
 <h2 id="token-guard">Token Guard</h2>
 <p>Onglets Consommation, Budgets, Limites et Modules. Voir la tâche 7.</p>
-<h2 id="télémétrie-et-journaux">Télémétrie et journaux</h2>
+<h2 id="télémétrie-et-journal">Télémétrie et Journal</h2>
 <p>Voir la tâche 8.</p>
 <h2 id="paramètres">Paramètres</h2>
 <p>On accède aux paramètres par la roue dentée en bas à gauche. Le champ de recherche en haut trouve des réglages précis.</p>

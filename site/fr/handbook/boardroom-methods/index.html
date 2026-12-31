@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Méthodes du Boardroom | Archon OS</title>
+<meta name="description" content="82 outils de réflexion, expliqués simplement, avec des exemples.">
+<meta name="author" content="Michael Keller (Michael Beatman)">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/boardroom-methoden/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/boardroom-methods/">
+<link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/boardroom-methods/">
+<link rel="icon" type="image/webp" href="../../../archon_hand.webp">
+<link rel="preload" href="../../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/home.css">
+<link rel="stylesheet" href="../../../assets/sub.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Archon OS">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/boardroom-methods/">
+<meta property="og:title" content="Méthodes du Boardroom | Archon OS">
+<meta property="og:description" content="82 outils de réflexion, expliqués simplement, avec des exemples.">
+<meta property="og:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-fr.png">
+<meta property="og:image:secure_url" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-fr.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Archon OS: Ton équipe d’IA. Sur ton ordinateur. Sous ton contrôle.">
+<meta name="twitter:image:width" content="1200">
+<meta name="twitter:image:height" content="630">
+<meta name="twitter:image:alt" content="Archon OS: Ton équipe d’IA. Sur ton ordinateur. Sous ton contrôle.">
+<meta property="article:published_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:modified_time" content="2026-11-28T00:00:00+01:00">
+<meta property="article:author" content="Michael Keller (Michael Beatman)">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Méthodes du Boardroom | Archon OS">
+<meta name="twitter:description" content="82 outils de réflexion, expliqués simplement, avec des exemples.">
+<meta name="twitter:image" content="https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-fr.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Archon OS",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/fr/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Méthodes du Boardroom",
+          "item": "https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/boardroom-methods/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/boardroom-methods/#article",
+      "headline": "Méthodes du Boardroom",
+      "name": "Méthodes du Boardroom | Archon OS",
+      "description": "82 outils de réflexion, expliqués simplement, avec des exemples.",
+      "inLanguage": "fr",
+      "url": "https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/boardroom-methods/",
+      "dateModified": "2026-12-28",
+      "image": "https://michaelbeatman.github.io/ARCHON-OS/assets/img/og-card-fr.png",
+      "author": {
+        "@type": "Person",
+        "name": "Michael Keller",
+        "alternateName": "Michael Beatman",
+        "url": "https://github.com/michaelbeatman",
+        "sameAs": [
+          "https://github.com/michaelbeatman",
+          "https://www.linkedin.com/in/michael-keller-a43b6611b/"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Archon OS",
+        "url": "https://michaelbeatman.github.io/ARCHON-OS/"
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "@id": "https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/boardroom-methods/#software",
+        "name": "Archon OS",
+        "softwareVersion": "0.7.4.4"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body data-copy="Copier" data-copied="Copié">
+<a class="skip-link" href="#main">Aller au contenu</a>
+<div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../../fr/"><img src="../../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+    <nav id="main-nav" aria-label="Navigation principale"><a href="../../../fr/">Accueil</a><a href="../../../architecture/">Architecture</a><a href="../../../gdpr-zero-egress/">RGPD</a><a href="../../../compare/">Comparatif</a><a href="../../../fr/boardroom-frameworks/">Frameworks</a><a href="../../../specialists/">Spécialistes</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/boardroom-methods/">EN · English</option><option value="../../../de/handbuch/boardroom-methoden/">DE · Deutsch</option><option value="../../../es/handbook/boardroom-methods/">ES · Español</option><option value="../../../fr/handbook/boardroom-methods/" selected>FR · Français</option><option value="../../../it/handbook/boardroom-methods/">IT · Italiano</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="sub-hero">
+    <div class="wrap">
+      <div>
+        <h1>Méthodes du Boardroom</h1>
+        <p class="lead">82 outils de réflexion, expliqués simplement, avec des exemples.</p>
+        <div class="cta"><a class="btn primary" href="../pdf/05_boardroom_methods.pdf" download>Télécharger le PDF</a></div>
+      </div>
+      <div class="plate" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div class="wrap sub-body">
+    <div class="doc"><p class="version-note">Les captures d'écran montrent l'interface en allemand.</p><details class="doc-toc" open><summary>Sommaire</summary><ol><li><a href="#comment-utiliser-ce-document">Comment utiliser ce document</a></li><li><a href="#agile-design-innovation">1. Agile, Design &amp; Innovation</a></li><li><a href="#root-cause-analysis-logic-problem-solving">2. Root-Cause Analysis, Logic &amp; Problem Solving</a></li><li><a href="#operations-lean-quality-excellence">3. Operations, Lean &amp; Quality Excellence</a></li><li><a href="#corporate-strategy-prioritization-change">4. Corporate Strategy, Prioritization &amp; Change</a></li><li><a href="#cognitive-debiasing-critical-thinking">5. Cognitive Debiasing &amp; Critical Thinking</a></li><li><a href="#systems-thinking-complexity">6. Systems Thinking &amp; Complexity</a></li><li><a href="#foresight-risk-resilience">7. Foresight, Risk &amp; Resilience</a></li><li><a href="#communication-negotiation-crisis">8. Communication, Negotiation &amp; Crisis</a></li><li><a href="#finance-liquidity-performance-steering">9. Finance, Liquidity &amp; Performance Steering</a></li></ol></details><h1 id="comment-utiliser-ce-document">Comment utiliser ce document</h1>
+<p>Une méthode est un plan fixe de questions. Dans l’AI Boardroom, elle fait en sorte que les agents ne répondent pas à une question à l’instinct, mais pas à pas. Vous n’avez besoin d’en connaître aucune : avec « Choisir automatiquement », Archon choisit pour vous. Si vous voulez choisir, vous trouvez ici pour chaque méthode ce qu’elle est, quand elle convient, quand elle ne convient pas, comment elle fonctionne et un exemple tiré d’une petite entreprise. Les exemples sont inventés.</p>
+<p>Les noms sont écrits comme dans Archon, pour que vous les retrouviez dans la liste de choix. Les termes techniques sont expliqués dans le texte.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Vous voulez</th>
+<th>Groupe</th>
+<th>Bon point de départ</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>développer et tester une nouvelle idée</td>
+<td>1. Agile, Design &amp; Innovation</td>
+<td>Double Diamond, Jobs-to-be-Done</td>
+</tr>
+<tr class="even">
+<td>trouver pourquoi quelque chose va mal</td>
+<td>2. Root-Cause Analysis, Logic &amp; Problem Solving</td>
+<td>5-Whys, Ishikawa Fishbone Diagram</td>
+</tr>
+<tr class="odd">
+<td>améliorer des processus</td>
+<td>3. Operations, Lean &amp; Quality Excellence</td>
+<td>PDCA Cycle</td>
+</tr>
+<tr class="even">
+<td>fixer un cap et faire d’abord l’important</td>
+<td>4. Corporate Strategy, Prioritization &amp; Change</td>
+<td>Eisenhower Matrix, analyse SWOT</td>
+</tr>
+<tr class="odd">
+<td>déceler les erreurs de raisonnement</td>
+<td>5. Cognitive Debiasing &amp; Critical Thinking</td>
+<td>Pre-Mortem Analysis</td>
+</tr>
+<tr class="even">
+<td>comprendre comment les choses sont liées</td>
+<td>6. Systems Thinking &amp; Complexity</td>
+<td>Iceberg Model</td>
+</tr>
+<tr class="odd">
+<td>jouer les risques</td>
+<td>7. Foresight, Risk &amp; Resilience</td>
+<td>FMEA, Scenario Planning</td>
+</tr>
+<tr class="even">
+<td>préparer un entretien ou une crise</td>
+<td>8. Communication, Negotiation &amp; Crisis</td>
+<td>Nonviolent Communication</td>
+</tr>
+<tr class="odd">
+<td>piloter l’argent et les chiffres</td>
+<td>9. Finance, Liquidity &amp; Performance Steering</td>
+<td>Prévision de trésorerie sur 13 semaines</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>Bon à savoir : une méthode rend le résultat plus approfondi, pas automatiquement juste. Les chiffres que vous n’avez pas donnés aux agents sont des estimations. Vérifiez-les avant d’agir. Vos propres modifications sous AI Boardroom, Méthodes, sont enregistrées et priment sur la liste fournie.</p>
+</blockquote>
+<h1 id="agile-design-innovation">1. Agile, Design &amp; Innovation</h1>
+<p>Ces méthodes aident quand il s’agit de créer du neuf et qu’on ne sait pas encore si quelqu’un en a besoin.</p>
+<h2 id="clear-model">CLEAR Model</h2>
+<p>Une grille de relecture en cinq passages qui rend une réponse concise, cohérente et solide. CLEAR signifie Concise, Logical, Explicit, Adaptive et Reflective (concise, logique, explicite, adaptable et réfléchie).</p>
+<p><strong>Convient quand</strong> vous avez besoin d’une réponse claire à une question confuse. <strong>Ne convient pas</strong> si vous voulez d’abord recueillir librement des idées.</p>
+<p><strong>Comment ça marche :</strong> Posez le problème en deux ou trois phrases. Construisez un raisonnement (si, alors, parce que). Nommez chiffres, outils et responsables. Testez la solution dans des conditions modifiées. Enfin, cherchez vos propres points faibles.</p>
+<p><strong>Exemple :</strong> Une entreprise de peinture se demande si elle doit passer aux devis numériques. Résultat : oui, avec cet outil, d’ici cette date, et voici que faire s’il n’y a pas de réseau sur le chantier.</p>
+<h2 id="create-behavioral-framework">CREATE Behavioral Framework</h2>
+<p>Un modèle issu de la recherche sur les comportements. Il demande pourquoi les gens font quelque chose ou non. Les lettres désignent le signal, la réaction spontanée, l’évaluation, la capacité, le moment et l’exécution.</p>
+<p><strong>Convient quand</strong> vous voulez que clients ou salariés fassent réellement quelque chose. <strong>Ne convient pas</strong> aux questions purement techniques.</p>
+<p><strong>Comment ça marche :</strong> Qu’est-ce qui déclenche l’action ? Quelle est la première impression ? À la réflexion, qu’est-ce qui parle pour et contre ? Est-ce difficile ? Pourquoi maintenant ? À quoi ressemble la dernière étape ?</p>
+<p><strong>Exemple :</strong> Presque aucun client ne laisse d’avis. L’examen montre qu’il manque une incitation et que le chemin est trop long. Un code QR sur l’addition menant directement au formulaire règle les deux.</p>
+<h2 id="design-sprint-gv-jake-knapp">Design Sprint (GV / Jake Knapp)</h2>
+<p>Un procédé pour passer en quelques jours d’une question à un projet testé. Un prototype est ici une maquette simple qui ressemble au produit fini.</p>
+<p><strong>Convient quand</strong> beaucoup d’argent ou de temps est en jeu et que personne ne sait si l’idée plaira. <strong>Ne convient pas</strong> aux petites tâches claires.</p>
+<p><strong>Comment ça marche :</strong> Cartographier problème et objectif (Map). Esquisser des solutions (Sketch). En choisir une (Decide). Construire la maquette (Prototype). Tester avec de vraies personnes (Test).</p>
+<p><strong>Exemple :</strong> Un atelier de vélos veut proposer des rendez-vous en ligne. Au lieu de programmer tout de suite, on fait un projet cliquable que cinq habitués essaient.</p>
+<h2 id="double-diamond-design-council">Double Diamond (Design Council)</h2>
+<p>Le procédé ressemble à deux losanges à la suite : d’abord ouvrir largement, puis resserrer, et cela deux fois. Ainsi on ne résout pas à la hâte le mauvais problème.</p>
+<p><strong>Convient quand</strong> on ne sait pas encore quel est le problème. <strong>Ne convient pas</strong> si la tâche est fixée et n’a qu’à être faite.</p>
+<p><strong>Comment ça marche :</strong> Découvrir (observer, recueillir). Définir (choisir un problème). Développer (beaucoup de solutions). Livrer (en réaliser et tester une).</p>
+<p><strong>Exemple :</strong> Un café vend peu l’après-midi. La découverte montre que le gâteau n’y est pour rien : il manque des places pour travailler.</p>
+<h2 id="lean-startup-build-measure-learn">Lean Startup (Build-Measure-Learn)</h2>
+<p>Au lieu de planifier longtemps, on construit une petite version, on mesure la réaction des gens et on en tire des leçons. Une hypothèse est une supposition vérifiable.</p>
+<p><strong>Convient quand</strong> vous voulez tester une nouvelle offre. <strong>Ne convient pas</strong> quand les erreurs sont dangereuses ou très chères, par exemple en sécurité ou en droit.</p>
+<p><strong>Comment ça marche :</strong> Formuler une supposition. Construire la plus petite version utilisable. Mesurer. Apprendre et décider : continuer, modifier ou arrêter.</p>
+<p><strong>Exemple :</strong> Une boulangerie pense que des bureaux achèteraient un abonnement petit-déjeuner. Elle le propose deux semaines à trois entreprises et compte combien renouvellent.</p>
+<h2 id="okrs-objectives-and-key-results">OKRs (Objectives and Key Results)</h2>
+<p>Objectifs et mesures : un objectif dit où vous voulez aller, deux à quatre résultats disent à quoi vous saurez que vous y êtes.</p>
+<p><strong>Convient quand</strong> une équipe doit travailler dans la même direction pendant plusieurs mois. <strong>Ne convient pas</strong> comme liste de tâches du jour.</p>
+<p><strong>Comment ça marche :</strong> Objectif en une phrase. Résultats mesurables avec chiffre et date. Actions qui y contribuent.</p>
+<p><strong>Exemple :</strong> Objectif « Les clients reviennent ». Résultats d’ici juin : 30 % d’habitués, 50 nouveaux abonnés à la newsletter. Action : introduire une carte de fidélité.</p>
+<h2 id="steeple-pestel-macro-analysis">STEEPLE / PESTEL Macro Analysis</h2>
+<p>Un regard sur tout ce qui agit sur vous de l’extérieur et que vous ne maîtrisez pas : société, technologie, économie, environnement, politique, droit et éthique.</p>
+<p><strong>Convient quand</strong> vous planifiez les prochaines années. <strong>Ne convient pas</strong> aux problèmes de vos propres processus.</p>
+<p><strong>Comment ça marche :</strong> Parcourir les sept champs, noter pour chacun une à trois évolutions et juger si elles vous aident ou vous nuisent.</p>
+<p><strong>Exemple :</strong> Une entreprise de paysagisme voit : plus de sécheresse (environnement), nouvelles règles sur l’imperméabilisation des sols (droit), moins d’apprentis (société). Il en naît une offre de jardins économes en eau.</p>
+<h2 id="steffi-kieffer-boardroom">Steffi Kieffer Boardroom</h2>
+<p>Un comité de direction joué avec des rôles fixes. Chaque rôle regarde la question autrement et à la fin la présidence décide.</p>
+<p><strong>Convient quand</strong> vous voulez une décision avec pour et contre. <strong>Ne convient pas</strong> aux questions de fait à réponse unique.</p>
+<p><strong>Comment ça marche :</strong> Un modérateur pose la question. Un sceptique cherche les risques, un optimiste les chances. Un praticien examine la mise en œuvre. La présidence pèse et décide.</p>
+<p><strong>Exemple :</strong> « Devons-nous ouvrir une deuxième succursale ? » Vous obtenez quatre points de vue et une recommandation motivée.</p>
+<h2 id="jobs-to-be-done-jtbd-clayton-christensen">Jobs-to-be-Done (JTBD / Clayton Christensen)</h2>
+<p>Les gens n’achètent pas un produit, ils l’« embauchent » pour obtenir quelque chose dans une situation. On demande ce travail-là, pas l’âge ni le domicile.</p>
+<p><strong>Convient quand</strong> vous voulez comprendre pourquoi quelqu’un achète ou change. <strong>Ne convient pas</strong> aux processus internes.</p>
+<p><strong>Comment ça marche :</strong> Décrire la situation et l’occasion. Distinguer le but pratique, émotionnel et social. Examiner les quatre forces : ce qui éloigne de l’ancien, attire vers le nouveau, fait peur, et ce que l’habitude retient. En déduire une solution.</p>
+<p><strong>Exemple :</strong> Les clients d’un service de livraison ne veulent pas « un repas », mais une soirée sans planification. Un plan hebdomadaire fixe aide plus qu’une carte plus longue.</p>
+<h2 id="blue-ocean-strategy-errc-grid">Blue Ocean Strategy (ERRC Grid)</h2>
+<p>Au lieu de casser les prix sur un marché encombré (océan rouge), vous cherchez une offre encore peu concurrencée (océan bleu). La grille ERRC demande : que supprimer, réduire, augmenter, créer ?</p>
+<p><strong>Convient quand</strong> tous offrent la même chose et que seul le prix compte. <strong>Ne convient pas</strong> si vous êtes encore en train de bâtir votre activité de base.</p>
+<p><strong>Comment ça marche :</strong> Noter ce que tous ont en commun. Répondre aux quatre questions. Tracer la nouvelle offre comme une courbe comparée aux autres.</p>
+<p><strong>Exemple :</strong> Une salle de sport supprime sauna et cours, élargit les horaires et propose un entraînement à deux avec un encadrement fixe.</p>
+<h1 id="root-cause-analysis-logic-problem-solving">2. Root-Cause Analysis, Logic &amp; Problem Solving</h1>
+<p>Ces méthodes cherchent la véritable cause et ordonnent une question avant d’agir.</p>
+<h2 id="whys-root-cause-analysis">5-Whys Root-Cause Analysis</h2>
+<p>On demande « Pourquoi ? » plusieurs fois de suite jusqu’à atteindre la cause et ne plus s’arrêter au symptôme. Cinq est une règle indicative.</p>
+<p><strong>Convient quand</strong> une erreur se répète et suit une chaîne claire. <strong>Ne convient pas</strong> quand plusieurs causes agissent ensemble ; prenez alors le diagramme d’Ishikawa.</p>
+<p><strong>Comment ça marche :</strong> Nommer précisément le problème. Demander pourquoi il arrive. Redemander après chaque réponse. Arrivé à la cause, définir une contre-mesure.</p>
+<p><strong>Exemple :</strong> Facture trop tardive. Pourquoi ? Les feuilles d’heures manquaient. Pourquoi ? Elles sont dans la voiture. Pourquoi ? Il n’y a pas de date de remise. Solution : envoyer une photo le vendredi.</p>
+<h2 id="cynefin-sense-making-framework-dave-snowden">Cynefin Sense-Making Framework (Dave Snowden)</h2>
+<p>On éclaircit d’abord à quel type de situation on a affaire, puis on agit en conséquence. Cynefin est un mot gallois qui se prononce « kou-NÈ-vine ». Il y a des situations claires (appliquer la règle), compliquées (consulter des experts), complexes (essayer et observer) et chaotiques (intervenir aussitôt).</p>
+<p><strong>Convient quand</strong> vous hésitez entre planifier, demander ou expérimenter. <strong>Ne convient pas</strong> si la situation est évidente.</p>
+<p><strong>Comment ça marche :</strong> Classer la situation et choisir le mode d’action correspondant.</p>
+<p><strong>Exemple :</strong> Un dégât des eaux dans la boutique est chaotique : couper d’abord l’eau. Pourquoi les clients ne viennent plus est complexe : de petits essais plutôt qu’un grand plan.</p>
+<h2 id="first-principles-thinking">First Principles Thinking</h2>
+<p>On décompose un problème en ce qui est certainement vrai et on reconstruit la solution à partir de là, sans « c’est comme ça qu’on fait ».</p>
+<p><strong>Convient quand</strong> un secteur fait tout de la même façon depuis des années et que c’est cher. <strong>Ne convient pas</strong> à une routine qui marche bien.</p>
+<p><strong>Comment ça marche :</strong> Lister les suppositions. Garder ce qui est démontrablement vrai. En construire une solution nouvelle.</p>
+<p><strong>Exemple :</strong> « Il faut imprimer un catalogue. » Seule certitude : les clients doivent voir marchandise et prix. Une feuille avec un code QR suffit.</p>
+<h2 id="ishikawa-fishbone-diagram-6ms">Ishikawa Fishbone Diagram (6Ms)</h2>
+<p>Aussi appelé diagramme en arêtes de poisson : le problème est à la tête, les arêtes sont six familles de causes : personnes, machines, méthode, matière, milieu et mesure.</p>
+<p><strong>Convient quand</strong> plusieurs causes sont possibles. <strong>Ne convient pas</strong> à une cause unique évidente.</p>
+<p><strong>Comment ça marche :</strong> Recueillir les causes possibles sur chaque arête, marquer les plus probables et les vérifier.</p>
+<p><strong>Exemple :</strong> Des petits pains dorent inégalement. On relève : nouvelle température, four plus chaud à gauche, pas de procédé fixe, autre farine, courant d’air, horloge fausse.</p>
+<h2 id="porters-five-forces">Porter’s Five Forces</h2>
+<p>Cinq forces qui déterminent la difficulté de gagner de l’argent sur un marché : concurrence, nouveaux entrants, pouvoir des fournisseurs, pouvoir des clients et produits de substitution.</p>
+<p><strong>Convient quand</strong> vous évaluez si un marché en vaut la peine. <strong>Ne convient pas</strong> à l’amélioration de processus précis.</p>
+<p><strong>Comment ça marche :</strong> Noter chaque force comme faible, moyenne ou forte et justifier. Puis décider comment se protéger.</p>
+<p><strong>Exemple :</strong> Qui prévoit une boutique de café en ligne trouve beaucoup de vendeurs, une entrée facile et des clients volages. Sans particularité, ce sera serré.</p>
+<h2 id="swot-tows-strategic-matrix">SWOT &amp; TOWS Strategic Matrix</h2>
+<p>Quatre cases : forces et faiblesses (les vôtres), opportunités et menaces (extérieures). SWOT en est l’abréviation anglaise.</p>
+<p><strong>Convient quand</strong> vous voulez une vue d’ensemble avant de décider. <strong>Ne convient pas</strong> comme substitut d’une décision : la liste seule ne dit pas quoi faire. C’est le rôle de la matrice TOWS.</p>
+<p><strong>Comment ça marche :</strong> Remplir chaque case de points concrets et vérifiables et marquer les trois plus importants.</p>
+<p><strong>Exemple :</strong> Menuiserie. Force : travail sur mesure. Faiblesse : un seul vendeur. Opportunité : demande d’aménagement de combles. Menace : hausse du prix du bois.</p>
+<h2 id="mece-minto-pyramid-principle-barbara-minto">MECE &amp; Minto Pyramid Principle (Barbara Minto)</h2>
+<p>Deux règles pour rendre compte clairement. MECE signifie que les parties ne se recoupent pas et qu’ensemble rien ne manque. La pyramide : la réponse d’abord, puis les raisons, puis les preuves.</p>
+<p><strong>Convient quand</strong> vous voulez convaincre ou découper proprement un grand problème. <strong>Ne convient pas</strong> au remue-méninges libre.</p>
+<p><strong>Comment ça marche :</strong> Message central en une phrase. Le découper en parties nettes. Introduire par situation, complication, question et réponse. Les preuves en dessous.</p>
+<p><strong>Exemple :</strong> « Nous devrions prendre le fourgon en leasing », puis trois raisons distinctes : coûts, risque de panne, impôts, chacune chiffrée.</p>
+<h2 id="kepner-tregoe-problem-analysis-is-is-not">Kepner-Tregoe Problem Analysis (IS / IS NOT)</h2>
+<p>On cerne une panne par comparaison : où se produit-elle et où pas, alors qu’elle pourrait ?</p>
+<p><strong>Convient quand</strong> une panne technique est déroutante. <strong>Ne convient pas</strong> aux questions d’opinion ou de stratégie.</p>
+<p><strong>Comment ça marche :</strong> Décrire le problème. Quoi, où, quand et combien, chacun en « est » et « n’est pas ». Chercher différences et changements. Y confronter l’hypothèse.</p>
+<p><strong>Exemple :</strong> Le lecteur de cartes ne lâche qu’à la caisse 2 et seulement l’après-midi. Différence : le lave-vaisselle y tourne alors sur le même circuit.</p>
+<h2 id="fault-tree-analysis-fta-iec-61025">Fault Tree Analysis (FTA / IEC 61025)</h2>
+<p>Partant d’un événement grave, on dessine un arbre à rebours : que fallait-il pour qu’il arrive ? ET veut dire que tout est nécessaire, OU qu’une seule chose suffit.</p>
+<p><strong>Convient quand</strong> une défaillance ne doit à aucun prix se produire. <strong>Ne convient pas</strong> aux broutilles quotidiennes.</p>
+<p><strong>Comment ça marche :</strong> Écrire l’événement en haut. Ramifier avec ET et OU. Trouver les plus petites combinaisons menant à la défaillance. Les sécuriser.</p>
+<p><strong>Exemple :</strong> « Chambre froide chaude » : compresseur défaillant OU (coupure de courant ET pas d’alarme). Une alarme de température sur pile élimine la seconde voie.</p>
+<h2 id="pareto-analysis-8020-leverage">Pareto Analysis (80/20 Leverage)</h2>
+<p>Une petite partie cause souvent l’essentiel du résultat. Le 80-20 est une règle indicative, pas une loi de la nature.</p>
+<p><strong>Convient quand</strong> la liste est longue et le temps court. <strong>Ne convient pas</strong> quand les cas rares sont très dangereux.</p>
+<p><strong>Comment ça marche :</strong> Tout noter avec des chiffres. Trier par effet. S’attaquer aux quelques gros, en laisser d’autres.</p>
+<p><strong>Exemple :</strong> Un commerçant voit que 40 articles sur 300 font l’essentiel du chiffre. Ceux-là ne doivent jamais manquer ; les invendus sortent.</p>
+<h2 id="rapid-decision-roles-decision-quality-audit">RAPID Decision Roles &amp; Decision Quality Audit</h2>
+<p>Précise qui peut faire quoi dans une décision et si elle est mûre. RAPID désigne les rôles : recommander, approuver (avec veto), exécuter, contribuer et décider. Une seule instance peut décider.</p>
+<p><strong>Convient quand</strong> les décisions traînent parce que chacun a son mot à dire. <strong>Ne convient pas</strong> aux petites choses.</p>
+<p><strong>Comment ça marche :</strong> Répartir les rôles. Noter six points en pourcentage : bonne question, vraies alternatives, informations utiles, valeurs claires, raisonnement solide, engagement à exécuter. Sous 80 %, on retravaille.</p>
+<p><strong>Exemple :</strong> Nouveau logiciel de caisse : la responsable des ventes recommande, l’expert-comptable approuve, la patronne décide. L’examen montre qu’il n’y a qu’un devis : on en demande d’abord un second.</p>
+<h1 id="operations-lean-quality-excellence">3. Operations, Lean &amp; Quality Excellence</h1>
+<p>Il s’agit ici de processus : moins d’erreurs, moins d’attente, moins de gaspillage. « Lean » veut dire svelte.</p>
+<h2 id="dmaic-six-sigma">DMAIC (Six Sigma)</h2>
+<p>Un projet d’amélioration en cinq étapes fondé sur des mesures : définir, mesurer, analyser, améliorer, contrôler.</p>
+<p><strong>Convient quand</strong> un processus produit souvent des erreurs et que des chiffres peuvent être recueillis. <strong>Ne convient pas</strong> s’il n’y a rien à mesurer.</p>
+<p><strong>Comment ça marche :</strong> Fixer but et limites (Define). Relever les valeurs réelles (Measure). Trouver les causes (Analyze). Changer (Improve). Instaurer règles et contrôles (Control).</p>
+<p><strong>Exemple :</strong> Sur 100 colis, 6 partent mal. Après mesure et recherche des causes, on ajoute un scan avant fermeture et on contrôle le taux chaque semaine.</p>
+<h2 id="pdca-cycle-deming-wheel">PDCA Cycle (Deming Wheel)</h2>
+<p>Une boucle : planifier, essayer, vérifier, ajuster. Puis on recommence.</p>
+<p><strong>Convient quand</strong> vous voulez progresser pas à pas. <strong>Ne convient pas</strong> aux grandes transformations ponctuelles.</p>
+<p><strong>Comment ça marche :</strong> Planifier avec l’effet attendu (Plan). Tester en petit (Do). Comparer résultat et attente (Check). Adopter ou modifier (Act).</p>
+<p><strong>Exemple :</strong> Un cabinet teste pendant une semaine des heures fixes de rappel et compte si les appels interrompent moins.</p>
+<h2 id="theory-of-constraints-toc-eliyahu-goldratt">Theory of Constraints (TOC / Eliyahu Goldratt)</h2>
+<p>Théorie des goulots d’étranglement : une entreprise n’est pas plus rapide que son point le plus lent. Accélérer ailleurs n’apporte rien.</p>
+<p><strong>Convient quand</strong> le travail s’accumule à un endroit. <strong>Ne convient pas</strong> s’il n’y a pas d’encombrement visible.</p>
+<p><strong>Comment ça marche :</strong> Trouver le goulot. L’exploiter à fond. Tout aligner sur lui. L’élargir. Puis chercher le suivant.</p>
+<p><strong>Exemple :</strong> À l’atelier, tout attend l’unique pont élévateur. Désormais, les préparatifs se font au sol avant de monter la voiture.</p>
+<h2 id="value-stream-mapping-vsm-lean-flow">Value Stream Mapping (VSM / Lean Flow)</h2>
+<p>On dessine tout le parcours d’une commande et on sépare le travail utile au client de l’attente, de la recherche et des doublons. Les sept sortes de gaspillage s’appellent en japonais « muda ».</p>
+<p><strong>Convient quand</strong> les commandes traînent alors qu’elles demandent peu de travail. <strong>Ne convient pas</strong> au travail créatif en solo.</p>
+<p><strong>Comment ça marche :</strong> Tracer le parcours actuel avec les durées. Calculer la part de travail réel dans la durée totale. Nommer le gaspillage. Tracer le parcours cible.</p>
+<p><strong>Exemple :</strong> Un devis met six jours mais ne demande que 40 minutes de travail. Le reste est l’attente d’une réponse.</p>
+<h2 id="a3-problem-solving-toyota-production-system">A3 Problem-Solving (Toyota Production System)</h2>
+<p>Tout sur un problème tient sur une feuille A3. Le manque de place oblige à la clarté.</p>
+<p><strong>Convient quand</strong> plusieurs personnes doivent comprendre et suivre un problème. <strong>Ne convient pas</strong> aux urgences.</p>
+<p><strong>Comment ça marche :</strong> Contexte, état actuel, objectif, causes, actions avec responsables, suivi du résultat.</p>
+<p><strong>Exemple :</strong> Beaucoup de réclamations sur les installations : une feuille en salle de pause montre les chiffres, la cause (photos de mesures manquantes) et qui change quoi avant quand.</p>
+<h2 id="sipoc-raci-process-governance">SIPOC &amp; RACI Process Governance</h2>
+<p>Deux vues d’ensemble. SIPOC montre fournisseur, entrée, processus, sortie et client. RACI fixe qui fait, qui répond, qui est consulté et qui est informé.</p>
+<p><strong>Convient quand</strong> des choses se perdent aux passages de relais. <strong>Ne convient pas</strong> aux tâches d’une seule personne.</p>
+<p><strong>Comment ça marche :</strong> Délimiter le processus. Nommer exactement un responsable par étape. Régler les passages de relais.</p>
+<p><strong>Exemple :</strong> Salon : qui commande les dépliants, qui valide, qui est informé ? Ensuite personne ne dit « je croyais que tu le faisais ».</p>
+<h1 id="corporate-strategy-prioritization-change">4. Corporate Strategy, Prioritization &amp; Change</h1>
+<p>Ces méthodes aident à décider ce qui passe en premier, où l’entreprise veut aller et comment faire passer les changements.</p>
+<h2 id="eisenhower-priority-matrix">Eisenhower Priority Matrix</h2>
+<p>On trie les tâches avec deux questions : est-ce important ? est-ce urgent ?</p>
+<p><strong>Convient quand</strong> tout semble aussi pressant. <strong>Ne convient pas</strong> aux grandes décisions chiffrées.</p>
+<p><strong>Comment ça marche :</strong> Important et urgent : faire tout de suite. Important, pas urgent : planifier. Urgent, pas important : déléguer. Ni l’un ni l’autre : laisser tomber.</p>
+<p><strong>Exemple :</strong> La fuite d’eau tout de suite, la refonte du site à une date, les confirmations de rendez-vous à un agent, les vieilles listes publicitaires à la corbeille.</p>
+<h2 id="kano-customer-value-model">Kano Customer Value Model</h2>
+<p>Toutes les caractéristiques ne satisfont pas autant. Il y a l’élémentaire (remarqué seulement s’il manque), la performance (plus il y en a, mieux c’est), l’enchantement (joie inattendue) et l’indifférent ou l’agaçant.</p>
+<p><strong>Convient quand</strong> vous choisissez le contenu d’une offre. <strong>Ne convient pas</strong> aux questions de coûts.</p>
+<p><strong>Comment ça marche :</strong> Classer chaque caractéristique. Assurer l’élémentaire, renforcer la performance, choisir une ou deux surprises, retirer ce qui agace.</p>
+<p><strong>Exemple :</strong> Hôtel : une salle de bains propre est élémentaire, un internet rapide relève de la performance, un petit mot d’accueil avec un plan du quartier enchante.</p>
+<h2 id="kotter-8-step-change-model">Kotter 8-Step Change Model</h2>
+<p>Une feuille de route pour qu’un changement ne s’essouffle pas au bout de deux semaines.</p>
+<p><strong>Convient quand</strong> beaucoup de personnes doivent suivre. <strong>Ne convient pas</strong> aux changements qui ne concernent que vous.</p>
+<p><strong>Comment ça marche :</strong> Montrer l’urgence. Gagner des alliés. Formuler une vision. L’expliquer souvent. Lever les obstacles. Montrer vite des succès. Continuer. En faire une habitude.</p>
+<p><strong>Exemple :</strong> Passage des feuilles d’heures papier au numérique : le collègue le plus influent teste d’abord, et après une semaine on montre le temps gagné.</p>
+<h2 id="mckinsey-7s-alignment-model">McKinsey 7S Alignment Model</h2>
+<p>Sept éléments qui doivent s’accorder : stratégie, structure, systèmes, valeurs partagées, style de direction, personnel et compétences.</p>
+<p><strong>Convient quand</strong> une nouveauté pourrait échouer à cause du reste de l’entreprise. <strong>Ne convient pas</strong> aux tâches très délimitées.</p>
+<p><strong>Comment ça marche :</strong> Décrire chaque point, chercher les contradictions et les lever.</p>
+<p><strong>Exemple :</strong> Une entreprise veut livrer plus vite (stratégie), mais chaque commande exige la signature du patron (systèmes et style).</p>
+<h2 id="nabc-value-proposition-pitch-sri-international">NABC Value Proposition Pitch (SRI International)</h2>
+<p>Un bref exposé en quatre parties : besoin, approche, bénéfice et concurrence.</p>
+<p><strong>Convient quand</strong> vous devez présenter une idée en deux minutes. <strong>Ne convient pas</strong> pour trouver l’idée.</p>
+<p><strong>Comment ça marche :</strong> Qui a quel problème ? Comment le résolvez-vous ? Qu’est-ce que cela rapporte en chiffres ? Pourquoi est-ce mieux que l’existant ?</p>
+<p><strong>Exemple :</strong> À la banque : les services de soins perdent du temps sur les tournées. Notre plan fait gagner une heure par jour et coûte moins que l’ancien logiciel.</p>
+<h2 id="rice-quantitative-prioritization">RICE Quantitative Prioritization</h2>
+<p>Les projets reçoivent des points : portée fois impact fois confiance, divisé par l’effort. RICE en sont les initiales anglaises.</p>
+<p><strong>Convient quand</strong> beaucoup de souhaits se disputent peu de temps. <strong>Ne convient pas</strong> si toutes les valeurs seraient devinées.</p>
+<p><strong>Comment ça marche :</strong> Estimer pour chaque projet : combien de personnes, avec quelle force, avec quelle certitude, combien de jours de travail. Calculer et trier.</p>
+<p><strong>Exemple :</strong> La réservation en ligne bat le nouveau site parce qu’elle aide plus de clients et ne demande que trois jours.</p>
+<h2 id="make-or-buy-36-month-tco-scoring">Make-or-Buy &amp; 36-Month TCO Scoring</h2>
+<p>Faire soi-même, acheter ou avec un partenaire ? Le TCO est le coût total dans la durée, ici trois ans, pas seulement le prix d’achat.</p>
+<p><strong>Convient quand</strong> vous choisissez un logiciel ou un prestataire. <strong>Ne convient pas</strong> aux petits achats.</p>
+<p><strong>Comment ça marche :</strong> Est-ce votre cœur de métier ? Tous les coûts sur 36 mois. Quelle rapidité vous faut-il ? Où sont les données et qui en a le contrôle ?</p>
+<p><strong>Exemple :</strong> Paie en interne ou cabinet comptable : formation et responsabilité comprises, le cabinet revient moins cher, même si le logiciel paraît bon marché.</p>
+<h2 id="ansoff-growth-matrix">Ansoff Growth Matrix</h2>
+<p>Quatre voies de croissance selon que l’offre et la clientèle sont anciennes ou nouvelles : vendre plus aux clients actuels, nouveaux clients, nouveaux produits, ou les deux (le plus risqué).</p>
+<p><strong>Convient quand</strong> vous voulez croître sans savoir comment. <strong>Ne convient pas</strong> si vous devez d’abord vous stabiliser.</p>
+<p><strong>Comment ça marche :</strong> Noter idées et risques pour chaque voie, puis répartir argent et temps.</p>
+<p><strong>Exemple :</strong> Une boucherie : carte de fidélité, livraison au village voisin, plats préparés ou cours de cuisine pour les entreprises.</p>
+<h2 id="bcg-growth-share-portfolio-matrix">BCG Growth-Share Portfolio Matrix</h2>
+<p>Classe les offres selon la croissance du marché et votre part. Les « vaches à lait » rapportent, les « vedettes » croissent et coûtent, les « dilemmes » sont ouverts, les « poids morts » rapportent à peine.</p>
+<p><strong>Convient quand</strong> vous avez plusieurs offres et devez répartir les moyens. <strong>Ne convient pas</strong> avec une seule offre.</p>
+<p><strong>Comment ça marche :</strong> Placer chaque offre dans l’une des quatre cases et décider : maintenir, développer, tester, arrêter.</p>
+<p><strong>Exemple :</strong> Magasin de vélos : les réparations rapportent, les vélos électriques sont les vedettes, les vélos cargo un dilemme, le présentoir à CD du comptoir peut partir.</p>
+<h2 id="vrio-competitive-advantage-framework">VRIO Competitive Advantage Framework</h2>
+<p>Vérifie si une avance est durable. Un « fossé » est une protection que les autres franchissent difficilement. On demande : est-ce précieux, rare, difficile à imiter et réellement exploité dans l’entreprise ?</p>
+<p><strong>Convient quand</strong> vous voulez savoir sur quoi vous appuyer. <strong>Ne convient pas</strong> aux questions courantes.</p>
+<p><strong>Comment ça marche :</strong> Soumettre chaque force aux quatre questions. Si une échoue, l’avantage n’est que temporaire ou nul.</p>
+<p><strong>Exemple :</strong> La vieille recette de famille est précieuse et rare, mais n’existe que dans une tête. La noter et la protéger en fait un avantage.</p>
+<h2 id="playing-to-win-lafley-martin">Playing to Win (Lafley / Martin)</h2>
+<p>La stratégie comme cinq décisions qui s’enchaînent.</p>
+<p><strong>Convient quand</strong> vous fixez le cap pour des années. <strong>Ne convient pas</strong> à une action isolée.</p>
+<p><strong>Comment ça marche :</strong> Que signifie gagner ? Où jouons-nous (et où pas) ? Comment y gagnons-nous ? Que devons-nous savoir faire ? Avec quoi piloter ?</p>
+<p><strong>Exemple :</strong> « Premier choix pour les salles de bains sans obstacles du canton » : uniquement des particuliers de plus de 60 ans, un interlocuteur fixe, formation de l’équipe, examen mensuel des demandes.</p>
+<h2 id="good-strategy-kernel-richard-rumelt">Good Strategy Kernel (Richard Rumelt)</h2>
+<p>Une bonne stratégie a un noyau en trois parties : diagnostic honnête, politique directrice et actions cohérentes. Les vœux pieux ne sont pas une stratégie.</p>
+<p><strong>Convient quand</strong> les plans se résument à « plus de chiffre ». <strong>Ne convient pas</strong> aux pures questions d’exécution.</p>
+<p><strong>Comment ça marche :</strong> Nommer le véritable obstacle. Fixer comment l’aborder. Quelques mesures qui se renforcent.</p>
+<p><strong>Exemple :</strong> Diagnostic : les commandes sont trop petites pour être rentables. Politique : uniquement des forfaits complets. Actions : commande minimale, nouveau tarif, conseil sur place.</p>
+<h2 id="three-horizons-of-growth-h1-h2-h3">Three Horizons of Growth (H1 / H2 / H3)</h2>
+<p>Penser à la fois sur trois horizons : l’activité d’aujourd’hui, le prochain pilier et les essais pour plus tard.</p>
+<p><strong>Convient quand</strong> le quotidien engloutit tout. <strong>Ne convient pas</strong> à une crise aiguë.</p>
+<p><strong>Comment ça marche :</strong> Nommer des projets pour chaque horizon et répartir temps et argent, par exemple 70, 20 et 10 %.</p>
+<p><strong>Exemple :</strong> Imprimerie : soigner les imprimés commerciaux, développer l’enseigne, tenter un essai d’impression textile.</p>
+<h2 id="business-model-canvas-osterwalder">Business Model Canvas (Osterwalder)</h2>
+<p>Le modèle d’affaires sur une page en neuf cases : clients, valeur, canaux, relation client, revenus, ressources, activités, partenaires et coûts.</p>
+<p><strong>Convient quand</strong> vous créez une entreprise ou repositionnez une offre. <strong>Ne convient pas</strong> aux problèmes isolés.</p>
+<p><strong>Comment ça marche :</strong> Remplir les cases et chercher les contradictions : coûts et revenus, clients et canaux concordent-ils ?</p>
+<p><strong>Exemple :</strong> Un salon de toilettage canin remarque qu’il vise la « clientèle fidèle » sans avoir prévu de rappel de rendez-vous.</p>
+<h2 id="balanced-scorecard-kaplan-norton">Balanced Scorecard (Kaplan &amp; Norton)</h2>
+<p>Un tableau de bord qui ne regarde pas seulement l’argent, mais aussi les clients, les processus et l’apprentissage.</p>
+<p><strong>Convient quand</strong> vous voulez suivre une stratégie au quotidien. <strong>Ne convient pas</strong> sans volonté de mesurer régulièrement.</p>
+<p><strong>Comment ça marche :</strong> Fixer pour chaque perspective deux à trois indicateurs avec des cibles.</p>
+<p><strong>Exemple :</strong> Argent : marge. Clients : recommandations. Processus : jours jusqu’au devis. Apprentissage : jours de formation par personne.</p>
+<h2 id="ge-mckinsey-9-box-portfolio-matrix">GE-McKinsey 9-Box Portfolio Matrix</h2>
+<p>Comme la matrice BCG, mais plus fine : neuf cases, et les deux axes (attrait du marché, force propre) sont composés de plusieurs critères pondérés.</p>
+<p><strong>Convient quand</strong> deux chiffres sont trop grossiers. <strong>Ne convient pas</strong> à quelques offres claires.</p>
+<p><strong>Comment ça marche :</strong> Fixer critères et poids, noter chaque offre et la placer : investir, maintenir de façon sélective ou se retirer.</p>
+<p><strong>Exemple :</strong> Une agence note sites web, réseaux sociaux et montage de stands et consacre le temps neuf au champ où marché et savoir-faire sont élevés.</p>
+<h2 id="porters-value-chain-analysis">Porter’s Value Chain Analysis</h2>
+<p>Décompose l’entreprise en activités principales (des achats au service client) et de soutien (personnel, technique, administration) pour voir où naît la valeur et où l’argent se perd.</p>
+<p><strong>Convient quand</strong> la marge fond sans raison claire. <strong>Ne convient pas</strong> aux pures questions de marché.</p>
+<p><strong>Comment ça marche :</strong> Lister les activités, leur attribuer coûts et valeur, choisir les leviers les plus forts.</p>
+<p><strong>Exemple :</strong> Un grossiste en boissons voit que le tri des emballages vides coûte plus que prévu et change le processus des retours.</p>
+<h2 id="tows-strategic-matrix">TOWS Strategic Matrix</h2>
+<p>Transforme la liste SWOT en actions en croisant les cases.</p>
+<p><strong>Convient quand</strong> une analyse SWOT existe. <strong>Ne convient pas</strong> sans ce travail préalable.</p>
+<p><strong>Comment ça marche :</strong> Utiliser les forces pour les opportunités (SO). Réduire les faiblesses grâce aux opportunités (WO). Parer les menaces avec les forces (ST). Limiter à la fois faiblesses et menaces (WT).</p>
+<p><strong>Exemple :</strong> La force du sur-mesure plus l’opportunité des combles donne un forfait « placards sous pente ».</p>
+<h1 id="cognitive-debiasing-critical-thinking">5. Cognitive Debiasing &amp; Critical Thinking</h1>
+<p>Toute personne, et tout modèle de langage, peut se persuader de quelque chose. Ces méthodes s’y opposent. « Cognitive debiasing » signifie reconnaître et corriger les erreurs de raisonnement.</p>
+<h2 id="ladder-of-inference-chris-argyris">Ladder of Inference (Chris Argyris)</h2>
+<p>L’échelle d’inférence montre comment on saute sans le remarquer d’une observation à un acte : on choisit des données, on les interprète, on suppose quelque chose et on conclut.</p>
+<p><strong>Convient quand</strong> un jugement est venu vite et fort. <strong>Ne convient pas</strong> aux pures questions de calcul.</p>
+<p><strong>Comment ça marche :</strong> Noter chaque barreau séparément : que s’est-il passé ? Qu’ai-je retenu ? Comment l’ai-je interprété ? Qu’ai-je supposé ? Qu’ai-je conclu ? Que fais-je ?</p>
+<p><strong>Exemple :</strong> Un client ne répond pas. « Il n’en veut plus » est déjà le quatrième barreau. Seul fait prouvé : cinq jours sans réponse. Donc relancer.</p>
+<h2 id="pre-mortem-analysis-gary-klein">Pre-Mortem Analysis (Gary Klein)</h2>
+<p>On fait comme si le projet avait échoué dans un an et on raconte pourquoi. Les doutes peuvent ainsi s’exprimer.</p>
+<p><strong>Convient quand</strong> un plan va démarrer et que tout le monde est enthousiaste. <strong>Ne convient pas</strong> s’il n’y a pas encore de plan.</p>
+<p><strong>Comment ça marche :</strong> Écrire l’histoire de l’échec. Rassembler les causes. Définir des mesures préventives.</p>
+<p><strong>Exemple :</strong> « La boutique en ligne est morte parce que personne ne vérifiait les commandes chaque jour. » On désigne donc un responsable avant le lancement.</p>
+<h2 id="red-teaming-adversarial-analysis">Red Teaming &amp; Adversarial Analysis</h2>
+<p>Un camp joue exprès l’adversaire et cherche à casser le concept. « Adversarial » veut dire hostile.</p>
+<p><strong>Convient quand</strong> fraude, attaques ou concurrence rude sont possibles. <strong>Ne convient pas</strong> à une phase d’idées précoce et fragile.</p>
+<p><strong>Comment ça marche :</strong> Chercher des voies d’attaque. Simuler ce qui arrive. Définir des parades.</p>
+<p><strong>Exemple :</strong> Campagne de bons : l’équipe rouge découvre que le même code pourrait servir sans limite. Chaque code ne vaut désormais qu’une fois.</p>
+<h2 id="six-thinking-hats-edward-de-bono">Six Thinking Hats (Edward de Bono)</h2>
+<p>Six chapeaux imaginaires, chacun pour un angle de vue. Tous regardent en même temps sous le même au lieu de parler sans s’écouter.</p>
+<p><strong>Convient quand</strong> les discussions tournent en rond. <strong>Ne convient pas</strong> aux broutilles urgentes.</p>
+<p><strong>Comment ça marche :</strong> Blanc : les faits. Rouge : les sentiments. Noir : les risques. Jaune : les bénéfices. Vert : les idées neuves. Bleu : le déroulement et la conclusion.</p>
+<p><strong>Exemple :</strong> Semaine de quatre jours : d’abord les chiffres seuls, puis le ressenti, les risques, les chances, les variantes, puis la décision d’essayer.</p>
+<h2 id="game-theoretic-mechanism-design">Game-Theoretic Mechanism Design</h2>
+<p>La théorie des jeux étudie comment on agit quand le résultat dépend de ce que font les autres. La « conception de mécanismes » renverse la question : quelles règles produisent le comportement voulu ?</p>
+<p><strong>Convient quand</strong> incitations, commissions, prix ou appels d’offres sont en jeu. <strong>Ne convient pas</strong> si aucune autre partie ne réagit.</p>
+<p><strong>Comment ça marche :</strong> Les participants et leurs buts. Chercher les incitations perverses. Voir où l’on aboutit sans intervention. Changer les règles.</p>
+<p><strong>Exemple :</strong> Une commission sur le seul chiffre d’affaires pousse aux grosses remises. Une commission sur la marge change le comportement.</p>
+<h2 id="bayesian-updating-superforecasting-tetlock">Bayesian Updating &amp; Superforecasting (Tetlock)</h2>
+<p>On estime des probabilités en chiffres et on les ajuste quand arrivent de nouveaux indices. Bayes est la règle de calcul ; Tetlock a étudié les bons prévisionnistes.</p>
+<p><strong>Convient quand</strong> vous décidez dans l’incertitude. <strong>Ne convient pas</strong> si la chose peut être établie avec certitude : vérifiez au lieu d’estimer.</p>
+<p><strong>Comment ça marche :</strong> À quelle fréquence cela réussit-il en général ? Qu’est-ce qui parle pour ou contre ici ? Nouvelle estimation. Définir ce qui vous ferait changer d’avis.</p>
+<p><strong>Exemple :</strong> Aurons-nous la grosse commande ? D’habitude une sur quatre. Le client a relancé deux fois : environ 45 %. Sans nouvelles d’ici vendredi, la valeur baisse.</p>
+<h2 id="inversion-thinking-charlie-munger-jacobi">Inversion Thinking (Charlie Munger / Jacobi)</h2>
+<p>Penser à l’envers : ne pas demander seulement comment réussir, mais aussi comment échouer à coup sûr, et éviter précisément cela.</p>
+<p><strong>Convient quand</strong> les erreurs coûtent plus que les occasions manquées. <strong>Ne convient pas</strong> seul, car il ne donne pas encore de solution.</p>
+<p><strong>Comment ça marche :</strong> Nommer le but. Décrire son contraire. Barrer ces chemins. Prendre celui qui reste.</p>
+<p><strong>Exemple :</strong> Comment faire fuir à coup sûr de nouveaux clients ? Ne pas rappeler, des prix obscurs, oublier les rendez-vous. Il en sort trois règles fixes.</p>
+<h2 id="steelmanning-hegelian-dialectic">Steelmanning &amp; Hegelian Dialectic</h2>
+<p>On formule la position adverse de la façon la plus forte possible (steelman, l’inverse de l’homme de paille). De la thèse et de l’antithèse naît une troisième solution meilleure.</p>
+<p><strong>Convient quand</strong> deux camps raisonnables s’opposent. <strong>Ne convient pas</strong> aux faits clairs.</p>
+<p><strong>Comment ça marche :</strong> Thèse. Antithèse la plus forte. Nommer le vrai point de désaccord. Une solution qui relie les deux.</p>
+<p><strong>Exemple :</strong> « Ouvrir le dimanche » contre « L’équipe a besoin de repos ». Le point en litige est le chiffre d’été. Solution : dimanches de juin à août seulement, avec des volontaires.</p>
+<h2 id="customer-panel-competitor-pain-audit">Customer-Panel &amp; Competitor-Pain-Audit</h2>
+<p>Un panel de clients imaginé teste votre idée et vous regardez de quoi se plaignent les clients des concurrents. Les voix sont simulées et ne remplacent pas une vraie enquête.</p>
+<p><strong>Convient quand</strong> vous préparez une offre ou un prix. <strong>Ne convient pas</strong> aux questions internes.</p>
+<p><strong>Comment ça marche :</strong> Recueillir trois à cinq plaintes sur d’autres prestataires. Interroger quatre rôles : direction, contrôle de gestion, protection des données, chef d’équipe. Affûter l’offre. Vérifier les affirmations et juger.</p>
+<p><strong>Exemple :</strong> Contrat d’entretien de chauffage : le panel critique les frais de déplacement cachés. L’offre indique désormais un prix fixe.</p>
+<h2 id="skeptic-veto-rem-evidence-audit">Skeptic-Veto &amp; REM Evidence Audit</h2>
+<p>Chaque affirmation exige une preuve et un rôle sceptique peut opposer un veto, c’est-à-dire bloquer la décision tant que ce n’est pas éclairci.</p>
+<p><strong>Convient quand</strong> des chiffres, le droit ou des arguments publicitaires sont en cause. <strong>Ne convient pas</strong> au remue-méninges.</p>
+<p><strong>Comment ça marche :</strong> Lister les affirmations une par une. Indiquer une source ou un fichier pour chacune, sinon la marquer comme non prouvée. Le sceptique vérifie. Accord ou conditions.</p>
+<p><strong>Exemple :</strong> La publicité dit « économise 30 % d’énergie ». Sans mesure ni données du fabricant, la phrase reste bloquée.</p>
+<h1 id="systems-thinking-complexity">6. Systems Thinking &amp; Complexity</h1>
+<p>La pensée systémique ne regarde pas les pièces isolées, mais leurs effets les unes sur les autres. L’effet arrive souvent avec retard.</p>
+<h2 id="causal-loop-diagrams-system-dynamics">Causal Loop Diagrams (System Dynamics)</h2>
+<p>Boucles de cause à effet : on dessine ce qui renforce ou freine quoi.</p>
+<p><strong>Convient quand</strong> quelque chose s’emballe tout seul. <strong>Ne convient pas</strong> aux incidents isolés.</p>
+<p><strong>Comment ça marche :</strong> Nommer les variables. Chercher les boucles qui renforcent. Chercher les boucles qui équilibrent. Marquer les retards.</p>
+<p><strong>Exemple :</strong> Plus de commandes, plus d’heures supplémentaires, plus d’erreurs, plus de reprises, encore plus d’heures. La boucle est rompue par un plafond de commandes.</p>
+<h2 id="iceberg-model-systems-thinking">Iceberg Model (Systems Thinking)</h2>
+<p>L’événement visible est la pointe de l’iceberg. Dessous se trouvent des tendances, des structures et des convictions.</p>
+<p><strong>Convient quand</strong> la même chose revient toujours. <strong>Ne convient pas</strong> s’il faut agir sur-le-champ.</p>
+<p><strong>Comment ça marche :</strong> Événement. Quelle tendance ? Quelle structure la produit ? Quelle conviction maintient la structure ?</p>
+<p><strong>Exemple :</strong> Une démission. Tendance : les nouveaux partent après trois mois. Structure : pas d’intégration. Conviction : « Les bons se débrouillent seuls. »</p>
+<h2 id="second-order-thinking-howard-marks">Second-Order Thinking (Howard Marks)</h2>
+<p>Ne pas demander seulement « Que se passe-t-il alors ? », mais aussi « Et ensuite ? ».</p>
+<p><strong>Convient quand</strong> une solution paraît d’une simplicité séduisante. <strong>Ne convient pas</strong> aux broutilles sans suites.</p>
+<p><strong>Comment ça marche :</strong> Conséquences immédiates. Conséquences de ces conséquences. Un troisième tour.</p>
+<p><strong>Exemple :</strong> Une remise amène du chiffre. Puis les clients attendent la suivante. Ensuite l’ancien prix est difficile à tenir.</p>
+<h2 id="wardley-mapping-simon-wardley">Wardley Mapping (Simon Wardley)</h2>
+<p>Une carte : en haut ce dont le client a besoin, en dessous ce dont cela dépend, et à l’horizontale la maturité de chaque élément, de l’essai à la marchandise courante.</p>
+<p><strong>Convient quand</strong> vous décidez quoi construire et quoi acheter. <strong>Ne convient pas</strong> aux entretiens avec le personnel.</p>
+<p><strong>Comment ça marche :</strong> Le besoin du client comme étoile polaire. Les dépendances en dessous. Situer la maturité. Acheter le courant, faire soi-même le particulier.</p>
+<p><strong>Exemple :</strong> Un service de livraison ne construit pas son système de paiement, mais bien son propre calcul d’itinéraires pour les ruelles de la vieille ville.</p>
+<h2 id="donella-meadows-12-leverage-points">Donella Meadows 12 Leverage Points</h2>
+<p>Points de levier : certaines interventions sur un système agissent à peine, d’autres fortement. Tourner des chiffres est le plus faible, changer le but et la mentalité le plus fort. Archon regroupe les douze points en quatre niveaux.</p>
+<p><strong>Convient quand</strong> les corrections n’ont rien donné. <strong>Ne convient pas</strong> si un petit réglage suffit.</p>
+<p><strong>Comment ça marche :</strong> Chiffres et réserves. Flux d’information et vitesse du retour. Règles et incitations. But et mentalité.</p>
+<p><strong>Exemple :</strong> Contre les rebuts, le compte quotidien des erreurs à l’établi aide plus qu’une étagère de pièces de rechange en plus.</p>
+<h2 id="viable-system-model-vsm-stafford-beer">Viable System Model (VSM / Stafford Beer)</h2>
+<p>Modèle d’une entreprise viable avec cinq fonctions : opérer, coordonner, contrôler (avec des sondages), regarder dehors et vers l’avenir, fixer des principes.</p>
+<p><strong>Convient quand</strong> il faut organiser une équipe ou un groupe d’agents. <strong>Ne convient pas</strong> aux tâches isolées.</p>
+<p><strong>Comment ça marche :</strong> Voir qui remplit chacune des cinq fonctions. Combler les vides et supprimer les doublons.</p>
+<p><strong>Exemple :</strong> Un service de soins en croissance remarque que personne ne regarde devant : chacun ne planifie que la semaine suivante.</p>
+<h1 id="foresight-risk-resilience">7. Foresight, Risk &amp; Resilience</h1>
+<p>La résilience est la capacité de résister. Ces méthodes demandent ce qui peut mal tourner et comment vous y êtes préparé.</p>
+<h2 id="antifragility-analysis-nassim-nicholas-taleb">Antifragility Analysis (Nassim Nicholas Taleb)</h2>
+<p>Est fragile ce qui casse sous la pression. Robuste, ce qui tient. Antifragile, ce qui s’améliore même avec les perturbations.</p>
+<p><strong>Convient quand</strong> vous voulez repérer des dépendances. <strong>Ne convient pas</strong> à la planification détaillée.</p>
+<p><strong>Comment ça marche :</strong> Ranger chaque domaine dans l’une des trois classes et protéger ou remplacer le fragile.</p>
+<p><strong>Exemple :</strong> Un grand client à 60 % du chiffre est fragile. Un traitement des réclamations qui transforme chaque cas en amélioration est antifragile.</p>
+<h2 id="fmea-failure-mode-and-effects-analysis">FMEA (Failure Mode and Effects Analysis)</h2>
+<p>Analyse des modes de défaillance : on liste ce qui peut lâcher et on note trois choses de 1 à 10 : fréquence, gravité, difficulté à détecter. Leur produit donne l’indice de risque (RPN).</p>
+<p><strong>Convient quand</strong> vous voulez éviter les erreurs avant de commencer. <strong>Ne convient pas</strong> sans connaître le processus.</p>
+<p><strong>Comment ça marche :</strong> Recueillir les défaillances, les noter, désamorcer d’abord les indices les plus élevés. Regarder les très graves même avec un indice faible.</p>
+<p><strong>Exemple :</strong> Traiteur : la rupture de la chaîne du froid (rare, très grave, difficile à voir) arrive tout en haut. Un thermomètre enregistreur fait baisser l’indice.</p>
+<h2 id="ooda-loop-john-boyd">OODA Loop (John Boyd)</h2>
+<p>Observer, s’orienter, décider, agir, et le faire plus vite que la situation ne change.</p>
+<p><strong>Convient quand</strong> tout bouge vite. <strong>Ne convient pas</strong> aux contrats de long terme.</p>
+<p><strong>Comment ça marche :</strong> Que se passe-t-il ? Qu’est-ce que cela signifie pour nous ? Que faisons-nous ? Appliquer et observer de nouveau.</p>
+<p><strong>Exemple :</strong> Les travaux devant la boutique commencent plus tôt. Le matin compter, à midi annoncer la livraison, le soir vérifier.</p>
+<h2 id="scenario-planning-shell-matrix-method">Scenario Planning (Shell Matrix Method)</h2>
+<p>On décrit trois avenirs possibles sans en prédire aucun et on vérifie si le plan tient dans chacun. Le pétrolier Shell a rendu cela célèbre.</p>
+<p><strong>Convient quand</strong> l’incertitude est grande. <strong>Ne convient pas</strong> aux prochains jours.</p>
+<p><strong>Comment ça marche :</strong> Choisir les facteurs les plus incertains. Trois scénarios nettement différents. Pour chacun, des mesures et des signaux d’alerte.</p>
+<p><strong>Exemple :</strong> L’énergie reste chère, baisse ou manque un temps. Une réfrigération plus sobre paie dans les trois cas.</p>
+<h2 id="monte-carlo-expected-value-decision-tree">Monte Carlo &amp; Expected Value Decision Tree</h2>
+<p>Au lieu d’un chiffre, on calcule avec des fourchettes. L’espérance est la moyenne de tous les résultats pondérée par leur probabilité. Monte Carlo signifie simuler de nombreux cas au hasard.</p>
+<p><strong>Convient quand</strong> de l’argent est risqué dans l’incertitude. <strong>Ne convient pas</strong> si vous ne pouvez estimer de fourchettes.</p>
+<p><strong>Comment ça marche :</strong> Variables incertaines avec bornes basse et haute. Arbre avec résultats. Voir si le pire cas menace l’entreprise. S’engager par étapes.</p>
+<p><strong>Exemple :</strong> Stand de marché : 60 % de chances de gagner 2 000 euros, 40 % d’en perdre 500, espérance 1 000 euros. Acceptable, car 500 euros peuvent être absorbés.</p>
+<h2 id="swiss-cheese-model-james-reason-defense-in-depth">Swiss Cheese Model (James Reason / Defense-in-Depth)</h2>
+<p>Chaque barrière a des trous comme une tranche de fromage. Le dommage ne survient que quand les trous s’alignent.</p>
+<p><strong>Convient quand</strong> la sécurité ou la qualité comptent. <strong>Ne convient pas</strong> à la recherche d’idées.</p>
+<p><strong>Comment ça marche :</strong> Nommer le danger et le dommage. Prévoir plusieurs barrières indépendantes. Chercher les trous et les compenser.</p>
+<p><strong>Exemple :</strong> Virement erroné : contrôle de la facture, seconde personne au-delà d’un montant, rappel si le numéro de compte a changé.</p>
+<h1 id="communication-negotiation-crisis">8. Communication, Negotiation &amp; Crisis</h1>
+<p>Ces méthodes préparent les entretiens, les messages et les urgences.</p>
+<h2 id="harvard-negotiation-batna-zopa">Harvard Negotiation (BATNA &amp; ZOPA)</h2>
+<p>Ferme sur le fond, correct avec la personne. BATNA est votre meilleure solution de rechange sans accord. ZOPA est la marge dans laquelle les deux peuvent encore s’entendre.</p>
+<p><strong>Convient quand</strong> vous négociez prix ou contrats. <strong>Ne convient pas</strong> s’il n’y a rien à négocier.</p>
+<p><strong>Comment ça marche :</strong> Séparer les personnes du problème. Demander les intérêts plutôt que les exigences. Clarifier votre alternative et la zone d’accord. Chercher des critères équitables et des solutions pour les deux.</p>
+<p><strong>Exemple :</strong> Hausse de loyer : vous avez un autre local en vue (BATNA). Le bailleur veut de la sécurité. Un bail plus long contre une hausse moindre arrange les deux.</p>
+<h2 id="difficult-conversations-third-story">Difficult Conversations (Third Story)</h2>
+<p>Pour les entretiens délicats. La « troisième histoire » est le regard d’un observateur neutre par lequel on commence, au lieu de son propre reproche.</p>
+<p><strong>Convient quand</strong> des émotions sont en jeu. <strong>Ne convient pas</strong> aux manquements clairs qui doivent avoir des suites.</p>
+<p><strong>Comment ça marche :</strong> Que s’est-il passé des deux points de vue ? Quels sentiments, et qu’est-ce qui est en jeu pour l’image de soi ? Ouvrir de façon neutre.</p>
+<p><strong>Exemple :</strong> Au lieu de « On ne peut pas compter sur toi » : « Nous voyons différemment l’affaire du rendez-vous client. J’aimerais comprendre les deux versions. »</p>
+<h2 id="nonviolent-communication-nvc-rosenberg">Nonviolent Communication (NVC / Rosenberg)</h2>
+<p>Quatre étapes pour dire une critique sans accuser.</p>
+<p><strong>Convient quand</strong> on veut préserver la relation. <strong>Ne convient pas</strong> à une situation dangereuse, qui exige des consignes claires.</p>
+<p><strong>Comment ça marche :</strong> Observation sans jugement. Sentiment ou effet. Le besoin derrière. Une demande concrète.</p>
+<p><strong>Exemple :</strong> « Hier la caisse n’a pas été faite. Cela m’a inquiété, car j’ai besoin de pouvoir compter dessus. Peux-tu la compter aujourd’hui avant la fermeture ? »</p>
+<h2 id="sbi-sbii-feedback-model">SBI / SBII Feedback Model</h2>
+<p>Retour selon la situation, le comportement et l’impact. Le second I interroge l’intention.</p>
+<p><strong>Convient quand</strong> vous voulez un retour bref et clair, éloges compris. <strong>Ne convient pas</strong> aux conflits profonds.</p>
+<p><strong>Comment ça marche :</strong> Quand et où ? Qu’a-t-on fait exactement ? Qu’est-ce que cela a provoqué ? Quelle était l’intention ?</p>
+<p><strong>Exemple :</strong> « À la réunion d’aujourd’hui, tu as laissé le client finir, puis il a donné son budget. Qu’avais-tu en tête ? »</p>
+<h2 id="message-house-core-narrative-proof">Message House (Core Narrative &amp; Proof)</h2>
+<p>Le message comme une maison : le toit est la phrase clé, trois piliers sont les raisons, les fondations sont les preuves et les réponses aux questions.</p>
+<p><strong>Convient quand</strong> plusieurs personnes doivent raconter la même chose. <strong>Ne convient pas</strong> aux entretiens personnels.</p>
+<p><strong>Comment ça marche :</strong> Phrase clé. Trois piliers. Preuves. Questions fréquentes avec réponses.</p>
+<p><strong>Exemple :</strong> Toit : « Nous réparons au lieu de remplacer. » Piliers : moins cher, plus durable, avec garantie.</p>
+<h2 id="oasis-communications-strategy">OASIS Communications Strategy</h2>
+<p>Planification d’une campagne en cinq phases : objectifs, public, stratégie et canaux, mise en œuvre, mesure du succès.</p>
+<p><strong>Convient quand</strong> vous planifiez une campagne ou un déploiement. <strong>Ne convient pas</strong> à un seul courriel.</p>
+<p><strong>Comment ça marche :</strong> Définir un comportement mesurable. Comprendre le public. Message et canaux. Dates et responsables. Mesurer l’effet.</p>
+<p><strong>Exemple :</strong> 40 inscriptions à la journée portes ouvertes : familles du quartier, affichette et groupe local, plan sur trois semaines, compter les inscriptions.</p>
+<h2 id="scct-crisis-communication-strategy">SCCT Crisis Communication Strategy</h2>
+<p>La réponse à une crise dépend de la part de faute qu’on vous attribue : victime, accident ou évitable. SCCT est une théorie de Timothy Coombs.</p>
+<p><strong>Convient quand</strong> la réputation est en jeu. <strong>Ne convient pas</strong> comme conseil juridique : en cas de dommage, clarifiez d’abord ce que vous pouvez dire.</p>
+<p><strong>Comment ça marche :</strong> Classer la crise. Tenir compte des antécédents. D’abord les consignes de sécurité, puis la compassion et la franchise, enfin la réparation.</p>
+<p><strong>Exemple :</strong> Ingrédient mal déclaré : alerter aussitôt, s’excuser, rembourser, expliquer le nouveau contrôle.</p>
+<h2 id="cerc-emergency-risk-communication">CERC Emergency Risk Communication</h2>
+<p>Communication en cas d’urgence selon un guide de l’agence de santé américaine CDC : rapide, exacte, crédible, empathique, tournée vers l’action et respectueuse.</p>
+<p><strong>Convient quand</strong> quelque chose se produit en ce moment, fuite de données ou panne. <strong>Ne convient pas</strong> au bilan posé qui suit.</p>
+<p><strong>Comment ça marche :</strong> Séparer ce qui est établi de ce qui ne l’est pas. Premier message avec consignes claires. Annoncer l’heure du prochain point.</p>
+<p><strong>Exemple :</strong> « Notre système de réservation est en panne depuis 9 h. Veuillez téléphoner. Nouveau point à 12 h. »</p>
+<h1 id="finance-liquidity-performance-steering">9. Finance, Liquidity &amp; Performance Steering</h1>
+<p>La liquidité, c’est assez d’argent pour payer maintenant. Une entreprise peut faire des bénéfices et pourtant devenir insolvable. Les résultats sont des aides au calcul et ne remplacent pas un conseil fiscal ou financier.</p>
+<h2 id="business-case-builder-capital-budgeting-npv-irr">Business Case Builder &amp; Capital Budgeting (NPV / IRR)</h2>
+<p>Un investissement vaut-il la peine ? La valeur actuelle nette (NPV) ramène les recettes futures à la valeur d’aujourd’hui et déduit les coûts. Le taux de rendement interne (IRR) est le rendement du projet.</p>
+<p><strong>Convient quand</strong> un gros achat se prépare. <strong>Ne convient pas</strong> aux petits montants.</p>
+<p><strong>Comment ça marche :</strong> Ne retenir que les encaissements et décaissements supplémentaires. Calculer les indicateurs. Voir à quel point le résultat dépend de chaque hypothèse.</p>
+<p><strong>Exemple :</strong> Une nouvelle machine à 20 000 euros fait économiser 6 000 euros par an. Sur cinq ans à 6 %, la valeur actuelle nette est d’environ 5 300 euros : elle vaut la peine. Si elle ne dure que trois ans, non.</p>
+<h2 id="week-cash-flow-runway-forecast">13-Week Cash Flow &amp; Runway Forecast</h2>
+<p>Semaine par semaine, on prévoit ce qui entre et sort du compte. Le « runway » est le temps avant que l’argent soit épuisé.</p>
+<p><strong>Convient quand</strong> la trésorerie est tendue ou très variable. <strong>Ne convient pas</strong> comme substitut de la comptabilité.</p>
+<p><strong>Comment ça marche :</strong> Solde. Encaissements attendus avec des dates réalistes. Sorties, impôts et salaires compris. Calculer un cas défavorable.</p>
+<p><strong>Exemple :</strong> En semaine 7, impôts et salaires tombent ensemble. Comme on le voit tôt, on avance des factures d’acompte.</p>
+<h2 id="driver-based-budgeting-rolling-forecast">Driver-Based Budgeting &amp; Rolling Forecast</h2>
+<p>Au lieu de « l’an dernier plus 3 % », on planifie avec les quantités qui produisent l’argent. La prévision avance en continu d’un mois.</p>
+<p><strong>Convient quand</strong> le chiffre dépend de quelques grandeurs mesurables. <strong>Ne convient pas</strong> sans données.</p>
+<p><strong>Comment ça marche :</strong> Nommer les inducteurs. Calculer douze mois à l’avance. Construire des scénarios bon, moyen et mauvais.</p>
+<p><strong>Exemple :</strong> Recettes d’un cabinet = salles de soins fois heures fois taux d’occupation fois tarif moyen.</p>
+<h2 id="working-capital-analysis-ccc-dso-dpo">Working Capital Analysis (CCC / DSO / DPO)</h2>
+<p>L’argent est immobilisé dans les factures ouvertes et les stocks. DSO : jours avant que les clients paient ; DPO : jours avant que vous payiez les fournisseurs ; CCC : durée d’immobilisation de votre argent.</p>
+<p><strong>Convient quand</strong> le compte est vide alors que les commandes vont bien. <strong>Ne convient pas</strong> à la vente au comptant sans stock.</p>
+<p><strong>Comment ça marche :</strong> Calculer les jours. Trouver le plus grand levier. Planifier la libération d’argent.</p>
+<p><strong>Exemple :</strong> Les clients paient à 45 jours, les fournisseurs exigent 14. Facturer le jour de la réception et demander un acompte soulage.</p>
+<h2 id="saas-unit-economics-cac-ltv-nrr">SaaS Unit Economics (CAC, LTV &amp; NRR)</h2>
+<p>Pour les offres par abonnement (SaaS : logiciel en location) : CAC est ce que coûte un nouveau client, LTV ce qu’il rapporte dans la durée, NRR si les clients existants paient plus ou moins qu’avant.</p>
+<p><strong>Convient quand</strong> vous vendez des redevances récurrentes. <strong>Ne convient pas</strong> aux ventes uniques.</p>
+<p><strong>Comment ça marche :</strong> Acquisition et délai d’amortissement. Fidélité et ventes additionnelles. Juger si la croissance est rentable.</p>
+<p><strong>Exemple :</strong> Abonnement d’entretien : un client coûte 90 euros de publicité et laisse 30 euros d’excédent par mois, amorti en trois mois.</p>
+<h2 id="kpi-value-driver-tree-variance-analysis">KPI Value Driver Tree &amp; Variance Analysis</h2>
+<p>On décompose un indicateur (KPI) jusqu’à voir quelque chose de modifiable. Puis on explique l’écart entre réel et prévu.</p>
+<p><strong>Convient quand</strong> un chiffre est pire qu’attendu. <strong>Ne convient pas</strong> sans valeurs prévues.</p>
+<p><strong>Comment ça marche :</strong> Dessiner l’arbre. Montrer l’écart par branche. Proposer une mesure.</p>
+<p><strong>Exemple :</strong> Chiffre 8 % sous le plan : pas moins de clients, mais des commandes plus petites. Donc proposer un menu avec boisson.</p>
+<h2 id="weighted-decision-matrix-utility-analysis">Weighted Decision Matrix (Utility Analysis)</h2>
+<p>Les options sont notées selon des critères pondérés. Ainsi compte aussi ce qui ne se chiffre pas en euros.</p>
+<p><strong>Convient quand</strong> vous choisissez entre plusieurs offres. <strong>Ne convient pas</strong> si un critère obligatoire n’en laisse qu’une.</p>
+<p><strong>Comment ça marche :</strong> Fixer critères et poids avant de noter. Attribuer des points et additionner. Vérifier si une autre pondération change le gagnant.</p>
+<p><strong>Exemple :</strong> Trois fourgons selon la surface de chargement (40 %), le coût (40) et la proximité d’un garage (20).</p>
+<h2>Autres manuels</h2><ul><li><a href="../../../fr/handbook/getting-started/">Premiers pas</a></li><li><a href="../../../fr/handbook/user-guide/">Guide d&#x27;utilisation</a></li><li><a href="../../../fr/handbook/feature-overview/">Aperçu des fonctions</a></li><li><a href="../../../handbook/technical-reference/">Référence technique (en anglais)</a></li></ul></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="../../../fr/">Accueil</a> <a href="../../../impressum/">Mentions légales</a> <a href="../../../datenschutz/">Confidentialité</a> <a href="https://github.com/michaelbeatman/ARCHON-OS/blob/main/LICENSE">Licence MIT</a> <a href="https://www.linkedin.com/in/michael-keller-a43b6611b/" rel="noopener me">LinkedIn</a> <a href="mailto:archon.os.system@gmail.com">archon.os.system@gmail.com</a></p>
+  </div>
+</footer>
+<script src="../../../assets/site.js" defer></script>
+</body>
+</html>

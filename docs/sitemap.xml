@@ -305,6 +305,26 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/second-brain/"/>
   </url>
   <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/benutzerhandbuch/</loc>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/boardroom-methoden/</loc>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/erste-schritte/</loc>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/funktionsuebersicht/</loc>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/technik-referenz/</loc>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
     <loc>https://michaelbeatman.github.io/ARCHON-OS/boardroom-frameworks/</loc>
     <lastmod>2026-12-28</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/boardroom-frameworks/"/>

@@ -30,6 +30,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     if str(SCRIPTS_DIR) not in sys.path:
         sys.path.append(str(SCRIPTS_DIR))
 
+import handbook_data  # noqa: E402
 from site_svg_assets import (  # noqa: E402
     build_davinci_creation_overlay_svg,
     build_davinci_overlay_svg,
@@ -655,61 +656,46 @@ def validate_home() -> list[str]:
     return errors
 
 
-# Handbücher je Sprache: (Slug, Dateiname, Titel, Vorspann). Das erste ist auf der Startseite hervorgehoben.
-HANDBOOKS = {
-    "de": (
-        ("erste-schritte", "01_erste_schritte", "Erste Schritte",
-         "In einer halben Stunde von der Installation zur ersten erledigten Aufgabe."),
-        ("benutzerhandbuch", "02_benutzerhandbuch", "Benutzerhandbuch",
-         "Acht typische Aufgaben, Schritt für Schritt, und alle Bereiche erklärt."),
-        ("funktionsuebersicht", "03_funktionsuebersicht", "Funktionsübersicht", "Was Archon kann und wofür du es brauchst."),
-        ("boardroom-methoden", "05_boardroom_methoden", "Boardroom-Methoden", "82 Denkwerkzeuge, einfach erklärt, mit Beispiel."),
-        ("technik-referenz", "04_technik_referenz", "Technik-Referenz",
-         "Betrieb, Sicherheit und Schnittstellen für Administratoren und Entwickler."),
-    ),
-    "en": (
-        ("getting-started", "01_getting_started", "Getting Started",
-         "From installation to your first completed task in half an hour."),
-        ("user-guide", "02_user_guide", "User Guide", "Eight typical jobs, step by step, and every area explained."),
-        ("feature-overview", "03_feature_overview", "Feature Overview", "What Archon can do and what you need it for."),
-        ("boardroom-methods", "05_boardroom_methods", "Boardroom Methods", "82 thinking tools, explained simply, with examples."),
-        ("technical-reference", "04_technical_reference", "Technical Reference",
-         "Operation, security and interfaces for administrators and developers."),
-    ),
-}
-HANDBOOK_DIR = {"de": "handbuch", "en": "handbook"}
-HANDBOOK_UI = {
-    "de": {
-        "h2": "Handbücher", "read": "Lesen", "read_first": "Jetzt lesen", "pdf": "Als PDF", "as_pdf": "als PDF",
-        "steps": ("Archon installieren", "Ein KI-Modell verbinden", "Die erste Aufgabe abgeben"), "note": "",
-    },
-    "en": {
-        "h2": "Manuals", "read": "Read", "read_first": "Start reading", "pdf": "Get the PDF", "as_pdf": "as PDF",
-        "steps": ("Install Archon", "Connect an AI model", "Hand over your first task"),
-        "note": "Screenshots show the German interface.",
-    },
-}
+def handbook_ready(lang: str) -> bool:
+    """Gibt es die Leseseiten dieser Sprache schon?"""
+    if lang not in handbook_data.LANGS:
+        return False
+    return (SITE / handbook_data.folder(lang) / handbook_data.books(lang)[0][0] / "index.html").is_file()
 
 
 def build_handbook_section(lang: str) -> str:
-    """Handbuch-Bereich der Startseite. Die Handbücher gibt es auf Deutsch und Englisch."""
-    if lang not in HANDBOOKS:
+    """Handbuch-Bereich der Startseite."""
+    if not handbook_ready(lang):
         return ""
-    ui, folder = HANDBOOK_UI[lang], HANDBOOK_DIR[lang]
-    (slug0, name0, title0, text0), *others = HANDBOOKS[lang]
-    rows = "".join(
-        f'<div class="row"><div><h3>{title}</h3><p>{text}</p></div><div class="row-links">'
-        f'<a href="{folder}/{slug}/" aria-label="{ui["read"]}: {title}">{ui["read"]}</a>'
-        f'<a href="{folder}/pdf/{name}.pdf" aria-label="{title} {ui["as_pdf"]}" download>PDF</a></div></div>'
-        for slug, name, title, text in others
-    )
-    steps = "".join(f"<li>{step}</li>" for step in ui["steps"])
+    ui, books = handbook_data.UI[lang], handbook_data.books(lang)
+    own = handbook_data.own_books(lang)
+
+    def link(index: int) -> tuple[str, str, str]:
+        """(Leseseite, PDF, Zusatz), relativ zur Startseite der Sprache."""
+        if index in own:
+            sub = "handbuch" if lang == "de" else "handbook"
+            slug, name = books[index][0], books[index][1]
+            return f"{sub}/{slug}/", f"{sub}/pdf/{name}.pdf", ""
+        slug, name = handbook_data.books("en")[index][:2]
+        return f"../handbook/{slug}/", f"../handbook/pdf/{name}.pdf", f" ({ui['in_english']})"
+
+    rows = ""
+    for index in range(1, len(books)):
+        title, text = books[index][2], books[index][3]
+        page, pdf, extra = link(index)
+        rows += (
+            f'<div class="row"><div><h3>{title}{extra}</h3><p>{text}</p></div><div class="row-links">'
+            f'<a href="{page}" aria-label="{ui["read"]}: {title}">{ui["read"]}</a>'
+            f'<a href="{pdf}" aria-label="{title} {ui["as_pdf"]}" download>PDF</a></div></div>'
+        )
+    page, pdf, _ = link(0)
+    steps = "".join(f"<li>{ui[key]}</li>" for key in ("step1", "step2", "step3"))
     note = f'<p class="hb-note">{ui["note"]}</p>' if ui["note"] else ""
     return (
         f'<section class="handbooks" id="handbuecher"><div class="wrap"><h2>{ui["h2"]}</h2><div class="hb">'
-        f'<div class="hb-first"><h3>{title0}</h3><p>{text0}</p><ol>{steps}</ol>'
-        f'<div class="hb-cta"><a class="btn primary" href="{folder}/{slug0}/">{ui["read_first"]}</a>'
-        f'<a class="btn" href="{folder}/pdf/{name0}.pdf" download>{ui["pdf"]}</a></div></div>'
+        f'<div class="hb-first"><h3>{books[0][2]}</h3><p>{books[0][3]}</p><ol>{steps}</ol>'
+        f'<div class="hb-cta"><a class="btn primary" href="{page}">{ui["read_first"]}</a>'
+        f'<a class="btn" href="{pdf}" download>{ui["pdf_first"]}</a></div></div>'
         f"<div>{rows}</div></div>{note}</div></section>"
     )
 
@@ -751,7 +737,7 @@ def render_home(lang: str, base_url: str | None = None) -> str:
     }
     for name, value in replacements.items():
         html = html.replace("{{" + name + "}}", value)
-    if lang in HANDBOOKS:  # der alte Handbuch-Link entfällt, es gibt den Handbuch-Bereich
+    if handbook_ready(lang):  # der alte Handbuch-Link entfällt, es gibt den Handbuch-Bereich
         html = re.sub(r'\s*<li class="manual">.*?</li>', "", html)
     leftover = PLACEHOLDER_RE.findall(html)
     if leftover:
@@ -803,7 +789,7 @@ def render(template: str, lang: str, cat: dict[str, str], base_url: str | None =
     }
     for name, value in replacements.items():
         html = html.replace("{{" + name + "}}", value)
-    if lang in HANDBOOKS:  # der alte Handbuch-Link entfällt, es gibt den Handbuch-Bereich
+    if handbook_ready(lang):  # der alte Handbuch-Link entfällt, es gibt den Handbuch-Bereich
         html = re.sub(r'\s*<li class="manual">.*?</li>', "", html)
     leftover = PLACEHOLDER_RE.findall(html)
     if leftover:
@@ -884,8 +870,9 @@ def build_sitemap_xml(base_url: str, subpage_pairs: list[tuple[str, str]]) -> st
             lines.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{en_url}"/>')
             lines.append("  </url>")
 
-    # Handbuch-Leseseiten (Deutsch und Englisch)
-    for prefix in ("de/handbuch", "handbook"):
+    # Handbuch-Leseseiten
+    for lang in handbook_data.LANGS:
+        prefix = handbook_data.folder(lang)
         for page in sorted((SITE / prefix).glob("*/index.html")):
             lines.append("  <url>")
             lines.append(f"    <loc>{b}{prefix}/{page.parent.name}/</loc>")

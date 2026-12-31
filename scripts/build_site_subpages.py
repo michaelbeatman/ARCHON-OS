@@ -302,6 +302,8 @@ def _render_shell(
         hreflang_html = "\n".join(hreflang_lines)
         opts = []
         for code, (_, label) in LANGS.items():
+            if code not in hreflang_map:
+                continue
             target = asset_base + hreflang_map[code]
             sel = " selected" if code == lang else ""
             opts.append(f'<option value="{target}"{sel}>{label}</option>')

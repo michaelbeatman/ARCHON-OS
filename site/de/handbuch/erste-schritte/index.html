@@ -8,8 +8,8 @@
 <meta name="author" content="Michael Keller (Michael Beatman)">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/erste-schritte/">
-<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
 <link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/erste-schritte/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
 <link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
 <link rel="icon" type="image/webp" href="../../../archon_hand.webp">
 <link rel="preload" href="../../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,7 +101,7 @@
   <div class="wrap">
     <a class="brand" href="../../../de/"><img src="../../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menü</button>
-    <nav id="main-nav" aria-label="Hauptnavigation"><a href="../../../de/">Startseite</a><a href="../../../de/architektur/">Architektur</a><a href="../../../de/dsgvo-zero-egress/">DSGVO</a><a href="../../../de/vergleich/">Vergleich</a><a href="../../../de/boardroom-frameworks/">Methoden</a><a href="../../../de/spezialisten/">Spezialisten</a><a href="../../../handbook/getting-started/" class="lang-switch">EN · English</a><button type="button" class="theme-btn" data-theme-toggle data-light="Hell" data-dark="Dunkel" data-toggle-light-label="Zur hellen Ansicht wechseln" data-toggle-dark-label="Zur dunklen Ansicht wechseln" data-theme-on-light="Helle Ansicht an" data-theme-on-dark="Dunkle Ansicht an">Dunkel</button></nav>
+    <nav id="main-nav" aria-label="Hauptnavigation"><a href="../../../de/">Startseite</a><a href="../../../de/architektur/">Architektur</a><a href="../../../de/dsgvo-zero-egress/">DSGVO</a><a href="../../../de/vergleich/">Vergleich</a><a href="../../../de/boardroom-frameworks/">Methoden</a><a href="../../../de/spezialisten/">Spezialisten</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/getting-started/">EN · English</option><option value="../../../de/handbuch/erste-schritte/" selected>DE · Deutsch</option></select><button type="button" class="theme-btn" data-theme-toggle data-light="Hell" data-dark="Dunkel" data-toggle-light-label="Zur hellen Ansicht wechseln" data-toggle-dark-label="Zur dunklen Ansicht wechseln" data-theme-on-light="Helle Ansicht an" data-theme-on-dark="Dunkle Ansicht an">Dunkel</button></nav>
   </div>
 </header>
 
@@ -118,15 +118,9 @@
   </section>
 
   <div class="wrap sub-body">
-    <div class="doc"><details class="doc-toc" open><summary>Inhalt</summary><ol><li><a href="#was-ist-archon-os">Was ist Archon OS?</a></li><li><a href="#installieren">Installieren</a></li><li><a href="#die-oberfläche-in-einer-minute">Die Oberfläche in einer
-Minute</a></li><li><a href="#modell-verbinden">Modell verbinden</a></li><li><a href="#deine-erste-aufgabe">Deine erste Aufgabe</a></li><li><a href="#wenn-nichts-passiert">Wenn nichts passiert</a></li><li><a href="#wie-geht-es-weiter">Wie geht es weiter?</a></li></ol></details><h1 id="was-ist-archon-os">Was ist Archon OS?</h1>
-<p>Archon OS läuft auf deinem eigenen Rechner und lässt mehrere
-KI-Agenten für dich arbeiten. Du beschreibst, was herauskommen soll.
-Archon verteilt die Arbeit, zeigt dir den Stand und fragt nach, wenn
-eine Entscheidung bei dir liegt.</p>
-<p>Anders als ein einfaches Chatfenster arbeitet Archon mit Aufgaben:
-Sie haben ein Ziel, einen zuständigen Agenten, einen Stand und am Ende
-ein Ergebnis, das du abnimmst.</p>
+    <div class="doc"><details class="doc-toc" open><summary>Inhalt</summary><ol><li><a href="#was-ist-archon-os">Was ist Archon OS?</a></li><li><a href="#installieren">Installieren</a></li><li><a href="#die-oberfläche-in-einer-minute">Die Oberfläche in einer Minute</a></li><li><a href="#modell-verbinden">Modell verbinden</a></li><li><a href="#deine-erste-aufgabe">Deine erste Aufgabe</a></li><li><a href="#wenn-nichts-passiert">Wenn nichts passiert</a></li><li><a href="#wie-geht-es-weiter">Wie geht es weiter?</a></li></ol></details><h1 id="was-ist-archon-os">Was ist Archon OS?</h1>
+<p>Archon OS läuft auf deinem eigenen Rechner und lässt mehrere KI-Agenten für dich arbeiten. Du beschreibst, was herauskommen soll. Archon verteilt die Arbeit, zeigt dir den Stand und fragt nach, wenn eine Entscheidung bei dir liegt.</p>
+<p>Anders als ein einfaches Chatfenster arbeitet Archon mit Aufgaben: Sie haben ein Ziel, einen zuständigen Agenten, einen Stand und am Ende ein Ergebnis, das du abnimmst.</p>
 <p>Drei Begriffe reichen für den Anfang:</p>
 <div class="table-wrap"><table>
 <colgroup>
@@ -142,64 +136,44 @@ ein Ergebnis, das du abnimmst.</p>
 <tbody>
 <tr class="odd">
 <td>Agent</td>
-<td>Ein KI-Mitarbeiter mit einer festen Rolle, zum Beispiel
-Geschäftsführung oder Recherche</td>
+<td>Ein KI-Mitarbeiter mit einer festen Rolle, zum Beispiel Geschäftsführung oder Recherche</td>
 </tr>
 <tr class="even">
 <td>Aufgabe</td>
-<td>Ein Auftrag mit Ziel. Sie wandert über das Kanban-Board bis
-„Fertig“</td>
+<td>Ein Auftrag mit Ziel. Sie wandert über das Kanban-Board bis „Fertig“</td>
 </tr>
 <tr class="odd">
 <td>Freigabe</td>
-<td>Deine Zustimmung, ohne die ein heikler Schritt nicht ausgeführt
-wird</td>
+<td>Deine Zustimmung, ohne die ein heikler Schritt nicht ausgeführt wird</td>
 </tr>
 </tbody>
 </table></div>
-<p>In diesem Dokument installierst du Archon, verbindest ein
-Sprachmodell und gibst deinen ersten Auftrag.</p>
+<p>In diesem Dokument installierst du Archon, verbindest ein Sprachmodell und gibst deinen ersten Auftrag.</p>
 <h1 id="installieren">Installieren</h1>
 <h2 id="das-brauchst-du">Das brauchst du</h2>
 <ul>
 <li>Einen Rechner mit Windows, Linux oder macOS.</li>
-<li><strong>Docker</strong> (unter Windows: Docker Desktop). Docker ist
-ein Programm, das Archon samt allem Zubehör in abgeschlossenen Paketen
-startet, sodass du nichts einzeln installieren musst.</li>
+<li><strong>Docker</strong> (unter Windows: Docker Desktop). Docker ist ein Programm, das Archon samt allem Zubehör in abgeschlossenen Paketen startet, sodass du nichts einzeln installieren musst.</li>
 <li>Den Projektordner von Archon OS.</li>
-<li>Für die Antworten entweder ein <strong>lokales Modell</strong> auf
-deinem Rechner oder einen <strong>Schlüssel</strong> eines
-Modellanbieters.</li>
+<li>Für die Antworten entweder ein <strong>lokales Modell</strong> auf deinem Rechner oder einen <strong>Schlüssel</strong> eines Modellanbieters.</li>
 </ul>
 <h2 id="so-gehts">So geht’s</h2>
 <ol type="1">
 <li>Starte Docker.</li>
-<li>Starte im Projektordner unter Windows <code>setup.bat</code>, unter
-Linux oder macOS <code>install.sh</code>.</li>
-<li>Folge den Fragen im Fenster. Der erste Start dauert länger, weil die
-Pakete geladen werden.</li>
+<li>Starte im Projektordner unter Windows <code>setup.bat</code>, unter Linux oder macOS <code>install.sh</code>.</li>
+<li>Folge den Fragen im Fenster. Der erste Start dauert länger, weil die Pakete geladen werden.</li>
 <li>Öffne im Browser <code>http://localhost:8501</code>.</li>
 </ol>
-<p>Später startest du Archon mit <code>start.bat</code> und beendest es
-mit <code>stop.bat</code>.</p>
+<p>Später startest du Archon mit <code>start.bat</code> und beendest es mit <code>stop.bat</code>.</p>
 <blockquote>
-<p>Hinweis: Archon ist ab Werk nur auf deinem Rechner erreichbar. Den
-Zugriff vom Handy oder von außen beschreiben das Benutzerhandbuch und
-die Technik-Referenz.</p>
+<p>Hinweis: Archon ist ab Werk nur auf deinem Rechner erreichbar. Den Zugriff vom Handy oder von außen beschreiben das Benutzerhandbuch und die Technik-Referenz.</p>
 </blockquote>
 <h2 id="der-einrichtungsassistent">Der Einrichtungsassistent</h2>
-<p>Beim ersten Start führt dich ein Assistent in fünf Schritten durch
-das Wichtigste. Du kannst jederzeit aufhören und später weitermachen. Er
-fragt unter anderem nach dem Namen deines Betriebs, nach den
-Fachbereichen, die du nutzen willst, und nach einer verantwortlichen
-Person. Die ist nötig, bevor Agenten mit hohem Risiko arbeiten dürfen,
-etwa in Recht oder Finanzen.</p>
-<h1 id="die-oberfläche-in-einer-minute">Die Oberfläche in einer
-Minute</h1>
+<p>Beim ersten Start führt dich ein Assistent in fünf Schritten durch das Wichtigste. Du kannst jederzeit aufhören und später weitermachen. Er fragt unter anderem nach dem Namen deines Betriebs, nach den Fachbereichen, die du nutzen willst, und nach einer verantwortlichen Person. Die ist nötig, bevor Agenten mit hohem Risiko arbeiten dürfen, etwa in Recht oder Finanzen.</p>
+<h1 id="die-oberfläche-in-einer-minute">Die Oberfläche in einer Minute</h1>
 <figure>
-<img loading="lazy" src="../bilder/dashboard.webp" alt="Die Startseite „Mission Control“" />
-<figcaption aria-hidden="true">Die Startseite „Mission
-Control“</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/dashboard.webp" alt="Die Startseite „Mission Control“" />
+<figcaption aria-hidden="true">Die Startseite „Mission Control“</figcaption>
 </figure>
 <p>Links liegt das Menü in drei Gruppen:</p>
 <div class="table-wrap"><table>
@@ -228,17 +202,10 @@ Control“</figcaption>
 </tr>
 </tbody>
 </table></div>
-<p>Oben rechts wechselst du zwischen den Reitern eines Bereichs. Das
-Logo oben links führt zurück zur Startseite. Mit <strong>Strg +
-K</strong> suchst du überall. Das Fragezeichen neben einer Überschrift
-erklärt den Bereich.</p>
-<p>Unten links findest du deinen Namen, den Systemzustand und kleine
-Symbole für Einstellungen, Aussehen und die Anzeige der Menügruppen.
-Bereiche, die du nicht brauchst, blendest du unter
-<strong>Sektionen</strong> aus.</p>
+<p>Oben rechts wechselst du zwischen den Reitern eines Bereichs. Das Logo oben links führt zurück zur Startseite. Mit <strong>Strg + K</strong> suchst du überall. Das Fragezeichen neben einer Überschrift erklärt den Bereich.</p>
+<p>Unten links findest du deinen Namen, den Systemzustand und kleine Symbole für Einstellungen, Aussehen und die Anzeige der Menügruppen. Bereiche, die du nicht brauchst, blendest du unter <strong>Sektionen</strong> aus.</p>
 <h1 id="modell-verbinden">Modell verbinden</h1>
-<p>Ohne Sprachmodell kann kein Agent arbeiten. Du richtest es einmal
-ein.</p>
+<p>Ohne Sprachmodell kann kein Agent arbeiten. Du richtest es einmal ein.</p>
 <div class="table-wrap"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -268,69 +235,45 @@ ein.</p>
 <ol type="1">
 <li>Öffne die Einstellungen (Zahnrad unten links).</li>
 <li>Wähle <strong>Modelle &amp; Zugänge</strong>.</li>
-<li>Am einfachsten führt dich der Knopf <strong>Einrichtung</strong>
-oben rechts durch die Schritte.</li>
-<li>Bei einem Anbieter: Konto dort anlegen, Schlüssel erzeugen und in
-Archon eintragen. Behandle ihn wie ein Passwort.</li>
+<li>Am einfachsten führt dich der Knopf <strong>Einrichtung</strong> oben rechts durch die Schritte.</li>
+<li>Bei einem Anbieter: Konto dort anlegen, Schlüssel erzeugen und in Archon eintragen. Behandle ihn wie ein Passwort.</li>
 </ol>
 <figure>
-<img loading="lazy" src="../bilder/modelle.webp" alt="Einstellungen, Modelle &amp; Zugänge" />
-<figcaption aria-hidden="true">Einstellungen, Modelle &amp;
-Zugänge</figcaption>
+<img loading="lazy" src="../../../de/handbuch/bilder/modelle.webp" alt="Einstellungen, Modelle &amp; Zugänge" />
+<figcaption aria-hidden="true">Einstellungen, Modelle &amp; Zugänge</figcaption>
 </figure>
 <blockquote>
-<p>Gut zu wissen: Unter <strong>Sicherheit</strong> legst du fest, was
-deinen Rechner verlassen darf. „Sensibles bleibt hier“ lässt Finanzen,
-Verträge und Kunden nur von einem lokalen Modell bearbeiten. Dafür muss
-ein lokales Modell erreichbar sein.</p>
+<p>Gut zu wissen: Unter <strong>Sicherheit</strong> legst du fest, was deinen Rechner verlassen darf. „Sensibles bleibt hier“ lässt Finanzen, Verträge und Kunden nur von einem lokalen Modell bearbeiten. Dafür muss ein lokales Modell erreichbar sein.</p>
 </blockquote>
-<p>Setze jetzt gleich ein kleines Tagesbudget: <strong>Token
-Guard</strong>, Reiter <strong>Grenzen</strong>, „Am Tag höchstens“. So
-kann beim Ausprobieren nichts aus dem Ruder laufen.</p>
+<p>Setze jetzt gleich ein kleines Tagesbudget: <strong>Token Guard</strong>, Reiter <strong>Grenzen</strong>, „Am Tag höchstens“. So kann beim Ausprobieren nichts aus dem Ruder laufen.</p>
 <h1 id="deine-erste-aufgabe">Deine erste Aufgabe</h1>
 <p>Als Beispiel lassen wir drei Newsletter-Werkzeuge vergleichen.</p>
 <h2 id="auftrag-beschreiben">Auftrag beschreiben</h2>
 <p>Klicke auf der Startseite auf <strong>Neue Aufgabe</strong>.</p>
 <figure>
-<img loading="lazy" src="../bilder/aufgabe.webp" alt="Der Dialog „Neue Aufgabe“" />
+<img loading="lazy" src="../../../de/handbuch/bilder/aufgabe.webp" alt="Der Dialog „Neue Aufgabe“" />
 <figcaption aria-hidden="true">Der Dialog „Neue Aufgabe“</figcaption>
 </figure>
 <ol type="1">
-<li><strong>Titel:</strong> „Drei Newsletter-Werkzeuge
-vergleichen“.</li>
-<li><strong>Was soll dabei herauskommen?</strong> „Vergleiche drei
-Anbieter nach Preis, Funktionen und Datenschutz. Ergebnis als Tabelle
-mit kurzer Empfehlung.“</li>
-<li><strong>Wer macht es?</strong> Lass „Automatisch“ stehen. Archon
-sucht den passenden Agenten.</li>
-<li><strong>Vor dem Start freigeben:</strong> Für den ersten Versuch
-einschalten.</li>
+<li><strong>Titel:</strong> „Drei Newsletter-Werkzeuge vergleichen“.</li>
+<li><strong>Was soll dabei herauskommen?</strong> „Vergleiche drei Anbieter nach Preis, Funktionen und Datenschutz. Ergebnis als Tabelle mit kurzer Empfehlung.“</li>
+<li><strong>Wer macht es?</strong> Lass „Automatisch“ stehen. Archon sucht den passenden Agenten.</li>
+<li><strong>Vor dem Start freigeben:</strong> Für den ersten Versuch einschalten.</li>
 <li><strong>Aufgabe anlegen.</strong></li>
 </ol>
 <blockquote>
-<p>Gut zu wissen: Im Feld <strong>Kostenlimit</strong> legst du fest,
-was die Aufgabe höchstens kosten darf.</p>
+<p>Gut zu wissen: Im Feld <strong>Kostenlimit</strong> legst du fest, was die Aufgabe höchstens kosten darf.</p>
 </blockquote>
 <h2 id="freigeben-und-zuschauen">Freigeben und zuschauen</h2>
-<p>Weil du die Freigabe eingeschaltet hast, wartet die Aufgabe auf dich.
-Öffne <strong>Operations</strong>, Reiter <strong>Human
-Interaction</strong>, wähle den Eintrag und gib ihn frei.</p>
-<p>Unter <strong>Operations</strong>, Reiter <strong>Kanban</strong>,
-siehst du dann, wie die Aufgabe wandert: „Zu erledigen“, „In Arbeit“,
-„Prüfung“, „Fertig“. Braucht sie dich, steht sie in „Wartet auf
-dich“.</p>
+<p>Weil du die Freigabe eingeschaltet hast, wartet die Aufgabe auf dich. Öffne <strong>Operations</strong>, Reiter <strong>Human Interaction</strong>, wähle den Eintrag und gib ihn frei.</p>
+<p>Unter <strong>Operations</strong>, Reiter <strong>Kanban</strong>, siehst du dann, wie die Aufgabe wandert: „Zu erledigen“, „In Arbeit“, „Prüfung“, „Fertig“. Braucht sie dich, steht sie in „Wartet auf dich“.</p>
 <figure>
-<img loading="lazy" src="../bilder/kanban.webp" alt="Das Kanban-Board" />
+<img loading="lazy" src="../../../de/handbuch/bilder/kanban.webp" alt="Das Kanban-Board" />
 <figcaption aria-hidden="true">Das Kanban-Board</figcaption>
 </figure>
 <h2 id="ergebnis-abnehmen">Ergebnis abnehmen</h2>
-<p>Liegt die Aufgabe in „Prüfung“, öffne die Karte, lies das Ergebnis
-und klicke auf <strong>Abnehmen</strong>. Fehlt etwas, schreibe genau,
-was. Fertige Dateien findest du außerdem im
-<strong>Showroom</strong>.</p>
-<p>Prüfe beim ersten Mal selbst: Stimmen die Preise auf den Seiten der
-Anbieter? So bekommst du ein Gefühl dafür, wie zuverlässig dein Modell
-ist.</p>
+<p>Liegt die Aufgabe in „Prüfung“, öffne die Karte, lies das Ergebnis und klicke auf <strong>Abnehmen</strong>. Fehlt etwas, schreibe genau, was. Fertige Dateien findest du außerdem im <strong>Showroom</strong>.</p>
+<p>Prüfe beim ersten Mal selbst: Stimmen die Preise auf den Seiten der Anbieter? So bekommst du ein Gefühl dafür, wie zuverlässig dein Modell ist.</p>
 <h1 id="wenn-nichts-passiert">Wenn nichts passiert</h1>
 <div class="table-wrap"><table>
 <colgroup>
@@ -367,12 +310,8 @@ ist.</p>
 </tbody>
 </table></div>
 <h1 id="wie-geht-es-weiter">Wie geht es weiter?</h1>
-<p>Das <strong>Benutzerhandbuch</strong> zeigt dir acht typische
-Aufgaben, vom Projekt bis zur Kostenbremse. Die
-<strong>Funktionsübersicht</strong> fasst zusammen, was Archon kann.
-<strong>Boardroom-Methoden</strong> erklärt die Denkwerkzeuge für
-Entscheidungen.</p>
-<h2>Weitere Handbücher</h2><ul><li><a href="../benutzerhandbuch/">Benutzerhandbuch</a></li><li><a href="../funktionsuebersicht/">Funktionsübersicht</a></li><li><a href="../boardroom-methoden/">Boardroom-Methoden</a></li><li><a href="../technik-referenz/">Technik-Referenz</a></li></ul></div>
+<p>Das <strong>Benutzerhandbuch</strong> zeigt dir acht typische Aufgaben, vom Projekt bis zur Kostenbremse. Die <strong>Funktionsübersicht</strong> fasst zusammen, was Archon kann. <strong>Boardroom-Methoden</strong> erklärt die Denkwerkzeuge für Entscheidungen.</p>
+<h2>Weitere Handbücher</h2><ul><li><a href="../../../de/handbuch/benutzerhandbuch/">Benutzerhandbuch</a></li><li><a href="../../../de/handbuch/funktionsuebersicht/">Funktionsübersicht</a></li><li><a href="../../../de/handbuch/boardroom-methoden/">Boardroom-Methoden</a></li><li><a href="../../../de/handbuch/technik-referenz/">Technik-Referenz</a></li></ul></div>
   </div>
 </main>
 

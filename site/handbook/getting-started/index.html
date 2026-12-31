@@ -8,8 +8,8 @@
 <meta name="author" content="Michael Keller (Michael Beatman)">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
-<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
 <link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/erste-schritte/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
 <link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/getting-started/">
 <link rel="icon" type="image/webp" href="../../archon_hand.webp">
 <link rel="preload" href="../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,7 +101,7 @@
   <div class="wrap">
     <a class="brand" href="../../"><img src="../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
-    <nav id="main-nav" aria-label="Main navigation"><a href="../../">Home</a><a href="../../architecture/">Architecture</a><a href="../../gdpr-zero-egress/">GDPR</a><a href="../../compare/">Compare</a><a href="../../boardroom-frameworks/">Methods</a><a href="../../specialists/">Specialists</a><a href="../../de/handbuch/erste-schritte/" class="lang-switch">DE · Deutsch</a><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+    <nav id="main-nav" aria-label="Main navigation"><a href="../../">Home</a><a href="../../architecture/">Architecture</a><a href="../../gdpr-zero-egress/">GDPR</a><a href="../../compare/">Compare</a><a href="../../boardroom-frameworks/">Methods</a><a href="../../specialists/">Specialists</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../handbook/getting-started/" selected>EN · English</option><option value="../../de/handbuch/erste-schritte/">DE · Deutsch</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
   </div>
 </header>
 
@@ -118,14 +118,9 @@
   </section>
 
   <div class="wrap sub-body">
-    <div class="doc"><p class="version-note">Screenshots and some code comments are in German.</p><details class="doc-toc" open><summary>Contents</summary><ol><li><a href="#what-is-archon-os">What is Archon OS?</a></li><li><a href="#installation">Installation</a></li><li><a href="#the-interface-in-one-minute">The interface in one minute</a></li><li><a href="#connecting-a-model">Connecting a model</a></li><li><a href="#your-first-task">Your first task</a></li><li><a href="#if-nothing-happens">If nothing happens</a></li><li><a href="#whats-next">What’s next?</a></li></ol></details><h1 id="what-is-archon-os">What is Archon OS?</h1>
-<p>Archon OS runs on your own computer and lets several AI agents work
-for you. You describe what you want to get out of it. Archon distributes
-the work, shows you where things stand, and asks you when a decision is
-yours to make.</p>
-<p>Unlike a simple chat window, Archon works with tasks: each has a
-goal, a responsible agent, a status, and finally a result that you
-accept.</p>
+    <div class="doc"><p class="version-note">Screenshots show the German interface.</p><details class="doc-toc" open><summary>Contents</summary><ol><li><a href="#what-is-archon-os">What is Archon OS?</a></li><li><a href="#installation">Installation</a></li><li><a href="#the-interface-in-one-minute">The interface in one minute</a></li><li><a href="#connecting-a-model">Connecting a model</a></li><li><a href="#your-first-task">Your first task</a></li><li><a href="#if-nothing-happens">If nothing happens</a></li><li><a href="#whats-next">What’s next?</a></li></ol></details><h1 id="what-is-archon-os">What is Archon OS?</h1>
+<p>Archon OS runs on your own computer and lets several AI agents work for you. You describe what you want to get out of it. Archon distributes the work, shows you where things stand, and asks you when a decision is yours to make.</p>
+<p>Unlike a simple chat window, Archon works with tasks: each has a goal, a responsible agent, a status, and finally a result that you accept.</p>
 <p>Three terms are enough to get started:</p>
 <div class="table-wrap"><table>
 <colgroup>
@@ -141,13 +136,11 @@ accept.</p>
 <tbody>
 <tr class="odd">
 <td>Agent</td>
-<td>An AI employee with a fixed role, for example executive management
-or research</td>
+<td>An AI employee with a fixed role, for example executive management or research</td>
 </tr>
 <tr class="even">
 <td>Task</td>
-<td>A job with a goal. It moves across the Kanban board until it is
-“Done”</td>
+<td>A job with a goal. It moves across the Kanban board until it is “Done”</td>
 </tr>
 <tr class="odd">
 <td>Approval</td>
@@ -155,46 +148,32 @@ or research</td>
 </tr>
 </tbody>
 </table></div>
-<p>In this document you install Archon, connect a language model and
-give your first job.</p>
+<p>In this document you install Archon, connect a language model and give your first job.</p>
 <h1 id="installation">Installation</h1>
 <h2 id="what-you-need">What you need</h2>
 <ul>
 <li>A computer running Windows, Linux or macOS.</li>
-<li><strong>Docker</strong> (on Windows: Docker Desktop). Docker is a
-program that starts Archon and all its components in self-contained
-packages, so you don’t have to install anything individually.</li>
+<li><strong>Docker</strong> (on Windows: Docker Desktop). Docker is a program that starts Archon and all its components in self-contained packages, so you don’t have to install anything individually.</li>
 <li>The Archon OS project folder.</li>
-<li>For the answers, either a <strong>local model</strong> on your
-computer or a <strong>key</strong> from a model provider.</li>
+<li>For the answers, either a <strong>local model</strong> on your computer or a <strong>key</strong> from a model provider.</li>
 </ul>
 <h2 id="how-it-works">How it works</h2>
 <ol type="1">
 <li>Start Docker.</li>
-<li>In the project folder, run <code>setup.bat</code> on Windows, or
-<code>install.sh</code> on Linux or macOS.</li>
-<li>Answer the questions in the window. The first start takes longer
-because the packages are downloaded.</li>
+<li>In the project folder, run <code>setup.bat</code> on Windows, or <code>install.sh</code> on Linux or macOS.</li>
+<li>Answer the questions in the window. The first start takes longer because the packages are downloaded.</li>
 <li>Open <code>http://localhost:8501</code> in your browser.</li>
 </ol>
-<p>Later, you start Archon with <code>start.bat</code> and stop it with
-<code>stop.bat</code>.</p>
+<p>Later, you start Archon with <code>start.bat</code> and stop it with <code>stop.bat</code>.</p>
 <blockquote>
-<p>Note: Out of the box, Archon is only reachable on your computer. The
-User Guide and the Technical Reference describe access from your phone
-or from outside.</p>
+<p>Note: Out of the box, Archon is only reachable on your computer. The User Guide and the Technical Reference describe access from your phone or from outside.</p>
 </blockquote>
 <h2 id="the-setup-wizard">The setup wizard</h2>
-<p>On first start, a wizard takes you through the essentials in five
-steps. You can stop at any time and continue later. Among other things,
-it asks for the name of your business, the specialist areas you want to
-use and a responsible person. That person is required before high-risk
-agents may work, for example in law or finance.</p>
+<p>On first start, a wizard takes you through the essentials in five steps. You can stop at any time and continue later. Among other things, it asks for the name of your business, the specialist areas you want to use and a responsible person. That person is required before high-risk agents may work, for example in law or finance.</p>
 <h1 id="the-interface-in-one-minute">The interface in one minute</h1>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/dashboard.webp" alt="The “Mission Control” home page" />
-<figcaption aria-hidden="true">The “Mission Control” home
-page</figcaption>
+<figcaption aria-hidden="true">The “Mission Control” home page</figcaption>
 </figure>
 <p>On the left is the menu in three groups:</p>
 <div class="table-wrap"><table>
@@ -223,13 +202,8 @@ page</figcaption>
 </tr>
 </tbody>
 </table></div>
-<p>At the top right you switch between the tabs of an area. The logo at
-the top left takes you back to the home page. Press <strong>Ctrl +
-K</strong> to search everywhere. The question mark next to a heading
-explains the area.</p>
-<p>At the bottom left you find your name, the system status and small
-icons for settings, appearance and the display of the menu groups. Under
-<strong>Sections</strong> you hide the areas you don’t need.</p>
+<p>At the top right you switch between the tabs of an area. The logo at the top left takes you back to the home page. Press <strong>Ctrl + K</strong> to search everywhere. The question mark next to a heading explains the area.</p>
+<p>At the bottom left you find your name, the system status and small icons for settings, appearance and the display of the menu groups. Under <strong>Sections</strong> you hide the areas you don’t need.</p>
 <h1 id="connecting-a-model">Connecting a model</h1>
 <p>No agent can work without a language model. You set it up once.</p>
 <div class="table-wrap"><table>
@@ -261,25 +235,17 @@ icons for settings, appearance and the display of the menu groups. Under
 <ol type="1">
 <li>Open the settings (gear icon at the bottom left).</li>
 <li>Select <strong>Models &amp; Access</strong>.</li>
-<li>The easiest way is the <strong>Setup</strong> button at the top
-right, which guides you through the steps.</li>
-<li>With a provider: create an account there, generate a key and enter
-it in Archon. Treat it like a password.</li>
+<li>The easiest way is the <strong>Setup</strong> button at the top right, which guides you through the steps.</li>
+<li>With a provider: create an account there, generate a key and enter it in Archon. Treat it like a password.</li>
 </ol>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/modelle.webp" alt="Settings, Models &amp; Access" />
-<figcaption aria-hidden="true">Settings, Models &amp;
-Access</figcaption>
+<figcaption aria-hidden="true">Settings, Models &amp; Access</figcaption>
 </figure>
 <blockquote>
-<p>Good to know: Under <strong>Security</strong> you define what may
-leave your computer. “Sensitive data stays here” lets only a local model
-process finances, contracts and customers. A local model must be
-reachable for this.</p>
+<p>Good to know: Under <strong>Security</strong> you define what may leave your computer. “Sensitive data stays here” lets only a local model process finances, contracts and customers. A local model must be reachable for this.</p>
 </blockquote>
-<p>Set a small daily budget right away: <strong>Token Guard</strong>,
-<strong>Limits</strong> tab, “At most per day”. That way nothing can get
-out of hand while you experiment.</p>
+<p>Set a small daily budget right away: <strong>Token Guard</strong>, <strong>Limits</strong> tab, “At most per day”. That way nothing can get out of hand while you experiment.</p>
 <h1 id="your-first-task">Your first task</h1>
 <p>As an example, we have three newsletter tools compared.</p>
 <h2 id="describing-the-job">Describing the job</h2>
@@ -290,37 +256,24 @@ out of hand while you experiment.</p>
 </figure>
 <ol type="1">
 <li><strong>Title:</strong> “Compare three newsletter tools”.</li>
-<li><strong>What should the result be?</strong> “Compare three providers
-by price, features and data protection. Result as a table with a short
-recommendation.”</li>
-<li><strong>Who does it?</strong> Leave it on “Automatic”. Archon finds
-the right agent.</li>
-<li><strong>Approve before start:</strong> Turn this on for your first
-attempt.</li>
+<li><strong>What should the result be?</strong> “Compare three providers by price, features and data protection. Result as a table with a short recommendation.”</li>
+<li><strong>Who does it?</strong> Leave it on “Automatic”. Archon finds the right agent.</li>
+<li><strong>Approve before start:</strong> Turn this on for your first attempt.</li>
 <li><strong>Create the task.</strong></li>
 </ol>
 <blockquote>
-<p>Good to know: In the <strong>Cost limit</strong> field you set the
-maximum the task may cost.</p>
+<p>Good to know: In the <strong>Cost limit</strong> field you set the maximum the task may cost.</p>
 </blockquote>
 <h2 id="approve-and-watch">Approve and watch</h2>
-<p>Because you turned on approval, the task is waiting for you. Open
-<strong>Operations</strong>, <strong>Human Interaction</strong> tab,
-select the entry and approve it.</p>
-<p>Then, under <strong>Operations</strong>, <strong>Kanban</strong> tab,
-you can watch the task move: “To-do”, “In progress”, “Review”, “Done”.
-If it needs you, it is in “Waiting for you”.</p>
+<p>Because you turned on approval, the task is waiting for you. Open <strong>Operations</strong>, <strong>Human Interaction</strong> tab, select the entry and approve it.</p>
+<p>Then, under <strong>Operations</strong>, <strong>Kanban</strong> tab, you can watch the task move: “To-do”, “In progress”, “Review”, “Done”. If it needs you, it is in “Waiting for you”.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/kanban.webp" alt="The Kanban board" />
 <figcaption aria-hidden="true">The Kanban board</figcaption>
 </figure>
 <h2 id="accepting-the-result">Accepting the result</h2>
-<p>When the task is in “Review”, open the card, read the result and
-click <strong>Accept</strong>. If something is missing, write exactly
-what. You also find finished files in the <strong>Showroom</strong>.</p>
-<p>Check the first time yourself: are the prices on the providers’
-websites correct? This gives you a feel for how reliable your model
-is.</p>
+<p>When the task is in “Review”, open the card, read the result and click <strong>Accept</strong>. If something is missing, write exactly what. You also find finished files in the <strong>Showroom</strong>.</p>
+<p>Check the first time yourself: are the prices on the providers’ websites correct? This gives you a feel for how reliable your model is.</p>
 <h1 id="if-nothing-happens">If nothing happens</h1>
 <div class="table-wrap"><table>
 <colgroup>
@@ -357,11 +310,8 @@ is.</p>
 </tbody>
 </table></div>
 <h1 id="whats-next">What’s next?</h1>
-<p>The <strong>User Guide</strong> shows you eight typical tasks, from
-projects to the cost brake. The <strong>Feature Overview</strong>
-summarizes what Archon can do. <strong>Boardroom Methods</strong>
-explains the thinking tools for decisions.</p>
-<h2>More manuals</h2><ul><li><a href="../user-guide/">User Guide</a></li><li><a href="../feature-overview/">Feature Overview</a></li><li><a href="../boardroom-methods/">Boardroom Methods</a></li><li><a href="../technical-reference/">Technical Reference</a></li></ul></div>
+<p>The <strong>User Guide</strong> shows you eight typical tasks, from projects to the cost brake. The <strong>Feature Overview</strong> summarizes what Archon can do. <strong>Boardroom Methods</strong> explains the thinking tools for decisions.</p>
+<h2>More manuals</h2><ul><li><a href="../../handbook/user-guide/">User Guide</a></li><li><a href="../../handbook/feature-overview/">Feature Overview</a></li><li><a href="../../handbook/boardroom-methods/">Boardroom Methods</a></li><li><a href="../../handbook/technical-reference/">Technical Reference</a></li></ul></div>
   </div>
 </main>
 

@@ -655,6 +655,37 @@ def validate_home() -> list[str]:
     return errors
 
 
+HANDBOOKS_DE = (
+    ("benutzerhandbuch", "02_benutzerhandbuch", "Benutzerhandbuch",
+     "Acht typische Aufgaben, Schritt für Schritt, und alle Bereiche erklärt."),
+    ("funktionsuebersicht", "03_funktionsuebersicht", "Funktionsübersicht", "Was Archon kann und wofür du es brauchst."),
+    ("boardroom-methoden", "05_boardroom_methoden", "Boardroom-Methoden", "82 Denkwerkzeuge, einfach erklärt, mit Beispiel."),
+    ("technik-referenz", "04_technik_referenz", "Technik-Referenz",
+     "Betrieb, Sicherheit und Schnittstellen für Administratoren und Entwickler."),
+)
+
+
+def build_handbook_section(lang: str) -> str:
+    """Handbuch-Bereich der Startseite. Bisher gibt es die Handbücher nur auf Deutsch."""
+    if lang != "de":
+        return ""
+    rows = "".join(
+        f'<div class="row"><div><h3>{title}</h3><p>{text}</p></div><div class="row-links">'
+        f'<a href="handbuch/{slug}/" aria-label="{title} lesen">Lesen</a>'
+        f'<a href="handbuch/pdf/{name}.pdf" aria-label="{title} als PDF" download>PDF</a></div></div>'
+        for slug, name, title, text in HANDBOOKS_DE
+    )
+    return (
+        '<section class="handbooks" id="handbuecher"><div class="wrap"><h2>Handbücher</h2><div class="hb">'
+        '<div class="hb-first"><h3>Erste Schritte</h3>'
+        "<p>In einer halben Stunde von der Installation zur ersten erledigten Aufgabe.</p>"
+        "<ol><li>Archon installieren</li><li>Ein KI-Modell verbinden</li><li>Die erste Aufgabe abgeben</li></ol>"
+        '<div class="hb-cta"><a class="btn primary" href="handbuch/erste-schritte/">Jetzt lesen</a>'
+        '<a class="btn" href="handbuch/pdf/01_erste_schritte.pdf" download>Als PDF</a></div></div>'
+        f"<div>{rows}</div></div></div></section>"
+    )
+
+
 def render_home(lang: str, base_url: str | None = None) -> str:
     """Startseite im neuen Aufbau (HOME_LANGS)."""
     b = (base_url or BASE_URL).rstrip("/") + "/"
@@ -676,6 +707,8 @@ def render_home(lang: str, base_url: str | None = None) -> str:
         "OG_IMAGE_URL": f"{b}assets/img/og-card-{lang}.png",
         "JSON_LD": build_json_ld(lang, {}, version_bare, b),
         "VIDEO_SECTION_HTML": f'<section class="videos"><div class="wrap">\n{video}</div></section>' if video else "",
+        "HANDBOOK_SECTION_HTML": build_handbook_section(lang),
+        "MANUAL_URL": f"https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/{manual}",
         "SHOT_LANG": "de" if lang == "de" else "en",
         "DAVINCI_VERT_UNDERLAYER_SVG": build_davinci_vertical_underlayer_svg(),
         "DAVINCI_VERT_OVERLAY_SVG": build_davinci_vertical_overlay_svg(),
@@ -687,10 +720,11 @@ def render_home(lang: str, base_url: str | None = None) -> str:
         "HREF_FRAMEWORKS": frameworks,
         "HREF_AGENTS": agents,
         "HREF_MEMORY": memory,
-        "MANUAL_URL": f"https://raw.githubusercontent.com/michaelbeatman/ARCHON-OS/main/docs/system/{manual}",
     }
     for name, value in replacements.items():
         html = html.replace("{{" + name + "}}", value)
+    if lang == "de":  # der alte Handbuch-Link entfällt, es gibt den Handbuch-Bereich
+        html = re.sub(r'\s*<li class="manual">.*?</li>', "", html)
     leftover = PLACEHOLDER_RE.findall(html)
     if leftover:
         raise ValueError(f"home/{lang}: unaufgelöste Platzhalter: {sorted(set(leftover))}")
@@ -741,6 +775,8 @@ def render(template: str, lang: str, cat: dict[str, str], base_url: str | None =
     }
     for name, value in replacements.items():
         html = html.replace("{{" + name + "}}", value)
+    if lang == "de":  # der alte Handbuch-Link entfällt, es gibt den Handbuch-Bereich
+        html = re.sub(r'\s*<li class="manual">.*?</li>', "", html)
     leftover = PLACEHOLDER_RE.findall(html)
     if leftover:
         raise ValueError(f"{lang}: unaufgelöste Platzhalter: {sorted(set(leftover))}")
@@ -819,6 +855,13 @@ def build_sitemap_xml(base_url: str, subpage_pairs: list[tuple[str, str]]) -> st
             lines.append(f'    <xhtml:link rel="alternate" hreflang="de" href="{de_url}"/>')
             lines.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{en_url}"/>')
             lines.append("  </url>")
+
+    # Handbuch-Leseseiten (nur Deutsch)
+    for page in sorted((SITE / "de" / "handbuch").glob("*/index.html")):
+        lines.append("  <url>")
+        lines.append(f"    <loc>{b}de/handbuch/{page.parent.name}/</loc>")
+        lines.append(f"    <lastmod>{LASTMOD}</lastmod>")
+        lines.append("  </url>")
 
     # All 11 localized Boardroom-Frameworks HTML pages (full 11-way hreflang cluster)
     fw_urls = {

@@ -8,8 +8,13 @@
 <meta name="author" content="Michael Keller (Michael Beatman)">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/feature-overview/">
-<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/feature-overview/">
 <link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/funktionsuebersicht/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/feature-overview/">
+<link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/feature-overview/">
+<link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/feature-overview/">
+<link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/feature-overview/">
+<link rel="alternate" hreflang="pt" href="https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/feature-overview/">
+<link rel="alternate" hreflang="nl" href="https://michaelbeatman.github.io/ARCHON-OS/nl/handbook/feature-overview/">
 <link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/feature-overview/">
 <link rel="icon" type="image/webp" href="../../archon_hand.webp">
 <link rel="preload" href="../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,7 +106,7 @@
   <div class="wrap">
     <a class="brand" href="../../"><img src="../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
-    <nav id="main-nav" aria-label="Main navigation"><a href="../../">Home</a><a href="../../architecture/">Architecture</a><a href="../../gdpr-zero-egress/">GDPR</a><a href="../../compare/">Compare</a><a href="../../boardroom-frameworks/">Methods</a><a href="../../specialists/">Specialists</a><a href="../../de/handbuch/funktionsuebersicht/" class="lang-switch">DE · Deutsch</a><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+    <nav id="main-nav" aria-label="Main navigation"><a href="../../">Home</a><a href="../../architecture/">Architecture</a><a href="../../gdpr-zero-egress/">GDPR</a><a href="../../compare/">Compare</a><a href="../../boardroom-frameworks/">Methods</a><a href="../../specialists/">Specialists</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../handbook/feature-overview/" selected>EN · English</option><option value="../../de/handbuch/funktionsuebersicht/">DE · Deutsch</option><option value="../../es/handbook/feature-overview/">ES · Español</option><option value="../../fr/handbook/feature-overview/">FR · Français</option><option value="../../it/handbook/feature-overview/">IT · Italiano</option><option value="../../nl/handbook/feature-overview/">NL · Nederlands</option><option value="../../pt/handbook/feature-overview/">PT · Português</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
   </div>
 </header>
 
@@ -118,68 +123,42 @@
   </section>
 
   <div class="wrap sub-body">
-    <div class="doc"><p class="version-note">Screenshots and some code comments are in German.</p><details class="doc-toc" open><summary>Contents</summary><ol><li><a href="#in-short">In short</a></li><li><a href="#managing-work">Managing work</a></li><li><a href="#a-team-of-specialists">A team of specialists</a></li><li><a href="#knowledge-and-decisions">Knowledge and decisions</a></li><li><a href="#control-and-security">Control and security</a></li><li><a href="#connecting-and-extending">Connecting and extending</a></li><li><a href="#operation">Operation</a></li><li><a href="#what-you-should-know">What you should know</a></li></ol></details><h1 id="in-short">In short</h1>
-<p>Archon OS is a control center for several AI agents on your own
-computer. You set goals, the agents work, and you decide on sensitive
-steps. It is intended for self-employed people, small businesses and
-teams who want to hand off office, research and planning work without
-losing control.</p>
-<p>Three things set Archon apart from a simple chat window: work runs as
-a traceable task, nothing sensitive happens without your approval, and
-you decide which data leaves the computer.</p>
+    <div class="doc"><p class="version-note">Screenshots show the German interface.</p><details class="doc-toc" open><summary>Contents</summary><ol><li><a href="#in-short">In short</a></li><li><a href="#managing-work">Managing work</a></li><li><a href="#a-team-of-specialists">A team of specialists</a></li><li><a href="#knowledge-and-decisions">Knowledge and decisions</a></li><li><a href="#control-and-security">Control and security</a></li><li><a href="#connecting-and-extending">Connecting and extending</a></li><li><a href="#operation">Operation</a></li><li><a href="#what-you-should-know">What you should know</a></li></ol></details><h1 id="in-short">In short</h1>
+<p>Archon OS is a control center for several AI agents on your own computer. You set goals, the agents work, and you decide on sensitive steps. It is intended for self-employed people, small businesses and teams who want to hand off office, research and planning work without losing control.</p>
+<p>Three things set Archon apart from a simple chat window: work runs as a traceable task, nothing sensitive happens without your approval, and you decide which data leaves the computer.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/dashboard.webp" alt="Mission Control" />
 <figcaption aria-hidden="true">Mission Control</figcaption>
 </figure>
 <h1 id="managing-work">Managing work</h1>
 <h2 id="tasks-and-kanban">Tasks and Kanban</h2>
-<p>You describe a goal in plain language, also by dictation, with a cost
-limit and a deadline. A board with columns shows what is waiting,
-running, needs review and is done. There is also a timeline,
-dependencies and a view for work in stages (Scrum).</p>
-<p><strong>Benefit:</strong> You see the status at any time without
-asking.</p>
+<p>You describe a goal in plain language, also by dictation, with a cost limit and a deadline. A board with columns shows what is waiting, running, needs review and is done. There is also a timeline, dependencies and a view for work in stages (Scrum).</p>
+<p><strong>Benefit:</strong> You see the status at any time without asking.</p>
 <h2 id="projects">Projects</h2>
-<p>Tasks with a shared goal get a lead, a folder and their own
-budget.</p>
-<p><strong>Benefit:</strong> A project stays together, and you know what
-it cost.</p>
+<p>Tasks with a shared goal get a lead, a folder and their own budget.</p>
+<p><strong>Benefit:</strong> A project stays together, and you know what it cost.</p>
 <h2 id="workflows-and-n8n">Workflows and n8n</h2>
-<p>You build recurring processes from stations: agent, parallel work,
-approval, advisory round, research. They start by click, on a schedule
-or on an event. The n8n tool is embedded for pure data transfer.</p>
-<p><strong>Benefit:</strong> Set it up once and have it run the same way
-every time.</p>
+<p>You build recurring processes from stations: agent, parallel work, approval, advisory round, research. They start by click, on a schedule or on an event. The n8n tool is embedded for pure data transfer.</p>
+<p><strong>Benefit:</strong> Set it up once and have it run the same way every time.</p>
 <h2 id="calendar">Calendar</h2>
-<p>Your own and connected calendars in one view, quick entry, search for
-free times and booking pages for others.</p>
+<p>Your own and connected calendars in one view, quick entry, search for free times and booking pages for others.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/kanban.webp" alt="Kanban" />
 <figcaption aria-hidden="true">Kanban</figcaption>
 </figure>
 <h1 id="a-team-of-specialists">A team of specialists</h1>
-<p>Over 70 prepared roles, from strategy through law, commerce, real
-estate and marketing to technology and science. Each has its own work
-instructions and its own permitted tools. Out of the box only a small
-core is active, which saves costs.</p>
-<p>You can create your own roles, arrange them in an org chart and see
-in the personnel file how well each one works.</p>
-<p><strong>Benefit:</strong> A legal question goes to a different role
-with different rules than an advertising text.</p>
+<p>Over 70 prepared roles, from strategy through law, commerce, real estate and marketing to technology and science. Each has its own work instructions and its own permitted tools. Out of the box only a small core is active, which saves costs.</p>
+<p>You can create your own roles, arrange them in an org chart and see in the personnel file how well each one works.</p>
+<p><strong>Benefit:</strong> A legal question goes to a different role with different rules than an advertising text.</p>
 <h1 id="knowledge-and-decisions">Knowledge and decisions</h1>
 <h2 id="research">Research</h2>
-<p>The Research Lab searches several sources, cites evidence and saves
-results as a dossier.</p>
+<p>The Research Lab searches several sources, cites evidence and saves results as a dossier.</p>
 <h2 id="monitoring">Monitoring</h2>
-<p>The Internet watchdog checks selected sources at fixed intervals. One
-click turns a finding into an analysis, a post or a task.</p>
+<p>The Internet watchdog checks selected sources at fixed intervals. One click turns a finding into an analysis, a post or a task.</p>
 <h2 id="your-own-documents">Your own documents</h2>
-<p>In the Central Library you ask questions about your notes and
-documents and get the passages they come from.</p>
+<p>In the Central Library you ask questions about your notes and documents and get the passages they come from.</p>
 <h2 id="advice">Advice</h2>
-<p>In the AI Boardroom, several agents discuss a question using one of
-82 thinking methods and reach a resolution. In the War Room, three
-opponents attack your draft before others do.</p>
+<p>In the AI Boardroom, several agents discuss a question using one of 82 thinking methods and reach a resolution. In the War Room, three opponents attack your draft before others do.</p>
 <p><strong>Benefit:</strong> You see objections before you decide.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/boardroom.webp" alt="AI Boardroom" />
@@ -187,35 +166,24 @@ opponents attack your draft before others do.</p>
 </figure>
 <h1 id="control-and-security">Control and security</h1>
 <h2 id="approvals">Approvals</h2>
-<p>Amount limits, four-eyes principle, substitution during absence and,
-if you wish, passkey (fingerprint or security key). Outbound emails are
-only sent after you say yes.</p>
+<p>Amount limits, four-eyes principle, substitution during absence and, if you wish, passkey (fingerprint or security key). Outbound emails are only sent after you say yes.</p>
 <h2 id="costs">Costs</h2>
-<p>Daily budget, limits per task and per agent, stop on endless loops
-and a breakdown of who uses how much.</p>
+<p>Daily budget, limits per task and per agent, stop on endless loops and a breakdown of who uses how much.</p>
 <h2 id="data-protection">Data protection</h2>
-<p>Three levels: everything allowed, sensitive content only with a local
-model, or no cloud models at all.</p>
+<p>Three levels: everything allowed, sensitive content only with a local model, or no cloud models at all.</p>
 <h2 id="traceability">Traceability</h2>
-<p>A chained log shows who did what and when, and makes later changes
-detectable. It also provides records on the risk levels of the
-agents.</p>
+<p>A chained log shows who did what and when, and makes later changes detectable. It also provides records on the risk levels of the agents.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/regeln.webp" alt="Rules" />
 <figcaption aria-hidden="true">Rules</figcaption>
 </figure>
 <h1 id="connecting-and-extending">Connecting and extending</h1>
 <ul>
-<li><strong>Models:</strong> local and cloud providers, selectable per
-type of task.</li>
-<li><strong>Plugins:</strong> media, text recognition, development,
-office and more, each can be switched on individually.</li>
-<li><strong>Messages:</strong> email, Telegram and webhooks, meaning
-notifications from other services.</li>
-<li><strong>MCP interface:</strong> a standard through which programs
-such as Claude or Cursor can control Archon, with approval.</li>
-<li><strong>On the go:</strong> Android app and private, encrypted
-access from your phone.</li>
+<li><strong>Models:</strong> local and cloud providers, selectable per type of task.</li>
+<li><strong>Plugins:</strong> media, text recognition, development, office and more, each can be switched on individually.</li>
+<li><strong>Messages:</strong> email, Telegram and webhooks, meaning notifications from other services.</li>
+<li><strong>MCP interface:</strong> a standard through which programs such as Claude or Cursor can control Archon, with approval.</li>
+<li><strong>On the go:</strong> Android app and private, encrypted access from your phone.</li>
 </ul>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/plugins.webp" alt="Plugins" />
@@ -230,16 +198,12 @@ access from your phone.</li>
 </ul>
 <h1 id="what-you-should-know">What you should know</h1>
 <ul>
-<li>The quality of results depends on the chosen model. AI can phrase
-false things convincingly.</li>
-<li>Many add-on features need their own accounts with other services,
-some of them paid.</li>
-<li>The business area (ERP) is at an early stage, hidden out of the box
-and not described here.</li>
-<li>Archon provides tools for records and data protection. Whether a
-particular use is legally sufficient must be checked case by case.</li>
+<li>The quality of results depends on the chosen model. AI can phrase false things convincingly.</li>
+<li>Many add-on features need their own accounts with other services, some of them paid.</li>
+<li>The business area (ERP) is at an early stage, hidden out of the box and not described here.</li>
+<li>Archon provides tools for records and data protection. Whether a particular use is legally sufficient must be checked case by case.</li>
 </ul>
-<h2>More manuals</h2><ul><li><a href="../getting-started/">Getting Started</a></li><li><a href="../user-guide/">User Guide</a></li><li><a href="../boardroom-methods/">Boardroom Methods</a></li><li><a href="../technical-reference/">Technical Reference</a></li></ul></div>
+<h2>More manuals</h2><ul><li><a href="../../handbook/getting-started/">Getting Started</a></li><li><a href="../../handbook/user-guide/">User Guide</a></li><li><a href="../../handbook/boardroom-methods/">Boardroom Methods</a></li><li><a href="../../handbook/technical-reference/">Technical Reference</a></li></ul></div>
   </div>
 </main>
 

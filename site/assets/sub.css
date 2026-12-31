@@ -56,6 +56,7 @@ a.lang-switch { display: inline-flex; align-items: center; }
 
 /* Handbuch-Leseseiten */
 .doc { max-width: 52rem; overflow-wrap: break-word; }
+.doc:lang(ja), .doc:lang(ko), .doc:lang(zh) { line-break: strict; }
 .doc h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); margin: 3.5rem 0 1.2rem; hyphens: auto; }
 .doc h2 { font-size: 1.45rem; margin: 2.4rem 0 .8rem; }
 .doc h3, .doc h4 { margin: 1.8rem 0 .6rem; }

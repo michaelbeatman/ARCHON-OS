@@ -8,8 +8,13 @@
 <meta name="author" content="Michael Keller (Michael Beatman)">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/funktionsuebersicht/">
-<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/feature-overview/">
 <link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/funktionsuebersicht/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/feature-overview/">
+<link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/feature-overview/">
+<link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/feature-overview/">
+<link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/feature-overview/">
+<link rel="alternate" hreflang="pt" href="https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/feature-overview/">
+<link rel="alternate" hreflang="nl" href="https://michaelbeatman.github.io/ARCHON-OS/nl/handbook/feature-overview/">
 <link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/feature-overview/">
 <link rel="icon" type="image/webp" href="../../../archon_hand.webp">
 <link rel="preload" href="../../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,7 +106,7 @@
   <div class="wrap">
     <a class="brand" href="../../../de/"><img src="../../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menü</button>
-    <nav id="main-nav" aria-label="Hauptnavigation"><a href="../../../de/">Startseite</a><a href="../../../de/architektur/">Architektur</a><a href="../../../de/dsgvo-zero-egress/">DSGVO</a><a href="../../../de/vergleich/">Vergleich</a><a href="../../../de/boardroom-frameworks/">Methoden</a><a href="../../../de/spezialisten/">Spezialisten</a><a href="../../../handbook/feature-overview/" class="lang-switch">EN · English</a><button type="button" class="theme-btn" data-theme-toggle data-light="Hell" data-dark="Dunkel" data-toggle-light-label="Zur hellen Ansicht wechseln" data-toggle-dark-label="Zur dunklen Ansicht wechseln" data-theme-on-light="Helle Ansicht an" data-theme-on-dark="Dunkle Ansicht an">Dunkel</button></nav>
+    <nav id="main-nav" aria-label="Hauptnavigation"><a href="../../../de/">Startseite</a><a href="../../../de/architektur/">Architektur</a><a href="../../../de/dsgvo-zero-egress/">DSGVO</a><a href="../../../de/vergleich/">Vergleich</a><a href="../../../de/boardroom-frameworks/">Methoden</a><a href="../../../de/spezialisten/">Spezialisten</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../../handbook/feature-overview/">EN · English</option><option value="../../../de/handbuch/funktionsuebersicht/" selected>DE · Deutsch</option><option value="../../../es/handbook/feature-overview/">ES · Español</option><option value="../../../fr/handbook/feature-overview/">FR · Français</option><option value="../../../it/handbook/feature-overview/">IT · Italiano</option><option value="../../../nl/handbook/feature-overview/">NL · Nederlands</option><option value="../../../pt/handbook/feature-overview/">PT · Português</option></select><button type="button" class="theme-btn" data-theme-toggle data-light="Hell" data-dark="Dunkel" data-toggle-light-label="Zur hellen Ansicht wechseln" data-toggle-dark-label="Zur dunklen Ansicht wechseln" data-theme-on-light="Helle Ansicht an" data-theme-on-dark="Dunkle Ansicht an">Dunkel</button></nav>
   </div>
 </header>
 
@@ -119,132 +124,86 @@
 
   <div class="wrap sub-body">
     <div class="doc"><details class="doc-toc" open><summary>Inhalt</summary><ol><li><a href="#kurz-gesagt">Kurz gesagt</a></li><li><a href="#arbeit-steuern">Arbeit steuern</a></li><li><a href="#ein-team-aus-spezialisten">Ein Team aus Spezialisten</a></li><li><a href="#wissen-und-entscheidungen">Wissen und Entscheidungen</a></li><li><a href="#kontrolle-und-sicherheit">Kontrolle und Sicherheit</a></li><li><a href="#anschließen-und-erweitern">Anschließen und erweitern</a></li><li><a href="#betrieb">Betrieb</a></li><li><a href="#was-man-wissen-sollte">Was man wissen sollte</a></li></ol></details><h1 id="kurz-gesagt">Kurz gesagt</h1>
-<p>Archon OS ist eine Steuerzentrale für mehrere KI-Agenten auf deinem
-eigenen Rechner. Du gibst Ziele vor, die Agenten arbeiten, und bei
-heiklen Schritten entscheidest du. Gedacht ist es für Selbstständige,
-kleine Betriebe und Teams, die Büro-, Recherche- und Planungsarbeit
-abgeben wollen, ohne die Kontrolle zu verlieren.</p>
-<p>Drei Dinge unterscheiden Archon von einem einfachen Chatfenster: Die
-Arbeit läuft als nachverfolgbare Aufgabe, nichts Heikles passiert ohne
-deine Freigabe, und du bestimmst, welche Daten den Rechner
-verlassen.</p>
+<p>Archon OS ist eine Steuerzentrale für mehrere KI-Agenten auf deinem eigenen Rechner. Du gibst Ziele vor, die Agenten arbeiten, und bei heiklen Schritten entscheidest du. Gedacht ist es für Selbstständige, kleine Betriebe und Teams, die Büro-, Recherche- und Planungsarbeit abgeben wollen, ohne die Kontrolle zu verlieren.</p>
+<p>Drei Dinge unterscheiden Archon von einem einfachen Chatfenster: Die Arbeit läuft als nachverfolgbare Aufgabe, nichts Heikles passiert ohne deine Freigabe, und du bestimmst, welche Daten den Rechner verlassen.</p>
 <figure>
-<img loading="lazy" src="../bilder/dashboard.webp" alt="Mission Control" />
+<img loading="lazy" src="../../../de/handbuch/bilder/dashboard.webp" alt="Mission Control" />
 <figcaption aria-hidden="true">Mission Control</figcaption>
 </figure>
 <h1 id="arbeit-steuern">Arbeit steuern</h1>
 <h2 id="aufgaben-und-kanban">Aufgaben und Kanban</h2>
-<p>Du beschreibst ein Ziel in normaler Sprache, auch per Diktat, mit
-Kostenlimit und Termin. Eine Tafel mit Spalten zeigt, was wartet, läuft,
-geprüft werden muss und fertig ist. Dazu gibt es Zeitstrahl,
-Abhängigkeiten und eine Ansicht für Arbeit in Etappen (Scrum).</p>
-<p><strong>Nutzen:</strong> Du siehst jederzeit den Stand, ohne
-nachzufragen.</p>
+<p>Du beschreibst ein Ziel in normaler Sprache, auch per Diktat, mit Kostenlimit und Termin. Eine Tafel mit Spalten zeigt, was wartet, läuft, geprüft werden muss und fertig ist. Dazu gibt es Zeitstrahl, Abhängigkeiten und eine Ansicht für Arbeit in Etappen (Scrum).</p>
+<p><strong>Nutzen:</strong> Du siehst jederzeit den Stand, ohne nachzufragen.</p>
 <h2 id="projekte">Projekte</h2>
-<p>Aufgaben mit gemeinsamem Ziel bekommen eine Leitung, einen Ordner und
-ein eigenes Budget.</p>
-<p><strong>Nutzen:</strong> Ein Vorhaben bleibt zusammen, und du weißt,
-was es gekostet hat.</p>
+<p>Aufgaben mit gemeinsamem Ziel bekommen eine Leitung, einen Ordner und ein eigenes Budget.</p>
+<p><strong>Nutzen:</strong> Ein Vorhaben bleibt zusammen, und du weißt, was es gekostet hat.</p>
 <h2 id="workflows-und-n8n">Workflows und n8n</h2>
-<p>Wiederkehrende Abläufe baust du aus Stationen: Agent, parallele
-Arbeit, Freigabe, Beratungsrunde, Recherche. Sie starten per Klick, nach
-Zeitplan oder auf ein Ereignis. Für reine Datenübertragung ist das
-Werkzeug n8n eingebettet.</p>
-<p><strong>Nutzen:</strong> Einmal einrichten, immer gleich ablaufen
-lassen.</p>
+<p>Wiederkehrende Abläufe baust du aus Stationen: Agent, parallele Arbeit, Freigabe, Beratungsrunde, Recherche. Sie starten per Klick, nach Zeitplan oder auf ein Ereignis. Für reine Datenübertragung ist das Werkzeug n8n eingebettet.</p>
+<p><strong>Nutzen:</strong> Einmal einrichten, immer gleich ablaufen lassen.</p>
 <h2 id="kalender">Kalender</h2>
-<p>Eigene und verbundene Kalender in einer Ansicht, schnelles Eintragen,
-Suche nach freien Zeiten und Buchungsseiten für andere.</p>
+<p>Eigene und verbundene Kalender in einer Ansicht, schnelles Eintragen, Suche nach freien Zeiten und Buchungsseiten für andere.</p>
 <figure>
-<img loading="lazy" src="../bilder/kanban.webp" alt="Kanban" />
+<img loading="lazy" src="../../../de/handbuch/bilder/kanban.webp" alt="Kanban" />
 <figcaption aria-hidden="true">Kanban</figcaption>
 </figure>
 <h1 id="ein-team-aus-spezialisten">Ein Team aus Spezialisten</h1>
-<p>Über 70 vorbereitete Rollen, von Strategie über Recht, Handel,
-Immobilien und Marketing bis Technik und Wissenschaft. Jede hat eine
-eigene Arbeitsanweisung und eigene erlaubte Werkzeuge. Ab Werk ist nur
-ein kleiner Kern aktiv, das spart Kosten.</p>
-<p>Du kannst eigene Rollen anlegen, sie in einem Organigramm ordnen und
-in der Personalakte sehen, wie gut jede arbeitet.</p>
-<p><strong>Nutzen:</strong> Eine Rechtsfrage geht an eine andere Rolle
-mit anderen Regeln als ein Werbetext.</p>
+<p>Über 70 vorbereitete Rollen, von Strategie über Recht, Handel, Immobilien und Marketing bis Technik und Wissenschaft. Jede hat eine eigene Arbeitsanweisung und eigene erlaubte Werkzeuge. Ab Werk ist nur ein kleiner Kern aktiv, das spart Kosten.</p>
+<p>Du kannst eigene Rollen anlegen, sie in einem Organigramm ordnen und in der Personalakte sehen, wie gut jede arbeitet.</p>
+<p><strong>Nutzen:</strong> Eine Rechtsfrage geht an eine andere Rolle mit anderen Regeln als ein Werbetext.</p>
 <h1 id="wissen-und-entscheidungen">Wissen und Entscheidungen</h1>
 <h2 id="recherche">Recherche</h2>
-<p>Das Research Lab sucht in mehreren Quellen, nennt Belege und
-speichert Ergebnisse als Dossier.</p>
+<p>Das Research Lab sucht in mehreren Quellen, nennt Belege und speichert Ergebnisse als Dossier.</p>
 <h2 id="beobachten">Beobachten</h2>
-<p>Der Internet-Watchdog prüft ausgewählte Quellen in festen Abständen.
-Aus einem Fund wird mit einem Klick eine Analyse, ein Beitrag oder eine
-Aufgabe.</p>
+<p>Der Internet-Watchdog prüft ausgewählte Quellen in festen Abständen. Aus einem Fund wird mit einem Klick eine Analyse, ein Beitrag oder eine Aufgabe.</p>
 <h2 id="eigene-unterlagen">Eigene Unterlagen</h2>
-<p>In der Zentralbibliothek stellst du Fragen an deine Notizen und
-Dokumente und bekommst die Fundstellen dazu.</p>
+<p>In der Zentralbibliothek stellst du Fragen an deine Notizen und Dokumente und bekommst die Fundstellen dazu.</p>
 <h2 id="beraten">Beraten</h2>
-<p>Im AI-Boardroom diskutieren mehrere Agenten eine Frage nach einer von
-82 Denkmethoden und fassen einen Beschluss. Im War-Room greifen drei
-Gegner deinen Entwurf an, bevor es andere tun.</p>
-<p><strong>Nutzen:</strong> Du siehst Einwände, bevor du
-entscheidest.</p>
+<p>Im AI-Boardroom diskutieren mehrere Agenten eine Frage nach einer von 82 Denkmethoden und fassen einen Beschluss. Im War-Room greifen drei Gegner deinen Entwurf an, bevor es andere tun.</p>
+<p><strong>Nutzen:</strong> Du siehst Einwände, bevor du entscheidest.</p>
 <figure>
-<img loading="lazy" src="../bilder/boardroom.webp" alt="AI-Boardroom" />
+<img loading="lazy" src="../../../de/handbuch/bilder/boardroom.webp" alt="AI-Boardroom" />
 <figcaption aria-hidden="true">AI-Boardroom</figcaption>
 </figure>
 <h1 id="kontrolle-und-sicherheit">Kontrolle und Sicherheit</h1>
 <h2 id="freigaben">Freigaben</h2>
-<p>Betragsgrenzen, Vier-Augen-Prinzip, Vertretung bei Abwesenheit und
-auf Wunsch Passkey (Fingerabdruck oder Sicherheitsschlüssel). E-Mails
-nach außen gehen erst nach deinem Ja.</p>
+<p>Betragsgrenzen, Vier-Augen-Prinzip, Vertretung bei Abwesenheit und auf Wunsch Passkey (Fingerabdruck oder Sicherheitsschlüssel). E-Mails nach außen gehen erst nach deinem Ja.</p>
 <h2 id="kosten">Kosten</h2>
-<p>Tagesbudget, Grenzen je Aufgabe und je Agent, Abbruch bei
-Endlosschleifen und eine Aufschlüsselung, wer wie viel verbraucht.</p>
+<p>Tagesbudget, Grenzen je Aufgabe und je Agent, Abbruch bei Endlosschleifen und eine Aufschlüsselung, wer wie viel verbraucht.</p>
 <h2 id="datenschutz">Datenschutz</h2>
-<p>Drei Stufen: alles erlaubt, sensible Inhalte nur mit lokalem Modell,
-oder gar keine Cloud-Modelle.</p>
+<p>Drei Stufen: alles erlaubt, sensible Inhalte nur mit lokalem Modell, oder gar keine Cloud-Modelle.</p>
 <h2 id="nachvollziehbarkeit">Nachvollziehbarkeit</h2>
-<p>Ein verkettetes Protokoll zeigt, wer was wann getan hat, und lässt
-nachträgliche Änderungen erkennen. Dazu Nachweise zu Risikostufen der
-Agenten.</p>
+<p>Ein verkettetes Protokoll zeigt, wer was wann getan hat, und lässt nachträgliche Änderungen erkennen. Dazu Nachweise zu Risikostufen der Agenten.</p>
 <figure>
-<img loading="lazy" src="../bilder/regeln.webp" alt="Regeln" />
+<img loading="lazy" src="../../../de/handbuch/bilder/regeln.webp" alt="Regeln" />
 <figcaption aria-hidden="true">Regeln</figcaption>
 </figure>
 <h1 id="anschließen-und-erweitern">Anschließen und erweitern</h1>
 <ul>
-<li><strong>Modelle:</strong> lokale und Cloud-Anbieter, auswählbar je
-Art der Aufgabe.</li>
-<li><strong>Plugins:</strong> Medien, Texterkennung, Entwicklung, Büro
-und mehr, einzeln zuschaltbar.</li>
-<li><strong>Nachrichten:</strong> E-Mail, Telegram und Webhooks, also
-Meldungen anderer Dienste.</li>
-<li><strong>MCP-Schnittstelle:</strong> ein Standard, über den Programme
-wie Claude oder Cursor Archon steuern können, mit Freigabe.</li>
-<li><strong>Unterwegs:</strong> Android-App und privater,
-verschlüsselter Zugriff vom Handy.</li>
+<li><strong>Modelle:</strong> lokale und Cloud-Anbieter, auswählbar je Art der Aufgabe.</li>
+<li><strong>Plugins:</strong> Medien, Texterkennung, Entwicklung, Büro und mehr, einzeln zuschaltbar.</li>
+<li><strong>Nachrichten:</strong> E-Mail, Telegram und Webhooks, also Meldungen anderer Dienste.</li>
+<li><strong>MCP-Schnittstelle:</strong> ein Standard, über den Programme wie Claude oder Cursor Archon steuern können, mit Freigabe.</li>
+<li><strong>Unterwegs:</strong> Android-App und privater, verschlüsselter Zugriff vom Handy.</li>
 </ul>
 <figure>
-<img loading="lazy" src="../bilder/plugins.webp" alt="Plugins" />
+<img loading="lazy" src="../../../de/handbuch/bilder/plugins.webp" alt="Plugins" />
 <figcaption aria-hidden="true">Plugins</figcaption>
 </figure>
 <h1 id="betrieb">Betrieb</h1>
 <ul>
 <li>Installation per Skript, Betrieb in Docker.</li>
-<li>Sicherungen, Probelauf der Wiederherstellung und Updates aus der
-Oberfläche.</li>
+<li>Sicherungen, Probelauf der Wiederherstellung und Updates aus der Oberfläche.</li>
 <li>Überwachung mit Protokollen, Kennzahlen und Alarmen.</li>
 <li>Mehrere Benutzer mit den Rollen Admin, Operator und Viewer.</li>
 </ul>
 <h1 id="was-man-wissen-sollte">Was man wissen sollte</h1>
 <ul>
-<li>Die Qualität der Ergebnisse hängt vom gewählten Modell ab. KI kann
-Falsches überzeugend formulieren.</li>
-<li>Viele Zusatzfunktionen brauchen eigene Zugänge bei anderen Diensten,
-teils kostenpflichtig.</li>
-<li>Der kaufmännische Bereich (ERP) ist ein früher Stand, ab Werk
-ausgeblendet und hier nicht beschrieben.</li>
-<li>Archon liefert Werkzeuge für Nachweise und Datenschutz. Ob ein
-Einsatz rechtlich genügt, muss im Einzelfall geprüft werden.</li>
+<li>Die Qualität der Ergebnisse hängt vom gewählten Modell ab. KI kann Falsches überzeugend formulieren.</li>
+<li>Viele Zusatzfunktionen brauchen eigene Zugänge bei anderen Diensten, teils kostenpflichtig.</li>
+<li>Der kaufmännische Bereich (ERP) ist ein früher Stand, ab Werk ausgeblendet und hier nicht beschrieben.</li>
+<li>Archon liefert Werkzeuge für Nachweise und Datenschutz. Ob ein Einsatz rechtlich genügt, muss im Einzelfall geprüft werden.</li>
 </ul>
-<h2>Weitere Handbücher</h2><ul><li><a href="../erste-schritte/">Erste Schritte</a></li><li><a href="../benutzerhandbuch/">Benutzerhandbuch</a></li><li><a href="../boardroom-methoden/">Boardroom-Methoden</a></li><li><a href="../technik-referenz/">Technik-Referenz</a></li></ul></div>
+<h2>Weitere Handbücher</h2><ul><li><a href="../../../de/handbuch/erste-schritte/">Erste Schritte</a></li><li><a href="../../../de/handbuch/benutzerhandbuch/">Benutzerhandbuch</a></li><li><a href="../../../de/handbuch/boardroom-methoden/">Boardroom-Methoden</a></li><li><a href="../../../de/handbuch/technik-referenz/">Technik-Referenz</a></li></ul></div>
   </div>
 </main>
 

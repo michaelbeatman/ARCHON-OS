@@ -8,8 +8,13 @@
 <meta name="author" content="Michael Keller (Michael Beatman)">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <link rel="canonical" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/user-guide/">
-<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/user-guide/">
 <link rel="alternate" hreflang="de" href="https://michaelbeatman.github.io/ARCHON-OS/de/handbuch/benutzerhandbuch/">
+<link rel="alternate" hreflang="en" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/user-guide/">
+<link rel="alternate" hreflang="es" href="https://michaelbeatman.github.io/ARCHON-OS/es/handbook/user-guide/">
+<link rel="alternate" hreflang="fr" href="https://michaelbeatman.github.io/ARCHON-OS/fr/handbook/user-guide/">
+<link rel="alternate" hreflang="it" href="https://michaelbeatman.github.io/ARCHON-OS/it/handbook/user-guide/">
+<link rel="alternate" hreflang="pt" href="https://michaelbeatman.github.io/ARCHON-OS/pt/handbook/user-guide/">
+<link rel="alternate" hreflang="nl" href="https://michaelbeatman.github.io/ARCHON-OS/nl/handbook/user-guide/">
 <link rel="alternate" hreflang="x-default" href="https://michaelbeatman.github.io/ARCHON-OS/handbook/user-guide/">
 <link rel="icon" type="image/webp" href="../../archon_hand.webp">
 <link rel="preload" href="../../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,7 +106,7 @@
   <div class="wrap">
     <a class="brand" href="../../"><img src="../../archon_hand.webp" width="36" height="36" alt="" decoding="async">Archon OS</a>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
-    <nav id="main-nav" aria-label="Main navigation"><a href="../../">Home</a><a href="../../architecture/">Architecture</a><a href="../../gdpr-zero-egress/">GDPR</a><a href="../../compare/">Compare</a><a href="../../boardroom-frameworks/">Methods</a><a href="../../specialists/">Specialists</a><a href="../../de/handbuch/benutzerhandbuch/" class="lang-switch">DE · Deutsch</a><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
+    <nav id="main-nav" aria-label="Main navigation"><a href="../../">Home</a><a href="../../architecture/">Architecture</a><a href="../../gdpr-zero-egress/">GDPR</a><a href="../../compare/">Compare</a><a href="../../boardroom-frameworks/">Methods</a><a href="../../specialists/">Specialists</a><select class="lang-switch" aria-label="Language" onchange="if(this.value)window.location.href=this.value"><option value="../../handbook/user-guide/" selected>EN · English</option><option value="../../de/handbuch/benutzerhandbuch/">DE · Deutsch</option><option value="../../es/handbook/user-guide/">ES · Español</option><option value="../../fr/handbook/user-guide/">FR · Français</option><option value="../../it/handbook/user-guide/">IT · Italiano</option><option value="../../nl/handbook/user-guide/">NL · Nederlands</option><option value="../../pt/handbook/user-guide/">PT · Português</option></select><button type="button" class="theme-btn" data-theme-toggle>Dark</button></nav>
   </div>
 </header>
 
@@ -118,71 +123,35 @@
   </section>
 
   <div class="wrap sub-body">
-    <div class="doc"><p class="version-note">Screenshots and some code comments are in German.</p><details class="doc-toc" open><summary>Contents</summary><ol><li><a href="#how-to-use-this-guide">How to use this guide</a></li><li><a href="#task-1-giving-a-job">Task 1: Giving a job</a></li><li><a href="#task-2-granting-approvals-and-setting-rules">Task 2: Granting
-approvals and setting rules</a></li><li><a href="#task-3-running-a-project">Task 3: Running a project</a></li><li><a href="#task-4-building-a-recurring-process">Task 4: Building a
-recurring process</a></li><li><a href="#task-5-researching-and-creating-a-dossier">Task 5: Researching
-and creating a dossier</a></li><li><a href="#task-6-preparing-a-decision">Task 6: Preparing a decision</a></li><li><a href="#task-7-limiting-costs">Task 7: Limiting costs</a></li><li><a href="#task-8-looking-up-what-happened">Task 8: Looking up what
-happened</a></li><li><a href="#part-2-all-areas">Part 2: All areas</a></li><li><a href="#help-with-problems">Help with problems</a></li><li><a href="#glossary">Glossary</a></li></ol></details><h1 id="how-to-use-this-guide">How to use this guide</h1>
-<p>Archon OS is a working environment in which several AI agents work
-for you. You say what you want to get out of it. The agents plan,
-research, write and check. At the points you define, they stop and ask
-you.</p>
-<p>This guide has two parts. <strong>Part 1</strong> explains eight
-things you want to do with Archon. Each set of instructions stands on
-its own: you can start with whichever you need right now. <strong>Part
-2</strong> goes through the menu from top to bottom, in case you want to
-know what a particular area can do.</p>
-<p>Installation is covered in <strong>Getting Started</strong>,
-technical matters in the <strong>Technical Reference</strong>, the
-thinking methods in <strong>Boardroom Methods</strong>.</p>
+    <div class="doc"><p class="version-note">Screenshots show the German interface.</p><details class="doc-toc" open><summary>Contents</summary><ol><li><a href="#how-to-use-this-guide">How to use this guide</a></li><li><a href="#task-1-giving-a-job">Task 1: Giving a job</a></li><li><a href="#task-2-granting-approvals-and-setting-rules">Task 2: Granting approvals and setting rules</a></li><li><a href="#task-3-running-a-project">Task 3: Running a project</a></li><li><a href="#task-4-building-a-recurring-process">Task 4: Building a recurring process</a></li><li><a href="#task-5-researching-and-creating-a-dossier">Task 5: Researching and creating a dossier</a></li><li><a href="#task-6-preparing-a-decision">Task 6: Preparing a decision</a></li><li><a href="#task-7-limiting-costs">Task 7: Limiting costs</a></li><li><a href="#task-8-looking-up-what-happened">Task 8: Looking up what happened</a></li><li><a href="#part-2-all-areas">Part 2: All areas</a></li><li><a href="#help-with-problems">Help with problems</a></li><li><a href="#glossary">Glossary</a></li></ol></details><h1 id="how-to-use-this-guide">How to use this guide</h1>
+<p>Archon OS is a working environment in which several AI agents work for you. You say what you want to get out of it. The agents plan, research, write and check. At the points you define, they stop and ask you.</p>
+<p>This guide has two parts. <strong>Part 1</strong> explains eight things you want to do with Archon. Each set of instructions stands on its own: you can start with whichever you need right now. <strong>Part 2</strong> goes through the menu from top to bottom, in case you want to know what a particular area can do.</p>
+<p>Installation is covered in <strong>Getting Started</strong>, technical matters in the <strong>Technical Reference</strong>, the thinking methods in <strong>Boardroom Methods</strong>.</p>
 <h2 id="how-archon-works">How Archon works</h2>
-<p>An <strong>agent</strong> is an AI employee with a fixed role, such
-as executive management, legal or marketing. Its work instructions are
-called the <strong>SOUL</strong>. It defines how the agent thinks, what
-it may do and where its limits are.</p>
-<p>An agent has no knowledge of its own that is automatically correct.
-It uses a <strong>language model</strong> that runs on your computer or
-with a provider. That model determines how good the results are and what
-they cost.</p>
-<p>A <strong>task</strong> is a job with a goal. It passes through fixed
-stages: To-do, In progress, Review, Done. If the agent needs an answer
-or permission, it is listed under “Waiting for you”.</p>
-<p>An <strong>approval</strong> is your consent. Without it, a sensitive
-step is not carried out, such as an outbound email or a larger
-expense.</p>
+<p>An <strong>agent</strong> is an AI employee with a fixed role, such as executive management, legal or marketing. Its work instructions are called the <strong>SOUL</strong>. It defines how the agent thinks, what it may do and where its limits are.</p>
+<p>An agent has no knowledge of its own that is automatically correct. It uses a <strong>language model</strong> that runs on your computer or with a provider. That model determines how good the results are and what they cost.</p>
+<p>A <strong>task</strong> is a job with a goal. It passes through fixed stages: To-do, In progress, Review, Done. If the agent needs an answer or permission, it is listed under “Waiting for you”.</p>
+<p>An <strong>approval</strong> is your consent. Without it, a sensitive step is not carried out, such as an outbound email or a larger expense.</p>
 <h2 id="what-you-have-to-do-yourself">What you have to do yourself</h2>
-<p>Archon takes work off your hands, but not responsibility. Three
-habits pay off: check once a day what is waiting for you. Read results
-before you pass them on, especially figures, names and legal questions.
-At the beginning, check the costs every week.</p>
+<p>Archon takes work off your hands, but not responsibility. Three habits pay off: check once a day what is waiting for you. Read results before you pass them on, especially figures, names and legal questions. At the beginning, check the costs every week.</p>
 <h1 id="task-1-giving-a-job">Task 1: Giving a job</h1>
-<p><strong>Goal:</strong> An agent does something for you, and you
-accept the result.</p>
-<p>A task is the right way when something finished should come out at
-the end: a comparison, a draft, a plan. For a short question use the
-chat (further below).</p>
+<p><strong>Goal:</strong> An agent does something for you, and you accept the result.</p>
+<p>A task is the right way when something finished should come out at the end: a comparison, a draft, a plan. For a short question use the chat (further below).</p>
 <h2 id="creating-the-task">Creating the task</h2>
-<p>Click <strong>New task</strong> on the home page or in the
-Kanban.</p>
+<p>Click <strong>New task</strong> on the home page or in the Kanban.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/aufgabe.webp" alt="The “New task” dialog" />
 <figcaption aria-hidden="true">The “New task” dialog</figcaption>
 </figure>
 <ol type="1">
-<li>Enter a <strong>title</strong>. Keep it short, so you recognize the
-task in a list.</li>
-<li>Under <strong>What should the result be?</strong> describe the
-outcome. Archon sets everything else itself.</li>
-<li><strong>Who does it?</strong> Leave “Automatic” or choose an
-agent.</li>
-<li>For sensitive jobs, turn on <strong>Approve before start</strong>.
-Work then only begins once you have agreed.</li>
+<li>Enter a <strong>title</strong>. Keep it short, so you recognize the task in a list.</li>
+<li>Under <strong>What should the result be?</strong> describe the outcome. Archon sets everything else itself.</li>
+<li><strong>Who does it?</strong> Leave “Automatic” or choose an agent.</li>
+<li>For sensitive jobs, turn on <strong>Approve before start</strong>. Work then only begins once you have agreed.</li>
 <li><strong>Create the task</strong>.</li>
 </ol>
 <h2 id="a-good-job-description">A good job description</h2>
-<p>The agent only knows what you write to it and what it finds itself.
-It doesn’t know what you “really” mean. Four details make the
-difference:</p>
+<p>The agent only knows what you write to it and what it finds itself. It doesn’t know what you “really” mean. Four details make the difference:</p>
 <ul>
 <li><strong>Goal:</strong> What do you need the result for?</li>
 <li><strong>Criteria:</strong> How do you judge whether it is good?</li>
@@ -203,62 +172,35 @@ difference:</p>
 <tbody>
 <tr class="odd">
 <td>Look at newsletters.</td>
-<td>Compare three newsletter providers by price, features and data
-protection. Result as a table with a short recommendation.</td>
+<td>Compare three newsletter providers by price, features and data protection. Result as a table with a short recommendation.</td>
 </tr>
 <tr class="even">
 <td>Make the website better.</td>
-<td>Suggest five changes to the home page, each with a reason and
-effort. Don’t implement anything yet.</td>
+<td>Suggest five changes to the home page, each with a reason and effort. Don’t implement anything yet.</td>
 </tr>
 <tr class="odd">
 <td>Write to the customer.</td>
-<td>Draft a friendly reminder about the open invoice, at most 80 words,
-in an informal tone. Do not send.</td>
+<td>Draft a friendly reminder about the open invoice, at most 80 words, in an informal tone. Do not send.</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="further-details">Further details</h2>
-<p><strong>Priority</strong> (Normal, High, Urgent) sets the order when
-several tasks are waiting. <strong>Due</strong> sets a deadline.
-<strong>Cost limit</strong> caps what this task may cost.</p>
-<p>With <strong>Attachment</strong> you include documents, such as three
-quotes as PDF. With <strong>Dictation</strong> you speak the job.
-<strong>Improve text</strong> turns your keywords into full sentences.
-Read the new text before you accept it.</p>
-<p>Under <strong>Advanced</strong> you find the model choice and the
-repetition, if the task should run regularly. Save frequent jobs with
-<strong>Save as template</strong> and bring them back with <strong>Load
-template</strong>.</p>
+<p><strong>Priority</strong> (Normal, High, Urgent) sets the order when several tasks are waiting. <strong>Due</strong> sets a deadline. <strong>Cost limit</strong> caps what this task may cost.</p>
+<p>With <strong>Attachment</strong> you include documents, such as three quotes as PDF. With <strong>Dictation</strong> you speak the job. <strong>Improve text</strong> turns your keywords into full sentences. Read the new text before you accept it.</p>
+<p>Under <strong>Advanced</strong> you find the model choice and the repetition, if the task should run regularly. Save frequent jobs with <strong>Save as template</strong> and bring them back with <strong>Load template</strong>.</p>
 <h2 id="accepting-the-result">Accepting the result</h2>
-<p>When the agent is finished, the task is in <strong>Review</strong>.
-Open the card, read the result and click <strong>Accept</strong>.</p>
-<p>If it doesn’t fit, say exactly what is missing. “For each provider,
-add where the data is stored” helps more than “Again”. Your instruction
-is added to the job, and the task restarts. You can also rate results:
-the agent remembers good ones as examples, and for bad ones Archon asks
-what was wrong and what would be right.</p>
+<p>When the agent is finished, the task is in <strong>Review</strong>. Open the card, read the result and click <strong>Accept</strong>.</p>
+<p>If it doesn’t fit, say exactly what is missing. “For each provider, add where the data is stored” helps more than “Again”. Your instruction is added to the job, and the task restarts. You can also rate results: the agent remembers good ones as examples, and for bad ones Archon asks what was wrong and what would be right.</p>
 <h2 id="quick-questions-in-the-chat">Quick questions in the chat</h2>
-<p>Open <strong>Operations</strong>, <strong>Master Chat</strong> tab,
-choose the agent at the top and start writing.</p>
+<p>Open <strong>Operations</strong>, <strong>Master Chat</strong> tab, choose the agent at the top and start writing.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/chat.webp" alt="Master Chat" />
 <figcaption aria-hidden="true">Master Chat</figcaption>
 </figure>
-<p>There are two modes: <strong>Direct</strong> is a conversation with
-this agent. <strong>Mission</strong> turns your message into a job that
-is planned and distributed among agents.</p>
-<p>With <strong>SOUL</strong> you determine how much of the agent’s work
-instructions is sent along: <strong>Standard</strong> is brief and
-cheap, <strong>Pro</strong> more detailed, <strong>Full</strong>
-complete and the most expensive. <strong>Compress</strong> summarizes a
-long conversation so that it costs less. With <strong>Prompt
-Studio</strong> you build a request from templates. Below the input
-field you see what the chat has cost so far.</p>
+<p>There are two modes: <strong>Direct</strong> is a conversation with this agent. <strong>Mission</strong> turns your message into a job that is planned and distributed among agents.</p>
+<p>With <strong>SOUL</strong> you determine how much of the agent’s work instructions is sent along: <strong>Standard</strong> is brief and cheap, <strong>Pro</strong> more detailed, <strong>Full</strong> complete and the most expensive. <strong>Compress</strong> summarizes a long conversation so that it costs less. With <strong>Prompt Studio</strong> you build a request from templates. Below the input field you see what the chat has cost so far.</p>
 <blockquote>
-<p>Good to know: If an agent behaves strangely,
-<strong>Quarantine</strong> silences it. It stays locked until you bring
-it back.</p>
+<p>Good to know: If an agent behaves strangely, <strong>Quarantine</strong> silences it. It stays locked until you bring it back.</p>
 </blockquote>
 <h2 id="examples-to-copy">Examples to copy</h2>
 <div class="table-wrap"><table>
@@ -275,40 +217,30 @@ it back.</p>
 <tbody>
 <tr class="odd">
 <td>Office</td>
-<td>Summarize the three attached quotes in a table: price, term, notice
-period. Mark anything unusual.</td>
+<td>Summarize the three attached quotes in a table: price, term, notice period. Mark anything unusual.</td>
 </tr>
 <tr class="even">
 <td>Marketing</td>
-<td>Draft three versions of the invitation to our trade fair booth, at
-most 80 words each. Send nothing.</td>
+<td>Draft three versions of the invitation to our trade fair booth, at most 80 words each. Send nothing.</td>
 </tr>
 <tr class="odd">
 <td>Research</td>
-<td>Which funding programs suit a craft business that invests in new
-machines? With sources and deadlines.</td>
+<td>Which funding programs suit a craft business that invests in new machines? With sources and deadlines.</td>
 </tr>
 <tr class="even">
 <td>Planning</td>
-<td>Create a schedule for the website relaunch by the end of March, with
-milestones and open questions for me.</td>
+<td>Create a schedule for the website relaunch by the end of March, with milestones and open questions for me.</td>
 </tr>
 <tr class="odd">
 <td>Customers</td>
-<td>Write a factual reply to the attached complaint. Promise nothing
-that costs money.</td>
+<td>Write a factual reply to the attached complaint. Promise nothing that costs money.</td>
 </tr>
 </tbody>
 </table></div>
-<h1 id="task-2-granting-approvals-and-setting-rules">Task 2: Granting
-approvals and setting rules</h1>
-<p><strong>Goal:</strong> Nothing important happens without you, and
-small stuff doesn’t hold you up.</p>
+<h1 id="task-2-granting-approvals-and-setting-rules">Task 2: Granting approvals and setting rules</h1>
+<p><strong>Goal:</strong> Nothing important happens without you, and small stuff doesn’t hold you up.</p>
 <h2 id="what-is-waiting-for-you">What is waiting for you</h2>
-<p><strong>Operations</strong>, <strong>Human Interaction</strong> tab,
-collects everything that needs you: approvals, questions, finished
-results and stuck tasks. The number on “Waiting” shows how much is open.
-A click shows the entry on the left and the details on the right.</p>
+<p><strong>Operations</strong>, <strong>Human Interaction</strong> tab, collects everything that needs you: approvals, questions, finished results and stuck tasks. The number on “Waiting” shows how much is open. A click shows the entry on the left and the details on the right.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/wartet.webp" alt="Human Interaction" />
 <figcaption aria-hidden="true">Human Interaction</figcaption>
@@ -316,23 +248,14 @@ A click shows the entry on the left and the details on the right.</p>
 <p>For an approval you have two options:</p>
 <ul>
 <li><strong>Approve:</strong> The agent continues.</li>
-<li><strong>Reject:</strong> Nothing happens. The agent is told and
-suggests something else. Briefly write why not. It reads that.</li>
+<li><strong>Reject:</strong> Nothing happens. The agent is told and suggests something else. Briefly write why not. It reads that.</li>
 </ul>
-<p>If you are unsure, ask a question instead of guessing. If the content
-has changed since it was displayed, Archon requires you to reload and
-check again. That way you never agree to something you haven’t seen.</p>
-<p>In the Kanban: dragging a waiting card into another column is not
-enough. Open the card and click “Approve” or “Reject” at the bottom.</p>
+<p>If you are unsure, ask a question instead of guessing. If the content has changed since it was displayed, Archon requires you to reload and check again. That way you never agree to something you haven’t seen.</p>
+<p>In the Kanban: dragging a waiting card into another column is not enough. Open the card and click “Approve” or “Reject” at the bottom.</p>
 <h2 id="substitute">Substitute</h2>
-<p>Under <strong>Autonomy &amp; Approvals</strong>,
-<strong>Approvals</strong> tab, the approvals are sorted into “Open” and
-“Done”. If you are away, choose another person under
-<strong>Substitute</strong>. They take over all open approvals,
-including the second review.</p>
+<p>Under <strong>Autonomy &amp; Approvals</strong>, <strong>Approvals</strong> tab, the approvals are sorted into “Open” and “Done”. If you are away, choose another person under <strong>Substitute</strong>. They take over all open approvals, including the second review.</p>
 <h2 id="setting-rules">Setting rules</h2>
-<p>The <strong>Rules</strong> tab holds the limits, sorted by money,
-email and security.</p>
+<p>The <strong>Rules</strong> tab holds the limits, sorted by money, email and security.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/regeln.webp" alt="Rules for approvals" />
 <figcaption aria-hidden="true">Rules for approvals</figcaption>
@@ -363,8 +286,7 @@ email and security.</p>
 </tr>
 <tr class="even">
 <td>Price increase without new approval</td>
-<td>How much an approved amount may rise, in percent and euros. The
-lower limit counts. 0 means: always ask</td>
+<td>How much an approved amount may rise, in percent and euros. The lower limit counts. 0 means: always ask</td>
 </tr>
 <tr class="odd">
 <td>Approve outbound emails</td>
@@ -376,22 +298,15 @@ lower limit counts. 0 means: always ask</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Example:</strong> You set €50 as the limit and €500 for the
-second person. An expense of €40 goes through, at €275 you are asked, at
-€900 two people must agree.</p>
-<p>Changes to money limits themselves need two approvals. Every change
-is recorded in the <strong>Log</strong> tab.</p>
+<p><strong>Example:</strong> You set €50 as the limit and €500 for the second person. An expense of €40 goes through, at €275 you are asked, at €900 two people must agree.</p>
+<p>Changes to money limits themselves need two approvals. Every change is recorded in the <strong>Log</strong> tab.</p>
 <blockquote>
-<p>Tip: Start strict. You can loosen things once you see that the
-results are right.</p>
+<p>Tip: Start strict. You can loosen things once you see that the results are right.</p>
 </blockquote>
-<h2 id="how-independent-the-agents-are">How independent the agents
-are</h2>
-<p>In the <strong>Autonomy</strong> tab you choose one of three
-levels:</p>
+<h2 id="how-independent-the-agents-are">How independent the agents are</h2>
+<p>In the <strong>Autonomy</strong> tab you choose one of three levels:</p>
 <ul>
-<li><strong>Cautious:</strong> asks more often and double-checks. Good
-for the beginning and for sensitive work.</li>
+<li><strong>Cautious:</strong> asks more often and double-checks. Good for the beginning and for sensitive work.</li>
 <li><strong>Balanced:</strong> the recommended setting.</li>
 <li><strong>Independent:</strong> asks only about important things.</li>
 </ul>
@@ -399,26 +314,12 @@ for the beginning and for sensitive work.</li>
 <img loading="lazy" src="../../de/handbuch/bilder/autonomie.webp" alt="Autonomy levels" />
 <figcaption aria-hidden="true">Autonomy levels</figcaption>
 </figure>
-<p>Below are the individual switches in groups: run stably (resolve
-stuck tasks, stop endless loops, repair errors), teamwork (reviewer and
-committee), speed and cost, memory, reliability, data protection and
-learning. A <strong>committee</strong> means: from a certain priority,
-several agents decide together. None of the three levels changes data
-protection and isolation.</p>
+<p>Below are the individual switches in groups: run stably (resolve stuck tasks, stop endless loops, repair errors), teamwork (reviewer and committee), speed and cost, memory, reliability, data protection and learning. A <strong>committee</strong> means: from a certain priority, several agents decide together. None of the three levels changes data protection and isolation.</p>
 <h2 id="extra-secure-the-passkey">Extra secure: the passkey</h2>
-<p>A <strong>passkey</strong> is a sign-in by fingerprint, face or
-security key. You can define which approvals require it. Rejecting
-always works without one. Approvals with a passkey cannot be granted via
-Telegram.</p>
-<p>You set it up under <strong>Settings</strong>, <strong>User</strong>:
-first register, then test, then make it mandatory. Each address under
-which you open Archon needs its own passkey. For this, open Archon via
-<code>http://localhost:8501</code> or an HTTPS address; it does not work
-with a plain IP address.</p>
-<h2 id="choosing-the-data-protection-level">Choosing the data protection
-level</h2>
-<p>Under <strong>Settings</strong>, <strong>Security</strong> you define
-what may leave your computer.</p>
+<p>A <strong>passkey</strong> is a sign-in by fingerprint, face or security key. You can define which approvals require it. Rejecting always works without one. Approvals with a passkey cannot be granted via Telegram.</p>
+<p>You set it up under <strong>Settings</strong>, <strong>User</strong>: first register, then test, then make it mandatory. Each address under which you open Archon needs its own passkey. For this, open Archon via <code>http://localhost:8501</code> or an HTTPS address; it does not work with a plain IP address.</p>
+<h2 id="choosing-the-data-protection-level">Choosing the data protection level</h2>
+<p>Under <strong>Settings</strong>, <strong>Security</strong> you define what may leave your computer.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/sicherheit.webp" alt="Settings, Security" />
 <figcaption aria-hidden="true">Settings, Security</figcaption>
@@ -454,41 +355,25 @@ what may leave your computer.</p>
 </tr>
 </tbody>
 </table></div>
-<p>The two stricter levels need a reachable <strong>local
-model</strong>, meaning one that runs on your computer or in your
-network. Without it, tasks with sensitive data stop. That is
-intentional: better to do nothing than to send data outside.</p>
+<p>The two stricter levels need a reachable <strong>local model</strong>, meaning one that runs on your computer or in your network. Without it, tasks with sensitive data stop. That is intentional: better to do nothing than to send data outside.</p>
 <h1 id="task-3-running-a-project">Task 3: Running a project</h1>
-<p><strong>Goal:</strong> Several tasks with a shared goal, folder and
-budget.</p>
-<p>A project is worthwhile as soon as more than a handful of tasks
-belong together, such as a trade fair appearance with booth concept,
-invitations and follow-up plan.</p>
+<p><strong>Goal:</strong> Several tasks with a shared goal, folder and budget.</p>
+<p>A project is worthwhile as soon as more than a handful of tasks belong together, such as a trade fair appearance with booth concept, invitations and follow-up plan.</p>
 <h2 id="creating-a-project">Creating a project</h2>
 <ol type="1">
-<li>Open <strong>Operations</strong>, <strong>Projects</strong>
-tab.</li>
+<li>Open <strong>Operations</strong>, <strong>Projects</strong> tab.</li>
 <li>Click <strong>New project</strong>.</li>
-<li>Enter title and goal and choose who leads it. Archon creates the
-folder.</li>
+<li>Enter title and goal and choose who leads it. Archon creates the folder.</li>
 </ol>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/projekte.webp" alt="Project overview" />
 <figcaption aria-hidden="true">Project overview</figcaption>
 </figure>
-<p>A good goal can be verified: “Quotes in one day instead of five”
-rather than “Improve quotes”.</p>
-<p>When you select a project, you see the lead, the project folder and
-these buttons on the right: <strong>In chat</strong> (talk to the lead),
-<strong>In Kanban</strong> (only this project’s tasks),
-<strong>Task</strong> (new task in the project), <strong>Files</strong>
-and <strong>Project sheet</strong>.</p>
-<p>Under <strong>Budget</strong> you set a limit per day and per month.
-<strong>Cost per result</strong> shows what finished work cost,
-estimated and actual.</p>
+<p>A good goal can be verified: “Quotes in one day instead of five” rather than “Improve quotes”.</p>
+<p>When you select a project, you see the lead, the project folder and these buttons on the right: <strong>In chat</strong> (talk to the lead), <strong>In Kanban</strong> (only this project’s tasks), <strong>Task</strong> (new task in the project), <strong>Files</strong> and <strong>Project sheet</strong>.</p>
+<p>Under <strong>Budget</strong> you set a limit per day and per month. <strong>Cost per result</strong> shows what finished work cost, estimated and actual.</p>
 <h2 id="reading-the-kanban">Reading the Kanban</h2>
-<p>Kanban is a board with columns. Each task is a card that moves from
-left to right.</p>
+<p>Kanban is a board with columns. Each task is a card that moves from left to right.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/kanban.webp" alt="Kanban" />
 <figcaption aria-hidden="true">Kanban</figcaption>
@@ -534,40 +419,23 @@ left to right.</p>
 </tr>
 </tbody>
 </table></div>
-<p>At the top you switch between <strong>Board</strong>,
-<strong>Gantt</strong> (timeline), <strong>Graph</strong> (which task
-depends on which) and <strong>Scrum</strong> (work in stages, called
-sprints, with goals and retrospective). <strong>Filter</strong> and
-search narrow things down, <strong>Archive</strong> shows old items.</p>
-<p>Tasks can depend on each other: one then starts by itself as soon as
-another is done. If a column has an upper limit and it is reached, move
-a card on first or raise the limit.</p>
+<p>At the top you switch between <strong>Board</strong>, <strong>Gantt</strong> (timeline), <strong>Graph</strong> (which task depends on which) and <strong>Scrum</strong> (work in stages, called sprints, with goals and retrospective). <strong>Filter</strong> and search narrow things down, <strong>Archive</strong> shows old items.</p>
+<p>Tasks can depend on each other: one then starts by itself as soon as another is done. If a column has an upper limit and it is reached, move a card on first or raise the limit.</p>
 <h2 id="appointments">Appointments</h2>
-<p>The <strong>Calendar</strong> tab shows appointments by day, week,
-month, year or as a list, plus Archon’s scheduled runs.</p>
+<p>The <strong>Calendar</strong> tab shows appointments by day, week, month, year or as a list, plus Archon’s scheduled runs.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/kalender.webp" alt="Calendar" />
 <figcaption aria-hidden="true">Calendar</figcaption>
 </figure>
 <ul>
-<li><strong>Quick entry:</strong> “Tomorrow 2 pm call 45 min” is
-enough.</li>
-<li><strong>Find free time:</strong> Archon suggests free slots between
-9 am and 6 pm.</li>
-<li><strong>Connected calendars:</strong> Link Google, Microsoft or a
-calendar address. Some are read-only; Archon then enters nothing there.
-You can also import an ICS file.</li>
-<li><strong>Booking pages:</strong> a page where others book free
-appointments with you. It is only reachable from outside if Archon
-itself is reachable from outside.</li>
+<li><strong>Quick entry:</strong> “Tomorrow 2 pm call 45 min” is enough.</li>
+<li><strong>Find free time:</strong> Archon suggests free slots between 9 am and 6 pm.</li>
+<li><strong>Connected calendars:</strong> Link Google, Microsoft or a calendar address. Some are read-only; Archon then enters nothing there. You can also import an ICS file.</li>
+<li><strong>Booking pages:</strong> a page where others book free appointments with you. It is only reachable from outside if Archon itself is reachable from outside.</li>
 </ul>
-<h1 id="task-4-building-a-recurring-process">Task 4: Building a
-recurring process</h1>
-<p><strong>Goal:</strong> Something that always runs the same way you
-start with one click or on a schedule.</p>
-<p>A <strong>workflow</strong> is a saved process made of stations. It
-is worthwhile when you need the same steps more than twice, such as a
-summary of industry news every Monday.</p>
+<h1 id="task-4-building-a-recurring-process">Task 4: Building a recurring process</h1>
+<p><strong>Goal:</strong> Something that always runs the same way you start with one click or on a schedule.</p>
+<p>A <strong>workflow</strong> is a saved process made of stations. It is worthwhile when you need the same steps more than twice, such as a summary of industry news every Monday.</p>
 <p>Open <strong>Operations</strong>, <strong>Workflows</strong> tab.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/workflows.webp" alt="The workflow editor" />
@@ -575,18 +443,11 @@ summary of industry news every Monday.</p>
 </figure>
 <h2 id="building-a-process">Building a process</h2>
 <ol type="1">
-<li>Start under <strong>Templates</strong> with a ready-made process or
-with <strong>New</strong>. A changed template is saved as your version,
-the original remains.</li>
-<li>Drag building blocks onto the canvas and connect them in the order
-they should run.</li>
-<li>Click a station and configure it on the right: job, prohibitions and
-what should be there at the end.</li>
-<li>With <strong>Questions before start</strong> the process asks for
-details, for example the topic. In the stations you insert them using
-the short code in double braces, such as <code>{{topic}}</code>.</li>
-<li>Under <strong>Costs at most</strong> you set what one run may cost.
-An empty field means €1. If the amount is reached, the run stops.</li>
+<li>Start under <strong>Templates</strong> with a ready-made process or with <strong>New</strong>. A changed template is saved as your version, the original remains.</li>
+<li>Drag building blocks onto the canvas and connect them in the order they should run.</li>
+<li>Click a station and configure it on the right: job, prohibitions and what should be there at the end.</li>
+<li>With <strong>Questions before start</strong> the process asks for details, for example the topic. In the stations you insert them using the short code in double braces, such as <code>{{topic}}</code>.</li>
+<li>Under <strong>Costs at most</strong> you set what one run may cost. An empty field means €1. If the amount is reached, the run stops.</li>
 <li><strong>Save</strong>, then <strong>Start</strong>.</li>
 </ol>
 <div class="table-wrap"><table>
@@ -619,62 +480,36 @@ An empty field means €1. If the amount is reached, the run stops.</li>
 </tr>
 </tbody>
 </table></div>
-<p>Other groups provide building blocks for music, video, images,
-documents and publishing. The results of the earlier stations arrive
-automatically at the next one.</p>
-<p><strong>Example “Monday briefing”:</strong> Research Lab finds the
-most important news of the week, an agent summarizes it on one page, an
-approval station shows you the draft, and only then does it go to the
-team.</p>
+<p>Other groups provide building blocks for music, video, images, documents and publishing. The results of the earlier stations arrive automatically at the next one.</p>
+<p><strong>Example “Monday briefing”:</strong> Research Lab finds the most important news of the week, an agent summarizes it on one page, an approval station shows you the draft, and only then does it go to the team.</p>
 <h2 id="running-and-checking">Running and checking</h2>
-<p>Under <strong>Runs</strong> you see every step of an execution. If a
-run breaks off, you can resume it; completed steps do not run again.</p>
-<p>Under <strong>Schedules</strong> you set regular starts, such as
-every Monday. You can specify that you are asked before every start,
-that a start is skipped while the last run is still waiting, or that the
-schedule switches itself off after an error.</p>
+<p>Under <strong>Runs</strong> you see every step of an execution. If a run breaks off, you can resume it; completed steps do not run again.</p>
+<p>Under <strong>Schedules</strong> you set regular starts, such as every Monday. You can specify that you are asked before every start, that a start is skipped while the last run is still waiting, or that the schedule switches itself off after an error.</p>
 <blockquote>
-<p>Tip: Put an <strong>approval</strong> before every step that
-publishes something, sends something or costs money.</p>
+<p>Tip: Put an <strong>approval</strong> before every step that publishes something, sends something or costs money.</p>
 </blockquote>
 <h2 id="n8n-for-fixed-interfaces">n8n for fixed interfaces</h2>
-<p><strong>n8n</strong> is a standalone tool for processes without AI,
-such as writing new form submissions into a table. It is embedded in
-Archon (<strong>n8n automation</strong> tab). <strong>Open in new
-tab</strong> gives you the full screen.</p>
+<p><strong>n8n</strong> is a standalone tool for processes without AI, such as writing new form submissions into a table. It is embedded in Archon (<strong>n8n automation</strong> tab). <strong>Open in new tab</strong> gives you the full screen.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/n8n.webp" alt="n8n in Archon" />
 <figcaption aria-hidden="true">n8n in Archon</figcaption>
 </figure>
-<p>Rule of thumb: if something has to be understood or written, use a
-workflow. If only data has to move from one service to another, use
-n8n.</p>
+<p>Rule of thumb: if something has to be understood or written, use a workflow. If only data has to move from one service to another, use n8n.</p>
 <h2 id="reacting-to-events">Reacting to events</h2>
-<p>Under <strong>Telemetry &amp; Logs</strong>, <strong>Events</strong>
-tab, you see what has happened, for example a calendar appointment, and
-whether a process is attached to it. <strong>Create a process for
-this</strong> links the two. If an event says “no process”, that is not
-an error.</p>
-<h1 id="task-5-researching-and-creating-a-dossier">Task 5: Researching
-and creating a dossier</h1>
-<p><strong>Goal:</strong> An answer with sources that you can find
-again.</p>
-<p>A chat answers from the model’s memory, and that can be outdated or
-made up. The Research Lab searches the web and states where a claim
-comes from.</p>
+<p>Under <strong>Telemetry &amp; Logs</strong>, <strong>Events</strong> tab, you see what has happened, for example a calendar appointment, and whether a process is attached to it. <strong>Create a process for this</strong> links the two. If an event says “no process”, that is not an error.</p>
+<h1 id="task-5-researching-and-creating-a-dossier">Task 5: Researching and creating a dossier</h1>
+<p><strong>Goal:</strong> An answer with sources that you can find again.</p>
+<p>A chat answers from the model’s memory, and that can be outdated or made up. The Research Lab searches the web and states where a claim comes from.</p>
 <p>Open <strong>Research Lab</strong>, <strong>Lab</strong> tab.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/research.webp" alt="Research Lab" />
 <figcaption aria-hidden="true">Research Lab</figcaption>
 </figure>
 <ol type="1">
-<li>Under <strong>What do you want to know?</strong> write your
-question. The more precise, the better: place, year, industry,
-amount.</li>
+<li>Under <strong>What do you want to know?</strong> write your question. The more precise, the better: place, year, industry, amount.</li>
 <li>Choose the thoroughness.</li>
 <li>Choose who does the research.</li>
-<li><strong>Start research</strong>. You see step by step what is
-happening.</li>
+<li><strong>Start research</strong>. You see step by step what is happening.</li>
 </ol>
 <div class="table-wrap"><table>
 <thead>
@@ -707,39 +542,25 @@ happening.</li>
 </tr>
 </tbody>
 </table></div>
-<p>Every successful research run is then found under
-<strong>Dossiers</strong>. A <strong>dossier</strong> is the saved
-result with its sources.</p>
-<p>In the <strong>Sources</strong> tab you see which search engines are
-ready and which are missing a key, plus a list of vetted sources with a
-rating, such as official or established.</p>
+<p>Every successful research run is then found under <strong>Dossiers</strong>. A <strong>dossier</strong> is the saved result with its sources.</p>
+<p>In the <strong>Sources</strong> tab you see which search engines are ready and which are missing a key, plus a list of vetted sources with a rating, such as official or established.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/quellen.webp" alt="Search sources" />
 <figcaption aria-hidden="true">Search sources</figcaption>
 </figure>
 <h2 id="having-the-web-monitored">Having the web monitored</h2>
-<p>The <strong>Internet watchdog</strong> checks sources at fixed
-intervals, so you don’t have to search yourself.</p>
+<p>The <strong>Internet watchdog</strong> checks sources at fixed intervals, so you don’t have to search yourself.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/radar.webp" alt="Internet watchdog" />
 <figcaption aria-hidden="true">Internet watchdog</figcaption>
 </figure>
-<p>In the <strong>Radar</strong> you pick a finding and decide what
-should become of it: post, analysis, task, use case, into the
-<strong>Basket</strong> or not interested. In the basket you combine
-several findings and have them worked out together.</p>
-<p>Other tabs: <strong>Free tier</strong> (free offers from model
-providers), <strong>YouTube</strong> (trends and watched channels; for
-trends you need a YouTube key), <strong>Market</strong> (prices for
-reading only, Archon does not trade), <strong>Sources</strong> and
-<strong>Options</strong> (what is checked how often and which keywords
-raise an alert).</p>
+<p>In the <strong>Radar</strong> you pick a finding and decide what should become of it: post, analysis, task, use case, into the <strong>Basket</strong> or not interested. In the basket you combine several findings and have them worked out together.</p>
+<p>Other tabs: <strong>Free tier</strong> (free offers from model providers), <strong>YouTube</strong> (trends and watched channels; for trends you need a YouTube key), <strong>Market</strong> (prices for reading only, Archon does not trade), <strong>Sources</strong> and <strong>Options</strong> (what is checked how often and which keywords raise an alert).</p>
 <h2 id="asking-your-own-documents">Asking your own documents</h2>
 <p>The <strong>Central Library</strong> is your own reference work.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/fragen.webp" alt="Questions to your own documents" />
-<figcaption aria-hidden="true">Questions to your own
-documents</figcaption>
+<figcaption aria-hidden="true">Questions to your own documents</figcaption>
 </figure>
 <div class="table-wrap"><table>
 <colgroup>
@@ -755,8 +576,7 @@ documents</figcaption>
 <tbody>
 <tr class="odd">
 <td>Notes</td>
-<td>Your text notes in the Obsidian folder (Obsidian is a note-taking
-program)</td>
+<td>Your text notes in the Obsidian folder (Obsidian is a note-taking program)</td>
 </tr>
 <tr class="even">
 <td>Ask</td>
@@ -772,104 +592,61 @@ program)</td>
 </tr>
 </tbody>
 </table></div>
-<p>Below the input field you see which model the passages go to. If it
-is a cloud model and your documents are confidential, set the data
-protection level first.</p>
-<p>In the <strong>Memory</strong> tab you can turn the latest chats into
-a daily note and delete outdated entries. Deleting cannot be undone, so
-Archon shows a preview first.</p>
+<p>Below the input field you see which model the passages go to. If it is a cloud model and your documents are confidential, set the data protection level first.</p>
+<p>In the <strong>Memory</strong> tab you can turn the latest chats into a daily note and delete outdated entries. Deleting cannot be undone, so Archon shows a preview first.</p>
 <h2 id="a-typical-sequence">A typical sequence</h2>
 <ol type="1">
 <li>Ask a question in the Research Lab; the dossier is saved.</li>
-<li>Open two or three sources and check whether they really say what is
-claimed.</li>
-<li>Assign open points as a new task or discuss them in the
-Boardroom.</li>
+<li>Open two or three sources and check whether they really say what is claimed.</li>
+<li>Assign open points as a new task or discuss them in the Boardroom.</li>
 </ol>
 <blockquote>
-<p>Important: even an answer with sources can be wrong. Check figures,
-deadlines and legal questions before you pass them on.</p>
+<p>Important: even an answer with sources can be wrong. Check figures, deadlines and legal questions before you pass them on.</p>
 </blockquote>
 <h1 id="task-6-preparing-a-decision">Task 6: Preparing a decision</h1>
-<p><strong>Goal:</strong> Several agents examine a question, and you get
-a resolution.</p>
-<p>The <strong>AI Boardroom</strong> is an advisory round of agents. It
-is worthwhile for questions with pros and cons, such as “Rent or buy?”.
-For factual questions with a clear answer it is too expensive.</p>
+<p><strong>Goal:</strong> Several agents examine a question, and you get a resolution.</p>
+<p>The <strong>AI Boardroom</strong> is an advisory round of agents. It is worthwhile for questions with pros and cons, such as “Rent or buy?”. For factual questions with a clear answer it is too expensive.</p>
 <p>Open <strong>AI Boardroom</strong>, <strong>Debate</strong> tab.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/boardroom.webp" alt="AI Boardroom" />
 <figcaption aria-hidden="true">AI Boardroom</figcaption>
 </figure>
 <ol type="1">
-<li>Under <strong>What is it about?</strong> describe the question, with
-figures and conditions. Attach documents with <strong>File</strong> (up
-to 25 MB).</li>
-<li>Check <strong>who is at the table</strong>. The first person chairs.
-<strong>Add seat</strong> enlarges the round.</li>
-<li>Leave the <strong>method</strong> on “Choose automatically” or pick
-one yourself. All 82 are explained in the document <strong>Boardroom
-Methods</strong>.</li>
-<li>Choose how thorough: <strong>Frugal</strong>,
-<strong>Cheap</strong>, <strong>Balanced</strong> or
-<strong>Thorough</strong>. More rounds cost more.</li>
+<li>Under <strong>What is it about?</strong> describe the question, with figures and conditions. Attach documents with <strong>File</strong> (up to 25 MB).</li>
+<li>Check <strong>who is at the table</strong>. The first person chairs. <strong>Add seat</strong> enlarges the round.</li>
+<li>Leave the <strong>method</strong> on “Choose automatically” or pick one yourself. All 82 are explained in the document <strong>Boardroom Methods</strong>.</li>
+<li>Choose how thorough: <strong>Frugal</strong>, <strong>Cheap</strong>, <strong>Balanced</strong> or <strong>Thorough</strong>. More rounds cost more.</li>
 <li>Start the debate.</li>
 </ol>
-<p><strong>Example:</strong> “Should our painting business with five
-people lease a second van or buy a used one? Budget €600 a month, 15,000
-km a year.” At the table: executive management, finance, someone from
-operations.</p>
-<p>You find completed rounds under <strong>Resolutions</strong>.
-<strong>Stop all</strong> aborts every running debate, including those
-in other windows.</p>
-<h2 id="viewing-and-adjusting-methods">Viewing and adjusting
-methods</h2>
-<p>In the <strong>Methods</strong> tab all procedures are sorted into
-nine groups. You can read, change and save them. <strong>Reset</strong>
-restores the delivered state.</p>
+<p><strong>Example:</strong> “Should our painting business with five people lease a second van or buy a used one? Budget €600 a month, 15,000 km a year.” At the table: executive management, finance, someone from operations.</p>
+<p>You find completed rounds under <strong>Resolutions</strong>. <strong>Stop all</strong> aborts every running debate, including those in other windows.</p>
+<h2 id="viewing-and-adjusting-methods">Viewing and adjusting methods</h2>
+<p>In the <strong>Methods</strong> tab all procedures are sorted into nine groups. You can read, change and save them. <strong>Reset</strong> restores the delivered state.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/methoden.webp" alt="Boardroom methods" />
 <figcaption aria-hidden="true">Boardroom methods</figcaption>
 </figure>
-<h2 id="having-your-own-draft-attacked">Having your own draft
-attacked</h2>
-<p>In the <strong>War Room</strong>, three opponents test your draft: a
-major customer, an attacker and a data protection auditor. Enter topic
-and draft and start the review. If the risk is high, the draft waits for
-your approval.</p>
+<h2 id="having-your-own-draft-attacked">Having your own draft attacked</h2>
+<p>In the <strong>War Room</strong>, three opponents test your draft: a major customer, an attacker and a data protection auditor. Enter topic and draft and start the review. If the risk is high, the draft waits for your approval.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/warroom.webp" alt="War Room" />
 <figcaption aria-hidden="true">War Room</figcaption>
 </figure>
-<p>Use this before you send out a quote, new contract terms or a public
-announcement.</p>
-<h2 id="trading-desk-and-vc-simulation">Trading Desk and VC
-simulation</h2>
-<p>The <strong>Trading Desk</strong> analyzes securities questions on
-paper only: nothing is traded. No live price source is connected, and
-every figure in the result is an estimate by the model. The <strong>VC
-simulation</strong> plays an investor who critically examines your
-business idea and asks tough questions.</p>
+<p>Use this before you send out a quote, new contract terms or a public announcement.</p>
+<h2 id="trading-desk-and-vc-simulation">Trading Desk and VC simulation</h2>
+<p>The <strong>Trading Desk</strong> analyzes securities questions on paper only: nothing is traded. No live price source is connected, and every figure in the result is an estimate by the model. The <strong>VC simulation</strong> plays an investor who critically examines your business idea and asks tough questions.</p>
 <blockquote>
-<p>Important: a resolution is preparation. Responsibility for the
-decision stays with you. Results on finance or the stock market are not
-investment advice.</p>
+<p>Important: a resolution is preparation. Responsibility for the decision stays with you. Results on finance or the stock market are not investment advice.</p>
 </blockquote>
 <h1 id="task-7-limiting-costs">Task 7: Limiting costs</h1>
 <p><strong>Goal:</strong> No surprise on the bill.</p>
-<p>Providers bill by <strong>tokens</strong>. A token is a piece of a
-word; a German sentence has roughly 20 to 30 of them. You pay for
-everything that goes to the model and everything that comes back. Long
-conversations, large attachments and many rounds therefore cost
-more.</p>
+<p>Providers bill by <strong>tokens</strong>. A token is a piece of a word; a German sentence has roughly 20 to 30 of them. You pay for everything that goes to the model and everything that comes back. Long conversations, large attachments and many rounds therefore cost more.</p>
 <p>Open <strong>Token Guard</strong>.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/verbrauch.webp" alt="Usage" />
 <figcaption aria-hidden="true">Usage</figcaption>
 </figure>
-<p><strong>Usage</strong> shows costs and tokens for today, 7 days, 30
-days or in total, broken down by agents, models and sessions. That way
-you find who uses the most.</p>
+<p><strong>Usage</strong> shows costs and tokens for today, 7 days, 30 days or in total, broken down by agents, models and sessions. That way you find who uses the most.</p>
 <h2 id="setting-limits">Setting limits</h2>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/grenzen.webp" alt="Limits" />
@@ -914,36 +691,25 @@ you find who uses the most.</p>
 </tbody>
 </table></div>
 <h2 id="budget-per-agent">Budget per agent</h2>
-<p>In the <strong>Budgets</strong> tab every agent has its own limit for
-tokens and money, per day and per month. You can sort by usage or limit
-and change many at once with <strong>Limit for several</strong>. From 80
-percent there is a warning, and at the limit work pauses. A limit of €0
-means: this agent does not work.</p>
+<p>In the <strong>Budgets</strong> tab every agent has its own limit for tokens and money, per day and per month. You can sort by usage or limit and change many at once with <strong>Limit for several</strong>. From 80 percent there is a warning, and at the limit work pauses. A limit of €0 means: this agent does not work.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/budgets.webp" alt="Budgets per agent" />
 <figcaption aria-hidden="true">Budgets per agent</figcaption>
 </figure>
 <h2 id="guard-add-ons">Guard add-ons</h2>
-<p>In the <strong>Modules</strong> tab you switch protective functions
-on and off, such as cost monitoring and a check that intercepts
-dangerous commands before they run.</p>
+<p>In the <strong>Modules</strong> tab you switch protective functions on and off, such as cost monitoring and a check that intercepts dangerous commands before they run.</p>
 <h2 id="how-to-save-money">How to save money</h2>
 <ul>
-<li>Give simple work to a cheap or local model (Settings, <strong>Models
-&amp; Access</strong>).</li>
-<li>Start short: working style “Short” or “Normal”, SOUL level
-“Standard”.</li>
+<li>Give simple work to a cheap or local model (Settings, <strong>Models &amp; Access</strong>).</li>
+<li>Start short: working style “Short” or “Normal”, SOUL level “Standard”.</li>
 <li>New topic, new chat.</li>
 <li>Boardroom only for real decisions.</li>
 </ul>
 <blockquote>
-<p>Tip: Set a small daily budget to begin with and adjust it after a
-week.</p>
+<p>Tip: Set a small daily budget to begin with and adjust it after a week.</p>
 </blockquote>
-<h1 id="task-8-looking-up-what-happened">Task 8: Looking up what
-happened</h1>
-<p><strong>Goal:</strong> Find errors and be able to prove who did what
-and when.</p>
+<h1 id="task-8-looking-up-what-happened">Task 8: Looking up what happened</h1>
+<p><strong>Goal:</strong> Find errors and be able to prove who did what and when.</p>
 <p>Open <strong>Telemetry &amp; Logs</strong>.</p>
 <div class="table-wrap"><table>
 <colgroup>
@@ -959,13 +725,11 @@ and when.</p>
 <tbody>
 <tr class="odd">
 <td>Logs</td>
-<td>What services and agents are doing right now, filterable by errors
-and warnings</td>
+<td>What services and agents are doing right now, filterable by errors and warnings</td>
 </tr>
 <tr class="even">
 <td>Audit</td>
-<td>All important steps, continuously chained, with export as CSV or
-JSON</td>
+<td>All important steps, continuously chained, with export as CSV or JSON</td>
 </tr>
 <tr class="odd">
 <td>Events</td>
@@ -980,52 +744,35 @@ JSON</td>
 <h2 id="an-error-step-by-step">An error, step by step</h2>
 <ol type="1">
 <li>Open the stuck task and read the message in it.</li>
-<li>Go to <strong>Logs</strong>, choose the agent or service and filter
-by “Error”.</li>
-<li>If you don’t understand a line, have it explained: Archon summarizes
-in two simple sentences what it means.</li>
+<li>Go to <strong>Logs</strong>, choose the agent or service and filter by “Error”.</li>
+<li>If you don’t understand a line, have it explained: Archon summarizes in two simple sentences what it means.</li>
 <li>Fix the cause and restart the task.</li>
 </ol>
 <h2 id="the-audit-log">The audit log</h2>
-<p>Each entry contains a checksum of the previous one. If something is
-changed or deleted afterwards, the chain no longer matches.</p>
+<p>Each entry contains a checksum of the previous one. If something is changed or deleted afterwards, the chain no longer matches.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/audit.webp" alt="Audit log" />
 <figcaption aria-hidden="true">Audit log</figcaption>
 </figure>
-<p>With <strong>Check now</strong> you verify that the chain is intact.
-If Archon reports “Chain damaged”, don’t change anything in the log and
-find the cause. It can also be harmless, for example a changed log
-key.</p>
+<p>With <strong>Check now</strong> you verify that the chain is intact. If Archon reports “Chain damaged”, don’t change anything in the log and find the cause. It can also be harmless, for example a changed log key.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/ereignisse.webp" alt="Events" />
 <figcaption aria-hidden="true">Events</figcaption>
 </figure>
 <h2 id="records-for-audits">Records for audits</h2>
-<p>Under <strong>Autonomy &amp; Approvals</strong>,
-<strong>Records</strong> tab, you find the agents by risk level, the
-training courses and a procedural documentation as PDF. Archon
-cautiously classifies roles in areas such as law, finance or medicine as
-“high risk”; there every important decision needs your consent. Under
-the EU AI Act, a responsible person with AI knowledge must be registered
-for this. These documents help with an audit but do not replace legal
-advice.</p>
+<p>Under <strong>Autonomy &amp; Approvals</strong>, <strong>Records</strong> tab, you find the agents by risk level, the training courses and a procedural documentation as PDF. Archon cautiously classifies roles in areas such as law, finance or medicine as “high risk”; there every important decision needs your consent. Under the EU AI Act, a responsible person with AI knowledge must be registered for this. These documents help with an audit but do not replace legal advice.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/nachweise.webp" alt="Records" />
 <figcaption aria-hidden="true">Records</figcaption>
 </figure>
 <h1 id="part-2-all-areas">Part 2: All areas</h1>
 <h2 id="dashboard-mission-control">Dashboard (Mission Control)</h2>
-<p>The home page answers three questions at a glance: Is anything
-waiting for me? What is running right now? What does it cost? It also
-shows token usage over time, the latest events and the state of the
-services. From here you get started with <strong>New task</strong>.</p>
+<p>The home page answers three questions at a glance: Is anything waiting for me? What is running right now? What does it cost? It also shows token usage over time, the latest events and the state of the services. From here you get started with <strong>New task</strong>.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/dashboard.webp" alt="Mission Control" />
 <figcaption aria-hidden="true">Mission Control</figcaption>
 </figure>
-<p>With <strong>Ctrl + K</strong> you search for areas, agents and
-functions from anywhere.</p>
+<p>With <strong>Ctrl + K</strong> you search for areas, agents and functions from anywhere.</p>
 <h2 id="operations">Operations</h2>
 <p>The area for daily work.</p>
 <div class="table-wrap"><table>
@@ -1042,8 +789,7 @@ functions from anywhere.</p>
 <tbody>
 <tr class="odd">
 <td>Human Interaction</td>
-<td>Everything waiting for you, plus topic suggestions and completed
-items</td>
+<td>Everything waiting for you, plus topic suggestions and completed items</td>
 </tr>
 <tr class="even">
 <td>Projects</td>
@@ -1076,41 +822,25 @@ items</td>
 </tbody>
 </table></div>
 <h3 id="organization">Organization</h3>
-<p>Here you define who reports to whom. An agent with subordinates can
-pass work on. You start with a ready-made arrangement or one of the
-standard teams, draw connections yourself and save your own
-arrangements. A click on a person shows team, tasks and costs; next to
-that you set budgets.</p>
+<p>Here you define who reports to whom. An agent with subordinates can pass work on. You start with a ready-made arrangement or one of the standard teams, draw connections yourself and save your own arrangements. A click on a person shows team, tasks and costs; next to that you set budgets.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/organisation.webp" alt="Organization" />
 <figcaption aria-hidden="true">Organization</figcaption>
 </figure>
 <h2 id="inbox">Inbox</h2>
-<p>The inbox is the shared mailbox: messages from
-<strong>webhooks</strong> (notifications that other services send
-automatically), internal notifications, <strong>email</strong>,
-<strong>messenger</strong> and <strong>approvals</strong>.</p>
+<p>The inbox is the shared mailbox: messages from <strong>webhooks</strong> (notifications that other services send automatically), internal notifications, <strong>email</strong>, <strong>messenger</strong> and <strong>approvals</strong>.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/eingang.webp" alt="Inbox" />
 <figcaption aria-hidden="true">Inbox</figcaption>
 </figure>
-<p>Select a message to read it. You can turn it into a task, clarify it
-in the chat or mark it as done. Labels such as “Immediately” or “Review”
-keep order, and the <strong>Bulletin board</strong> keeps important
-things at the top.</p>
-<p><strong>Watch folder:</strong> You name a folder, and Archon creates
-a task for every new file, for example for every scanned letter.</p>
-<p>You set up email in the settings. Draft replies are only sent once
-you approve them.</p>
+<p>Select a message to read it. You can turn it into a task, clarify it in the chat or mark it as done. Labels such as “Immediately” or “Review” keep order, and the <strong>Bulletin board</strong> keeps important things at the top.</p>
+<p><strong>Watch folder:</strong> You name a folder, and Archon creates a task for every new file, for example for every scanned letter.</p>
+<p>You set up email in the settings. Draft replies are only sent once you approve them.</p>
 <blockquote>
-<p>Good to know: content from outside can contain hidden commands to the
-AI. Archon checks incoming items for this. Still treat unexpected
-requests in messages with suspicion.</p>
+<p>Good to know: content from outside can contain hidden commands to the AI. Archon checks incoming items for this. Still treat unexpected requests in messages with suspicion.</p>
 </blockquote>
 <h2 id="agent-cadre">Agent cadre</h2>
-<p>All agents, by specialist area. Out of the box only a small part is
-active, the rest are paused. A paused agent accepts no tasks.
-<strong>Enable</strong> makes it ready for use.</p>
+<p>All agents, by specialist area. Out of the box only a small part is active, the rest are paused. A paused agent accepts no tasks. <strong>Enable</strong> makes it ready for use.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/kader.webp" alt="Agent cadre" />
 <figcaption aria-hidden="true">Agent cadre</figcaption>
@@ -1162,76 +892,46 @@ active, the rest are paused. A paused agent accepts no tasks.
 <img loading="lazy" src="../../de/handbuch/bilder/personalakte.webp" alt="Personnel file" />
 <figcaption aria-hidden="true">Personnel file</figcaption>
 </figure>
-<p>The file shows what an agent has done: completion rate, share without
-rework, duration, tokens, costs and feedback. This tells you whom you
-can give difficult tasks.</p>
+<p>The file shows what an agent has done: completion rate, share without rework, duration, tokens, costs and feedback. This tells you whom you can give difficult tasks.</p>
 <h3 id="soul-and-skills">SOUL and skills</h3>
-<p>The <strong>SOUL</strong> states who the agent is and how it works. A
-“Limits” line is mandatory; without it Archon does not save. Under
-<strong>Skills</strong> you define what it may use, such as web search
-or files.</p>
+<p>The <strong>SOUL</strong> states who the agent is and how it works. A “Limits” line is mandatory; without it Archon does not save. Under <strong>Skills</strong> you define what it may use, such as web search or files.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/faehigkeiten.webp" alt="Skills" />
 <figcaption aria-hidden="true">Skills</figcaption>
 </figure>
-<p>Only give what the role needs: fewer tools mean less risk and lower
-costs. If you change a <strong>skill</strong> (a saved instruction), it
-applies to all agents that use it.</p>
+<p>Only give what the role needs: fewer tools mean less risk and lower costs. If you change a <strong>skill</strong> (a saved instruction), it applies to all agents that use it.</p>
 <h3 id="your-own-agents">Your own agents</h3>
-<p><strong>New profile</strong> creates your own agent: name, person,
-specialist area and model are required. You find templates in the
-<strong>Marketplace</strong>. System profiles such as “Default” cannot
-be deleted. Deleting other profiles needs an additional confirmation via
-Telegram; until then nothing happens.</p>
+<p><strong>New profile</strong> creates your own agent: name, person, specialist area and model are required. You find templates in the <strong>Marketplace</strong>. System profiles such as “Default” cannot be deleted. Deleting other profiles needs an additional confirmation via Telegram; until then nothing happens.</p>
 <h2 id="showroom">Showroom</h2>
-<p>Here you find what the agents deliver: <strong>Explorer</strong> (all
-files per project), <strong>Reports</strong> (finished texts to read and
-copy) and <strong>Web apps</strong>. Deleted items go to the trash first
-and can be restored. Web pages from results are only shown as source
-code, not executed.</p>
+<p>Here you find what the agents deliver: <strong>Explorer</strong> (all files per project), <strong>Reports</strong> (finished texts to read and copy) and <strong>Web apps</strong>. Deleted items go to the trash first and can be restored. Web pages from results are only shown as source code, not executed.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/showroom.webp" alt="Showroom" />
 <figcaption aria-hidden="true">Showroom</figcaption>
 </figure>
-<h2 id="internet-watchdog-research-lab-central-library">Internet
-watchdog, Research Lab, Central Library</h2>
+<h2 id="internet-watchdog-research-lab-central-library">Internet watchdog, Research Lab, Central Library</h2>
 <p>See Task 5.</p>
 <h2 id="ai-boardroom">AI Boardroom</h2>
 <p>See Task 6.</p>
 <h2 id="use-cases">Use cases</h2>
-<p>A collection of ideas about what you can do with agents, with star
-ratings, <strong>Watchlist</strong>, <strong>Archive</strong> and
-sources. Under <strong>Find new ones</strong> Archon fetches more from
-the registered sources. <strong>Develop with Uwe</strong> turns an idea
-into an executable process template: Uwe, an agent, asks you questions
-and builds the process without starting it. Uwe must be switched on in
-the Agent cadre for this.</p>
+<p>A collection of ideas about what you can do with agents, with star ratings, <strong>Watchlist</strong>, <strong>Archive</strong> and sources. Under <strong>Find new ones</strong> Archon fetches more from the registered sources. <strong>Develop with Uwe</strong> turns an idea into an executable process template: Uwe, an agent, asks you questions and builds the process without starting it. Uwe must be switched on in the Agent cadre for this.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/usecases.webp" alt="Use cases" />
 <figcaption aria-hidden="true">Use cases</figcaption>
 </figure>
-<p>The stories in the collection come from the web. Promised profits are
-not verified.</p>
+<p>The stories in the collection come from the web. Promised profits are not verified.</p>
 <h2 id="plugins">Plugins</h2>
-<p>Add-on features to switch on and off, sorted by area: media,
-knowledge and text recognition, development, research, connections to
-other services and more.</p>
+<p>Add-on features to switch on and off, sorted by area: media, knowledge and text recognition, development, research, connections to other services and more.</p>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/plugins.webp" alt="Plugins" />
 <figcaption aria-hidden="true">Plugins</figcaption>
 </figure>
-<p>For each plugin you see what it connects, what goes in and out, how
-to set it up, whether it changes anything and whether it asks first.
-“Access missing” means: you first have to enter credentials.</p>
+<p>For each plugin you see what it connects, what goes in and out, how to set it up, whether it changes anything and whether it asks first. “Access missing” means: you first have to enter credentials.</p>
 <ol type="1">
-<li>Find the plugin under <strong>All</strong> and read the setup
-instructions.</li>
+<li>Find the plugin under <strong>All</strong> and read the setup instructions.</li>
 <li>Generate credentials at the respective service and enter them.</li>
 <li><strong>Test</strong> and then switch on.</li>
 </ol>
-<p>Under <strong>Add</strong> you get building blocks from a catalog.
-New ones are at first switched off and isolated. Only take third-party
-building blocks from sources you trust.</p>
+<p>Under <strong>Add</strong> you get building blocks from a catalog. New ones are at first switched off and isolated. Only take third-party building blocks from sources you trust.</p>
 <h2 id="autonomy-approvals">Autonomy &amp; Approvals</h2>
 <p>Tabs Approvals, Rules, Autonomy, Records and Log. See Task 2.</p>
 <h2 id="token-guard">Token Guard</h2>
@@ -1239,8 +939,7 @@ building blocks from sources you trust.</p>
 <h2 id="telemetry-logs">Telemetry &amp; Logs</h2>
 <p>See Task 8.</p>
 <h2 id="settings">Settings</h2>
-<p>You reach the settings via the gear icon at the bottom left. The
-search field at the top finds individual settings.</p>
+<p>You reach the settings via the gear icon at the bottom left. The search field at the top finds individual settings.</p>
 <div class="table-wrap"><table>
 <colgroup>
 <col style="width: 50%" />
@@ -1292,35 +991,21 @@ search field at the top finds individual settings.</p>
 </tbody>
 </table></div>
 <h3 id="models-and-keys">Models and keys</h3>
-<p>A <strong>key</strong> (API key) is like a password to your account
-with the provider. After saving, Archon only shows it masked. Under
-<strong>Model routing per task</strong> you give each type of work its
-own model, for example a strong one for strategy and a cheap one for
-bulk work. This only takes effect when the “active” box is ticked.</p>
+<p>A <strong>key</strong> (API key) is like a password to your account with the provider. After saving, Archon only shows it masked. Under <strong>Model routing per task</strong> you give each type of work its own model, for example a strong one for strategy and a cheap one for bulk work. This only takes effect when the “active” box is ticked.</p>
 <h3 id="working-style">Working style</h3>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/arbeitsweise.webp" alt="Settings, Working style" />
 <figcaption aria-hidden="true">Settings, Working style</figcaption>
 </figure>
-<p><strong>Short</strong>, <strong>Normal</strong> or
-<strong>Thorough</strong> determines how much thinking is done. More
-thinking costs more. With <strong>Check before finishing</strong> the
-agent verifies its result once more. You also define what happens when
-you write a new message during the work, and whether intermediate steps
-are shown.</p>
+<p><strong>Short</strong>, <strong>Normal</strong> or <strong>Thorough</strong> determines how much thinking is done. More thinking costs more. With <strong>Check before finishing</strong> the agent verifies its result once more. You also define what happens when you write a new message during the work, and whether intermediate steps are shown.</p>
 <h3 id="messages">Messages</h3>
-<p>Enter your mail server (SMTP) here so that Archon can send reports
-and approval requests, and send a test email to check. Via a
-<strong>Telegram bot</strong> you send jobs from your phone to the inbox
-and answer approvals.</p>
+<p>Enter your mail server (SMTP) here so that Archon can send reports and approval requests, and send a test email to check. Via a <strong>Telegram bot</strong> you send jobs from your phone to the inbox and answer approvals.</p>
 <h3 id="user">User</h3>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/benutzer.webp" alt="Settings, User" />
 <figcaption aria-hidden="true">Settings, User</figcaption>
 </figure>
-<p>In single-user mode Archon starts without sign-in and with full
-rights. As soon as others have access or you work from your phone,
-enable <strong>Multi-User</strong>.</p>
+<p>In single-user mode Archon starts without sign-in and with full rights. As soon as others have access or you work from your phone, enable <strong>Multi-User</strong>.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr class="header">
@@ -1344,27 +1029,15 @@ enable <strong>Multi-User</strong>.</p>
 </tbody>
 </table></div>
 <h3 id="working-from-your-phone">Working from your phone</h3>
-<p>Archon can be reached privately from your phone, via Tailscale (a
-service that connects your devices with encryption without opening
-anything on the router) or the Android app. As soon as an address
-outside your computer is allowed, Archon always requires a sign-in. On
-your phone you see what is waiting for you, approve, dictate jobs and
-can have yourself notified. Without a connection you see the last state;
-approving is then not possible.</p>
+<p>Archon can be reached privately from your phone, via Tailscale (a service that connects your devices with encryption without opening anything on the router) or the Android app. As soon as an address outside your computer is allowed, Archon always requires a sign-in. On your phone you see what is waiting for you, approve, dictate jobs and can have yourself notified. Without a connection you see the last state; approving is then not possible.</p>
 <h3 id="system-updates-and-backups">System, updates and backups</h3>
 <figure>
 <img loading="lazy" src="../../de/handbuch/bilder/system.webp" alt="Settings, System &amp; Updates" />
-<figcaption aria-hidden="true">Settings, System &amp;
-Updates</figcaption>
+<figcaption aria-hidden="true">Settings, System &amp; Updates</figcaption>
 </figure>
-<p>A <strong>snapshot</strong> is a backup of all databases and settings
-files. Before an update, Archon creates one itself. Afterwards Archon
-has to be restarted. Before you restore a backup, a dry run takes place
-that does not yet change the real data.</p>
+<p>A <strong>snapshot</strong> is a backup of all databases and settings files. Before an update, Archon creates one itself. Afterwards Archon has to be restarted. Before you restore a backup, a dry run takes place that does not yet change the real data.</p>
 <blockquote>
-<p>Important: back up regularly and also copy backups to another device.
-A backup on the same hard drive doesn’t help if the hard drive
-fails.</p>
+<p>Important: back up regularly and also copy backups to another device. A backup on the same hard drive doesn’t help if the hard drive fails.</p>
 </blockquote>
 <h1 id="help-with-problems">Help with problems</h1>
 <div class="table-wrap"><table>
@@ -1428,8 +1101,7 @@ fails.</p>
 </tr>
 </tbody>
 </table></div>
-<p>On most pages, the question mark next to the heading explains the
-area.</p>
+<p>On most pages, the question mark next to the heading explains the area.</p>
 <h1 id="glossary">Glossary</h1>
 <div class="table-wrap"><table>
 <colgroup>
@@ -1505,7 +1177,7 @@ area.</p>
 </tr>
 </tbody>
 </table></div>
-<h2>More manuals</h2><ul><li><a href="../getting-started/">Getting Started</a></li><li><a href="../feature-overview/">Feature Overview</a></li><li><a href="../boardroom-methods/">Boardroom Methods</a></li><li><a href="../technical-reference/">Technical Reference</a></li></ul></div>
+<h2>More manuals</h2><ul><li><a href="../../handbook/getting-started/">Getting Started</a></li><li><a href="../../handbook/feature-overview/">Feature Overview</a></li><li><a href="../../handbook/boardroom-methods/">Boardroom Methods</a></li><li><a href="../../handbook/technical-reference/">Technical Reference</a></li></ul></div>
   </div>
 </main>
 

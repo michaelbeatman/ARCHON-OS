@@ -1,0 +1,61 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "typst",
+  "name": "Typst (PDF setzen)",
+  "version": "1.0.0",
+  "description": "Setzt aus Typst-Text ein PDF, ohne Word oder LaTeX.",
+  "category": "media",
+  "license": "Apache-2.0",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "📄",
+    "docs_url": "https://github.com/typst/typst"
+  },
+  "settings": {
+    "tool": "typst"
+  },
+  "inputs": {
+    "source": {
+      "type": "text",
+      "required": true,
+      "description": "Typst-Text",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    },
+    "file_path": {
+      "type": "file_path",
+      "description": "Gespeicherte Datei"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/typst/typst",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Einschalten",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

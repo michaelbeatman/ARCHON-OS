@@ -64,7 +64,9 @@ def get_ceo_cadre_prompt(agent_id: str) -> str:
     aid = str(agent_id or "").strip()
     apex = aid in mod._apex_ids()
     prompt = mod.CEO_CADRE_PROTOCOL_PROMPT if apex or aid in mod.AUTHORIZED_PROPOSERS else ""
-    return prompt + (mod.APEX_STATUS_PROMPT if apex else "")
+    from backend.arcx_self_service import prompt_for
+
+    return prompt + (mod.APEX_STATUS_PROMPT if apex else "") + prompt_for(aid)
 
 
 def build_library_rag_context(user_msg: str = "") -> str:
@@ -97,6 +99,16 @@ def enrich_chat_system_prompt(
 
 
 def append_cadre_receipt(receipts: list, reply_text: str, agent_id: str) -> None:
+    try:
+        from backend.arcx_self_service import receipt_for
+
+        switched = receipt_for(reply_text, agent_id)
+        if switched:
+            receipts.append(switched)
+    except Exception as exc:
+        logger.error("[ARCX] Aktivierung fehlgeschlagen: %s", exc)
+        if "arcx_activate" in str(reply_text):
+            receipts.append(f"❌ BAUSTEIN NICHT EINGESCHALTET: interner Fehler ({type(exc).__name__}).")
     try:
         notice = extract_and_propose_from_text(reply_text, agent_id)
         if notice:

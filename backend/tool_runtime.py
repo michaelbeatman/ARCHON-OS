@@ -835,6 +835,15 @@ async def execute_agent_tool(
                 "error": str(exc), "error_code": "TOOL_EXECUTION_ERROR",
             }, str(exc), error_code="TOOL_EXECUTION_ERROR", tool_ok=False)
 
+    # ARCX: schlanke Bausteine einschalten (nur CEO und Default) und ausfuehren.
+    from backend.tool_runtime_arcx import run_arcx_tool
+
+    arcx = await run_arcx_tool(
+        tool_name, call_args, agent_id=agent_id, run_id=str(flightlog_run_id or session_id), guard=guard_result)
+    if arcx:
+        record_tool_read_side_effect(session_id, tool_name)
+        return _finalize(arcx[0], arcx[1], arcx[1]["result"], error_code=arcx[1].get("error_code", ""), tool_ok=arcx[0] == "success")
+
     # 1. Zuerst PluginManager pruefen
     try:
         from backend.plugin_manager import get_plugin_manager

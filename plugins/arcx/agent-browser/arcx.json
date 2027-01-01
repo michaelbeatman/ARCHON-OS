@@ -1,0 +1,57 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "agent-browser",
+  "name": "agent-browser (Seitenaufbau)",
+  "version": "1.0.0",
+  "description": "Öffnet eine Webseite und liefert ihren Aufbau mit Überschriften, Links und Knöpfen, so wie ein Agent ihn braucht. Läuft auf Obscura, ohne Chrome. Nur Lesen.",
+  "category": "research",
+  "license": "Apache-2.0",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "allowlist"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🧭",
+    "docs_url": "https://github.com/vercel-labs/agent-browser"
+  },
+  "settings": {
+    "tool": "agent-browser"
+  },
+  "inputs": {
+    "url": {
+      "type": "text",
+      "required": true,
+      "description": "Öffentliche https-Adresse",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/vercel-labs/agent-browser",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

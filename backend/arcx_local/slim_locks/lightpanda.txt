@@ -1,0 +1,6 @@
+lightpanda==1.0.11 \
+    --hash=sha256:685fa384d28ada48ffbb5b0a84f9dc33190f247311da16797d53fc825f2efc89 \
+    --hash=sha256:88f3a30a58d2ed9e8f8382eaaf7f5176a59c01a78e3613d8b5daf7d24397e65b \
+    --hash=sha256:aeb60d6a51f629cea5c0102510a218b8f0c81eef7ad88b780e40ac841d3ae16c \
+    --hash=sha256:dea218a6d50cdba3562f11ea682ed1fe1c399f390fee57b5e345bd7d930b77ff
+    # via -r /tmp/lk/lightpanda.in

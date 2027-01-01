@@ -1,0 +1,63 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "duckdb",
+  "name": "DuckDB (Tabellen auswerten)",
+  "version": "1.0.0",
+  "description": "Wertet CSV-, JSON- und Parquet-Dateien mit SQL aus, ohne Datenbankserver. Die Datei heißt in der Abfrage „daten“.",
+  "category": "data",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🦆",
+    "docs_url": "https://github.com/duckdb/duckdb"
+  },
+  "settings": {
+    "tool": "duckdb"
+  },
+  "inputs": {
+    "file_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "CSV, TSV, JSON oder Parquet aus einem freigegebenen Ordner",
+      "default": ""
+    },
+    "query": {
+      "type": "text",
+      "required": false,
+      "description": "SQL-Abfrage auf die Tabelle daten",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/duckdb/duckdb",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Einschalten",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

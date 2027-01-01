@@ -1,0 +1,64 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "whisper",
+  "name": "whisper.cpp (Sprache zu Text)",
+  "version": "1.0.0",
+  "description": "Schreibt Gesprochenes aus Ton- und Videodateien mit, ganz auf deinem Rechner. Braucht eine ggml-Modelldatei.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "👂",
+    "docs_url": "https://github.com/ggml-org/whisper.cpp"
+  },
+  "settings": {
+    "tool": "whisper",
+    "model_path": ""
+  },
+  "inputs": {
+    "file_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "Ton- oder Videodatei",
+      "default": ""
+    },
+    "language": {
+      "type": "text",
+      "required": false,
+      "description": "Sprache, z. B. de oder en",
+      "default": "de"
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/ggml-org/whisper.cpp",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

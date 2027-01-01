@@ -1,0 +1,5 @@
+ripgrep==15.1.0 \
+    --hash=sha256:3b4793859cd25c57ffd894b59ba9155636616b4084a1c12d0b9e819c16931ebf \
+    --hash=sha256:3f99a068cea48d10ffc6b3c43bef37b684e1ba449d4ae57b0f96c4521f8d923f \
+    --hash=sha256:9b9bbd02a7f2c3e88882f9a9df416da8e272957071ba8ab59a7a7f06813643cf
+    # via -r /tmp/lk/ripgrep.in

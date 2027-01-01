@@ -1,0 +1,57 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "obscura",
+  "name": "Obscura (Browser)",
+  "version": "1.0.0",
+  "description": "Liest öffentliche Webseiten mit JavaScript in einem kleinen Rust-Browser. Nur Lesen.",
+  "category": "research",
+  "license": "Apache-2.0",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "allowlist"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🕶️",
+    "docs_url": "https://github.com/h4ckf0r0day/obscura"
+  },
+  "settings": {
+    "tool": "obscura"
+  },
+  "inputs": {
+    "url": {
+      "type": "text",
+      "required": true,
+      "description": "Öffentliche https-Adresse",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/h4ckf0r0day/obscura",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

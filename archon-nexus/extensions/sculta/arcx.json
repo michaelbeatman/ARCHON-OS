@@ -1,0 +1,97 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "sculta",
+  "name": "Sculta (3D-Teile)",
+  "version": "1.0.0",
+  "description": "Baut aus einem kurzen Skript ein 3D-Modell (GLB) mit Vorschaubild, statt Blender.",
+  "category": "media",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.slim_tools",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🧊",
+    "banner_color": "",
+    "logo_url": "",
+    "docs_url": "https://github.com/wrong-nebula/sculta",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {
+    "tool": "sculta"
+  },
+  "inputs": {
+    "source": {
+      "type": "text",
+      "required": true,
+      "description": "Sculta-Skript, z. B. box(4,2,1)",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis",
+      "filename": "",
+      "default": null
+    },
+    "file_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Gespeicherte Datei",
+      "filename": "",
+      "default": null
+    },
+    "preview_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Vorschaubild",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://github.com/wrong-nebula/sculta",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Image mit ARCHON_WITH_SLIM_TOOLS=1",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

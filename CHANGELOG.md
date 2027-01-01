@@ -2,6 +2,12 @@
 
 ## [Unveröffentlicht]
 
+- **19 schlanke ARCX-Bausteine (ausgeschaltet):** DuckDB, ripgrep, ast-grep, Typst, Trafilatura, MarkItDown, Lightpanda, Obscura, agent-browser, D2, libvips, OfficeCLI, whisper.cpp, Piper, llama.cpp, Sculta, Clipen, qsv und RTK. Zusammen mit dem Blood Browser sind es 20. Geladene Programme werden mit festen Prüfsummen installiert.
+- **Größeres Image auf Wunsch:** Clipen, llama.cpp, qsv, RTK und Sculta stecken nur im Image, wenn es mit `ARCHON_WITH_SLIM_TOOLS=1` gebaut wird.
+- **CEO und Default** dürfen diese Bausteine bei Bedarf selbst einschalten.
+
+## [Unveröffentlicht]
+
 - **Oberfläche neu aufgeräumt:** ruhigere Seiten in allen Bereichen, gleiche Bausteine, weniger Fachsprache. Funktionen bleiben erhalten; manche sind an einen neuen Ort gezogen.
 - **Einstellungen:** eine eigene Seite mit neun Bereichen und Suche statt des Fensters.
 - **Fenster und Handy:** Agenten-Gateway, Modellpreise, Prompt Studio und Einrichtung neu aufgebaut; am Handy lässt sich direkt auf der Startseite freigeben.

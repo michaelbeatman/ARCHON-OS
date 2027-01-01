@@ -1,0 +1,61 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "d2",
+  "name": "D2 (Diagramme)",
+  "version": "1.0.0",
+  "description": "Zeichnet aus Text ein Diagramm als SVG.",
+  "category": "media",
+  "license": "MPL-2.0",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🗺️",
+    "docs_url": "https://github.com/terrastruct/d2"
+  },
+  "settings": {
+    "tool": "d2"
+  },
+  "inputs": {
+    "source": {
+      "type": "text",
+      "required": true,
+      "description": "D2-Text",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    },
+    "file_path": {
+      "type": "file_path",
+      "description": "Gespeicherte Datei"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/terrastruct/d2",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

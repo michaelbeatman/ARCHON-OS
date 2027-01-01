@@ -1,0 +1,97 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "qsv",
+  "name": "qsv (große CSV-Tabellen)",
+  "version": "1.0.0",
+  "description": "Wertet große CSV-Dateien aus: Kennzahlen, Spalten, Zeilenzahl, Häufigkeiten.",
+  "category": "data",
+  "license": "Unlicense OR MIT",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.slim_tools",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "📊",
+    "banner_color": "",
+    "logo_url": "",
+    "docs_url": "https://github.com/dathere/qsv",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {
+    "tool": "qsv"
+  },
+  "inputs": {
+    "file_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "CSV-Datei",
+      "filename": "",
+      "default": ""
+    },
+    "command": {
+      "type": "text",
+      "required": false,
+      "description": "stats, headers, count, frequency oder slice",
+      "filename": "",
+      "default": "stats"
+    },
+    "column": {
+      "type": "text",
+      "required": false,
+      "description": "Spalte für frequency",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://github.com/dathere/qsv",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Image mit ARCHON_WITH_SLIM_TOOLS=1",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

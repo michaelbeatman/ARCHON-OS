@@ -1,0 +1,73 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "libvips",
+  "name": "libvips (Bilder wandeln)",
+  "version": "1.0.0",
+  "description": "Verkleinert und wandelt Bilder, sparsam beim Arbeitsspeicher.",
+  "category": "media",
+  "license": "LGPL-2.1",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🖼️",
+    "docs_url": "https://github.com/libvips/libvips"
+  },
+  "settings": {
+    "tool": "libvips"
+  },
+  "inputs": {
+    "file_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "Bilddatei",
+      "default": ""
+    },
+    "format": {
+      "type": "text",
+      "required": false,
+      "description": "webp, png oder jpg",
+      "default": "webp"
+    },
+    "width": {
+      "type": "text",
+      "required": false,
+      "description": "Breite in Pixeln, leer = unverändert",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    },
+    "file_path": {
+      "type": "file_path",
+      "description": "Gespeicherte Datei"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/libvips/libvips",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

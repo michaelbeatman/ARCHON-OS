@@ -135,6 +135,8 @@ export interface ChatSessionSummary {
   title?: string | null;
   display_name?: string | null;
   profile_name?: string | null;
+  /** Agent der letzten Antwort; `null`, wenn keine ihren Absender nennt. */
+  last_agent_id?: string | null;
   model?: string | null;
   source?: string | null;
   message_count?: number | null;

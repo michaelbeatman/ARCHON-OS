@@ -6,6 +6,7 @@ import { ActionMenu, Avatar, Button, ConfirmDialog, EmptyState, Input, Skeleton,
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 
+import { sessionAgent } from "./agentChats";
 import { CHAT_TYPE_LABELS, isAutomaticRun, sessionTitle, toEpochMs, type ChatSessionItem } from "./shared";
 
 /** Chatliste: Gespräche und Läufe getrennt, nach Datum gruppiert, mit Suche und Filter. */
@@ -51,7 +52,7 @@ function matchesFilter(session: ChatSessionItem, filter: Filter): boolean {
 
 function matchesQuery(session: ChatSessionItem, needle: string, person: string): boolean {
   if (!needle) return true;
-  return [sessionTitle(session, ""), session.id, session.profile_name, session.model, person].some((value) =>
+  return [sessionTitle(session, ""), session.id, sessionAgent(session), session.model, person].some((value) =>
     (value ?? "").toLowerCase().includes(needle),
   );
 }
@@ -131,7 +132,7 @@ export function SessionSidebar({
         (session) =>
           isAutomaticRun(session) === (section === "runs") &&
           matchesFilter(session, filter) &&
-          matchesQuery(session, needle, resolvePerson(session.profile_name ?? "")?.name ?? ""),
+          matchesQuery(session, needle, resolvePerson(sessionAgent(session))?.name ?? ""),
       ),
     );
   }, [filter, query, resolvePerson, section, sessions]);
@@ -148,11 +149,11 @@ export function SessionSidebar({
         />
       );
     }
-    const person = resolvePerson(session.profile_name || "default");
+    const person = resolvePerson(sessionAgent(session) || "default");
     const active = session.id === activeSessionId;
     const details = [
       title,
-      person?.name ?? session.profile_name,
+      person?.name ?? sessionAgent(session),
       CHAT_TYPE_LABELS[session.chat_type ?? ""],
       session.message_count ? `${session.message_count} Nachrichten` : "",
       session.model,

@@ -149,6 +149,8 @@ export interface WorkflowGateContext {
   warnings?: string[];
   /** Startangaben des Laufs (Thema, Zielgruppe, Kostengrenze). */
   facts?: Array<{ label: string; value: string }>;
+  /** Gesetzt, wenn der Schritt Claude Code, OpenCode oder Codex startet. */
+  order?: { prompt: string };
 }
 
 

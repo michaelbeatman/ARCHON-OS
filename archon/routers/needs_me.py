@@ -362,6 +362,32 @@ def api_for_you_upload_meta(request: Request, task_id: str, body: ForYouUploadBo
     return {"status": "success"}
 
 
+class ForYouOrderBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str = Field(min_length=1, max_length=20_000)
+    model: str = Field(default="", max_length=120, pattern=r"^[\w./:@-]*$")
+    max_cost_eur: float = Field(gt=0, allow_inf_nan=False)
+    minutes: int
+
+
+@router.put("/for-you/{task_id}/order")
+def api_for_you_order(request: Request, task_id: str, body: ForYouOrderBody) -> dict[str, Any]:
+    """Aendert Auftrag, Kostengrenze und Zeitlimit vor der Freigabe. Startet nichts."""
+    from backend.arcx_chat_runs import change_order
+    from backend.arcx_harness import HarnessError
+
+    require_approver(request)
+    gate = _load_gate(task_id)
+    if gate["order_form"] is None:
+        raise HTTPException(status_code=409, detail="Diese Freigabe hat keine änderbaren Bedingungen.")
+    try:
+        change_order(gate["item"]["run_id"], **body.model_dump())
+    except HarnessError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "success", **_load_gate(task_id)}
+
+
 @router.post("/uploads/{run_id}/retry")
 def api_upload_retry(request: Request, run_id: str) -> dict[str, Any]:
     """Zweiter Versuch fuer ein abgenommenes Video, dessen Upload nicht geklappt hat."""

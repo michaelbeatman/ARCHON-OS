@@ -3,6 +3,7 @@ import { MessageSquare, Network, Pencil, Plus, Spline, UserRound, X } from "luci
 import { Avatar, Button, Chip, Fold, Pane, Select, TextLink } from "@/components/ui";
 import type { OrgHierarchyLink, OrgHierarchyNode, RoleBudgetEntry } from "@/lib/api";
 import { goTo, openDialog } from "@/lib/navigate";
+import { requestMasterChatAgent } from "@/views/chat/agentChats";
 import { formatEur } from "./format";
 import { availableSuperiors } from "./orgHierarchyLinks";
 import { avatarOf, nameOf, roleOf } from "./people";
@@ -10,7 +11,7 @@ import { avatarOf, nameOf, roleOf } from "./people";
 const FACES = 4;
 
 function openChat(id: string) {
-  window.dispatchEvent(new CustomEvent("archon:master-chat-profile", { detail: { profileId: id, agentId: id } }));
+  requestMasterChatAgent(id);
   goTo("/app/operations?tab=chat");
 }
 

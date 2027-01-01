@@ -10,7 +10,7 @@ OpenCode bearbeitet einen Ordner nach deinem Auftrag und liefert eine Antwort un
 
 Folgeschritte lesen das Ergebnis mit `{{upstream.<schritt>.content}}` und `{{upstream.<schritt>.patch}}`.
 
-**Aus dem Chat:** Schreib deinem Agenten zum Beispiel „Lass OpenCode im Ordner app den Fehler beheben“. Er legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Für dich“. Ohne Angabe liegt die Grenze bei 0,50 €, mehr als 5 € gehen aus dem Chat nicht.
+**Aus dem Chat:** Schreib deinem Agenten zum Beispiel „Lass OpenCode im Ordner app den Fehler beheben“. Er legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Human Interaction“. Ohne Angabe liegt die Grenze bei 0,50 €, mehr als 5 € gehen aus dem Chat nicht. Einen neuen Ordner legt Archon nach der Freigabe an, wenn du den vollen Pfad nennst. Dateien, die Archon nicht lesen darf, bleiben außen vor und stehen im Ergebnis.
 
 **Änderungen übernehmen:** Unter **Workflows › Läufe** den Lauf öffnen, „Änderungen ansehen“ und dann „Übernehmen“ klicken. Die alten Fassungen liegen danach im Ergebnisordner unter `vorher/`. Hat sich eine betroffene Datei seit dem Lauf geändert, wird nichts übernommen.
 

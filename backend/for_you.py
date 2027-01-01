@@ -242,6 +242,16 @@ def _gate_definition(workflow_id: str, node_id: str) -> Dict[str, Any]:
     }
 
 
+def with_zone(value: Any) -> Any:
+    """Zeiten ohne Zone stammen von der Uhr des Servers. Erst mit Zone zeigt der Browser die Ortszeit."""
+    if not isinstance(value, str):
+        return value
+    try:
+        return datetime.datetime.fromisoformat(value).astimezone().isoformat()
+    except ValueError:
+        return value
+
+
 def _load_open_tasks() -> List[Dict[str, Any]]:
     """Karten mit offener Entscheidung oder Startfreigabe, aelteste zuerst."""
     from backend import operations_api as api
@@ -266,7 +276,7 @@ def _load_open_tasks() -> List[Dict[str, Any]]:
                     "id": str(tid),
                     "title": str(title or ""),
                     "block_kind": kind,
-                    "created_at": created_at,
+                    "created_at": with_zone(created_at),
                     "decision": decision if is_open else None,
                 }
             )
@@ -377,14 +387,18 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
     price_text = next((str(f.get("value") or "") for f in facts if f.get("label") == "Preisvergleich"), "")
     if price_text:
         item["exact_text"] = price_text
-    topic = script["titel"] or _topic_from_title(task["title"])
-    item["topic"] = topic
+    item["topic"] = script["titel"] or _topic_from_title(task["title"])
+    if order := context.get("order"):
+        item.update(
+            topic=order["title"], where=order["workspace_dir"], exact_text=order["prompt"],
+            instruction=f"{order['program']} startet erst, wenn du freigibst, und arbeitet an einer Kopie des Ordners.",
+        )
     return item, context, {"script": script, "session": session}
 
 
 def _topic_from_title(title: str) -> str:
     """„Plan freigeben: Gebrannte Mandeln (wf-1)" -> „Gebrannte Mandeln"."""
-    return re.sub(r"\s*\(wf-[^)]*\)\s*$", "", title).rsplit(": ", 1)[-1].strip()
+    return re.sub(r"\s*\(wf(?:run)?-[^)]*\)\s*$", "", title).rsplit(": ", 1)[-1].strip()
 
 
 def list_for_you() -> List[Dict[str, Any]]:
@@ -441,7 +455,7 @@ def list_decided(limit: int = 30) -> List[Dict[str, Any]]:
                 "outcome": "geaendert" if decision.get("wunsch") else decision["status"],
                 "wish": str(decision.get("wunsch") or ""),
                 "by": str(decision.get("entschieden_von") or ""),
-                "at": str(decision["entschieden_am"]),
+                "at": with_zone(str(decision["entschieden_am"])),
             }
         )
     return sorted(out, key=lambda d: d["at"], reverse=True)[:limit]
@@ -455,6 +469,17 @@ def _can_change(run_id: str, node_id: str) -> bool:
     except GateChangeError:
         return False
     return True
+
+
+def _order_form(context: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Aenderbare Bedingungen, nur fuer Auftraege aus dem Chat."""
+    from backend.arcx_chat_runs import MAX_COST_EUR, MAX_MINUTES, is_chat_order
+
+    order = context.get("order")
+    if not order or not is_chat_order(context["workflow_id"], context["run_id"]):
+        return None
+    return {**{key: order[key] for key in ("prompt", "model", "minutes")}, "max_cost_eur": float(order["max_cost_eur"]),
+            "cost_limit": MAX_COST_EUR, "minutes_limit": MAX_MINUTES}
 
 
 def _upload_meta(session: Optional[Dict[str, Any]], context: Dict[str, Any], script: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -495,6 +520,7 @@ def load_gate(task_id: str) -> Dict[str, Any]:
         return {
             "item": item,
             "can_change": _can_change(item["run_id"], item["node_id"]),
+            "order_form": _order_form(context),
             "gate_context": context,
             "hooks": extra["script"]["einstiege"],
             "hook_index": (session or {}).get("hook_index"),
@@ -515,6 +541,7 @@ _ATTENTION_REASONS = {
     "agent_question": "Ein Agent hat eine Frage an dich.",
     "unsafe_abort": "Ein Abbruch hat nicht geklappt.",
     "blocked": "Die Aufgabe hängt fest.",
+    "order_failed": "Der freigegebene Auftrag ist fehlgeschlagen.",
     "review": "Das Ergebnis liegt zur Prüfung bereit.",
 }
 
@@ -576,11 +603,13 @@ def human_inbox(actor: str, open_requests: List[Dict[str, Any]], tenant: str = "
             {
                 "id": item.id,
                 "kind": item.kind,
-                "title": item.title,
+                "title": _topic_from_title(item.title) if info.get("block_kind") == "order_failed" else item.title,
                 "status": item.status,
-                "reason": _ATTENTION_REASONS.get(item.kind)
+                "task_id": item.task_id or item.id,
+                "reason": _ATTENTION_REASONS.get(info.get("block_kind", ""))
+                or _ATTENTION_REASONS.get(item.kind)
                 or _ATTENTION_REASONS.get(item.status.lower(), "Die Aufgabe wartet, hat aber keine Freigabe."),
-                "detail": info.get("result", "")[:300],
+                "detail": (item.detail if item.detail != item.title else "") or info.get("result", "")[:1000],
                 "agent": item.assigned_to,
                 "created_at": item.created_at,
             }

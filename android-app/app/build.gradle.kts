@@ -26,7 +26,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = envVersionCode ?: 1
-        versionName = if (envVersionName.isNotEmpty()) envVersionName else "0.7.4.4"
+        versionName = if (envVersionName.isNotEmpty()) envVersionName else "0.7.4.5"
     }
 
     signingConfigs {

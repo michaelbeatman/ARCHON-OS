@@ -5,6 +5,7 @@ import { apiFetch, type ApprovalActionResponse, type ApprovalRequestItem } from 
 import { longWhen, toMillis } from "@/lib/messageTime";
 import { FIELD_CLASS } from "@/views/operations/NewTaskParts";
 import { approveRequest } from "./approveRequest";
+import { briefText } from "./briefText";
 import { formatAmount } from "./shared";
 
 /** Freigabe aus der Warteschlange samt der Zusatzangaben, die der Server je nach Art mitschickt. */
@@ -94,6 +95,7 @@ export function RequestPane({
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const rights = isRights(request);
+  const brief = briefText(payloadOf(request).body);
 
   const run = async (work: () => Promise<unknown>, notice: string) => {
     setBusy(true);
@@ -144,6 +146,12 @@ export function RequestPane({
             </div>
           ))}
         </dl>
+        {brief ? (
+          <section>
+            <h3 className="mb-1.5 text-[13px] font-semibold">Auftrag</h3>
+            <div className="max-h-[320px] overflow-y-auto rounded-[10px] border border-[var(--ds-border)] px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">{brief}</div>
+          </section>
+        ) : null}
         {inlineReason ? (
           <label className="block space-y-1">
             <span className="block text-[13px] font-semibold">Grund (bei Ablehnung Pflicht)</span>

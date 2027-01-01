@@ -70,6 +70,7 @@ from archon.routers._chat_turn import _warn_price_lookup_once as _warn_price_loo
 from archon.routers._profile_lock import ensure_unlocked
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 from archon.routers._rbac import require_admin_or_503
+from archon.services.chat_agents import add_last_agents
 from archon.services.chat_shelf import apply_shelf, delete_session, set_archived
 
 # F2: explizite Re-Exports (as-Selbstalias gegen F401). isort haelt
@@ -108,7 +109,7 @@ def api_get_chat_sessions(profile_id: Optional[str] = None):
     Unterstützt strikte Filterung nach profile_id und bindet profil-spezifische Datenbanken (wie telegram_bot) nahtlos ein.
     """
     try:
-        raw_sessions = apply_shelf(_db_get_sessions(profile_id))
+        raw_sessions = add_last_agents(apply_shelf(_db_get_sessions(profile_id)))
 
         # Sortiere nach Aktualität
         sorted_sessions = sorted(

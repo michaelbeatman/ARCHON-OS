@@ -17,6 +17,7 @@ import { Facts } from "./CardPane";
 import { errorText } from "./errorText";
 import { FinalVideo } from "./FinalVideo";
 import { MaterialWorkspace } from "./MaterialWorkspace";
+import { OrderFields } from "./OrderFields";
 import { UploadFields } from "./UploadFields";
 import { isVideo } from "./waiting";
 
@@ -57,6 +58,7 @@ export function ForYouGateView({
   const [wish, setWish] = useState("");
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [upload, setUpload] = useState<UploadMeta | null>(null);
+  const [orderDirty, setOrderDirty] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -82,7 +84,7 @@ export function ForYouGateView({
   const item = gate?.item;
   const isMaterial = Boolean(item && item.parts.length > 0);
   const needsHook = Boolean(item?.actions.includes("entscheiden") && gate && gate.hooks.length > 1);
-  const blocked = (needsHook && hook === null) || (isMaterial && !item?.ready) || (upload !== null && upload.enabled && !upload.title.trim());
+  const blocked = orderDirty || (needsHook && hook === null) || (isMaterial && !item?.ready) || (upload !== null && upload.enabled && !upload.title.trim());
 
   const finish = async (decision: "approve" | "reject", skip = false) => {
     if (!gate || !item) return;
@@ -109,7 +111,9 @@ export function ForYouGateView({
       onDone(
         decision === "reject"
           ? "Der Lauf ist beendet."
-          : item.step === item.steps_total
+          : gate.order_form
+            ? "Freigegeben. Das Ergebnis findest du unter Workflows › Läufe."
+            : item.step === item.steps_total
             ? upload?.enabled
               ? "Abgenommen. Archon lädt das Video jetzt privat auf YouTube hoch, den Stand siehst du hier."
               : "Abgenommen. Dieser Lauf ist fertig."
@@ -142,10 +146,12 @@ export function ForYouGateView({
     );
   }
 
-  const facts = (gate.gate_context.facts ?? []).filter((f) => item.step === 1 || f.label === "Dein Änderungswunsch" || f.label === "Preisvergleich");
+  const facts = (gate.gate_context.facts ?? []).filter((f) => (gate.order_form ? ["Programm", "Ordner"].includes(f.label) : item.step <= 1) || f.label === "Dein Änderungswunsch" || f.label === "Preisvergleich");
   const isFinal = item.actions.includes("abnehmen");
   const missing = !blocked
     ? ""
+    : orderDirty
+      ? "Speichere zuerst deine Änderungen."
     : needsHook
       ? "Wähle zuerst einen Einstieg."
       : !isMaterial
@@ -160,13 +166,15 @@ export function ForYouGateView({
       <div className="@container min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
         <header>
           <Chip>
-            {isVideo(item) ? "Video" : "Ablauf"} · Schritt {item.step} von {item.steps_total}
+            {isVideo(item) ? "Video" : gate.order_form ? "Auftrag aus dem Chat" : "Ablauf"}
+            {item.steps_total ? ` · Schritt ${item.step} von ${item.steps_total}` : ""}
           </Chip>
           <h2 className="mt-2 text-lg font-semibold break-words">{item.topic || item.title}</h2>
           <p className="text-[13.5px] text-[var(--ds-text-muted)]">{item.instruction}</p>
         </header>
 
-        <Facts entries={facts.map((f) => [f.label, f.value] as const)} />
+        <Facts entries={facts.map((f) => [f.label, <span key={f.label} className="whitespace-pre-wrap">{f.value}</span>] as const)} />
+        {gate.order_form ? <OrderFields key={item.content_hash} taskId={taskId} form={gate.order_form} onDirty={setOrderDirty} onSaved={setGate} /> : null}
         {needsHook ? <HookChoice hooks={gate.hooks} value={hook} onChange={setHook} /> : null}
 
         {isMaterial ? (
@@ -226,7 +234,7 @@ export function ForYouGateView({
               </Button>
             ) : null}
             <Button variant="primary" disabled={blocked || Boolean(busy)} title={missing || undefined} onClick={() => void finish("approve")}>
-              {busy || (isMaterial ? "Fertig, weiter" : isFinal ? (upload?.enabled ? "Abnehmen und privat hochladen" : "Abnehmen") : "Freigeben und weiter")}
+              {busy || (isMaterial ? "Fertig, weiter" : isFinal ? (upload?.enabled ? "Abnehmen und privat hochladen" : "Abnehmen") : gate.order_form ? "Freigeben und starten" : "Freigeben und weiter")}
               <ArrowRight className="h-4 w-4" />
             </Button>
             {missing ? <span className="w-full text-right text-xs text-[var(--ds-text-muted)]">{missing}</span> : null}

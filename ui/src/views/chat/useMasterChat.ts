@@ -28,7 +28,6 @@ import {
   UPLOAD_TIMEOUT_MS,
   chatMessagesApi,
   chatRenameApi,
-  isAutomaticRun,
   profileSoulModeApi,
   type ChatMessagesResponse,
   type ChatMode,
@@ -49,6 +48,15 @@ import {
   lookupPrice,
   type PriceEntry,
 } from "./chatExtras";
+import {
+  clearRequestedAgent,
+  latestChatOf,
+  rememberedChat,
+  rememberOpenChat,
+  requestedAgent,
+  sessionAgent,
+  startChat,
+} from "./agentChats";
 import { newSessionId, nextId } from "./ids";
 
 /**
@@ -103,7 +111,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   const [uploading, setUploading] = useState(false);
 
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [profileId, setProfileIdState] = useState("");
+  const [profileId, setProfileIdState] = useState(() => requestedAgent() ?? rememberedChat()?.agentId ?? "");
   const [providerOverride, setProviderOverride] = useState<string | null>(null);
   const [modelOverride, setModelOverride] = useState<string | null>(null);
   const [soulOverride, setSoulOverride] = useState<string | null>(null);
@@ -161,7 +169,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
       const list = await getChatProfiles();
       if (!aliveRef.current) return;
       setProfiles(list);
-      setProfileIdState((current) => current || list[0]?.id || "");
+      setProfileIdState((current) => (list.some((entry) => entry.id === current) ? current : list[0]?.id || ""));
     } catch {
       if (aliveRef.current) setProfiles([]);
     } finally {
@@ -286,21 +294,24 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
     void loadContext(activeSessionId);
   }, [activeSessionId, loadContext]);
 
-  // Erster geladener Stand: neueste Sitzung aktivieren (Live-Parität).
+  // Erster geladener Stand: der zuletzt offene Chat, sonst das jüngste Gespräch.
   useEffect(() => {
     if (hydratedRef.current || sessions.length === 0 || activeSessionId) return;
     if (!profilesLoaded) return;
     hydratedRef.current = true;
-    const open = sessions.filter((session) => !session.archived);
-    const first = open.find((session) => !isAutomaticRun(session)) ?? open[0];
-    if (first?.id) {
-      setActiveSessionId(first.id);
-      if (first.profile_name && profiles.some((profile) => profile.id === first.profile_name)) {
-        setProfileIdState(first.profile_name);
-      }
-      void loadMessages(first.id);
+    const start = startChat(sessions, requestedAgent(), rememberedChat());
+    clearRequestedAgent();
+    if (profiles.some((profile) => profile.id === start.agentId)) setProfileIdState(start.agentId);
+    if (start.sessionId) {
+      setActiveSessionId(start.sessionId);
+      void loadMessages(start.sessionId);
     }
   }, [sessions, activeSessionId, loadMessages, profiles, profilesLoaded]);
+
+  // Wer die Seite wechselt oder neu lädt, findet denselben Chat mit demselben Agenten wieder.
+  useEffect(() => {
+    if (hydratedRef.current && profileId) rememberOpenChat({ sessionId: activeSessionId, agentId: profileId });
+  }, [activeSessionId, profileId]);
 
   // Profilwechsel setzt session-lokale Overrides zurück (Live-Parität).
   useEffect(() => {
@@ -321,7 +332,8 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   /** Ein Chat gehört zu seinem Agenten: beim Öffnen wechselt die Kopfzeile mit. */
   const adoptProfile = useCallback(
     (sessionId: string) => {
-      const owner = sessions.find((session) => session.id === sessionId)?.profile_name;
+      const session = sessions.find((entry) => entry.id === sessionId);
+      const owner = session ? sessionAgent(session) : "";
       if (owner && profiles.some((profile) => profile.id === owner)) setProfileIdState(owner);
     },
     [profiles, sessions],
@@ -349,9 +361,17 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
     lastTurnRef.current = null;
   }, []);
 
-  const setProfileId = useCallback((id: string) => {
-    setProfileIdState(id);
-  }, []);
+  /** Agent wählen heißt sein letztes Gespräch öffnen; ohne eines beginnt ein leerer Chat. */
+  const setProfileId = useCallback(
+    (id: string) => {
+      if (!id || id === profileId) return;
+      const chat = latestChatOf(sessions, id);
+      if (chat) selectSession(chat.id);
+      else startNewSession();
+      setProfileIdState(id);
+    },
+    [profileId, selectSession, sessions, startNewSession],
+  );
 
   /* ---------------------------------------------------------------- rename */
 
@@ -590,6 +610,7 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
       const assistantMessage: ChatMessage = {
         id: assistantId,
         role: "assistant",
+        agentId,
         content: "",
         createdAt: Date.now(),
         streaming: true,
@@ -737,11 +758,14 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
     const onProfileJump = (ev: Event) => {
       const detail = (ev as CustomEvent<{ profileId?: string; agentId?: string }>).detail;
       const target = detail?.profileId || detail?.agentId || "";
-      if (target) setProfileIdState(target);
+      // Vor dem ersten Laden übernimmt `startChat` den gemerkten Wunsch.
+      if (!target || !hydratedRef.current) return;
+      clearRequestedAgent();
+      setProfileId(target);
     };
     window.addEventListener("archon:master-chat-profile", onProfileJump as EventListener);
     return () => window.removeEventListener("archon:master-chat-profile", onProfileJump as EventListener);
-  }, []);
+  }, [setProfileId]);
 
   // Externe Modellwahl (Settings-Routing u. a.) übernehmen.
   useEffect(() => {

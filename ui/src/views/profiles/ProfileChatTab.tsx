@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eraser, Pencil, Plus, ShieldAlert, Sparkles, X } from "lucide-react";
 
 import {
@@ -11,7 +11,10 @@ import { Button, EmptyState, Input, Select, TextLink } from "@/components/ui";
 import type { AgentProfile } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { openDialog } from "@/lib/navigate";
+import { requestMasterChatAgent } from "@/views/chat/agentChats";
 import { createTaskFromAnswer } from "@/views/chat/chatExtras";
+import { findPerson } from "@/views/chatPeople";
+import { getChatProfiles, type ChatProfile } from "@/views/chatProfiles";
 
 import { isRegulatedProfile, useProfileChat } from "@/views/profiles/useProfileChat";
 import { personLabel, type TFn } from "@/views/profiles/shared";
@@ -33,6 +36,16 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
   const regulated = useMemo(() => isRegulatedProfile(profile), [profile]);
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState("");
+  const [people, setPeople] = useState<ChatProfile[]>([]);
+  // In älteren Chats haben mehrere Agenten geantwortet.
+  const resolvePerson = useCallback((id: string) => findPerson(people, id), [people]);
+  useEffect(() => {
+    let alive = true;
+    void getChatProfiles().then((list) => alive && setPeople(list));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   if (!profile) {
     return (
@@ -53,9 +66,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
   const session = chat.sessions.find((s) => s.id === chat.activeSessionId);
 
   const jumpToMasterChat = () => {
-    window.dispatchEvent(
-      new CustomEvent("archon:master-chat-profile", { detail: { profileId: profile.id, agentId: profile.id } }),
-    );
+    requestMasterChatAgent(profile.id);
     window.history.pushState(null, "", "/app/operations?tab=chat");
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
@@ -180,6 +191,7 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
         onEditMessage={chat.beginEdit}
         onResendMessage={chat.resendMessage}
         onCreateTask={(message) => createTaskFromAnswer(message, profile.id)}
+        resolvePerson={resolvePerson}
         allowDictation
         promptChips={[...PROMPT_CHIPS]}
         onOptimizePrompt={(text) => chat.optimizePrompt(text)}

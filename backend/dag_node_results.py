@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import Any, Callable, Dict, List, Optional
@@ -9,6 +10,9 @@ from typing import Any, Callable, Dict, List, Optional
 from backend.dag_persistence import _connect, _ledger_tenant
 
 logger = logging.getLogger("archon.workflow_dag")
+
+_CARD_WAIT_STEPS = 50
+_CARD_WAIT_SEC = 0.2
 
 
 
@@ -83,6 +87,40 @@ def _register_hitl_gate_decision(
     except Exception as exc:
         logger.warning(f"[WorkflowDAG] HITL-Decision konnte nicht angelegt werden: {exc}")
     return None
+
+
+def _gate_card_outcome(run_id: str, node_id: str) -> tuple[str, bool]:
+    """Freigabekarte zu einem Haltepunkt und ob ihre Entscheidung schon vollstaendig gespeichert ist."""
+    from backend.kanban_sidecar import load_kanban_meta
+
+    for task_id, entry in ((load_kanban_meta() or {}).get("tasks") or {}).items():
+        decision = (entry or {}).get("decision") if isinstance(entry, dict) else None
+        if isinstance(decision, dict) and decision.get("ref_id") == f"{run_id}:{node_id}":
+            return str(task_id), bool(decision.get("entschieden_am"))
+    return "", False
+
+
+async def report_on_gate_card(
+    run_id: str, node: Dict[str, Any], out: Dict[str, Any], failed: bool, update_card: Callable[..., Any],
+) -> None:
+    """Die Freigabekarte zeigt das echte Ende: Ergebnis oder Fehler statt nur „Fertig“."""
+    try:
+        # Die Entscheidung prueft den Kartenstand noch nach. Erst danach darf er sich wieder aendern.
+        for _ in range(_CARD_WAIT_STEPS):
+            task_id, settled = await asyncio.to_thread(_gate_card_outcome, run_id, str(node.get("id") or ""))
+            if settled or not task_id:
+                break
+            await asyncio.sleep(_CARD_WAIT_SEC)
+        if not task_id or not settled:
+            return
+        text = str((out.get("error") or out.get("failure_reason")) if failed else out.get("content") or "")
+        await asyncio.to_thread(
+            update_card, task_id, "blocked" if failed else "done",
+            result=f"Fehlgeschlagen: {text or 'kein Grund genannt'}" if failed else text,
+            block_kind="order_failed" if failed else None,
+        )
+    except Exception as exc:
+        logger.warning("[WorkflowDAG] Freigabekarte zu '%s' nicht nachgezogen: %s", run_id, exc)
 
 
 def _blocked_node_result(node: Dict[str, Any], reason: str) -> Dict[str, Any]:

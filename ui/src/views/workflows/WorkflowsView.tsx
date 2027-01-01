@@ -30,11 +30,11 @@ function runsSummary(runs: ReturnType<typeof useWorkflowRuns>["runs"]): string {
   return text.length ? text.join(", ") : runs.length ? "Alles fertig" : "Noch kein Lauf";
 }
 
-export function WorkflowsView({ onSummary }: { onSummary?: (text: string) => void }) {
+export function WorkflowsView({ onSummary, visible = true }: { onSummary?: (text: string) => void; visible?: boolean }) {
   const { t } = useI18n();
   const [active, setActive] = useState<WorkflowsTabId>(DEFAULT_WORKFLOWS_TAB);
   const templates = useWorkflowTemplates();
-  const runs = useWorkflowRuns();
+  const runs = useWorkflowRuns(visible);
   const schedules = useWorkflowSchedules();
 
   const [editRequest, setEditRequest] = useState<{ template: WorkflowTemplate | null } | null>(null);

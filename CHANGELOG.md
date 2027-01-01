@@ -1,33 +1,31 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [v0.7.4.5] — 2027-01-01
 
 - **Updates für die schlanken Bausteine:** Jeder zeigt seine Version, beim Öffnen fragt Archon die neueste ab. Aktualisiert wird am Baustein oder über „Updates“ für alle, immer nur auf Klick. Eine neue Version startet erst zur Probe, geht etwas schief, bleibt die alte. Der Weg zurück steht beim Baustein.
 - **Clipen, llama.cpp, qsv, RTK und Sculta** baut dafür der Host-Updater im Docker-Image neu, freigegeben mit dem Passkey. Nach dem Einspielen muss `scripts/start_host_updater.ps1` einmal neu gestartet werden.
 - **Strenger Datenschutz:** Archon fragt dann keine Versionen ab und lädt nichts.
 - **Behoben:** Der Host-Updater brach lange Docker-Baue nach 10 Minuten ab. Große Bausteine wie Presidio passten beim Laden nicht in den kleinen Zwischenspeicher des Containers.
 - **Neuer Baustein Antigravity (ausgeschaltet):** gibt Aufträge an die Antigravity CLI auf deinem Rechner, über den Host-Updater, jeweils mit Freigabe. Braucht `ARCHON_HOST_ANTIGRAVITY=1`.
-
-## [Unveröffentlicht]
-
 - **8 weitere schlanke Bausteine (ausgeschaltet):** yt-dlp, OCRmyPDF, qpdf, sqlite-vec, restic, Pandoc, gitleaks und Presidio. OCRmyPDF braucht ein Image mit `ARCHON_WITH_SLIM_TOOLS=1`. sqlite-vec und restic schreiben nur in ihre eigene Suchdatenbank und Sicherung, restic kann nichts löschen.
-
-## [Unveröffentlicht]
-
 - **19 schlanke ARCX-Bausteine (ausgeschaltet):** DuckDB, ripgrep, ast-grep, Typst, Trafilatura, MarkItDown, Lightpanda, Obscura, agent-browser, D2, libvips, OfficeCLI, whisper.cpp, Piper, llama.cpp, Sculta, Clipen, qsv und RTK. Zusammen mit dem Blood Browser sind es 20. Geladene Programme werden mit festen Prüfsummen installiert.
 - **Größeres Image auf Wunsch:** Clipen, llama.cpp, qsv, RTK und Sculta stecken nur im Image, wenn es mit `ARCHON_WITH_SLIM_TOOLS=1` gebaut wird.
 - **CEO und Default** dürfen diese Bausteine bei Bedarf selbst einschalten.
 - **Update unter Linux:** `scripts/update_archon.sh` brach beim Start ab und hätte sonst nur neu gestartet. Jetzt baut es Oberfläche und Image neu, sichert vorher, behält die Datenträger bei und meldet erst Erfolg, wenn die neue Oberfläche ausgeliefert wird. `--check` prüft nur.
 - **Eigene Änderungen beim Update:** Passen lokale Änderungen nicht zum neuen Stand, bleiben sie im Git-Stash statt verworfen zu werden.
-
-## [Unveröffentlicht]
-
+- **Master Chat zeigt den echten Absender:** Über jeder Antwort stehen Name und Bild des Agenten, der sie geschrieben hat, nicht mehr die des gerade gewählten. Wer oben einen Agenten wählt, landet in dessen letztem Gespräch oder in einem leeren Chat. Nach einem Seitenwechsel ist derselbe Chat mit demselben Agenten wieder offen.
 - **Oberfläche neu aufgeräumt:** ruhigere Seiten in allen Bereichen, gleiche Bausteine, weniger Fachsprache. Funktionen bleiben erhalten; manche sind an einen neuen Ort gezogen.
 - **Einstellungen:** eine eigene Seite mit neun Bereichen und Suche statt des Fensters.
 - **Fenster und Handy:** Agenten-Gateway, Modellpreise, Prompt Studio und Einrichtung neu aufgebaut; am Handy lässt sich direkt auf der Startseite freigeben.
 - **Behoben:** fehlende deutsche Texte in der Einrichtung, falscher Fortschrittsbalken am Handy, Versionsnummer in der Verfahrensdokumentation, gelegentlicher Fehler im KI-Verzeichnis.
 - **Claude Code, OpenCode und Codex aus dem Chat beauftragen:** Der Agent legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Für dich“. Kostengrenze und Arbeitskopie gelten wie im Workflow-Planer.
 - **Änderungen übernehmen:** Unter Workflows › Läufe lassen sich die Änderungen dieser Programme ansehen und mit einem Klick in den echten Ordner übernehmen. Vorher legt Archon eine Sicherung an. Hat sich eine der Dateien seit dem Lauf geändert, wird nichts überschrieben.
+- **Freigabe wie das Aufgabenfenster:** Aufträge an Claude Code, OpenCode und Codex zeigen vor dem Start Programm, Ordner und den ganzen Auftrag. Kostenlimit, Zeitlimit, Modell und Auftrag lassen sich bei Aufträgen aus dem Chat noch ändern.
+- **Behoben, Aufträge an Programme:** Dateien, die Archon nicht lesen darf, brechen den Start nicht mehr ab, sondern stehen im Ergebnis. Ein fehlender Zielordner wird nach der Freigabe angelegt. Große Ordner brauchen nur noch halb so viel Zwischenspeicher. Schlägt ein Lauf fehl, steht die Karte nicht mehr unter „Fertig“, sondern zeigt den Grund.
+- **Behoben, Human Interaction:** Ergebnisse, die ein Agent an einen anderen übergibt, erscheinen nicht mehr als Frage an dich. Echte Rückfragen zeigen ihren Text, und die Uhrzeiten entsprechen der Ortszeit.
+- **Autonomie & Freigaben** zeigt bei Aufgaben den Auftrag lesbar statt nur in den Rohdaten.
+- **Behoben, Chat:** Nach „Nichts gestartet“ hat der Agent jetzt die Anweisung, auf Wunsch denselben Auftrag zu wiederholen statt einen anderen zu delegieren.
+- **Behoben, Workflows:** Neue Läufe erscheinen unter „Läufe“ ohne Neuladen.
 
 ## [v0.7.4.4] — 2026-12-30
 

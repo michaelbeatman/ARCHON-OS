@@ -4,16 +4,15 @@ Deadlock- & Stagnations-Wächter für parallele Subagenten (Pillar 1 & 2).
 Erkennt zirkuläre Abhängigkeiten und stagnierende Tasks im Kanban/Scheduler.
 Löst Blockaden nach konfigurierbarer Inaktivität autonom auf.
 """
-import logging
-_archon_exc_logger = logging.getLogger("deadlock_supervisor")
-
-import os
-import sys
-import sqlite3
 import datetime
+import logging
+import os
+import sqlite3
 import time
 import uuid
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, Optional
+
+_archon_exc_logger = logging.getLogger("deadlock_supervisor")
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:

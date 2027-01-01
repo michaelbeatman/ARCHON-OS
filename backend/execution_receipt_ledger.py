@@ -13,6 +13,8 @@ import os
 import sqlite3
 import threading
 import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +28,7 @@ class _ArchonClosingConn(sqlite3.Connection):
             super().__exit__(exc_type, exc_val, exc_tb)
         finally:
             self.close()
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _LEDGER_LOCK = threading.RLock()

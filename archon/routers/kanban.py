@@ -17,6 +17,7 @@ from typing import Any, Optional  # noqa: E402
 
 from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
+from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
 from archon.core.paths import KANBAN_CARDS_FILE, KANBAN_DB_PATH  # noqa: E402
 from archon.core.runtime import atomic_write_json, logger, run_io_bound  # noqa: E402
@@ -136,8 +137,6 @@ def _persist_kanban_sync(cards: Any) -> None:
             if kconn:
                 kconn.close()
 
-
-from pydantic import BaseModel, ConfigDict, Field
 
 MAX_KANBAN_CARDS = 5000
 MAX_KANBAN_PAYLOAD_BYTES = 10 * 1024 * 1024

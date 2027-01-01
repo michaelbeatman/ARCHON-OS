@@ -17,7 +17,6 @@ Prueft OHNE Monkeypatch auf ``_decision_self_api``:
 from __future__ import annotations
 
 import asyncio
-import json
 import sqlite3
 import time
 from collections import Counter
@@ -52,7 +51,6 @@ def _build_isolated_env(tmp_path, monkeypatch):
     import backend.flightlog_backtester as fb
     import backend.kanban_sidecar as ks_mod
     import backend.operations_api as ops_api
-    import backend.operations_kanban_crud as ops_crud
     import backend.trajectory_budget as tb
     import backend.workflow_templates as wt_mod
 

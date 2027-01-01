@@ -84,6 +84,8 @@ export interface RunStep {
   node: TemplateNode;
   error: string;
   result: string;
+  /** Ein Agenten-Programm hat Dateien geändert, die sich übernehmen lassen. */
+  hasChanges: boolean;
   updatedAt?: string | number;
 }
 
@@ -112,6 +114,7 @@ export function runSteps(run: WorkflowRun): RunStep[] {
       node,
       error: mark === "failed" || mark === "skipped" ? errorOf(state) : "",
       result: resultOf(state),
+      hasChanges: mark === "done" && typeof state?.output?.patch_path === "string",
       updatedAt: state?.updated_at,
     };
   });

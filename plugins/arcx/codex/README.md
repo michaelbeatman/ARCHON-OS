@@ -14,6 +14,10 @@ Du meldest dich direkt bei OpenAI an. Codex legt die Anmeldung unter `data/codex
 3. Workflow starten. Archon hält vor dem Baustein an und zeigt dir Auftrag, Ordner und Grenze zur Freigabe.
 4. Das Ergebnis liegt im Ergebnisordner: `aenderungen.patch` und die geänderten Dateien unter `dateien/`.
 
+**Aus dem Chat:** Schreib deinem Agenten zum Beispiel „Lass Codex im Ordner app den Fehler beheben“. Er legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Für dich“. Ohne Angabe liegt die Grenze bei 0,50 €, mehr als 5 € gehen aus dem Chat nicht.
+
+**Änderungen übernehmen:** Unter **Workflows › Läufe** den Lauf öffnen, „Änderungen ansehen“ und dann „Übernehmen“ klicken. Die alten Fassungen liegen danach im Ergebnisordner unter `vorher/`. Hat sich eine betroffene Datei seit dem Lauf geändert, wird nichts übernommen.
+
 ## Kosten
 - **Mit ChatGPT-Abo:** Der Lauf zählt auf die Grenzen deines Abos und wird in Archon mit 0 € gebucht. Die Kostengrenze gilt als Gegenwert nach OpenAIs Preisliste. Zugekaufte Credits kann Codex danach verbrauchen, Archon sieht das nicht.
 - **Mit OpenAI-Schlüssel:** Der Lauf kostet Geld. Archon reserviert die Grenze im Budget und bucht danach den Verbrauch nach OpenAIs Preisliste vom 27.12.2026. Codex nennt nur Tokens, keinen Preis.

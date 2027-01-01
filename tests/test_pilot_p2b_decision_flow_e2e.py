@@ -354,7 +354,7 @@ def test_p2b_full_decision_flow_three_runs_and_rejection_and_meta_guard(tmp_path
             assert parent_status == "done", f"[Workflow]-Sammelkarte blieb auf {parent_status}"
 
         # Jeder Arbeitsschritt ueber alle 3 Laeufe genau 1x pro Lauf (also 3x gesamt)
-        total_by_node = Counter()
+        total_by_node: Counter[str] = Counter()
         for (_rid, nid), cnt in call_counts.items():
             total_by_node[nid] += cnt
         assert total_by_node["kv_research"] == 3, total_by_node

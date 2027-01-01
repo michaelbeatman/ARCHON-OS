@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "description": "Liest Dateien, Ordner, JSON und Logs in gekürzter Form und spart so Tokens.",
   "category": "development",
-  "license": "Apache-2.0 AND BUSL-1.1",
+  "license": "Apache-2.0",
   "enabled": false,
   "builtin": false,
   "workflow_node_id": null,

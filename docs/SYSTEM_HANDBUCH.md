@@ -1110,7 +1110,7 @@ Sollte ein Schlüssel versehentlich exponiert oder in ein öffentliches Reposito
 
 ## Entwicklungs-Stack (`docker-compose.dev.yml`): Bind-Mount & `--reload`-Hinweise
 
-Der lokale Entwicklungs-Stack (`docker-compose.dev.yml`) mountet das Projektverzeichnis per Bind-Mount (`./:/app`) und startet `uvicorn` mit `--reload`, damit Code-Änderungen ohne Image-Rebuild sofort wirksam werden. In produktiven Deployments (`docker-compose.yml`) darf `--reload` nicht verwendet werden; das Anwendungs-Image wird unveränderlich (`read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`) über den `docker-socket-proxy` betrieben.
+Der lokale Entwicklungs-Stack (`docker-compose.dev.yml`) mountet das Projektverzeichnis per Bind-Mount (`./:/app`) und startet `uvicorn` ohne `--reload`; Code-Änderungen wirken nach einem Neustart des Containers. Mit `ARCHON_DEV_RELOAD=1` lädt `uvicorn` bei jeder Änderung neu (`--reload`), das ist nur zum Entwickeln gedacht. In produktiven Deployments (`docker-compose.yml`) darf `--reload` nicht verwendet werden; das Anwendungs-Image wird unveränderlich (`read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`) über den `docker-socket-proxy` betrieben.
 
 ---
 

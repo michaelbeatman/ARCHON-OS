@@ -81,9 +81,32 @@ esac
     assert " up " not in calls and "build" not in calls
 
 
+@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("bash"), reason="nur Linux")
+@pytest.mark.parametrize("running, expected", [("ARCHON-OS-dev", "ARCHON-OS-dev"), ("keiner", "ARCHON-OS")])
+def test_running_container_wins(tmp_path: Path, running: str, expected: str) -> None:
+    docker = tmp_path / "docker"
+    docker.write_text(f"""#!/usr/bin/env bash
+if [[ "${{@: -1}}" == "{running}" ]]; then echo true; else echo false; fi
+""")
+    docker.chmod(0o755)
+    text = SCRIPT.read_text(encoding="utf-8")
+    func = text[text.index("find_container() {"):text.index("label() {")]
+    res = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", func + "find_container"], capture_output=True, text=True, timeout=30,
+        env={"PATH": f"{tmp_path}:{os.environ['PATH']}"},
+    )
+    assert res.stdout.strip() == expected, res.stderr
+
+
 def test_update_rebuilds_image_and_ui() -> None:
     text = SCRIPT.read_text(encoding="utf-8")
     assert "--target ui-build" in text
     assert '"${COMPOSE[@]}" build "$SERVICE"' in text
     assert "docker restart" not in text
     assert "down" not in text.split()
+
+
+def test_server_stack_reloads_only_on_request() -> None:
+    compose = (ROOT / "docker-compose.dev.yml").read_text(encoding="utf-8")
+    command = next(line for line in compose.splitlines() if "uvicorn main:app" in line)
+    assert command.count("--reload") == 1 and "${ARCHON_DEV_RELOAD:+--reload}" in command

@@ -78,6 +78,34 @@ def _signed_post(path: str, payload: Dict[str, Any], timeout: float = 8.0) -> Di
         raise HTTPException(status_code=503, detail=f"Host-Updater nicht erreichbar: {exc}") from exc
 
 
+def host_job() -> Dict[str, Any]:
+    """Stand des letzten Auftrags auf dem Host, ohne die Ausgabe. Leer, wenn der Host-Updater nicht laeuft."""
+    if not _updater_secret():
+        return {}
+    try:
+        with urllib.request.urlopen(f"{_updater_url()}/status", timeout=1.2) as resp:
+            job = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return {}
+    return {key: job.get(key) for key in ("status", "action", "tools", "started_at", "finished_at")}
+
+
+def require_tools_passkey(request: Request, token: Optional[str]) -> None:
+    _require_passkey_proof(request, token, "arcx_tools_rebuild", "archon-os")
+
+
+def rebuild_tools(refs: Dict[str, str]) -> Dict[str, Any]:
+    """Laesst das Image mit anderen Programmstaenden bauen. Der Aufrufer hat den Passkey schon geprueft."""
+    try:
+        return _signed_post("/rebuild-tools", {"refs": refs})
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            raise HTTPException(status_code=503, detail="Der Host-Updater ist noch der alte. Bitte scripts/start_host_updater.ps1 neu starten.") from exc
+        if exc.status_code == 409:
+            raise HTTPException(status_code=409, detail="Auf dem Rechner läuft gerade schon ein Update.") from exc
+        raise
+
+
 def _push_runs_on_host() -> bool:
     """Im Container gibt es kein .git, dort uebernimmt der Host-Updater."""
     from backend import system_updater

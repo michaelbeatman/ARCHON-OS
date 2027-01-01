@@ -17,6 +17,8 @@
 - **19 schlanke ARCX-Bausteine (ausgeschaltet):** DuckDB, ripgrep, ast-grep, Typst, Trafilatura, MarkItDown, Lightpanda, Obscura, agent-browser, D2, libvips, OfficeCLI, whisper.cpp, Piper, llama.cpp, Sculta, Clipen, qsv und RTK. Zusammen mit dem Blood Browser sind es 20. Geladene Programme werden mit festen Prüfsummen installiert.
 - **Größeres Image auf Wunsch:** Clipen, llama.cpp, qsv, RTK und Sculta stecken nur im Image, wenn es mit `ARCHON_WITH_SLIM_TOOLS=1` gebaut wird.
 - **CEO und Default** dürfen diese Bausteine bei Bedarf selbst einschalten.
+- **Update unter Linux:** `scripts/update_archon.sh` brach beim Start ab und hätte sonst nur neu gestartet. Jetzt baut es Oberfläche und Image neu, sichert vorher, behält die Datenträger bei und meldet erst Erfolg, wenn die neue Oberfläche ausgeliefert wird. `--check` prüft nur.
+- **Eigene Änderungen beim Update:** Passen lokale Änderungen nicht zum neuen Stand, bleiben sie im Git-Stash statt verworfen zu werden.
 
 ## [Unveröffentlicht]
 

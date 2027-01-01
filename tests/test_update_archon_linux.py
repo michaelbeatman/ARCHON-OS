@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "update_archon.sh"
 
 
-def test_system_updater_starts_as_script():
+def test_system_updater_starts_as_script() -> None:
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     res = subprocess.run(
         [sys.executable, "backend/system_updater.py", "--list-snapshots"],
@@ -22,12 +22,12 @@ def test_system_updater_starts_as_script():
     assert res.returncode == 0, res.stderr
 
 
-def test_stash_survives_conflict():
+def test_stash_survives_conflict() -> None:
     from backend import system_updater
 
-    calls = []
+    calls: list[list[str]] = []
 
-    def fake_git(args, timeout=60):
+    def fake_git(args: list[str], timeout: int = 60) -> dict[str, object]:
         calls.append(args[:2])
         if args[0] == "status":
             return {"success": True, "stdout": " M config/teams.json", "stderr": ""}
@@ -44,7 +44,7 @@ def test_stash_survives_conflict():
 
 @pytest.mark.skipif(sys.platform == "win32" or not shutil.which("bash"), reason="nur Linux")
 @pytest.mark.parametrize("planned, code", [("t1_archon_data", 0), ("andere_daten", 1)])
-def test_check_stops_when_data_volume_would_change(tmp_path, planned, code):
+def test_check_stops_when_data_volume_would_change(tmp_path: Path, planned: str, code: int) -> None:
     repo, bin_dir = tmp_path / "repo", tmp_path / "bin"
     (repo / "scripts").mkdir(parents=True)
     bin_dir.mkdir()
@@ -81,7 +81,7 @@ esac
     assert " up " not in calls and "build" not in calls
 
 
-def test_update_rebuilds_image_and_ui():
+def test_update_rebuilds_image_and_ui() -> None:
     text = SCRIPT.read_text(encoding="utf-8")
     assert "--target ui-build" in text
     assert '"${COMPOSE[@]}" build "$SERVICE"' in text

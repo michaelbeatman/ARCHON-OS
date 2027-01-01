@@ -1,5 +1,5 @@
 
-Current release: v0.7.4.4 (pre-1.0).
+Current release: v0.7.4.5 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.4.4 (pre-1.0).
 **Self-Hosted Multi-Agent Orchestration Suite — Governance-First, Fail-Closed Zero-Egress & Local Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.4.4](https://img.shields.io/badge/Release-v0.7.4.4-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.4.5](https://img.shields.io/badge/Release-v0.7.4.5-6366f1.svg)](CHANGELOG.md)
 [![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
 [![Agents: 73 Profiles](https://img.shields.io/badge/Profiles-73%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2082%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
@@ -45,10 +45,11 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 **Pre-1.0, and we say that up front:** interfaces and config keys may still evolve before `v1.0`, the ERP/CRM suite is Alpha, and multi-user role enforcement is continuously hardened. Issues and PRs are welcome.
 
-### Current Release State (`v0.7.4.4`, 2026-12-30)
+### Current Release State (`v0.7.4.5`, 2027-01-01)
 
-The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.4.4` and recent releases:
+The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.4.5` and recent releases:
 
+- **Tidier Interface, Slim ARCX Tools & Coding Agents from Chat (new in `v0.7.4.5`):** calmer pages in every area and a dedicated settings page; 27 slim tool extensions (off by default) with an update function; start Claude Code, OpenCode, or Codex from chat, with an approval that shows the full task, folder, and limits, a working copy, and a button to apply the changes; an Antigravity extension via the host updater (off by default); the Master Chat shows who really answered; the Linux update rebuilds UI and image.
 - **Hardening Wave & Task Detail Parity (new in `v0.7.4.4`):** all 31 remaining `PassthroughBody` router handlers migrated to typed Pydantic schemas (target 0 reached), 0 MyPy errors across all 760 checked Python modules, 158+ new tests (including 92 tests for the 4 previously untested routers), and full legacy parity in the Kanban Task Detail Drawer (4-eyes quality gate with passkey override, Obsidian project bridge, decision reader, archive clone, governance fields, and parent-task navigation).
 
 - **Studio Look Restored & Fixes (new in `v0.7.4.3`):** the hand-tuned Studio look is the base design again, now built directly into the UI components, with the familiar sidebar and tile tabs; the UI overhaul packages 1–4 and the quick search from `v0.7.4.2` were withdrawn. Fixes for org-chart relations, dunning text, report templates, and two wrong API endpoints.

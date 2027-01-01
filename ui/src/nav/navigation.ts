@@ -93,7 +93,7 @@ export const NAV_PILLARS: NavPillar[] = [
         id: "research",
         path: "/research-lab",
         title: "Research Lab",
-        subtitle: "Deep Search & Wissensbeschaffung",
+        subtitle: "Deep Search & Wissensbeschaf.",
         icon: Microscope,
       },
       {

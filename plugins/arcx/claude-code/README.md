@@ -14,6 +14,10 @@ Du meldest dich direkt bei Anthropic an. Claude Code legt die Anmeldung in seine
 3. Workflow starten. Archon hält vor dem Baustein an und zeigt dir Auftrag, Ordner und Grenze zur Freigabe.
 4. Das Ergebnis liegt im Ergebnisordner: `aenderungen.patch` und die geänderten Dateien unter `dateien/`.
 
+**Aus dem Chat:** Schreib deinem Agenten zum Beispiel „Lass Claude Code im Ordner app den Fehler beheben“. Er legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Für dich“. Ohne Angabe liegt die Grenze bei 0,50 €, mehr als 5 € gehen aus dem Chat nicht.
+
+**Änderungen übernehmen:** Unter **Workflows › Läufe** den Lauf öffnen, „Änderungen ansehen“ und dann „Übernehmen“ klicken. Die alten Fassungen liegen danach im Ergebnisordner unter `vorher/`. Hat sich eine betroffene Datei seit dem Lauf geändert, wird nichts übernommen.
+
 ## Kosten
 - **Mit Abo:** Der Lauf zählt auf die Grenzen deines Abos und wird in Archon mit 0 € gebucht. Die Kostengrenze gilt als Gegenwert nach Anthropics Preisliste. Hast du bei Anthropic zusätzliche bezahlte Nutzung eingeschaltet, kann sie anfallen. Archon sieht das nicht.
 - **Mit Anthropic-Konto** (`claude auth login --console`): Der Lauf kostet Geld. Archon reserviert die Grenze im Budget und bucht danach, was Claude Code meldet.

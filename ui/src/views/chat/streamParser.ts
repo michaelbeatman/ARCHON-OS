@@ -205,13 +205,14 @@ const TRANSPARENCY_RE = /\n\n\*- 🧠 Antwort generiert von `@?([^`]+)` via `([^
 export function splitTransparency(text: string): {
   body: string;
   model?: string;
-  provider?: string;
+  /** Agent, der geantwortet hat. */
+  agentId?: string;
 } {
   const match = TRANSPARENCY_RE.exec(text);
   if (!match) return { body: text };
   return {
     body: text.slice(0, match.index).trimEnd(),
     model: match[2]?.trim(),
-    provider: match[1]?.trim(),
+    agentId: match[1]?.trim(),
   };
 }

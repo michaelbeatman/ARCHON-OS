@@ -31,7 +31,7 @@ import { createLineBuffer, frameToSignal, parseDataLine, splitTransparency } fro
 
 export interface TurnHandlers {
   /** Accumulated answer text (transparency footer already stripped). */
-  onText: (text: string, meta?: { model?: string; provider?: string }) => void;
+  onText: (text: string, meta?: { model?: string }) => void;
   onNotices: (notices: string[]) => void;
   onMarker: (marker: string) => void;
   onError: (error: ChatError) => void;
@@ -133,7 +133,7 @@ export async function runStreamTurn(input: TurnInput): Promise<TurnResult> {
 
   const emitText = () => {
     const split = splitTransparency(bufferText);
-    handlers.onText(split.body, split.model ? { model: split.model, provider: split.provider } : undefined);
+    handlers.onText(split.body, split.model ? { model: split.model } : undefined);
   };
 
   const consume = (line: string) => {

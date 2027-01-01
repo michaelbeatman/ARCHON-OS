@@ -8,6 +8,7 @@
 
 ## [Unveröffentlicht]
 
+- **Master Chat zeigt den echten Absender:** Über jeder Antwort stehen Name und Bild des Agenten, der sie geschrieben hat, nicht mehr die des gerade gewählten. Wer oben einen Agenten wählt, landet in dessen letztem Gespräch oder in einem leeren Chat. Nach einem Seitenwechsel ist derselbe Chat mit demselben Agenten wieder offen.
 - **Oberfläche neu aufgeräumt:** ruhigere Seiten in allen Bereichen, gleiche Bausteine, weniger Fachsprache. Funktionen bleiben erhalten; manche sind an einen neuen Ort gezogen.
 - **Einstellungen:** eine eigene Seite mit neun Bereichen und Suche statt des Fensters.
 - **Fenster und Handy:** Agenten-Gateway, Modellpreise, Prompt Studio und Einrichtung neu aufgebaut; am Handy lässt sich direkt auf der Startseite freigeben.

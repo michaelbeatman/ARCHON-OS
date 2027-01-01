@@ -37,6 +37,8 @@ export interface ChatMessageMeta {
 export interface ChatMessage {
   id: string;
   role: ChatRole;
+  /** Agent, der diese Antwort geschrieben hat; unabhängig von der Auswahl oben. */
+  agentId?: string;
   /** Plain text or markdown. Rendered by `MarkdownView`, never as HTML. */
   content: string;
   /** Epoch milliseconds. */

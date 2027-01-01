@@ -38,9 +38,10 @@ export function mapStoredMessages(rows: ReadonlyArray<ChatStoredMessage>): ChatM
     return {
       id: row.id !== undefined ? `stored-${row.id}` : `stored-${index}-${role}`,
       role,
+      agentId: split.agentId,
       content: split.body,
       createdAt: toEpochMs(row.timestamp),
-      meta: split.model ? { model: split.model, provider: split.provider } : undefined,
+      meta: split.model ? { model: split.model } : undefined,
     };
   });
 }

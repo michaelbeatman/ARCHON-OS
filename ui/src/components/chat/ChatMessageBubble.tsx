@@ -148,7 +148,7 @@ function IconAction({ label, onClick, children }: { label: string; onClick: () =
 
 export interface ChatMessageBubbleProps {
   message: ChatMessage;
-  /** Anzeigename und Bild der Gegenseite. */
+  /** Name und Bild für Antworten, die ihren Absender nicht nennen. */
   counterpartName?: string;
   counterpartAvatar?: string | null;
   compact?: boolean;
@@ -210,7 +210,10 @@ export function ChatMessageBubble({
   }
   if (handover) return <HandoverCard handover={handover} answered={answered} resolvePerson={resolvePerson} />;
 
-  const name = counterpartName || t("ui.chat_engine.special_agent", "Hermes Spezial-Agent");
+  const author = message.agentId
+    ? (resolvePerson?.(message.agentId) ?? { name: message.agentId, avatarUrl: null })
+    : { name: counterpartName, avatarUrl: counterpartAvatar };
+  const name = author.name || t("ui.chat_engine.special_agent", "Hermes Spezial-Agent");
   const tokens = formatTokens(message.meta?.tokens);
   const facts = [
     formatClock(message.createdAt, lang),
@@ -298,7 +301,7 @@ export function ChatMessageBubble({
 
   return (
     <div className={cn("flex items-start gap-3", className)} data-message-id={message.id} data-role="assistant">
-      <Avatar src={counterpartAvatar} name={name} size={compact ? 26 : 32} />
+      <Avatar src={author.avatarUrl} name={name} size={compact ? 26 : 32} />
       <div className="min-w-0 max-w-[min(86%,820px)] flex-1">
         <p className="text-[13.5px] font-semibold text-[var(--ds-text-primary)]">{name}</p>
         <div className="os-chat-bubble-assistant mt-0.5 text-[14px] leading-relaxed text-[var(--ds-text-primary)] select-text">{body}</div>

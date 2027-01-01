@@ -3,19 +3,15 @@ import { ChevronDown, HelpCircle, Shield, ShieldAlert } from "lucide-react";
 
 import { ChatCostLine, ChatPanel, ContextBar, ModelMenu, ModeSwitch, SoulSwitch, toggleSpeech } from "@/components/chat";
 import { Avatar, Button } from "@/components/ui";
-import type { AgentProfile } from "@/lib/api";
 import { openDialog } from "@/lib/navigate";
 import { useI18n } from "@/lib/i18n";
+import { avatarOf, findPerson, personName } from "@/views/chatPeople";
 import type { ChatProfile } from "@/views/chatProfiles";
-import { profileAvatarUrl } from "@/views/profiles/shared";
 
 import { createTaskFromAnswer } from "./chatExtras";
 import { SessionSidebar } from "./SessionSidebar";
 import { sessionTitle } from "./shared";
 import { useMasterChat } from "./useMasterChat";
-
-const personName = (profile: ChatProfile) => profile.person_name || profile.name || profile.id;
-const avatarOf = (profile: ChatProfile) => profileAvatarUrl(profile as unknown as AgentProfile);
 
 /** Agent mit Bild und Name; der Name ist zugleich die Auswahl aller Agenten. */
 function AgentSelect({
@@ -84,13 +80,7 @@ export function MasterChatView() {
   const title = session ? sessionTitle(session, "") : "Neuer Chat";
 
   const { profiles } = chat;
-  const resolvePerson = useCallback(
-    (id: string) => {
-      const found = profiles.find((entry) => entry.id === id);
-      return found ? { name: personName(found), avatarUrl: avatarOf(found) } : null;
-    },
-    [profiles],
-  );
+  const resolvePerson = useCallback((id: string) => findPerson(profiles, id), [profiles]);
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 gap-4 overflow-hidden text-[var(--ds-text-primary)]">

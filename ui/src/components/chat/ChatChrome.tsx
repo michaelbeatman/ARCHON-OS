@@ -60,9 +60,9 @@ function ContextStatus({ context, onCompact }: { context: ChatContext | null; on
       : `${percent.toLocaleString("de-DE")} % · ${count(context?.usedTokens)} von ${count(context?.maxTokens)} Tokens · ${count(context?.messageCount)} Nachrichten`);
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="font-semibold text-[var(--ds-text-primary)]">Kontext</span>
+      <span className="text-[13px] font-semibold text-[var(--ds-text-primary)]">Kontext</span>
       <Meter percent={percent ?? 0} tone={percent !== null && percent > 80 ? "bad" : undefined} className="w-20 shrink-0 max-sm:w-12" />
-      <span className="min-w-0 truncate" title={text}>
+      <span className="min-w-0 truncate text-[13px]" title={text}>
         {text}
       </span>
       <TextLink className="inline-flex shrink-0 items-center gap-1.5" onClick={onCompact} title="Kontext komprimieren">

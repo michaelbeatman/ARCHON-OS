@@ -4,7 +4,6 @@ import { Eraser, Pencil, Plus, ShieldAlert, Sparkles, X } from "lucide-react";
 import {
   ChatCostLine,
   ChatPanel,
-  ContextBar,
   ModelMenu,
   SoulSwitch,
 } from "@/components/chat";
@@ -148,7 +147,6 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
         </span>
       </div>
 
-      <ContextBar context={chat.context} onCompact={() => void chat.compactContext()} />
       {showNotice && (
         <div
           role="status"
@@ -222,7 +220,15 @@ export function ProfileChatTab({ profile, t }: ProfileChatTabProps) {
             onSelectMode={chat.setMode}
           />
         }
-        footer={<ChatCostLine cost={chat.sessionCost} prices={chat.prices} onRefresh={() => void chat.refreshCosts()} />}
+        footer={
+          <ChatCostLine
+            cost={chat.sessionCost}
+            prices={chat.prices}
+            onRefresh={() => void chat.refreshCosts()}
+            context={chat.context}
+            onCompact={() => void chat.compactContext()}
+          />
+        }
       />
     </div>
   );

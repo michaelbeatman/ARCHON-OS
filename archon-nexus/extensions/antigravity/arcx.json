@@ -1,0 +1,90 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "antigravity",
+  "name": "Antigravity",
+  "version": "1.0.0",
+  "description": "Gibt einen Auftrag an Googles Antigravity CLI auf deinem Rechner und liefert die Antwort. Mit Freigabe.",
+  "category": "coding",
+  "license": "proprietary",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.antigravity",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 600,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": true,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🪐",
+    "banner_color": "",
+    "logo_url": "",
+    "docs_url": "https://antigravity.google/docs/cli/headless/",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {
+    "default_model": ""
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Was soll Antigravity tun?",
+      "filename": "",
+      "default": ""
+    },
+    "model": {
+      "type": "text",
+      "required": false,
+      "description": "Modell laut agy models, leer = Standard",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Antwort",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://antigravity.google",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "agy auf dem Rechner, Host-Updater, ARCHON_HOST_ANTIGRAVITY=1",
+    "note": "Noch nie gegen die echte Antigravity CLI gelaufen."
+  }
+}

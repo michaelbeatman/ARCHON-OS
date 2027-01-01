@@ -220,6 +220,170 @@ def libvips(job: Job, _folder: str) -> Job:
     return {"file_path": job["output"], "content": f"Bild gespeichert ({image.width}x{image.height}).\n{job['output']}"}
 
 
+def yt_dlp(job: Job, folder: str) -> Job:
+    import glob
+    import tempfile
+
+    from yt_dlp import YoutubeDL
+
+    with tempfile.TemporaryDirectory() as temp:
+        options = {"skip_download": True, "noplaylist": True, "writesubtitles": True, "writeautomaticsub": True,
+                   "subtitleslangs": [job["language"]], "subtitlesformat": "vtt", "quiet": True, "no_warnings": True,
+                   "ignore_no_formats_error": True, "cachedir": False, "outtmpl": os.path.join(temp, "video")}
+        with YoutubeDL(options) as loader:
+            info = loader.extract_info(job["url"], download=True)
+        subtitles = ""
+        for name in glob.glob(os.path.join(temp, "*.vtt")):
+            with open(name, encoding="utf-8") as handle:
+                subtitles = _plain_subtitles(handle.read())
+    head = "\n".join(f"{label}: {info.get(key)}" for label, key in (
+        ("Titel", "title"), ("Kanal", "channel"), ("Datum", "upload_date"), ("Dauer in Sekunden", "duration")) if info.get(key))
+    text = subtitles or "(keine Untertitel in dieser Sprache)"
+    return {"content": f"{head}\n\nBeschreibung:\n{info.get('description') or ''}\n\nUntertitel:\n{text}"}
+
+
+def _plain_subtitles(vtt: str) -> str:
+    lines: list = []
+    for raw in vtt.splitlines():
+        line = re.sub(r"<[^>]+>", "", raw).strip()
+        if not line or "-->" in line or line.startswith(("WEBVTT", "Kind:", "Language:", "NOTE")) or line.isdigit():
+            continue
+        if not lines or lines[-1] != line:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def qpdf(job: Job, _folder: str) -> Job:
+    import pikepdf
+
+    action = job["action"]
+    with pikepdf.open(job["file"], password=job["password"]) as pdf:
+        if action == "info":
+            return {"content": f"Seiten: {len(pdf.pages)}\nVerschlüsselt: {'ja' if pdf.is_encrypted else 'nein'}"}
+        if action == "merge":
+            with pikepdf.open(job["second"]) as other:
+                pdf.pages.extend(other.pages)
+                pdf.save(job["output"])
+        elif action == "split":
+            first, last = job["pages"]
+            if last > len(pdf.pages):
+                sys.exit(f"Die Datei hat nur {len(pdf.pages)} Seiten.")
+            part = pikepdf.new()
+            part.pages.extend(pdf.pages[first - 1:last])
+            part.save(job["output"])
+        else:
+            pdf.save(job["output"])
+    return {"file_path": job["output"], "content": f"PDF gespeichert.\n{job['output']}"}
+
+
+def ocrmypdf(job: Job, _folder: str) -> Job:
+    import ocrmypdf as ocr
+
+    ocr.ocr(job["file"], job["output"], language=job["language"].split("+"), skip_text=True, sidecar=job["text"],
+            progress_bar=False, use_threads=True, output_type="pdf")
+    with open(job["text"], encoding="utf-8") as handle:
+        text = handle.read().strip()
+    return {"file_path": job["output"], "content": f"Durchsuchbares PDF gespeichert.\n{job['output']}\n\n{text}"}
+
+
+def sqlite_vec(job: Job, _folder: str) -> Job:
+    import sqlite3
+
+    import sqlite_vec as vec
+
+    os.makedirs(os.path.dirname(job["database"]), exist_ok=True)
+    con = sqlite3.connect(job["database"])
+    con.enable_load_extension(True)
+    vec.load(con)
+    con.enable_load_extension(False)
+    con.execute("CREATE TABLE IF NOT EXISTS stuecke(id INTEGER PRIMARY KEY, path TEXT, text TEXT, model TEXT, vektor BLOB)")
+    if job["action"] == "index":
+        with con:
+            # Der Ordner wird neu eingelesen, damit geloeschte Dateien nicht mehr gefunden werden.
+            prefix = os.path.join(job["folder"], "")
+            con.execute("DELETE FROM stuecke WHERE substr(path, 1, ?) = ?", (len(prefix), prefix))
+            con.executemany("INSERT INTO stuecke(path, text, model, vektor) VALUES (?, ?, ?, ?)",
+                            [(c["path"], c["text"], job["model"], vec.serialize_float32(v))
+                             for c, v in zip(job["chunks"], job["vectors"])])
+        return {"content": f"{len(job['chunks'])} Textstücke eingelesen."}
+    query = vec.serialize_float32(job["vectors"][0])
+    rows = con.execute(
+        "SELECT path, text, vec_distance_cosine(vektor, ?) AS abstand FROM stuecke WHERE model = ? AND length(vektor) = ? "
+        "ORDER BY abstand LIMIT ?", (query, job["model"], len(query), job["limit"])).fetchall()
+    hits = "\n\n".join(f"[{distance:.3f}] {path}\n{text[:600]}" for path, text, distance in rows)
+    return {"content": hits or "Nichts eingelesen. Zuerst mit action=index einen Ordner einlesen."}
+
+
+def restic(job: Job, folder: str) -> Job:
+    # Kein restore, forget oder prune: Der Baustein kann nichts loeschen und nichts ueberschreiben.
+    commands = {"snapshots": ["snapshots", "--compact"], "check": ["check"], "init": ["init"],
+                "backup": ["backup", "--", job.get("path", "")]}
+    if job["action"] not in commands:
+        sys.exit("action ist snapshots, backup, check oder init.")
+    env = {**os.environ, "RESTIC_PASSWORD": job["password"]}
+    done = subprocess.run([os.path.join(folder, "bin", "restic"), "--no-cache", "--repo", job["repository"], *commands[job["action"]]],
+                          capture_output=True, text=True, errors="replace", env=env)
+    if done.returncode:
+        sys.exit(done.stderr or done.stdout)
+    return {"content": done.stdout.strip() or "Fertig."}
+
+
+def pandoc(job: Job, folder: str) -> Job:
+    # --sandbox: Das Dokument kann weder Dateien nachladen noch ins Netz gehen.
+    _program(os.path.join(folder, "pypandoc", "files", "pandoc"), [
+        "--sandbox", "--standalone", f"--from={job['from']}", f"--to={job['to']}", "--output", job["output"], "--", job["file"]])
+    text = ""
+    if job["to"] not in ("docx", "odt"):
+        with open(job["output"], encoding="utf-8") as handle:
+            text = handle.read()
+    return {"file_path": job["output"], "content": f"Dokument gespeichert.\n{job['output']}\n\n{text}"}
+
+
+def gitleaks(job: Job, folder: str) -> Job:
+    report = _program(os.path.join(folder, "bin", "gitleaks"), [
+        "dir", "--no-banner", "--no-color", "--redact=100", "--exit-code=0", "--log-level=error",
+        "--report-format=json", "--report-path=-", "--", job["path"]])
+    # Nur Fundstelle und Art, nie der gefundene Wert selbst.
+    hits = [f"{f['File']}:{f['StartLine']} {f['RuleID']}" for f in json.loads(report or "[]")]
+    return {"content": "\n".join(hits[:500]) or "Keine Passwörter oder Schlüssel gefunden."}
+
+
+def presidio(job: Job, folder: str) -> Job:
+    import glob
+
+    import tldextract
+
+    # Ohne diese Zeile laedt die E-Mail-Erkennung eine Domainliste aus dem Netz.
+    tldextract.extract = tldextract.TLDExtract(suffix_list_urls=())
+    from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
+    from presidio_analyzer.nlp_engine import NlpEngineProvider
+    from presidio_anonymizer import AnonymizerEngine
+
+    models = glob.glob(os.path.join(folder, "de_core_news_md", "de_core_news_md-*"))
+    if not models:
+        sys.exit("Das deutsche Sprachmodell fehlt.")
+    engine = NlpEngineProvider(nlp_configuration={
+        "nlp_engine_name": "spacy", "models": [{"lang_code": "de", "model_name": models[0]}],
+        "ner_model_configuration": {"model_to_presidio_entity_mapping": {
+            "PER": "PERSON", "LOC": "LOCATION", "ORG": "ORGANIZATION"}, "labels_to_ignore": ["MISC"]}}).create_engine()
+    registry = RecognizerRegistry(supported_languages=["de"])
+    registry.load_predefined_recognizers(languages=["de"], nlp_engine=engine)
+    text = job.get("text") or ""
+    if job.get("file"):
+        with open(job["file"], encoding="utf-8") as handle:
+            text = handle.read()
+    found = AnalyzerEngine(registry=registry, nlp_engine=engine, supported_languages=["de"]).analyze(
+        text=text, language="de", score_threshold=0.35)
+    masked = AnonymizerEngine().anonymize(text=text, analyzer_results=found)
+    counts: Dict[str, int] = {}
+    for item in masked.items:
+        counts[item.entity_type] = counts.get(item.entity_type, 0) + 1
+    with open(job["output"], "w", encoding="utf-8") as handle:
+        handle.write(masked.text)
+    summary = ", ".join(f"{k}: {v}" for k, v in sorted(counts.items())) or "nichts gefunden"
+    return {"file_path": job["output"], "content": masked.text, "summary": summary}
+
+
 if __name__ == "__main__":
     tool, folder = sys.argv[1], sys.argv[2]
     sys.path.insert(0, folder)

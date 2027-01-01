@@ -11,21 +11,27 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(REPO_ROOT))
 
+from utils import host_antigravity  # noqa: E402
 from utils.runtime_files import keep_runtime_files  # noqa: E402
 
 PORT = int(os.environ.get("ARCHON_HOST_UPDATER_PORT", "8765"))
 BIND_HOST = os.environ.get("ARCHON_HOST_UPDATER_BIND", "127.0.0.1")
+# Schlanke Bausteine im Image: Name -> Eintrag in der .env, den docker-compose.yml an den Bau weitergibt.
+TOOL_REFS = {name: f"ARCHON_SLIM_{name.upper().replace('-', '_')}_REF" for name in ("clipen", "llama-cpp", "qsv", "rtk", "sculta")}
+# Der erste Bau der Programme uebersetzt Quelltext und dauert lange.
+BUILD_TIMEOUT = 3 * 3600
 
 
 def _load_secret() -> str:
@@ -83,68 +89,109 @@ def _run_release(flag: str, body: bytes = b"") -> Dict[str, Any]:
         return {"status": "error", "message": done.stderr.decode("utf-8", "replace")[-1000:] or "Keine Antwort"}
 
 
-def _run_update_job(action: str) -> None:
-    with _JOB_LOCK:
-        _JOB_STATE.update({
-            "status": "running",
-            "action": action,
-            "started_at": int(time.time()),
-            "finished_at": None,
-            "exit_code": None,
-            "output": "",
-        })
-    try:
-        logs = []
-        if action == "update":
-            with keep_runtime_files(str(REPO_ROOT)):
-                pull = subprocess.run(
-                    ["git", "pull", "--rebase", "--autostash", "origin", "main"],
-                    cwd=str(REPO_ROOT),
-                    capture_output=True,
-                    text=True,
-                    timeout=120,
-                )
-            logs.append(f"$ git pull --rebase --autostash origin main\n{pull.stdout}\n{pull.stderr}")
-            if pull.returncode != 0:
-                raise RuntimeError(f"git pull failed ({pull.returncode})")
+def _compose(args: List[str], logs: List[str]) -> int:
+    """``docker compose`` im Repo mit dem aktuellen Commit als Baukennung."""
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(REPO_ROOT), capture_output=True, text=True, check=True).stdout.strip()
+    done = subprocess.run(
+        ["docker", "compose", *args], cwd=str(REPO_ROOT), env={**os.environ, "ARCHON_BUILD_COMMIT": sha},
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=BUILD_TIMEOUT,
+    )
+    logs.append(f"$ docker compose {' '.join(args)}\n{done.stdout}\n{done.stderr}")
+    return done.returncode
 
-            sha = subprocess.run(
-                ["git", "rev-parse", "HEAD"],
-                cwd=str(REPO_ROOT),
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.strip()
-            env = dict(os.environ)
-            env["ARCHON_BUILD_COMMIT"] = sha
-            up = subprocess.run(
-                ["docker", "compose", "up", "-d", "--build", "archon-os"],
-                cwd=str(REPO_ROOT),
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=600,
-            )
-            logs.append(f"$ docker compose up -d --build archon-os\n{up.stdout}\n{up.stderr}")
-            code = up.returncode
+
+def _update_archon(logs: List[str]) -> int:
+    with keep_runtime_files(str(REPO_ROOT)):
+        pull = subprocess.run(
+            ["git", "pull", "--rebase", "--autostash", "origin", "main"],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    logs.append(f"$ git pull --rebase --autostash origin main\n{pull.stdout}\n{pull.stderr}")
+    if pull.returncode != 0:
+        raise RuntimeError(f"git pull failed ({pull.returncode})")
+    return _compose(["up", "-d", "--build", "archon-os"], logs)
+
+
+def _checked_refs(raw: Any) -> Dict[str, str]:
+    """Nur bekannte Bausteine und nur volle Commit-Kennungen, sonst nichts."""
+    if not isinstance(raw, dict) or not raw:
+        raise ValueError("refs fehlt")
+    for name, ref in raw.items():
+        if name not in TOOL_REFS or not isinstance(ref, str) or not re.fullmatch(r"[0-9a-f]{40}", ref):
+            raise ValueError(f"Ungueltiger Stand fuer {str(name)[:40]}")
+    return dict(raw)
+
+
+def _write_env(content: bytes) -> None:
+    env_file = REPO_ROOT / ".env"
+    draft = REPO_ROOT / ".env.archon-neu"
+    try:
+        # Mit den Rechten der bisherigen Datei, in der .env stehen Schluessel.
+        mode = env_file.stat().st_mode & 0o777 if env_file.is_file() else 0o600
+        with os.fdopen(os.open(draft, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), mode), "wb") as out:
+            out.write(content)
+        os.replace(draft, env_file)
+    finally:
+        draft.unlink(missing_ok=True)
+
+
+def _with_refs(before: bytes, refs: Dict[str, str]) -> bytes:
+    """Die .env mit neuen Staenden. Alle anderen Zeilen bleiben Byte fuer Byte gleich."""
+    keys = tuple(f"{TOOL_REFS[name]}=".encode() for name in refs)
+    kept = [line for line in before.splitlines(keepends=True) if not line.startswith(keys)]
+    if kept and not kept[-1].endswith(b"\n"):
+        kept[-1] += b"\n"
+    return b"".join(kept) + b"".join(f"{TOOL_REFS[name]}={ref}\n".encode() for name, ref in sorted(refs.items()))
+
+
+def _rebuild_tools(refs: Dict[str, str], logs: List[str]) -> int:
+    """Baut das Image mit anderen Programmstaenden, ohne git pull. Erst wenn der Bau steht, startet Archon neu."""
+    env_file = REPO_ROOT / ".env"
+    before = env_file.read_bytes() if env_file.is_file() else b""
+    code = 1
+    try:
+        _write_env(_with_refs(before, refs))
+        code = _compose(["build", "archon-os"], logs)
+        if code == 0:
+            code = _compose(["up", "-d", "archon-os"], logs)
+            if code:
+                # Der alte Stand liegt noch im Bau-Zwischenspeicher.
+                _write_env(before)
+                _compose(["up", "-d", "--build", "archon-os"], logs)
+    finally:
+        if code:
+            _write_env(before)
+    return code
+
+
+def _run_update_job(action: str, refs: Optional[Dict[str, str]] = None) -> None:
+    """Laeuft im Hintergrund. ``_claim`` hat den Auftrag vorher eingetragen."""
+    logs: List[str] = []
+    try:
+        if action == "update":
+            code = _update_archon(logs)
+        elif action == "rebuild-tools" and refs:
+            code = _rebuild_tools(refs, logs)
         else:
             raise ValueError(f"Unsupported action: {action}")
-
-        with _JOB_LOCK:
-            _JOB_STATE.update({
-                "status": "success" if code == 0 else "error",
-                "finished_at": int(time.time()),
-                "exit_code": code,
-                "output": "\n".join(logs)[-4000:],
-            })
+        result = {"status": "success" if code == 0 else "error", "exit_code": code, "output": "\n".join(logs)[-4000:]}
     except Exception as exc:
-        with _JOB_LOCK:
-            _JOB_STATE.update({
-                "status": "error",
-                "finished_at": int(time.time()),
-                "exit_code": 1,
-                "output": str(exc)[-2000:],
-            })
+        result = {"status": "error", "exit_code": 1, "output": "\n".join([*logs, str(exc)])[-4000:]}
+    with _JOB_LOCK:
+        _JOB_STATE.update({**result, "finished_at": int(time.time())})
+
+
+def _claim(action: str, tools: List[str]) -> bool:
+    """Traegt den Auftrag ein, solange kein anderer laeuft. Zwei Klicks starten so nie zwei Baue."""
+    with _JOB_LOCK:
+        if _JOB_STATE.get("status") == "running":
+            return False
+        _JOB_STATE.update({"status": "running", "action": action, "tools": tools, "started_at": int(time.time()),
+                           "finished_at": None, "exit_code": None, "output": ""})
+        return True
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -186,15 +233,32 @@ class Handler(BaseHTTPRequestHandler):
             finally:
                 _RELEASE_LOCK.release()
             return
-        if self.path != "/update":
+        if self.path == "/antigravity":
+            try:
+                payload = json.loads(body.decode("utf-8"))
+                assert isinstance(payload, dict)
+            except (ValueError, AssertionError):
+                self._send(400, {"error": "invalid_json"})
+                return
+            self._send(*host_antigravity.run(payload, REPO_ROOT))
+            return
+        if self.path not in ("/update", "/rebuild-tools"):
             self._send(404, {"error": "not_found"})
             return
-        with _JOB_LOCK:
-            if _JOB_STATE.get("status") == "running":
-                self._send(409, {"error": "already_running", "job": dict(_JOB_STATE)})
+        refs: Optional[Dict[str, str]] = None
+        if self.path == "/rebuild-tools":
+            try:
+                refs = _checked_refs(json.loads(body or b"{}").get("refs"))
+            except (ValueError, AttributeError) as exc:
+                self._send(400, {"error": str(exc)})
                 return
-        threading.Thread(target=_run_update_job, args=("update",), daemon=True).start()
-        self._send(202, {"status": "started", "action": "update"})
+        action = self.path[1:]
+        if not _claim(action, sorted(refs or {})):
+            with _JOB_LOCK:
+                self._send(409, {"error": "already_running", "job": dict(_JOB_STATE)})
+            return
+        threading.Thread(target=_run_update_job, args=(action, refs), daemon=True).start()
+        self._send(202, {"status": "started", "action": action})
 
 
 if __name__ == "__main__":

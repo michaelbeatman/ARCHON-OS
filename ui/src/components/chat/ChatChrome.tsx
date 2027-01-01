@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, DollarSign, FoldVertical, RefreshCw } from "lucide-react";
 
-import { Button, Meter, ProviderModelPicker, Tabs, TextLink } from "@/components/ui";
+import { Meter, ProviderModelPicker, Tabs, TextLink } from "@/components/ui";
 import { openDialog } from "@/lib/navigate";
 
 /* Bedienelemente rund um einen Chat, gleich im Master Chat und im Agenten-Kader. */
@@ -50,8 +50,8 @@ export function ModeSwitch({ value, onChange }: { value: ChatRunMode; onChange: 
 
 const count = (value: number | null | undefined) => (typeof value === "number" ? value.toLocaleString("de-DE") : "0");
 
-/** Füllstand des Kontexts, „Komprimieren“ ist immer erreichbar. */
-export function ContextBar({ context, onCompact }: { context: ChatContext | null; onCompact: () => void }) {
+/** Füllstand des Kontexts in der Fußzeile, „Komprimieren“ ist immer erreichbar. */
+function ContextStatus({ context, onCompact }: { context: ChatContext | null; onCompact: () => void }) {
   const percent = typeof context?.percent === "number" ? context.percent : null;
   const text =
     context?.error ??
@@ -59,17 +59,17 @@ export function ContextBar({ context, onCompact }: { context: ChatContext | null
       ? "Wird geladen …"
       : `${percent.toLocaleString("de-DE")} % · ${count(context?.usedTokens)} von ${count(context?.maxTokens)} Tokens · ${count(context?.messageCount)} Nachrichten`);
   return (
-    <div className="flex shrink-0 items-center gap-3 border-y border-[var(--ds-border)] py-2">
-      <span className="text-[13px] font-semibold">Kontext</span>
-      <Meter percent={percent ?? 0} tone={percent !== null && percent > 80 ? "bad" : undefined} className="w-40 shrink-0 max-sm:w-16" />
-      <span className="min-w-0 truncate text-[13px] text-[var(--ds-text-muted)]">{text}</span>
-      <span className="ml-auto shrink-0">
-        <Button onClick={onCompact} title="Kontext komprimieren">
-          <FoldVertical className="h-4 w-4" />
-          Komprimieren
-        </Button>
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="text-[13px] font-semibold text-[var(--ds-text-primary)]">Kontext</span>
+      <Meter percent={percent ?? 0} tone={percent !== null && percent > 80 ? "bad" : undefined} className="w-20 shrink-0 max-sm:w-12" />
+      <span className="min-w-0 truncate text-[13px]" title={text}>
+        {text}
       </span>
-    </div>
+      <TextLink className="inline-flex shrink-0 items-center gap-1.5" onClick={onCompact} title="Kontext komprimieren">
+        <FoldVertical className="h-3.5 w-3.5" />
+        Komprimieren
+      </TextLink>
+    </span>
   );
 }
 
@@ -174,16 +174,20 @@ function dollars(value: number | null | undefined, digits: number): string {
   return `${value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits })} $`;
 }
 
-/** Kosten dieses Chats, Preis des Modells, Aktualisieren und Preiskatalog. */
+/** Fußzeile: Kosten und Preis, Kontext, Aktualisieren und Preiskatalog. */
 export function ChatCostLine({
   cost,
   prices,
   onRefresh,
+  context,
+  onCompact,
 }: {
   /** `null`, solange der Chat noch nicht gespeichert ist. */
   cost: number | null;
   prices: { input?: number; output?: number };
   onRefresh: () => void;
+  context: ChatContext | null;
+  onCompact: () => void;
 }) {
   const known = prices.input !== undefined || prices.output !== undefined;
   return (
@@ -192,6 +196,7 @@ export function ChatCostLine({
       <span>
         {known ? `Preis je 1 Mio.: Ein ${dollars(prices.input, 2)} · Aus ${dollars(prices.output, 2)}` : "Kein Preis für dieses Modell hinterlegt"}
       </span>
+      <ContextStatus context={context} onCompact={onCompact} />
       <span className="ml-auto flex items-center gap-4">
         <TextLink className="inline-flex items-center gap-1.5 font-normal! text-[var(--ds-text-muted)]!" onClick={onRefresh} title="Preise und Kosten neu laden">
           <RefreshCw className="h-3.5 w-3.5" />

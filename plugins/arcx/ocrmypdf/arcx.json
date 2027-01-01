@@ -1,0 +1,67 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "ocrmypdf",
+  "name": "OCRmyPDF (Scans durchsuchbar)",
+  "version": "1.0.0",
+  "description": "Macht aus gescannten PDFs und Bildern ein durchsuchbares PDF und liefert den Text.",
+  "category": "data",
+  "license": "MPL-2.0",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🔎",
+    "docs_url": "https://github.com/ocrmypdf/OCRmyPDF"
+  },
+  "settings": {
+    "tool": "ocrmypdf"
+  },
+  "inputs": {
+    "file_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "PDF oder Bild",
+      "default": ""
+    },
+    "language": {
+      "type": "text",
+      "required": false,
+      "description": "deu, eng oder deu+eng",
+      "default": "deu"
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    },
+    "file_path": {
+      "type": "file_path",
+      "description": "Gespeicherte Datei"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/ocrmypdf/OCRmyPDF",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Image mit ARCHON_WITH_SLIM_TOOLS=1",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

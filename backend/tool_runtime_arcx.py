@@ -22,13 +22,15 @@ async def _call(tool_name: str, args: Dict[str, Any], agent_id: str, run_id: str
         return None
     if not manifest.get("enabled"):
         return {"status": "blocked", "error": f"Der Baustein {aex_id} ist aus. CEO oder Default können ihn mit arcx_activate einschalten."}
-    from backend.arcx_loader import WORKSPACE_DIR
+    from backend.arcx_loader import WORKSPACE_DIR, AexManifest, resolve_aex_credential_values
     from backend.arcx_local import slim_tools
 
     run = re.sub(r"[^a-zA-Z0-9_-]+", "_", run_id)[:64] or "run"
     folder = WORKSPACE_DIR / "agent_workspace" / "01_PROJEKTE" / "default" / "02_Arbeitsdaten" / run / aex_id
     folder.mkdir(parents=True, exist_ok=True)
-    return await slim_tools.run_aex(args, manifest.get("settings") or {}, str(folder), node={"agent_id": agent_id})
+    return await slim_tools.run_aex(
+        args, manifest.get("settings") or {}, str(folder), node={"agent_id": agent_id},
+        credentials=resolve_aex_credential_values(AexManifest.model_validate(manifest)))
 
 
 async def run_arcx_tool(

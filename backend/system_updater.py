@@ -23,6 +23,10 @@ import subprocess
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
+# Als Skript gestartet steht nur backend/ im Suchpfad, der Import darunter schlüge fehl.
+if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from archon.core.cache import invalidate, ttl_cache  # noqa: E402
 from utils.runtime_files import keep_runtime_files  # noqa: E402
 
@@ -920,6 +924,7 @@ def apply_update(make_backup: bool = True) -> Dict[str, Any]:
         }
 
     # Stash zurückholen falls vorhanden
+    stash_kept = False
     if stash_run:
         pop_res = _run_git(["stash", "pop"])
         if not pop_res["success"]:
@@ -935,7 +940,8 @@ def apply_update(make_backup: bool = True) -> Dict[str, Any]:
                     if uf:
                         _run_git(["checkout", "--ours", "--", uf])
                         _run_git(["reset", "HEAD", "--", uf])
-            _run_git(["stash", "drop"])
+            # Der Stash bleibt liegen: Er ist die einzige Kopie der verdrängten lokalen Änderungen.
+            stash_kept = True
 
     # Configs wieder vor versehentlichem Überschreiben schützen
     for cf in config_protect:
@@ -960,6 +966,7 @@ def apply_update(make_backup: bool = True) -> Dict[str, Any]:
         "new_commit": new_commit,
         "snapshot": snapshot_info,
         "git_output": pull_res["stdout"],
+        "stash_kept": stash_kept,
         "restart_required": True,
         "reload_mode": "restart_required",
         "health_verification": "ausstehend (schedule_delayed_reload)",
@@ -1294,7 +1301,9 @@ if __name__ == "__main__":
     if args.check:
         print(json.dumps(get_update_status(), indent=2, ensure_ascii=False))
     elif args.apply:
-        print(json.dumps(apply_update(), indent=2, ensure_ascii=False))
+        outcome = apply_update()
+        print(json.dumps(outcome, indent=2, ensure_ascii=False))
+        sys.exit(0 if outcome.get("status") == "success" else 1)
     elif args.backup:
         print(json.dumps(create_snapshot(tag="manual"), indent=2, ensure_ascii=False))
     elif args.list_snapshots:

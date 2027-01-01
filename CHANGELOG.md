@@ -2,9 +2,23 @@
 
 ## [Unveröffentlicht]
 
+- **Updates für die schlanken Bausteine:** Jeder zeigt seine Version, beim Öffnen fragt Archon die neueste ab. Aktualisiert wird am Baustein oder über „Updates“ für alle, immer nur auf Klick. Eine neue Version startet erst zur Probe, geht etwas schief, bleibt die alte. Der Weg zurück steht beim Baustein.
+- **Clipen, llama.cpp, qsv, RTK und Sculta** baut dafür der Host-Updater im Docker-Image neu, freigegeben mit dem Passkey. Nach dem Einspielen muss `scripts/start_host_updater.ps1` einmal neu gestartet werden.
+- **Strenger Datenschutz:** Archon fragt dann keine Versionen ab und lädt nichts.
+- **Behoben:** Der Host-Updater brach lange Docker-Baue nach 10 Minuten ab. Große Bausteine wie Presidio passten beim Laden nicht in den kleinen Zwischenspeicher des Containers.
+- **Neuer Baustein Antigravity (ausgeschaltet):** gibt Aufträge an die Antigravity CLI auf deinem Rechner, über den Host-Updater, jeweils mit Freigabe. Braucht `ARCHON_HOST_ANTIGRAVITY=1`.
+
+## [Unveröffentlicht]
+
+- **8 weitere schlanke Bausteine (ausgeschaltet):** yt-dlp, OCRmyPDF, qpdf, sqlite-vec, restic, Pandoc, gitleaks und Presidio. OCRmyPDF braucht ein Image mit `ARCHON_WITH_SLIM_TOOLS=1`. sqlite-vec und restic schreiben nur in ihre eigene Suchdatenbank und Sicherung, restic kann nichts löschen.
+
+## [Unveröffentlicht]
+
 - **19 schlanke ARCX-Bausteine (ausgeschaltet):** DuckDB, ripgrep, ast-grep, Typst, Trafilatura, MarkItDown, Lightpanda, Obscura, agent-browser, D2, libvips, OfficeCLI, whisper.cpp, Piper, llama.cpp, Sculta, Clipen, qsv und RTK. Zusammen mit dem Blood Browser sind es 20. Geladene Programme werden mit festen Prüfsummen installiert.
 - **Größeres Image auf Wunsch:** Clipen, llama.cpp, qsv, RTK und Sculta stecken nur im Image, wenn es mit `ARCHON_WITH_SLIM_TOOLS=1` gebaut wird.
 - **CEO und Default** dürfen diese Bausteine bei Bedarf selbst einschalten.
+- **Update unter Linux:** `scripts/update_archon.sh` brach beim Start ab und hätte sonst nur neu gestartet. Jetzt baut es Oberfläche und Image neu, sichert vorher, behält die Datenträger bei und meldet erst Erfolg, wenn die neue Oberfläche ausgeliefert wird. `--check` prüft nur.
+- **Eigene Änderungen beim Update:** Passen lokale Änderungen nicht zum neuen Stand, bleiben sie im Git-Stash statt verworfen zu werden.
 
 ## [Unveröffentlicht]
 

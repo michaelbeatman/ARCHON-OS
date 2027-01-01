@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { ChevronDown, HelpCircle, Shield, ShieldAlert } from "lucide-react";
 
-import { ChatCostLine, ChatPanel, ContextBar, ModelMenu, ModeSwitch, SoulSwitch, toggleSpeech } from "@/components/chat";
+import { ChatCostLine, ChatPanel, ModelMenu, ModeSwitch, SoulSwitch, toggleSpeech } from "@/components/chat";
 import { Avatar, Button } from "@/components/ui";
 import { openDialog } from "@/lib/navigate";
 import { useI18n } from "@/lib/i18n";
@@ -124,8 +124,6 @@ export function MasterChatView() {
           </select>
         </div>
 
-        <ContextBar context={chat.ctx} onCompact={() => void chat.compactContext()} />
-
         <ChatPanel
           messages={chat.messages}
           streaming={chat.streaming}
@@ -162,7 +160,13 @@ export function MasterChatView() {
             />
           }
           footer={
-            <ChatCostLine cost={session?.estimated_cost_usd ?? null} prices={chat.prices} onRefresh={() => void chat.refreshPrices()} />
+            <ChatCostLine
+              cost={session?.estimated_cost_usd ?? null}
+              prices={chat.prices}
+              onRefresh={() => void chat.refreshPrices()}
+              context={chat.ctx}
+              onCompact={() => void chat.compactContext()}
+            />
           }
         />
       </div>

@@ -10,6 +10,8 @@ from __future__ import annotations
 import asyncio
 import difflib
 import fnmatch
+import hashlib
+import json
 import logging
 import os
 import re
@@ -31,6 +33,7 @@ MAX_COPY_BYTES = 200 * 1024 * 1024
 _PATCH_LIMIT_BYTES = 512 * 1024
 _LINE_LIMIT = 32 * 1024 * 1024
 _ANSWER_LIMIT = 24_000
+RECORD_NAME = "ergebnis.json"
 
 # Nie in die Arbeitskopie: Geheimnisse, Ballast und Dateien, aus denen ein
 # Agenten-Programm beim Start eigenen Code oder eigene Regeln laedt.
@@ -123,7 +126,7 @@ def foreign_process_env(extra: Mapping[str, str], *, keep_home: bool = True) -> 
 # ----------------------------------------------------------------------
 # Arbeitskopie und Patch
 # ----------------------------------------------------------------------
-def _skipped(name: str) -> bool:
+def skipped_name(name: str) -> bool:
     return any(fnmatch.fnmatch(name.lower(), pattern) for pattern in _SKIP_NAMES)
 
 
@@ -140,12 +143,12 @@ def copy_workspace(source: Path, target: Path) -> None:
     files = size = 0
     for current, dirs, names in os.walk(source, followlinks=False):
         here = Path(current)
-        dirs[:] = [d for d in dirs if not _skipped(d) and not (here / d).is_symlink()]
+        dirs[:] = [d for d in dirs if not skipped_name(d) and not (here / d).is_symlink()]
         dest = target / here.relative_to(source)
         dest.mkdir(parents=True, exist_ok=True)
         for name in names:
             path = here / name
-            if _skipped(name) or path.is_symlink() or not path.is_file():
+            if skipped_name(name) or path.is_symlink() or not path.is_file():
                 continue
             files += 1
             size += path.stat().st_size
@@ -162,15 +165,15 @@ def _files(root: Path) -> Dict[str, Path]:
     found: Dict[str, Path] = {}
     for current, dirs, names in os.walk(root, followlinks=False):
         here = Path(current)
-        dirs[:] = [d for d in dirs if not _skipped(d) and not (here / d).is_symlink()]
+        dirs[:] = [d for d in dirs if not skipped_name(d) and not (here / d).is_symlink()]
         for name in names:
             path = here / name
-            if not _skipped(name) and not path.is_symlink():
+            if not skipped_name(name) and not path.is_symlink():
                 found[path.relative_to(root).as_posix()] = path
     return found
 
 
-def _diff(rel: str, old: bytes, new: bytes, *, created: bool, deleted: bool) -> str:
+def file_diff(rel: str, old: bytes, new: bytes, *, created: bool, deleted: bool) -> str:
     try:
         old_lines = old.decode("utf-8").splitlines(keepends=True)
         new_lines = new.decode("utf-8").splitlines(keepends=True)
@@ -183,10 +186,18 @@ def _diff(rel: str, old: bytes, new: bytes, *, created: bool, deleted: bool) -> 
     return "".join(x if x.endswith("\n") else f"{x}\n\\ No newline at end of file\n" for x in lines)
 
 
-def collect_changes(before: Path, after: Path, result_dir: Path) -> Dict[str, Any]:
-    """Legt geaenderte Dateien und einen Patch ab. Das Original bleibt unberuehrt."""
+def file_sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def collect_changes(before: Path, after: Path, result_dir: Path, source: Path) -> Dict[str, Any]:
+    """Legt geaenderte Dateien und einen Patch ab. Das Original bleibt unberuehrt.
+
+    ``ergebnis.json`` haelt den Stand vor dem Lauf fest, damit ``arcx_harness_apply`` spaeter nichts ueberschreibt.
+    """
     old, new = _files(before), _files(after)
     changed: List[Dict[str, str]] = []
+    record: List[Dict[str, str]] = []
     patch: List[str] = []
     for rel in sorted(old.keys() | new.keys()):
         old_bytes = old[rel].read_bytes() if rel in old else b""
@@ -195,7 +206,11 @@ def collect_changes(before: Path, after: Path, result_dir: Path) -> Dict[str, An
             continue
         kind = "neu" if rel not in old else "gelöscht" if rel not in new else "geändert"
         changed.append({"path": rel, "change": kind})
-        patch.append(_diff(rel, old_bytes, new_bytes, created=kind == "neu", deleted=kind == "gelöscht"))
+        record.append({
+            "path": rel, "change": kind,
+            "before": file_sha(old_bytes) if rel in old else "", "after": file_sha(new_bytes) if rel in new else "",
+        })
+        patch.append(file_diff(rel, old_bytes, new_bytes, created=kind == "neu", deleted=kind == "gelöscht"))
         if rel in new:
             dest = result_dir / "dateien" / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -203,6 +218,8 @@ def collect_changes(before: Path, after: Path, result_dir: Path) -> Dict[str, An
     patch_path = result_dir / "aenderungen.patch"
     text = "".join(patch)
     patch_path.write_bytes(text.encode("utf-8"))
+    (result_dir / RECORD_NAME).write_text(
+        json.dumps({"source": str(source), "files": record}, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"changed_files": changed, "patch_path": str(patch_path), "patch": text[:_PATCH_LIMIT_BYTES]}
 
 
@@ -353,7 +370,7 @@ async def _drive(
 # ----------------------------------------------------------------------
 # Einstieg
 # ----------------------------------------------------------------------
-def _source_folder(raw: Any) -> Path:
+def source_folder(raw: Any) -> Path:
     from utils.path_jail import PathJailError, safe_path_within
 
     try:
@@ -412,7 +429,7 @@ async def _work_in_copy(
             gateway_key=os.environ.get("OMNIROUTE_API_KEY", "").strip(), max_cost_usd=limits.cost_usd,
         )
         await _drive(driver, job, prompt, usage, limits, timeout)
-        return await asyncio.to_thread(collect_changes, before, work, result_dir)
+        return await asyncio.to_thread(collect_changes, before, work, result_dir, source)
 
 
 def _summary(usage: HarnessUsage, changes: Mapping[str, Any]) -> str:
@@ -459,7 +476,7 @@ async def run_harness(
                 "ZERO_EGRESS_BLOCKED",
                 "Der strenge Datenschutz-Modus ist an. Fremde Agenten dürfen dann keine Dateien verarbeiten.",
             )
-        source = _source_folder(inputs.get("workspace_dir"))
+        source = source_folder(inputs.get("workspace_dir"))
         if own and limits.cost_eur <= 0:
             raise HarnessError("TASK_EUR_BUDGET_EXCEEDED", "Das Budget dieses Laufs ist verbraucht.")
         prepaid = await asyncio.to_thread(driver.prepaid, _binary(driver))

@@ -233,6 +233,7 @@ _UMBAU_PATHS = {
 _HARNESS_PATHS = {
     "/api/arcx/runs/{run_id}/{node_id}/apply",
     "/api/arcx/runs/{run_id}/{node_id}/changes",
+    "/api/needs-me/for-you/{task_id}/order",
 }
 
 

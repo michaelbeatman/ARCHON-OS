@@ -29,6 +29,12 @@
 - **Behoben:** fehlende deutsche Texte in der Einrichtung, falscher Fortschrittsbalken am Handy, Versionsnummer in der Verfahrensdokumentation, gelegentlicher Fehler im KI-Verzeichnis.
 - **Claude Code, OpenCode und Codex aus dem Chat beauftragen:** Der Agent legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Für dich“. Kostengrenze und Arbeitskopie gelten wie im Workflow-Planer.
 - **Änderungen übernehmen:** Unter Workflows › Läufe lassen sich die Änderungen dieser Programme ansehen und mit einem Klick in den echten Ordner übernehmen. Vorher legt Archon eine Sicherung an. Hat sich eine der Dateien seit dem Lauf geändert, wird nichts überschrieben.
+- **Freigabe wie das Aufgabenfenster:** Aufträge an Claude Code, OpenCode und Codex zeigen vor dem Start Programm, Ordner und den ganzen Auftrag. Kostenlimit, Zeitlimit, Modell und Auftrag lassen sich bei Aufträgen aus dem Chat noch ändern.
+- **Behoben, Aufträge an Programme:** Dateien, die Archon nicht lesen darf, brechen den Start nicht mehr ab, sondern stehen im Ergebnis. Ein fehlender Zielordner wird nach der Freigabe angelegt. Große Ordner brauchen nur noch halb so viel Zwischenspeicher. Schlägt ein Lauf fehl, steht die Karte nicht mehr unter „Fertig“, sondern zeigt den Grund.
+- **Behoben, Human Interaction:** Ergebnisse, die ein Agent an einen anderen übergibt, erscheinen nicht mehr als Frage an dich. Echte Rückfragen zeigen ihren Text, und die Uhrzeiten entsprechen der Ortszeit.
+- **Autonomie & Freigaben** zeigt bei Aufgaben den Auftrag lesbar statt nur in den Rohdaten.
+- **Behoben, Chat:** Nach „Nichts gestartet“ hat der Agent jetzt die Anweisung, auf Wunsch denselben Auftrag zu wiederholen statt einen anderen zu delegieren.
+- **Behoben, Workflows:** Neue Läufe erscheinen unter „Läufe“ ohne Neuladen.
 
 ## [v0.7.4.4] — 2026-12-30
 

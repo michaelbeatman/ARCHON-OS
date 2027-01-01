@@ -188,6 +188,7 @@ def api_approve_policy_change_proposal(request: Request, proposal_id: str):
 def _enrich_approval_items(items: list) -> list:
     from archon.routers._approval_passkey import _needs_passkey
     from backend.approval_content_hash import resolve_request_content_hash
+    from backend.for_you import with_zone
 
     out = []
     for item in items:
@@ -201,6 +202,7 @@ def _enrich_approval_items(items: list) -> list:
             # Vereinte Eintraege (gate-, dec:, kanban:) ordnet der Server beim Freigeben nur nach ID ein.
             unified = rid.startswith(("gate-", "dec:", "kanban:"))
             rec["requires_passkey"] = _is_rights_gate(rid) or _needs_passkey({"id": rid} if unified else rec)
+        rec["created_at"] = with_zone(rec.get("created_at"))
         out.append(rec)
     return out
 

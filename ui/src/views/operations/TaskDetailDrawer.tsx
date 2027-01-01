@@ -7,6 +7,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, Circle, Copy, ExternalLink, Pencil, ThumbsDown, ThumbsUp, Workflow, X } from "lucide-react";
 import { Button, ConfirmDialog, Skeleton } from "@/components/ui";
 import { MarkdownView } from "@/components/ui/MarkdownView";
+import { plainOutput } from "@/lib/plainOutput";
+import { Facts } from "@/views/foryou/CardPane";
 import type { AgentProfile, KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
 import { euro } from "@/views/dashboard/format";
 import { assigneeLabel, formatMoment, taskTitle } from "@/views/operations/format";
@@ -82,7 +84,7 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
   const rec = (task ?? {}) as Record<string, unknown>;
   const status = String(task?.status ?? "todo").trim().toLowerCase();
   const archived = isArchivedStatus(status);
-  const deliverable = String(rec.result ?? rec.output ?? rec.deliverable ?? rec.last_error ?? "").trim();
+  const deliverable = plainOutput(String(rec.result ?? rec.output ?? rec.deliverable ?? rec.last_error ?? ""));
   const decision = task?.decision && typeof task.decision === "object" ? (task.decision as Record<string, unknown>) : null;
   const isWorkflowGate = String(decision?.typ ?? "") === "workflow_hitl_gate";
   const chatFallback = useChatResult(task, !deliverable && Boolean(task) && !archived && !isWorkflowGate);
@@ -162,13 +164,16 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
                 <div className="flex min-w-0 flex-col gap-4">
                   <TaskDetailArchive task={task} />
                   {isWorkflowGate && detail?.workflow_gate_context ? <WorkflowScriptReview gateContext={detail.workflow_gate_context} /> : null}
+                  {detail?.workflow_gate_context?.order ? (
+                    <Facts entries={(detail.workflow_gate_context.facts ?? []).filter((f) => f.label !== "Auftrag").map((f) => [f.label, f.value] as const)} />
+                  ) : null}
                   <Brief
-                    task={task}
+                    task={detail?.workflow_gate_context?.order ? { ...task, body: detail.workflow_gate_context.order.prompt } : task}
                     locked={isWorkflowGate || status === "in_progress" || archived}
                     busy={busy}
                     onEdit={props.onEdit}
                   />
-                  {decision ? <TaskDetailDecision taskId={taskId} decision={decision} /> : null}
+                  {decision && !detail?.workflow_gate_context?.order ? <TaskDetailDecision taskId={taskId} decision={decision} /> : null}
                   <Subtasks items={(detail?.subtasks ?? []) as Array<Record<string, unknown>>} />
                   <WorkflowOffer deliverable={deliverable} busy={busy} onAccepted={() => props.onStatusChange("done")} />
                   {resultText ? (
@@ -239,7 +244,7 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
                 />
               )}
               <footer className="flex flex-wrap items-center gap-2 pt-3">
-                {isWorkflowGate || archived ? null : (
+                {openGate || archived ? null : (
                   <Button variant="ghost" size="sm" disabled={busy} onClick={() => props.onArchive(taskId)}>
                     Archivieren
                   </Button>

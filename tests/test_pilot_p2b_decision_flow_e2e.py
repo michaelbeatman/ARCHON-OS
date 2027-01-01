@@ -17,7 +17,6 @@ Prueft OHNE Monkeypatch auf ``_decision_self_api``:
 from __future__ import annotations
 
 import asyncio
-import json
 import sqlite3
 import time
 from collections import Counter
@@ -52,7 +51,6 @@ def _build_isolated_env(tmp_path, monkeypatch):
     import backend.flightlog_backtester as fb
     import backend.kanban_sidecar as ks_mod
     import backend.operations_api as ops_api
-    import backend.operations_kanban_crud as ops_crud
     import backend.trajectory_budget as tb
     import backend.workflow_templates as wt_mod
 
@@ -190,7 +188,7 @@ def _build_isolated_env(tmp_path, monkeypatch):
     async def _sim_agent(node, upstream, **kw):
         rid = str(node.get("_run_id") or node.get("run_id") or "")
         nid = str(node.get("id") or "")
-        if str(node.get("type") or "").lower() == "research":
+        if str(node.get("type") or "").lower().startswith(("research", "aex:")):
             # Ueber echten default_agent_node_executor laufen lassen, damit Kanban-Sync mitgetestet wird!
             return await dexec.default_agent_node_executor(node, upstream)
         call_counts[(rid, nid)] += 1
@@ -356,7 +354,7 @@ def test_p2b_full_decision_flow_three_runs_and_rejection_and_meta_guard(tmp_path
             assert parent_status == "done", f"[Workflow]-Sammelkarte blieb auf {parent_status}"
 
         # Jeder Arbeitsschritt ueber alle 3 Laeufe genau 1x pro Lauf (also 3x gesamt)
-        total_by_node = Counter()
+        total_by_node: Counter[str] = Counter()
         for (_rid, nid), cnt in call_counts.items():
             total_by_node[nid] += cnt
         assert total_by_node["kv_research"] == 3, total_by_node

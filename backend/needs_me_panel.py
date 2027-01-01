@@ -160,6 +160,8 @@ class NeedsMeItem(BaseModel):
     requested_by: str
     assigned_to: str
     created_at: str
+    detail: str = ""
+    task_id: str = ""
     timeout_at: str
     overdue: bool = False
     risk: Literal["low", "medium", "high"] = "medium"
@@ -583,22 +585,47 @@ def default_mission_provider(tenant: str = "default") -> list[dict[str, Any]]:
     return result
 
 
+def _team_ids() -> set[str]:
+    """Kennungen aller Agenten im Organigramm, samt Altnamen."""
+    from backend.agent_aliases import _ORG_HIERARCHY_PATH, ALIASES
+
+    try:
+        nodes = json.loads(Path(_ORG_HIERARCHY_PATH).read_text(encoding="utf-8")).get("nodes") or []
+    except (OSError, ValueError, AttributeError) as exc:
+        logger.warning("[NeedsMe] Organigramm nicht lesbar: %s", exc)
+        nodes = []
+    ids = {str(n.get("id") or "") for n in nodes if isinstance(n, Mapping)}
+    return {name.lower() for name in ids | set(ALIASES) | set(ALIASES.values()) if name}
+
+
+def _question_text(row: Mapping[str, Any]) -> str:
+    """Was der Agent wissen will oder uebergibt, in seinen Worten."""
+    try:
+        delivered = json.loads(str(row.get("deliverables_json") or "{}"))
+    except ValueError:
+        delivered = {}
+    parts = [delivered.get(key) for key in ("question", "result")] if isinstance(delivered, dict) else []
+    return next((_text(p, 2000) for p in [*parts, row.get("acceptance_criteria")] if str(p or "").strip()), "")
+
+
 def default_question_provider(tenant: str = "default") -> list[dict[str, Any]]:
     """Noch nicht quittierte, an Menschen adressierte Agentenrückfragen."""
     rows = _read_only_rows(
         _db_path("agentic_memory.db"),
-        "SELECT id, task_id, from_agent, to_agent, acceptance_criteria, status, created_at "
+        "SELECT id, task_id, from_agent, to_agent, acceptance_criteria, deliverables_json, status, created_at "
         "FROM agent_handoffs WHERE lower(COALESCE(status,'')) = 'pending_acceptance' "
         "ORDER BY created_at DESC LIMIT 100",
     )
+    team = _team_ids()
     result: list[dict[str, Any]] = []
     for row in rows:
         recipient = _text(row.get("to_agent"), 120)
         # Agent-zu-Agent-Übergaben sind KEINE Rückfragen an einen Menschen.
-        if not recipient or _is_agent_identity(recipient):
+        if not recipient or _is_agent_identity(recipient) or recipient.lower() in team:
             continue
         if _tenant_matches(_text(row.get("tenant_id"), 64), tenant):
-            result.append(row)
+            question = _question_text(row)
+            result.append({**row, "detail": question, "title": question[:160]})
     return result
 
 
@@ -902,6 +929,8 @@ def _build_item(
         requested_by=requested_by,
         assigned_to=assigned_to,
         created_at=_iso(created),
+        detail=_text(raw.get("detail"), 2000),
+        task_id=_text(raw.get("task_id"), 160),
         timeout_at=_iso(expires),
         overdue=now > expires,
         risk=risk,

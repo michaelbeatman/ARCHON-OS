@@ -199,6 +199,20 @@ def is_price_gate(ref_id: str) -> bool:
     return any(f.get("label") == "Preisvergleich" for f in load_workflow_gate_context(ref_id)["facts"])
 
 
+def _add_harness_order(base: Dict[str, Any], dag: Dict[str, Any], upstream: Dict[str, Any]) -> None:
+    """Startet der Schritt ein Agenten-Programm, steht hier vollstaendig, was freigegeben wird."""
+    from backend.node_plugin_params import harness_order, order_facts
+
+    node = next((n for n in dag.get("nodes") or [] if isinstance(n, dict) and str(n.get("id") or "") == base["node_id"]), {})
+    order = harness_order(node, upstream) if str(node.get("type") or "").startswith("aex:") else None
+    if order is None:
+        return
+    own = order_facts(order)
+    labels = {f["label"] for f in own}
+    base["facts"] = own + [f for f in base["facts"] if f.get("label") not in labels]
+    base["order"] = {**order, "title": str(node.get("title") or order["program"])}
+
+
 def load_workflow_gate_context(
     ref_id: str,
     db_path: Optional[str] = None,
@@ -368,6 +382,7 @@ def load_workflow_gate_context(
         else:
             upstream_out[dep_id] = {"content": str(parsed_out)}
 
+    _add_harness_order(base, dag, upstream_out)
     base["upstream"] = upstream_out
     base["missing_upstream"] = missing
     if missing:

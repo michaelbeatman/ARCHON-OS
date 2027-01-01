@@ -23,6 +23,8 @@
 - **Einstellungen:** eine eigene Seite mit neun Bereichen und Suche statt des Fensters.
 - **Fenster und Handy:** Agenten-Gateway, Modellpreise, Prompt Studio und Einrichtung neu aufgebaut; am Handy lässt sich direkt auf der Startseite freigeben.
 - **Behoben:** fehlende deutsche Texte in der Einrichtung, falscher Fortschrittsbalken am Handy, Versionsnummer in der Verfahrensdokumentation, gelegentlicher Fehler im KI-Verzeichnis.
+- **Claude Code, OpenCode und Codex aus dem Chat beauftragen:** Der Agent legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Für dich“. Kostengrenze und Arbeitskopie gelten wie im Workflow-Planer.
+- **Änderungen übernehmen:** Unter Workflows › Läufe lassen sich die Änderungen dieser Programme ansehen und mit einem Klick in den echten Ordner übernehmen. Vorher legt Archon eine Sicherung an. Hat sich eine der Dateien seit dem Lauf geändert, wird nichts überschrieben.
 
 ## [v0.7.4.4] — 2026-12-30
 

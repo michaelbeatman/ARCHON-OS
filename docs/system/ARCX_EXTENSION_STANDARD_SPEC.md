@@ -44,6 +44,8 @@ Ein Agenten-Programm wie OpenCode läuft über `adapter.type: "cli"` mit eigenem
 | Budget | Reservierung in der `BudgetBank`, Abbruch beim Erreichen von `max_cost_eur` oder `max_tokens`, danach Buchung des Verbrauchs, auch bei Fehlern. |
 | Umgebung | Nur wenige Systemvariablen. Archons Schlüssel kommen nicht mit. Das gilt für alle `cli`-Bausteine; weitere Schlüssel müssen unter `credentials` stehen. |
 | Ergebnis | `content`, `patch` und `patch_path`. Das Original bleibt unverändert. |
+| Übernehmen | `backend/arcx_harness_apply.py`: Vorschau und Übernahme aus dem Ergebnisordner, alles oder nichts, mit Sicherung. Geänderte Originale blockieren. |
+| Chat | `backend/arcx_chat_runs.py`: Ein `arcx_run`-Block in der Antwort wird ein Workflow-Lauf mit einem Schritt. Die Freigabe bleibt dieselbe. |
 
 **Neues Programm anschließen:**
 1. Treiber von `HarnessDriver` ableiten: Startbefehl, Umgebung und Auswertung einer Ausgabezeile. Vorbild mit Archons Modell-Zugang: `backend/arcx_harness_opencode.py`. Vorbild mit eigener Anmeldung (`own_account`): `backend/arcx_harness_claude.py`. Dort hält das Programm die Kostengrenze selbst ein, und ein Abo wird mit 0 € gebucht. Nennt ein Programm keinen Preis, rechnet der Treiber ihn aus der Preisliste des Anbieters aus (`backend/arcx_harness_codex.py`).

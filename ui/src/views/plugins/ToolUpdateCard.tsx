@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpCircle, ExternalLink, RotateCcw } from "lucide-react";
 import { Button, ConfirmDialog, Hint, MarkdownView } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
-import { rebuilding, type ToolDetail, type ToolUpdates, type ToolVersion } from "./toolUpdates";
+import { REBUILD_FAILED, rebuildFailed, rebuilding, type ToolDetail, type ToolUpdates, type ToolVersion } from "./toolUpdates";
 
 /** Version eines Bausteins. Beim Öffnen fragt Archon die neueste ab, geholt wird sie nur auf Klick. */
 export function ToolUpdateCard({ tool, updates }: { tool: ToolVersion; updates: ToolUpdates }) {
@@ -82,6 +82,7 @@ export function ToolUpdateCard({ tool, updates }: { tool: ToolVersion; updates: 
 
       {building ? <Hint tone="warn">Das Docker-Image wird neu gebaut. Das kann lange dauern, Archon läuft solange weiter.</Hint> : null}
       {tool.job && !building ? <Hint tone={tool.job.state === "error" ? "bad" : tool.job.state === "done" ? "ok" : "warn"}>{tool.job.text}</Hint> : null}
+      {rebuildFailed(view, tool.id) ? <Hint tone="bad">{REBUILD_FAILED}</Hint> : null}
       {failed ? <Hint tone="bad">{failed}</Hint> : null}
       {noHost && (shown.update || tool.previous) ? (
         <Hint tone="warn">Dieses Programm steckt im Docker-Image. Zum Neubauen auf dem Rechner scripts/start_host_updater.ps1 starten.</Hint>

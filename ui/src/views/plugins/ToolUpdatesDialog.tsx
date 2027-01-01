@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowUpCircle, RefreshCw } from "lucide-react";
 import { Button, Hint, Modal } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { rebuilding, updatable, type ToolUpdates, type ToolVersion } from "./toolUpdates";
+import { REBUILD_FAILED, rebuildFailed, rebuilding, updatable, type ToolUpdates, type ToolVersion } from "./toolUpdates";
 
 /** Updates für alle Bausteine auf einmal: abfragen, ansehen, holen. */
 export function ToolUpdatesDialog({ open, onClose, updates, nameOf }: { open: boolean; onClose: () => void; updates: ToolUpdates; nameOf: (id: string) => string }) {
@@ -12,7 +12,7 @@ export function ToolUpdatesDialog({ open, onClose, updates, nameOf }: { open: bo
   const building = rebuilding(view);
   const ready = updatable(view);
   const images = ready.filter((t) => t.kind === "image");
-  const rows = view.items.filter((t) => t.update || t.job || t.error || building.includes(t.id));
+  const rows = view.items.filter((t) => t.update || t.job || t.error || building.includes(t.id) || rebuildFailed(view, t.id));
   const waitingForHost = !view.host_updater && view.items.some((t) => t.update && t.kind === "image");
 
   const attempt = async (action: () => Promise<void>) => {
@@ -24,8 +24,13 @@ export function ToolUpdatesDialog({ open, onClose, updates, nameOf }: { open: bo
     }
   };
 
-  const line = (t: ToolVersion) =>
-    building.includes(t.id) ? "Docker-Image wird neu gebaut …" : t.job?.state === "running" || t.job?.state === "error" ? t.job.text : t.error && !t.update ? t.error : t.update ? `${t.installed} → ${t.latest}` : (t.job?.text ?? "");
+  const line = (t: ToolVersion) => {
+    if (building.includes(t.id)) return "Docker-Image wird neu gebaut …";
+    if (rebuildFailed(view, t.id)) return REBUILD_FAILED;
+    if (t.job && t.job.state !== "done") return t.job.text;
+    if (t.update) return `${t.installed} → ${t.latest}`;
+    return t.error ?? t.job?.text ?? "";
+  };
 
   return (
     <Modal
@@ -61,7 +66,7 @@ export function ToolUpdatesDialog({ open, onClose, updates, nameOf }: { open: bo
             {rows.map((t) => (
               <li key={t.id} className="flex items-start gap-3 py-2">
                 <span className="min-w-0 flex-1 font-semibold">{nameOf(t.id)}</span>
-                <span className={cn("max-w-[60%] text-right break-words", t.job?.state === "error" ? "text-red-600" : "text-[var(--ds-text-muted)]")}>{line(t)}</span>
+                <span className={cn("max-w-[60%] text-right break-words", t.job?.state === "error" || rebuildFailed(view, t.id) ? "text-red-600" : "text-[var(--ds-text-muted)]")}>{line(t)}</span>
               </li>
             ))}
           </ul>

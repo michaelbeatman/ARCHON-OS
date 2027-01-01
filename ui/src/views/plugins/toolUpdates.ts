@@ -39,6 +39,14 @@ export function rebuilding(view: Overview): string[] {
   return view.host_job.status === "running" && view.host_job.action === "rebuild-tools" ? (view.host_job.tools ?? []) : [];
 }
 
+/** Der letzte Neubau mit diesem Baustein ist gescheitert. Der Host-Updater hat alles zurückgenommen. */
+export function rebuildFailed(view: Overview, id: string): boolean {
+  const job = view.host_job;
+  return job.status === "error" && job.action === "rebuild-tools" && (job.tools ?? []).includes(id);
+}
+
+export const REBUILD_FAILED = "Der Neubau ist fehlgeschlagen. Die bisherige Version läuft weiter.";
+
 /** Was „Alle aktualisieren“ anfasst: ohne Host-Updater bleiben die Programme im Image außen vor. */
 export function updatable(view: Overview): ToolVersion[] {
   return view.items.filter((t) => t.update && t.job?.state !== "running" && (t.kind === "load" || view.host_updater));

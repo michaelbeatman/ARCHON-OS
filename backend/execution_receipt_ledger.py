@@ -148,7 +148,8 @@ def _receipt_key_for_block(block_id) -> bytes:
     except (TypeError, ValueError):
         return epochs[-1][1]
     usable = [key for start, key in epochs if start <= block_num]
-    return usable[-1] if usable else b""
+    # Wie audit_crypto._key_for_block: vor der ersten Epoche gilt der aelteste Key.
+    return usable[-1] if usable else epochs[0][1]
 
 
 def _receipt_key() -> bytes:

@@ -336,8 +336,17 @@ class DeadlockSupervisor:
                     age_sec = (now - c_at).total_seconds()
                     if age_sec > stagnation_threshold_seconds:
                         body_txt = t["body"] or ""
+                        escalated = "[DEADLOCK-ESCALATED:" in body_txt
+                        # Der Mission-Control-Speicherpfad macht aus "failed" wieder
+                        # "blocked". Ohne diese Sperre haengt der naechste Lauf den
+                        # Vermerk erneut an, und die Karte waechst ohne Grenze.
+                        if escalated and t["status"] == "blocked":
+                            continue
                         prior_resets = body_txt.count("[STAGNATION-RESOLVED:")
-                        if prior_resets >= 3:
+                        if escalated:
+                            new_status = "failed"
+                            new_body = body_txt
+                        elif prior_resets >= 3:
                             new_status = "failed"
                             new_body = body_txt + f"\n\n[DEADLOCK-ESCALATED: Maximale Reaktivierungen ({prior_resets}) nach {int(age_sec)}s Blockade erreicht.]"
                         else:

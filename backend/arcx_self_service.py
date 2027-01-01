@@ -1,7 +1,7 @@
 """CEO und Default duerfen die schlanken ARCX-Bausteine bei Bedarf selbst einschalten.
 
-Gilt nur fuer Bausteine, die nur lesen und auf ``slim_tools`` laufen. Zugaenge, bezahlte oder schreibende
-Bausteine bleiben Sache des Menschen.
+Gilt nur fuer Bausteine, die auf ``slim_tools`` laufen und nichts loeschen oder nach aussen veraendern koennen.
+Zugaenge, bezahlte Bausteine und solche mit nicht umkehrbaren Schritten bleiben Sache des Menschen.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def activatable(root_dir: Optional[Path] = None) -> Dict[str, Dict[str, Any]]:
         except (OSError, ValueError):
             continue
         if (manifest.get("adapter", {}).get("module_path") == _MODULE
-                and manifest.get("safety", {}).get("side_effects") == "read_only"):
+                and manifest.get("safety", {}).get("side_effects") in ("read_only", "write_reversible")):
             found[path.parent.name] = manifest
     return found
 

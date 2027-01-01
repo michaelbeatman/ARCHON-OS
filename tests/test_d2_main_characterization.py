@@ -198,6 +198,15 @@ _MOBIL_PATHS = {
 }
 
 
+# Update-Funktion der schlanken Bausteine.
+_BAUSTEIN_UPDATE_PATHS = {
+    "/api/aex/updates",
+    "/api/aex/updates/check",
+    "/api/aex/updates/install",
+    "/api/aex/{aex_id}/update",
+    "/api/aex/{aex_id}/update/rollback",
+}
+
 # Neue Pfade durch den Umbau der Oberfläche (Gruppen 1-6).
 _UMBAU_PATHS = {
     "/api/chat/sessions/{session_id}/archive",
@@ -243,8 +252,9 @@ def test_c4_router_registration_and_rbac_wiring():
     assert _MOBIL_PATHS <= set(paths), sorted(_MOBIL_PATHS - set(paths))
     assert _UMBAU_PATHS <= set(paths), sorted(_UMBAU_PATHS - set(paths))
     assert _HARNESS_PATHS <= set(paths), sorted(_HARNESS_PATHS - set(paths))
-    assert len(paths) == 958 + len(_MOBIL_PATHS) + len(_UMBAU_PATHS) + len(_HARNESS_PATHS), (
-        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste, Handy-Pakete 1-6, Oberflächen-Umbau)"
+    assert _BAUSTEIN_UPDATE_PATHS <= set(paths), sorted(_BAUSTEIN_UPDATE_PATHS - set(paths))
+    assert len(paths) == 958 + len(_MOBIL_PATHS) + len(_UMBAU_PATHS) + len(_HARNESS_PATHS) + len(_BAUSTEIN_UPDATE_PATHS), (
+        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste, Handy-Pakete 1-6, Oberflächen-Umbau, Baustein-Updates)"
     )
 
     # Fail-closed Negativprobe: absichtlich defekter Router MUSS raisen.

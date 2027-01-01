@@ -7,29 +7,44 @@ COPY ui/ ./
 RUN npm run build
 
 # Schlanke ARCX-Programme ohne fertiges Paket (clipen, llama.cpp, qsv, RTK, Sculta), aus festen Quellstaenden.
-# qsv: der Flicken auf das verschwundene Repository nihohit/cached wird entfernt, deshalb dort ohne --locked.
 # Dauert beim ersten Bau deutlich laenger und braucht dabei Arbeitsspeicher. An mit ARCHON_WITH_SLIM_TOOLS=1.
-# RTK wird ohne seinen BUSL-Teil gebaut (--no-default-features), also als reine Apache-2.0-Ausgabe.
+# Der Update-Knopf setzt ARCHON_SLIM_*_REF in der .env. Leer heisst: der hier festgeschriebene Stand (gleich dem in
+# backend/arcx_local/slim_sources.json). Jedes Programm hat seinen eigenen Schritt, das mit den haeufigsten Versionen
+# steht hinten. So baut ein Update nur dieses Programm und die Schritte danach neu. In NAME.ref steht der gebaute Stand.
 FROM rust:1-trixie@sha256:6b610a3d7898d4531aee71ec90b7ac072f128c323e5719af8ff8a97fd1fbe663 AS slim-build
 ARG ARCHON_WITH_SLIM_TOOLS=0
 RUN set -eu; mkdir -p /opt/slim/bin; \
+    printf '%s\n' '#!/bin/sh' 'set -eu' 'git init -q "/src/$1"' 'cd "/src/$1"' \
+      'git fetch -q --depth 1 "https://github.com/$2" "$3"' 'git checkout -q FETCH_HEAD' 'echo "$3" > "/opt/slim/bin/$1.ref"' \
+      > /usr/local/bin/fetch-source; chmod +x /usr/local/bin/fetch-source; \
     [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; \
-    apt-get update; apt-get install -y --no-install-recommends git cmake g++; \
-    fetch() { git init -q "/src/$1" && git -C "/src/$1" fetch -q --depth 1 "https://github.com/$2" "$3" && git -C "/src/$1" checkout -q FETCH_HEAD; }; \
-    fetch rtk rtk-ai/rtk 33b7d8bbf049665a2092c3b2817087635f9ebe6f; \
-    fetch sculta wrong-nebula/sculta b7079ac750f59270f8466f65af9dbf2e28db71de; \
-    fetch clipen wrong-nebula/clipen c9d92b14ae34c35ffd7d5f10842fd93a5d9d482a; \
-    fetch llama ggml-org/llama.cpp 2836c22f36f803f83b7bf6804f52f3d8ace96562; \
-    cargo install --locked --no-default-features --root /opt/slim --path /src/rtk; \
-    cargo install --locked --root /opt/slim --path /src/sculta/crates/sculta-cli; \
-    cargo install --locked --root /opt/slim --path /src/clipen/crates/clipen-cli; \
-    fetch qsv dathere/qsv 376266e0d84f49b2bad93be286f7874df438628a; \
+    apt-get update; apt-get install -y --no-install-recommends git cmake g++
+ARG ARCHON_SLIM_SCULTA_REF=
+RUN set -eu; [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; \
+    fetch-source sculta wrong-nebula/sculta "${ARCHON_SLIM_SCULTA_REF:-b7079ac750f59270f8466f65af9dbf2e28db71de}"; \
+    cargo install --locked --root /opt/slim --path /src/sculta/crates/sculta-cli
+ARG ARCHON_SLIM_CLIPEN_REF=
+RUN set -eu; [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; \
+    fetch-source clipen wrong-nebula/clipen "${ARCHON_SLIM_CLIPEN_REF:-c9d92b14ae34c35ffd7d5f10842fd93a5d9d482a}"; \
+    cargo install --locked --root /opt/slim --path /src/clipen/crates/clipen-cli
+# qsv: der Flicken auf das verschwundene Repository nihohit/cached wird entfernt, deshalb dort ohne --locked.
+ARG ARCHON_SLIM_QSV_REF=
+RUN set -eu; [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; \
+    fetch-source qsv dathere/qsv "${ARCHON_SLIM_QSV_REF:-376266e0d84f49b2bad93be286f7874df438628a}"; \
     sed -i '/nihohit\/cached/d' /src/qsv/Cargo.toml; \
-    CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --root /opt/slim --path /src/qsv --bin qsvlite -F lite; \
-    cmake -S /src/llama -B /src/llama/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF \
+    CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --root /opt/slim --path /src/qsv --bin qsvlite -F lite
+# RTK wird ohne seinen BUSL-Teil gebaut (--no-default-features), also als reine Apache-2.0-Ausgabe.
+ARG ARCHON_SLIM_RTK_REF=
+RUN set -eu; [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; \
+    fetch-source rtk rtk-ai/rtk "${ARCHON_SLIM_RTK_REF:-33b7d8bbf049665a2092c3b2817087635f9ebe6f}"; \
+    cargo install --locked --no-default-features --root /opt/slim --path /src/rtk
+ARG ARCHON_SLIM_LLAMA_CPP_REF=
+RUN set -eu; [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; \
+    fetch-source llama-cpp ggml-org/llama.cpp "${ARCHON_SLIM_LLAMA_CPP_REF:-2836c22f36f803f83b7bf6804f52f3d8ace96562}"; \
+    cmake -S /src/llama-cpp -B /src/llama-cpp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF \
       -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF; \
-    cmake --build /src/llama/build -j4 --target llama-completion; \
-    install -m 0755 /src/llama/build/bin/llama-completion /opt/slim/bin/
+    cmake --build /src/llama-cpp/build -j4 --target llama-completion; \
+    install -m 0755 /src/llama-cpp/build/bin/llama-completion /opt/slim/bin/
 
 FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
 # F-063: Multi-Arch-Index-Digest von python:3.13-slim (3.13.18-slim-trixie).
@@ -134,9 +149,10 @@ RUN set -eu; \
     rm -f /tmp/codex.tgz; \
     /usr/local/bin/codex --version
 
-# Programme aus der Stufe slim-build (leer ohne ARCHON_WITH_SLIM_TOOLS=1). libgomp1 braucht llama.cpp.
+# Programme aus der Stufe slim-build (leer ohne ARCHON_WITH_SLIM_TOOLS=1). libgomp1 braucht llama.cpp, Tesseract und Ghostscript OCRmyPDF.
 ARG ARCHON_WITH_SLIM_TOOLS=0
-RUN [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+RUN [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; apt-get update && apt-get install -y --no-install-recommends \
+    libgomp1 tesseract-ocr tesseract-ocr-deu ghostscript && rm -rf /var/lib/apt/lists/*
 COPY --from=slim-build /opt/slim/bin/ /opt/slim/bin/
 
 # Non-root runtime user & group

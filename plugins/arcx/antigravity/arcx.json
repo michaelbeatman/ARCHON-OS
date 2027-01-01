@@ -1,0 +1,64 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "antigravity",
+  "name": "Antigravity",
+  "version": "1.0.0",
+  "description": "Gibt einen Auftrag an Googles Antigravity CLI auf deinem Rechner und liefert die Antwort. Mit Freigabe.",
+  "category": "coding",
+  "license": "proprietary",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.antigravity",
+    "timeout_sec": 600,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": true,
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🪐",
+    "docs_url": "https://antigravity.google/docs/cli/headless/"
+  },
+  "settings": {
+    "default_model": ""
+  },
+  "inputs": {
+    "prompt": {
+      "type": "text",
+      "required": true,
+      "description": "Was soll Antigravity tun?",
+      "default": ""
+    },
+    "model": {
+      "type": "text",
+      "required": false,
+      "description": "Modell laut agy models, leer = Standard",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Antwort"
+    }
+  },
+  "source": {
+    "homepage": "https://antigravity.google",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "simulated",
+    "needs": "agy auf dem Rechner, Host-Updater, ARCHON_HOST_ANTIGRAVITY=1",
+    "note": "Noch nie gegen die echte Antigravity CLI gelaufen."
+  }
+}

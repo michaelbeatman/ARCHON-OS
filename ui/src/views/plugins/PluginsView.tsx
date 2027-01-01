@@ -2,19 +2,21 @@
  * Plugins: links die Liste, in der Mitte alles Wissenswerte, rechts Zugang und Einstellungen.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { LayoutGrid, Plus, Puzzle, Search } from "lucide-react";
+import { ArrowUpCircle, LayoutGrid, Plus, Puzzle, Search } from "lucide-react";
 import { menuTitle } from "@/nav/navigation";
 import { apiFetch } from "@/lib/api";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
-import { EmptyState, Hint, IconTile, Input, PageHeader, PageShell, Skeleton, Switch, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
+import { Button, EmptyState, Hint, IconTile, Input, PageHeader, PageShell, Skeleton, Switch, SyncHeaderButton, Tabs, type TabItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { FIELD_CLASS } from "@/views/operations/NewTaskParts";
 import { AddPanel } from "./AddPanel";
 import { PluginInfo } from "./PluginInfo";
 import { PluginSettings } from "./PluginSettings";
+import { ToolUpdatesDialog } from "./ToolUpdatesDialog";
 import { PLUGIN_THEME_BUCKETS, themeForCategory, type AexItem } from "./arcxTypes";
 import { iconFor } from "./pluginIcons";
 import { missingAccess, sortPlugins } from "./pluginText";
+import { useToolUpdates } from "./toolUpdates";
 
 type ViewTab = "on" | "all" | "add";
 
@@ -36,6 +38,10 @@ export function PluginsView() {
   const [selectedId, setSelectedId] = useState("");
   const [busy, setBusy] = useState(false);
   const [catalogCount, setCatalogCount] = useState<number | null>(null);
+
+  const updates = useToolUpdates();
+  const [updatesOpen, setUpdatesOpen] = useState(false);
+  const updateCount = updates.view.items.filter((t) => t.update).length;
 
   const loadCatalog = useCallback(async (preferredId?: string) => {
     setLoading(true);
@@ -108,7 +114,15 @@ export function PluginsView() {
           title={menuTitle("/plugins")}
           subtitle={subtitle}
           onHelp={() => openContextHelp("plugins")}
-          actions={<SyncHeaderButton onClick={() => void loadCatalog(selectedId)} disabled={loading} spinning={loading} title="Plugins neu laden" />}
+          actions={
+            <>
+              <Button onClick={() => setUpdatesOpen(true)}>
+                <ArrowUpCircle className="h-4 w-4" />
+                {updateCount ? `Updates (${updateCount})` : "Updates"}
+              </Button>
+              <SyncHeaderButton onClick={() => void loadCatalog(selectedId)} disabled={loading} spinning={loading} title="Plugins neu laden" />
+            </>
+          }
           tabs={<Tabs variant="tiles" items={TABS} value={tab} onChange={setTab} aria-label="Plugins" />}
         />
       }
@@ -164,6 +178,7 @@ export function PluginsView() {
                   const active = selected?.manifest.id === mf.id;
                   const broken = mf.verification?.state === "broken";
                   const missing = missingAccess(item);
+                  const newer = updates.view.items.some((t) => t.id === mf.id && t.update);
                   return (
                     <div key={mf.id} className={cn("flex items-center gap-3 rounded-[12px] border px-3 py-2", active ? "border-[var(--ds-text-primary)]" : "border-transparent hover:border-[var(--ds-border)]")}>
                       <button type="button" onClick={() => setSelectedId(mf.id)} aria-pressed={active} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
@@ -173,7 +188,7 @@ export function PluginsView() {
                         <span className="min-w-0">
                           <span className="block truncate text-[13px] font-semibold">{mf.name}</span>
                           <span className={cn("block truncate text-xs", broken ? "text-red-600" : missing ? "text-amber-700 dark:text-amber-400" : "text-[var(--ds-text-muted)]")}>
-                            {broken ? "Funktioniert noch nicht" : missing ? "Zugang fehlt" : themeForCategory(mf.category).label}
+                            {broken ? "Funktioniert noch nicht" : missing ? "Zugang fehlt" : newer ? "Update da" : themeForCategory(mf.category).label}
                           </span>
                         </span>
                       </button>
@@ -192,7 +207,7 @@ export function PluginsView() {
             </aside>
             {selected ? (
               <>
-                <PluginInfo key={`info-${selected.manifest.id}`} item={selected} />
+                <PluginInfo key={`info-${selected.manifest.id}`} item={selected} updates={updates} />
                 <PluginSettings
                   key={`${selected.manifest.id}-${selected.sha256}`}
                   item={selected}
@@ -207,6 +222,12 @@ export function PluginsView() {
           </div>
         )}
       </div>
+      <ToolUpdatesDialog
+        open={updatesOpen}
+        onClose={() => setUpdatesOpen(false)}
+        updates={updates}
+        nameOf={(id) => items.find((i) => i.manifest.id === id)?.manifest.name ?? id}
+      />
     </PageShell>
   );
 }

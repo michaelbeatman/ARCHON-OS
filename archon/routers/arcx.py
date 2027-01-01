@@ -6,6 +6,7 @@ sichere `.env`-Credentials, README-Dokumentation und Dry-Run-Test.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, Dict, List, Optional
 
@@ -17,7 +18,9 @@ from archon.routers._rbac import (
     require_admin_or_503,
     require_session_actor,
 )
-from backend import arcx_harness_apply
+from backend import arcx_harness_apply, host_updater_client
+from backend.arcx_connectors import ConnectorError
+from backend.arcx_feed_reader import strict_privacy
 from backend.arcx_loader import (
     AexManifest,
     approve_and_save_aex_manifest,
@@ -34,6 +37,7 @@ from backend.arcx_loader import (
     toggle_aex_manifest,
     update_aex_manifest,
 )
+from backend.arcx_local import slim_install, slim_updates
 from backend.arcx_runtime import execute_aex_plugin
 
 logger = logging.getLogger("archon.arcx")
@@ -65,6 +69,17 @@ class NexusInstallRequest(BaseModel):
     extension_id: str = Field(..., min_length=2, max_length=64)
     enable_ui_surface: bool = False
     ui_surface_slot: Optional[str] = None
+
+
+class ToolUpdatesRequest(BaseModel):
+    """Baustein -> Version, die der Nutzer auf dem Bildschirm gesehen und angeklickt hat."""
+
+    versions: Dict[str, str] = Field(..., min_length=1, max_length=40)
+    passkey_proof_token: Optional[str] = None
+
+
+class ToolRollbackRequest(BaseModel):
+    passkey_proof_token: Optional[str] = None
 
 
 class UpdateAexConfigRequest(BaseModel):
@@ -171,6 +186,77 @@ def api_nexus_install(request: Request, body: NexusInstallRequest):
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+def _tool_error(exc: ConnectorError) -> HTTPException:
+    return HTTPException(status_code=403 if exc.code == "PRIVACY_BLOCKED" else 400, detail=str(exc))
+
+
+@router.get("/api/aex/updates")
+def api_tool_updates():
+    """Versionen der schlanken Bausteine, wie sie hier liegen. Fragt nichts im Netz ab."""
+    return {
+        "items": [slim_updates.state(tool) for tool in slim_install.TOOLS],
+        "blocked": strict_privacy(),
+        "host_updater": host_updater_client.probe_host_updater(),
+        "host_job": host_updater_client.host_job(),
+    }
+
+
+@router.post("/api/aex/updates/check")
+def api_check_tool_updates(request: Request):
+    """Fragt fuer alle schlanken Bausteine die neueste Version ab."""
+    require_admin_or_503(request)
+    try:
+        return {"items": slim_updates.check(list(slim_install.TOOLS), force=True)}
+    except ConnectorError as exc:
+        raise _tool_error(exc) from exc
+
+
+@router.post("/api/aex/updates/install")
+async def api_install_tool_updates(request: Request, body: ToolUpdatesRequest):
+    """Holt die angeklickten Versionen. Programme im Docker-Image baut der Host-Updater, dafuer braucht es den Passkey."""
+    require_admin_or_503(request)
+    unknown = set(body.versions) - set(slim_install.TOOLS)
+    if unknown:
+        raise HTTPException(status_code=404, detail=f"Unbekannter Baustein: {sorted(unknown)[0][:60]}")
+    image = {tool: version for tool, version in body.versions.items() if tool in slim_install.BUILT}
+    loaded = {tool: version for tool, version in body.versions.items() if tool not in image}
+    try:
+        if image:
+            host_updater_client.require_tools_passkey(request, body.passkey_proof_token)
+            refs = await asyncio.to_thread(slim_updates.image_refs, image)
+            await asyncio.to_thread(host_updater_client.rebuild_tools, refs)
+        await slim_updates.start(loaded)
+    except ConnectorError as exc:
+        raise _tool_error(exc) from exc
+    return {"status": "started", "loading": sorted(loaded), "rebuilding": sorted(image)}
+
+
+@router.get("/api/aex/{aex_id}/update")
+def api_tool_update(aex_id: str, request: Request):
+    """Beim Oeffnen eines Bausteins: neueste Version und Versionshinweise."""
+    require_admin_or_503(request)
+    if aex_id not in slim_install.TOOLS:
+        raise HTTPException(status_code=404, detail="Dieser Baustein hat keine eigenen Updates.")
+    return slim_updates.detail(aex_id)
+
+
+@router.post("/api/aex/{aex_id}/update/rollback")
+async def api_rollback_tool(aex_id: str, request: Request, body: ToolRollbackRequest):
+    """Zurueck zur Version vor dem letzten Update."""
+    require_admin_or_503(request)
+    if aex_id not in slim_install.TOOLS:
+        raise HTTPException(status_code=404, detail="Dieser Baustein hat keine eigenen Updates.")
+    try:
+        if aex_id not in slim_install.BUILT:
+            return await slim_updates.rollback(aex_id)
+        host_updater_client.require_tools_passkey(request, body.passkey_proof_token)
+        refs = slim_updates.image_refs({aex_id: ""}, back=True)
+        await asyncio.to_thread(host_updater_client.rebuild_tools, refs)
+    except ConnectorError as exc:
+        raise _tool_error(exc) from exc
+    return {"status": "started", "rebuilding": [aex_id]}
 
 
 @router.get("/api/aex/{aex_id}/readme")

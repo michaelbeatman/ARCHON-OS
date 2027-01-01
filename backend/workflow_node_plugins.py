@@ -847,7 +847,13 @@ _BUILTIN_PATH_ARGS: Dict[str, tuple[str, ...]] = {
     # Schlanke Bausteine (slim_tools)
     **{f"aex:{aex_id}": ("file_path",) for aex_id in (
         "agent-browser", "clipen", "d2", "duckdb", "libvips", "lightpanda", "llama-cpp", "markitdown", "obscura", "officecli", "piper", "qsv",
-        "sculta", "trafilatura", "typst", "whisper")},
+        "sculta", "trafilatura", "typst", "whisper", "yt-dlp")},
+    **{f"aex:{aex_id}": ("file_path",) for aex_id in ("ocrmypdf", "pandoc", "presidio")},
+    "aex:gitleaks": ("path",),
+    "aex:antigravity": ("file_path",),
+    "aex:qpdf": ("file_path", "second_path"),
+    "aex:sqlite-vec": ("path",),
+    "aex:restic": ("path",),
     "aex:ripgrep": ("path",),
     "aex:ast-grep": ("path",),
     "aex:rtk": ("path",),

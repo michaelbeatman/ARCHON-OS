@@ -5,10 +5,13 @@ import { apiFetch } from "@/lib/api";
 import { themeForCategory, VERIFICATION_LABELS, type AexItem } from "./arcxTypes";
 import { iconFor } from "./pluginIcons";
 import { guideExcerpt, limitsFrom, portText } from "./pluginText";
+import { ToolUpdateCard } from "./ToolUpdateCard";
+import type { ToolUpdates } from "./toolUpdates";
 
 /** Was das Plugin ist, womit es verbindet und wie man es einrichtet. */
-export function PluginInfo({ item }: { item: AexItem }) {
+export function PluginInfo({ item, updates }: { item: AexItem; updates: ToolUpdates }) {
   const mf = item.manifest;
+  const tool = updates.view.items.find((t) => t.id === mf.id);
   const [readme, setReadme] = useState("");
   const [source, setSource] = useState("");
   const [loading, setLoading] = useState(false);
@@ -99,6 +102,8 @@ export function PluginInfo({ item }: { item: AexItem }) {
           </Hint>
         ) : null}
 
+        {tool ? <ToolUpdateCard tool={tool} updates={updates} /> : null}
+
         {loading && !readme ? <p className="text-xs text-[var(--ds-text-muted)]">Lädt Anleitung …</p> : null}
         {readme ? <MarkdownView text={full ? readme : guideExcerpt(readme)} /> : null}
         {!loading && !readme ? <p className="text-[13px] text-[var(--ds-text-muted)]">Für dieses Plugin gibt es noch keine Anleitung.</p> : null}
@@ -126,7 +131,8 @@ export function PluginInfo({ item }: { item: AexItem }) {
           </TextLink>
         ) : null}
         <span className="ml-auto text-xs text-[var(--ds-text-muted)]">
-          Version {mf.version || "1.0.0"} · {mf.license || "MIT"}
+          {tool ? "" : `Version ${mf.version || "1.0.0"}, neu mit jedem Archon-Update · `}
+          {mf.license || "MIT"}
         </span>
       </div>
     </Pane>

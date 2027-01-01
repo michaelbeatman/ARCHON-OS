@@ -1,0 +1,57 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "gitleaks",
+  "name": "gitleaks (Passwörter finden)",
+  "version": "1.0.0",
+  "description": "Sucht in einem Ordner nach versehentlich gespeicherten Passwörtern und Schlüsseln. Zeigt nur die Fundstelle, nie den Wert.",
+  "category": "operations",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🕵️",
+    "docs_url": "https://github.com/gitleaks/gitleaks"
+  },
+  "settings": {
+    "tool": "gitleaks"
+  },
+  "inputs": {
+    "path": {
+      "type": "text",
+      "required": true,
+      "description": "Ordner",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/gitleaks/gitleaks",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

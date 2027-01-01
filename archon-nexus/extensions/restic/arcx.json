@@ -1,0 +1,99 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "restic",
+  "name": "restic (Sicherung)",
+  "version": "1.0.0",
+  "description": "Sichert einen Ordner verschlüsselt. Kann nichts löschen und nichts zurückschreiben.",
+  "category": "operations",
+  "license": "BSD-2-Clause",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.slim_tools",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [
+    {
+      "env_key": "ARCX_RESTIC_PASSWORD",
+      "label": "Passwort der Sicherung",
+      "required": true,
+      "description": "",
+      "auth_header": ""
+    }
+  ],
+  "ui": {
+    "icon": "💾",
+    "banner_color": "",
+    "logo_url": "",
+    "docs_url": "https://github.com/restic/restic",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {
+    "tool": "restic",
+    "repository": ""
+  },
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "snapshots, backup, check oder init",
+      "filename": "",
+      "default": "snapshots"
+    },
+    "path": {
+      "type": "text",
+      "required": false,
+      "description": "Ordner (bei backup)",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://github.com/restic/restic",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Zielordner und Passwort",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

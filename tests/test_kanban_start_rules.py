@@ -112,6 +112,19 @@ def test_freigabe_haelt_auch_bei_voller_autonomie_an(board):
     assert board.task(task_id)["block_kind"] is None
 
 
+def test_startfreigabe_geht_sofort_ohne_vorher_zu_starten(board):
+    from backend.for_you import list_for_you
+    from backend.operations_api import _approve_kanban_task_db
+
+    task_id = board.create(require_hitl=True)
+    assert (board.task(task_id)["status"], board.task(task_id)["block_kind"]) == ("todo", "approval")
+    assert task_id in [item["id"] for item in list_for_you()]
+
+    _approve_kanban_task_db(task_id)
+    board.run(task_id)
+    assert [call["task_id"] for call in board.calls] == [task_id]
+
+
 def test_wartet_auf_andere_aufgabe(board):
     from backend.operations_kanban_crud import TaskStatusUpdateRequest, update_task_status_impl
 
@@ -154,7 +167,7 @@ def test_wiederholung_legt_kopien_an_bis_zum_archivieren(board):
     first = rules.collect_startable_tasks(soon + datetime.timedelta(days=1))
     assert len(first) == 1 and first[0] != source
     copy = board.task(first[0])
-    assert (copy["title"], copy["block_kind"], copy["status"]) == ("Tagesbericht", "hitl_gate", "todo")
+    assert (copy["title"], copy["block_kind"], copy["status"]) == ("Tagesbericht", "approval", "todo")
 
     assert rules.collect_startable_tasks(soon + datetime.timedelta(days=2)) == [], "letzter Lauf ist noch offen"
     board.set_status(first[0], "done")

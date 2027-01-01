@@ -53,3 +53,11 @@ export function checkpointResumeApi(checkpointId: string): string {
 export function suspendedResumeApi(runId: string): string {
   return `${OPS_RUN_RESUME_SUSPENDED_API}/${encodeURIComponent(runId)}/resume-suspended`;
 }
+
+export function harnessChangesApi(runId: string, nodeId: string): string {
+  return `/api/arcx/runs/${encodeURIComponent(runId)}/${encodeURIComponent(nodeId)}/changes`;
+}
+
+export function harnessApplyApi(runId: string, nodeId: string): string {
+  return `/api/arcx/runs/${encodeURIComponent(runId)}/${encodeURIComponent(nodeId)}/apply`;
+}

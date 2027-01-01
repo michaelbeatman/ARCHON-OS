@@ -126,7 +126,8 @@ export function toResumeOutcome(
   };
 }
 
-export function useWorkflowRuns() {
+/** `visible`: Die Seite bleibt im Hintergrund geladen. Beim Öffnen zählt der Stand von jetzt. */
+export function useWorkflowRuns(visible = true) {
   const [runs, setRuns] = useState<WorkflowRunSummary[]>([]);
   const [isLoading, setLoading] = useState(true);
   const [error, setError] = useState<WfError | null>(null);
@@ -205,17 +206,22 @@ export function useWorkflowRuns() {
     };
   }, [loadRuns, loadCheckpoints]);
 
-  // Solange etwas läuft, Liste und gewählten Lauf von selbst nachziehen.
+  // Läufe entstehen auch im Chat und durch Zeitpläne, deshalb die Liste nachziehen, solange sie zu sehen ist.
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (visible && !wasVisible.current) void loadRuns();
+    wasVisible.current = visible;
+  }, [visible, loadRuns]);
   const someRunning = runs.some((r) => ["running", "pending"].includes((r.status ?? "").toLowerCase()));
   useEffect(() => {
-    if (!someRunning) return;
+    if (!visible) return;
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       void loadRuns();
-      if (detailId) void loadDetail(detailId);
+      if (detailId && someRunning) void loadDetail(detailId);
     }, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [someRunning, detailId, loadRuns, loadDetail]);
+  }, [visible, someRunning, detailId, loadRuns, loadDetail]);
 
   const closeDetail = useCallback(() => {
     detailTicket.current += 1;

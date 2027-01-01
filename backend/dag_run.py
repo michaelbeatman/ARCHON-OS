@@ -20,6 +20,7 @@ from backend.dag_execution import (
     _update_kanban_task_status,
     default_agent_node_executor,
 )
+from backend.dag_node_results import report_on_gate_card
 from backend.dag_node_run import (
     _broadcast_node_state,
     _build_node_call,
@@ -549,10 +550,13 @@ async def _dispatch_node(run: _DagRun, call: _DagNodeCall) -> tuple[Dict[str, An
         return await _run_fanout_node(run, call)
     # Stabiler Idempotency-Key: db_scope + run + node + fingerprint. Innerhalb
     # derselben DB bleibt der Key bei Resume/Replay stabil.
-    return await _run_plain_node(
+    out, st = await _run_plain_node(
         run, call,
         idempotency_key=f"dag-{_idempotency_db_scope(run.db_path)}-{run.rid}-{call.nid}-{call.fingerprint}",
     )
+    if approved and call.ntype.startswith("aex:"):
+        await report_on_gate_card(run.rid, call.node, out, st == "failed", _update_kanban_task_status)
+    return out, st
 
 
 async def _run_node(run: _DagRun, nid: str) -> None:

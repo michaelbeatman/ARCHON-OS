@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from backend.arcx_loader import (
     AexManifest,
@@ -101,3 +101,34 @@ def describe_node_plugin_run(node: Dict[str, Any], upstream: Dict[str, Any]) -> 
         if text:
             lines.append(f"{key}: {text[:800]}{' … (gekürzt)' if len(text) > 800 else ''}")
     return "\n".join(lines)
+
+
+_ORDER_LABELS = (
+    ("workspace_dir", "Ordner"), ("prompt", "Auftrag"), ("model", "Modell"), ("max_cost_eur", "Kostengrenze"),
+)
+
+
+def harness_order(node: Dict[str, Any], upstream: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Auftrag an ein Agenten-Programm (Claude Code, OpenCode, Codex) mit echten Werten, sonst ``None``."""
+    spec = _arcx_spec(str(node.get("type") or ""))
+    keys = {str(p.get("key")) for p in spec.get("params_schema") or [] if isinstance(p, dict)}
+    if not {"workspace_dir", "prompt", "max_cost_eur"} <= keys:
+        return None
+    values = merged_plugin_params(spec, node, upstream)
+    order: Dict[str, Any] = {key: str(values.get(key) or "").strip() for key, _label in _ORDER_LABELS}
+    order["program"] = re.sub(r"^ARCX:\s*", "", str(spec.get("label") or node.get("type")))
+    order["new_folder"] = bool(node.get("new_folder"))
+    order["minutes"] = max(1, round(float(node.get("timeout_sec") or spec.get("timeout_sec") or 180) / 60))
+    return order
+
+
+def order_facts(order: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Was der Mensch freigibt. Die Zeilen gehen in den Pruefwert der Freigabe ein."""
+    shown = [{"label": "Programm", "value": str(order["program"])}]
+    for key, label in _ORDER_LABELS:
+        if value := order[key]:
+            if key == "workspace_dir" and order["new_folder"]:
+                value += " (wird nach deiner Freigabe neu angelegt)"
+            shown.append({"label": label, "value": f"{value.replace('.', ',')} EUR" if key == "max_cost_eur" else value})
+    shown.append({"label": "Zeitlimit", "value": f"{order['minutes']} Minuten"})
+    return shown

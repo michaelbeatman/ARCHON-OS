@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { briefText } from "./briefText.ts";
 import { amountExamples, timeLeft, whyAsked } from "./rules.ts";
 
 const policies = [
@@ -12,6 +13,12 @@ test("Grund nennt die passende Grenze", () => {
   assert.match(ask(380), /50,00 €/);
   assert.match(ask(900), /zwei/);
   assert.equal(ask(0), "");
+});
+
+test("Auftrag ohne technische Kopfzeilen", () => {
+  const body = "Delegation von @chef an @uwe:\n[ISOLATION SCOPE | Agent: @uwe | Allowed Tools: a, b | Allowed Skills: none]\nBaue die Vorlage.\n[Anhang] bleibt";
+  assert.equal(briefText(body), "Baue die Vorlage.\n[Anhang] bleibt");
+  assert.equal(briefText(undefined), "");
 });
 
 test("Beispiele liegen auf beiden Seiten der Grenzen", () => {

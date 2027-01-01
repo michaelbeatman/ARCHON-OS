@@ -53,6 +53,8 @@ export interface ForYouGate {
   item: ForYouItem;
   /** Vor diesem Haltepunkt arbeitet ein Agent, der eine neue Fassung liefern kann. */
   can_change?: boolean;
+  /** Bedingungen eines Auftrags an Claude Code, OpenCode oder Codex, vor der Freigabe änderbar. */
+  order_form?: OrderForm | null;
   gate_context: WorkflowGateContext;
   hooks: string[];
   hook_index: number | null;
@@ -63,6 +65,15 @@ export interface ForYouGate {
   video: { file: string; bytes: number; mtime: number } | null;
   /** Angaben für YouTube, nur wenn es ein Video gibt. */
   upload: UploadMeta | null;
+}
+
+export interface OrderForm {
+  prompt: string;
+  model: string;
+  max_cost_eur: number;
+  minutes: number;
+  cost_limit: number;
+  minutes_limit: number;
 }
 
 export interface UploadMeta {
@@ -114,6 +125,8 @@ const gateUrl = (taskId: string) => `${BASE}/${encodeURIComponent(taskId)}`;
 /** Haengende oder zu pruefende Aufgabe ohne Freigabe-Knopf (dieselbe Liste nennt auch Jarvis). */
 export interface AttentionItem {
   id: string;
+  /** Karte im Kanban, zu der der Eintrag gehört. */
+  task_id?: string;
   kind: string;
   title: string;
   status: string;
@@ -176,6 +189,10 @@ export const recutVideo = (taskId: string) =>
 /** Merkt sich die Angaben für YouTube; hochgeladen wird erst nach der Abnahme. */
 export const saveUploadMeta = (taskId: string, meta: UploadMeta) =>
   apiFetch(`${gateUrl(taskId)}/upload`, { method: "PUT", body: meta });
+
+/** Ändert den wartenden Auftrag. Gestartet wird erst mit der Freigabe. */
+export const saveOrder = (taskId: string, order: Pick<OrderForm, "prompt" | "model" | "max_cost_eur" | "minutes">) =>
+  apiFetch<ForYouGate>(`${gateUrl(taskId)}/order`, { method: "PUT", body: order });
 
 export const retryUpload = (runId: string) =>
   apiFetch(`/api/needs-me/uploads/${encodeURIComponent(runId)}/retry`, { method: "POST", timeoutMs: CUT_TIMEOUT_MS });

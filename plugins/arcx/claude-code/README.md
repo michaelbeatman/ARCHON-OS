@@ -14,7 +14,7 @@ Du meldest dich direkt bei Anthropic an. Claude Code legt die Anmeldung in seine
 3. Workflow starten. Archon hält vor dem Baustein an und zeigt dir Auftrag, Ordner und Grenze zur Freigabe.
 4. Das Ergebnis liegt im Ergebnisordner: `aenderungen.patch` und die geänderten Dateien unter `dateien/`.
 
-**Aus dem Chat:** Schreib deinem Agenten zum Beispiel „Lass Claude Code im Ordner app den Fehler beheben“. Er legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Für dich“. Ohne Angabe liegt die Grenze bei 0,50 €, mehr als 5 € gehen aus dem Chat nicht.
+**Aus dem Chat:** Schreib deinem Agenten zum Beispiel „Lass Claude Code im Ordner app den Fehler beheben“. Er legt den Auftrag an, gestartet wird erst nach deiner Freigabe unter „Human Interaction“. Ohne Angabe liegt die Grenze bei 0,50 €, mehr als 5 € gehen aus dem Chat nicht. Einen neuen Ordner legt Archon nach der Freigabe an, wenn du den vollen Pfad nennst. Dateien, die Archon nicht lesen darf, bleiben außen vor und stehen im Ergebnis.
 
 **Änderungen übernehmen:** Unter **Workflows › Läufe** den Lauf öffnen, „Änderungen ansehen“ und dann „Übernehmen“ klicken. Die alten Fassungen liegen danach im Ergebnisordner unter `vorher/`. Hat sich eine betroffene Datei seit dem Lauf geändert, wird nichts übernommen.
 

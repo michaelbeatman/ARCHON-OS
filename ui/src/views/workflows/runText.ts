@@ -1,5 +1,6 @@
 /** Läufe in einfachen Worten: Gruppen, Schritte, Fehlergründe. */
 
+import { plainOutput } from "../../lib/plainOutput.ts";
 import type { TemplateNode, WorkflowNodeState, WorkflowRun, WorkflowRunSummary, WorkflowTemplate } from "./contracts";
 
 export type RunGroup = "waiting" | "running" | "failed" | "done";
@@ -60,17 +61,17 @@ export function reasonSentence(raw: string): string {
 function errorOf(state?: WorkflowNodeState): string {
   const out = state?.output ?? {};
   for (const key of ["error", "reason", "error_message", "failure_reason"]) {
-    if (typeof out[key] === "string" && out[key]) return out[key];
+    if (typeof out[key] === "string" && out[key]) return plainOutput(out[key]);
   }
   const failed = ["failed", "error", "blocked"].includes((state?.status ?? "").toLowerCase());
-  return failed ? String(out.content ?? "") : "";
+  return failed ? plainOutput(String(out.content ?? "")) : "";
 }
 
 function resultOf(state?: WorkflowNodeState): string {
   const out = state?.output;
   if (!out) return "";
   for (const key of ["content", "summary", "result", "message", "text"]) {
-    if (typeof out[key] === "string" && out[key].trim()) return out[key].trim();
+    if (typeof out[key] === "string" && out[key].trim()) return plainOutput(out[key]);
   }
   return Object.keys(out).length ? JSON.stringify(out, null, 2) : "";
 }

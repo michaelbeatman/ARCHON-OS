@@ -31,6 +31,7 @@ DEFAULT_MAX_TOKENS = 400_000
 MAX_COPY_FILES = 5_000
 MAX_COPY_BYTES = 200 * 1024 * 1024
 _PATCH_LIMIT_BYTES = 512 * 1024
+_SPARE_BYTES = 32 * 1024 * 1024
 _LINE_LIMIT = 32 * 1024 * 1024
 _ANSWER_LIMIT = 24_000
 RECORD_NAME = "ergebnis.json"
@@ -138,27 +139,67 @@ def workspace_roots() -> List[str]:
     return [str(WORKSPACE_DIR / "agent_workspace"), PROJEKTE_DIR, "/projects", *config.file_roots]
 
 
-def copy_workspace(source: Path, target: Path) -> None:
-    """Kopiert den Ordner ohne Geheimnisse und ohne Verknuepfungen (die koennten hinausfuehren)."""
+@dataclass
+class CopyReport:
+    """Pruefsummen des Stands vor dem Lauf und was sich nicht lesen liess."""
+
+    hashes: Dict[str, str] = field(default_factory=dict)
+    unreadable: List[str] = field(default_factory=list)
+
+
+def _copy_file(path: Path, dest: Path) -> Optional[str]:
+    """Kopiert eine Datei und liefert ihre Pruefsumme. ``None`` heisst: Archon darf sie nicht lesen."""
+    try:
+        data = path.read_bytes()
+    except (PermissionError, FileNotFoundError):
+        return None
+    dest.write_bytes(data)
+    shutil.copystat(path, dest)
+    return file_sha(data)
+
+
+def copy_workspace(source: Path, target: Path) -> CopyReport:
+    """Kopiert den Ordner ohne Geheimnisse und ohne Verknuepfungen (die koennten hinausfuehren).
+
+    Was Archon nicht lesen darf, fehlt in der Kopie und steht im Bericht. Es gilt spaeter nicht als geloescht.
+    """
+    report = CopyReport()
+    target.mkdir(parents=True, exist_ok=True)
+    # Etwas Platz bleibt fuer das Programm selbst. Im Container ist /tmp nur 256 MB gross.
+    room = min(MAX_COPY_BYTES, shutil.disk_usage(target).free - _SPARE_BYTES)
     files = size = 0
-    for current, dirs, names in os.walk(source, followlinks=False):
+
+    def _closed_dir(exc: OSError) -> None:
+        report.unreadable.append(f"{Path(exc.filename).relative_to(source).as_posix()}/")
+
+    for current, dirs, names in os.walk(source, onerror=_closed_dir, followlinks=False):
         here = Path(current)
         dirs[:] = [d for d in dirs if not skipped_name(d) and not (here / d).is_symlink()]
         dest = target / here.relative_to(source)
         dest.mkdir(parents=True, exist_ok=True)
         for name in names:
             path = here / name
-            if skipped_name(name) or path.is_symlink() or not path.is_file():
+            rel = path.relative_to(source).as_posix()
+            try:
+                if skipped_name(name) or path.is_symlink() or not path.is_file():
+                    continue
+                size += path.stat().st_size
+            except PermissionError:
+                report.unreadable.append(rel)
                 continue
             files += 1
-            size += path.stat().st_size
-            if files > MAX_COPY_FILES or size > MAX_COPY_BYTES:
+            if files > MAX_COPY_FILES or size > room:
                 raise HarnessError(
                     "WORKSPACE_TOO_LARGE",
                     f"Der Ordner ist zu groß (höchstens {MAX_COPY_FILES} Dateien und "
-                    f"{MAX_COPY_BYTES // 1024 // 1024} MB). Bitte einen Unterordner wählen.",
+                    f"{max(0, room) // 1024 // 1024} MB). Bitte einen Unterordner wählen.",
                 )
-            shutil.copy2(path, dest / name)
+            digest = _copy_file(path, dest / name)
+            if digest is None:
+                report.unreadable.append(rel)
+            else:
+                report.hashes[rel] = digest
+    return report
 
 
 def _files(root: Path) -> Dict[str, Path]:
@@ -190,27 +231,39 @@ def file_sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def collect_changes(before: Path, after: Path, result_dir: Path, source: Path) -> Dict[str, Any]:
+def _original(source: Path, rel: str, digest: str) -> Optional[bytes]:
+    """Alter Inhalt aus dem echten Ordner, sofern er seit dem Start unveraendert ist."""
+    try:
+        data = (source / rel).read_bytes()
+    except OSError:
+        return None
+    return data if file_sha(data) == digest else None
+
+
+def collect_changes(before: CopyReport, after: Path, result_dir: Path, source: Path) -> Dict[str, Any]:
     """Legt geaenderte Dateien und einen Patch ab. Das Original bleibt unberuehrt.
 
     ``ergebnis.json`` haelt den Stand vor dem Lauf fest, damit ``arcx_harness_apply`` spaeter nichts ueberschreibt.
     """
-    old, new = _files(before), _files(after)
+    old, new = before.hashes, _files(after)
     changed: List[Dict[str, str]] = []
     record: List[Dict[str, str]] = []
     patch: List[str] = []
     for rel in sorted(old.keys() | new.keys()):
-        old_bytes = old[rel].read_bytes() if rel in old else b""
         new_bytes = new[rel].read_bytes() if rel in new else b""
-        if rel in old and rel in new and old_bytes == new_bytes:
+        digest = file_sha(new_bytes) if rel in new else ""
+        if old.get(rel) == digest:
             continue
         kind = "neu" if rel not in old else "gelöscht" if rel not in new else "geändert"
         changed.append({"path": rel, "change": kind})
         record.append({
             "path": rel, "change": kind,
-            "before": file_sha(old_bytes) if rel in old else "", "after": file_sha(new_bytes) if rel in new else "",
+            "before": old.get(rel, ""), "after": digest,
         })
-        patch.append(file_diff(rel, old_bytes, new_bytes, created=kind == "neu", deleted=kind == "gelöscht"))
+        old_bytes = _original(source, rel, old[rel]) if rel in old else b""
+        patch.append(
+            f"Original während des Laufs geändert: {rel}\n" if old_bytes is None
+            else file_diff(rel, old_bytes, new_bytes, created=kind == "neu", deleted=kind == "gelöscht"))
         if rel in new:
             dest = result_dir / "dateien" / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -220,7 +273,10 @@ def collect_changes(before: Path, after: Path, result_dir: Path, source: Path) -
     patch_path.write_bytes(text.encode("utf-8"))
     (result_dir / RECORD_NAME).write_text(
         json.dumps({"source": str(source), "files": record}, ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"changed_files": changed, "patch_path": str(patch_path), "patch": text[:_PATCH_LIMIT_BYTES]}
+    return {
+        "changed_files": changed, "patch_path": str(patch_path), "patch": text[:_PATCH_LIMIT_BYTES],
+        "unreadable_files": sorted(before.unreadable),
+    }
 
 
 # ----------------------------------------------------------------------
@@ -385,6 +441,26 @@ def source_folder(raw: Any) -> Path:
     return folder
 
 
+def new_folder(raw: Any) -> Path:
+    """Prueft einen Ordner, den es noch nicht gibt: erlaubter Bereich, uebergeordneter Ordner vorhanden."""
+    target = Path(str(raw or ""))
+    parent = source_folder(target.parent)
+    if target.name.startswith(".") or skipped_name(target.name) or not target.name.strip():
+        raise HarnessError("WORKSPACE_NOT_ALLOWED", f"Der Ordnername „{target.name}“ ist nicht erlaubt.")
+    return parent / target.name
+
+
+def _ready_folder(raw: Any, node: Mapping[str, Any]) -> Path:
+    """Ordner des Auftrags. Ein neuer entsteht erst hier, also nach der Freigabe, die ihn angekuendigt hat."""
+    if node.get("new_folder") and not os.path.lexists(str(raw or "")):
+        target = new_folder(raw)
+        try:
+            target.mkdir(exist_ok=True)
+        except OSError as exc:
+            raise HarnessError("WORKSPACE_NOT_ALLOWED", f"Der Ordner ließ sich nicht anlegen: {exc.strerror or exc}") from exc
+    return source_folder(raw)
+
+
 def _binary(driver: HarnessDriver) -> str:
     found = shutil.which(driver.program)
     if not found:
@@ -419,10 +495,9 @@ async def _work_in_copy(
     # Bewusst ausserhalb des Projekts: Agenten-Programme lesen Konfiguration auch aus Elternordnern.
     with tempfile.TemporaryDirectory(prefix="archon-harness-", ignore_cleanup_errors=True) as tmp:
         root = Path(tmp).resolve()
-        before, work, home = root / "vorher", root / "arbeit", root / "home"
+        work, home = root / "arbeit", root / "home"
         home.mkdir()
-        await asyncio.to_thread(copy_workspace, source, before)
-        await asyncio.to_thread(shutil.copytree, before, work)
+        before = await asyncio.to_thread(copy_workspace, source, work)
         job = HarnessJob(
             binary=binary, model=limits.model, workdir=work, home=home,
             gateway_url=os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128/v1").rstrip("/"),
@@ -440,6 +515,9 @@ def _summary(usage: HarnessUsage, changes: Mapping[str, Any]) -> str:
     else:
         lines.append(f"{len(files)} {'Datei' if len(files) == 1 else 'Dateien'} geändert, das Original ist unverändert. Patch: {changes['patch_path']}")
         lines += [f"- {f['path']} ({f['change']})" for f in files[:50]]
+    if hidden := changes["unreadable_files"]:
+        lines += ["", f"Archon darf {len(hidden)} {'Eintrag' if len(hidden) == 1 else 'Einträge'} im Ordner nicht lesen, das Programm kannte sie nicht:"]
+        lines += [f"- {name}" for name in hidden[:20]]
     return "\n".join(lines)
 
 
@@ -476,7 +554,7 @@ async def run_harness(
                 "ZERO_EGRESS_BLOCKED",
                 "Der strenge Datenschutz-Modus ist an. Fremde Agenten dürfen dann keine Dateien verarbeiten.",
             )
-        source = source_folder(inputs.get("workspace_dir"))
+        source = _ready_folder(inputs.get("workspace_dir"), node)
         if own and limits.cost_eur <= 0:
             raise HarnessError("TASK_EUR_BUDGET_EXCEEDED", "Das Budget dieses Laufs ist verbraucht.")
         prepaid = await asyncio.to_thread(driver.prepaid, _binary(driver))

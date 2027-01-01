@@ -190,7 +190,7 @@ def _build_isolated_env(tmp_path, monkeypatch):
     async def _sim_agent(node, upstream, **kw):
         rid = str(node.get("_run_id") or node.get("run_id") or "")
         nid = str(node.get("id") or "")
-        if str(node.get("type") or "").lower() == "research":
+        if str(node.get("type") or "").lower().startswith(("research", "aex:")):
             # Ueber echten default_agent_node_executor laufen lassen, damit Kanban-Sync mitgetestet wird!
             return await dexec.default_agent_node_executor(node, upstream)
         call_counts[(rid, nid)] += 1

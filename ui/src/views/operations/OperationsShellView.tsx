@@ -256,7 +256,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
 
         <section className={paneClass("workflows")} aria-label={t("ui.ops.tab_workflows", "Workflows")}>
           <Suspense fallback={<PanelFallback />}>
-            <WorkflowsView onSummary={setFlowSummary} />
+            <WorkflowsView onSummary={setFlowSummary} visible={tab === "workflows"} />
           </Suspense>
         </section>
 

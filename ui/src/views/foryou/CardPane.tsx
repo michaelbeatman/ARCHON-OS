@@ -1,3 +1,4 @@
+import { plainOutput } from "@/lib/plainOutput";
 import { useState, type ReactNode } from "react";
 import { Check, SquareKanban } from "lucide-react";
 import { Button, Chip, Hint, Pane } from "@/components/ui";
@@ -107,7 +108,7 @@ export function AttentionPane({ entry, nameOf, onOpen }: { entry: AttentionItem;
       lead={entry.reason}
       footer={
         <span className="ml-auto">
-          <Button variant="primary" onClick={() => onOpen(entry.id)}>
+          <Button variant="primary" onClick={() => onOpen(entry.task_id || entry.id)}>
             <SquareKanban className="h-4 w-4" />
             Im Kanban öffnen
           </Button>
@@ -120,7 +121,7 @@ export function AttentionPane({ entry, nameOf, onOpen }: { entry: AttentionItem;
           ["Seit", longWhen(toMillis(entry.created_at))],
         ]}
       />
-      {entry.detail ? <p className="rounded-[10px] bg-[var(--ds-bg-subtle)] p-3 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">{entry.detail}</p> : null}
+      {entry.detail ? <p className="rounded-[10px] bg-[var(--ds-bg-subtle)] p-3 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">{plainOutput(entry.detail)}</p> : null}
     </Frame>
   );
 }

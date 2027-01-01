@@ -850,6 +850,7 @@ _BUILTIN_PATH_ARGS: Dict[str, tuple[str, ...]] = {
         "sculta", "trafilatura", "typst", "whisper", "yt-dlp")},
     **{f"aex:{aex_id}": ("file_path",) for aex_id in ("ocrmypdf", "pandoc", "presidio")},
     "aex:gitleaks": ("path",),
+    "aex:antigravity": ("file_path",),
     "aex:qpdf": ("file_path", "second_path"),
     "aex:sqlite-vec": ("path",),
     "aex:restic": ("path",),

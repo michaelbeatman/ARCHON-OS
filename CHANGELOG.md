@@ -6,6 +6,7 @@
 - **Clipen, llama.cpp, qsv, RTK und Sculta** baut dafür der Host-Updater im Docker-Image neu, freigegeben mit dem Passkey. Nach dem Einspielen muss `scripts/start_host_updater.ps1` einmal neu gestartet werden.
 - **Strenger Datenschutz:** Archon fragt dann keine Versionen ab und lädt nichts.
 - **Behoben:** Der Host-Updater brach lange Docker-Baue nach 10 Minuten ab. Große Bausteine wie Presidio passten beim Laden nicht in den kleinen Zwischenspeicher des Containers.
+- **Neuer Baustein Antigravity (ausgeschaltet):** gibt Aufträge an die Antigravity CLI auf deinem Rechner, über den Host-Updater, jeweils mit Freigabe. Braucht `ARCHON_HOST_ANTIGRAVITY=1`.
 
 ## [Unveröffentlicht]
 

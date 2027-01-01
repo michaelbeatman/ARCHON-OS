@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(REPO_ROOT))
 
+from utils import host_antigravity  # noqa: E402
 from utils.runtime_files import keep_runtime_files  # noqa: E402
 
 PORT = int(os.environ.get("ARCHON_HOST_UPDATER_PORT", "8765"))
@@ -231,6 +232,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, _run_release("-" + self.path.replace("/", "-"), body))
             finally:
                 _RELEASE_LOCK.release()
+            return
+        if self.path == "/antigravity":
+            try:
+                payload = json.loads(body.decode("utf-8"))
+                assert isinstance(payload, dict)
+            except (ValueError, AssertionError):
+                self._send(400, {"error": "invalid_json"})
+                return
+            self._send(*host_antigravity.run(payload, REPO_ROOT))
             return
         if self.path not in ("/update", "/rebuild-tools"):
             self._send(404, {"error": "not_found"})

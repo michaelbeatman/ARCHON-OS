@@ -8,6 +8,7 @@ import { longWhen, toMillis } from "@/lib/messageTime";
 import { goTo } from "@/lib/navigate";
 import type { ChatProfile } from "@/views/chatProfiles";
 import { getChatProfiles } from "@/views/chatProfiles";
+import { HarnessChanges } from "./HarnessChanges";
 import type { TemplateRunPayload, WorkflowCheckpoint, WorkflowRun, WorkflowRunSummary, WorkflowTemplate } from "./contracts";
 import { reasonSentence, restartInputs, runGroup, runName, runSteps, runSubline, type RunGroup, type RunStep, type StepMark } from "./runText";
 import { shortTitle } from "./templateText";
@@ -34,7 +35,7 @@ const MARKS: Record<StepMark, { icon: ReactNode; label: string }> = {
 const euro = (value: number | undefined) =>
   `${(value ?? 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: (value ?? 0) > 0 && (value ?? 0) < 0.1 ? 4 : 2 })} €`;
 
-function StepRow({ step, who }: { step: RunStep; who: string }) {
+function StepRow({ step, who, runId }: { step: RunStep; who: string; runId: string }) {
   const [open, setOpen] = useState(false);
   const mark = MARKS[step.mark];
   const text = step.error || step.result;
@@ -52,6 +53,7 @@ function StepRow({ step, who }: { step: RunStep; who: string }) {
         <span className="shrink-0 text-xs text-[var(--ds-text-muted)]">{mark.label || who}</span>
       </button>
       {open && text ? <p className="mt-2 max-h-72 overflow-y-auto rounded-[10px] bg-[var(--ds-bg-subtle)] p-3 text-[12.5px] leading-relaxed break-words whitespace-pre-wrap select-text">{text}</p> : null}
+      {step.hasChanges ? <div className="mt-2"><HarnessChanges runId={runId} nodeId={step.id} /></div> : null}
     </li>
   );
 }
@@ -136,7 +138,7 @@ function RunPane({
         ) : null}
         <ol className="divide-y divide-[var(--ds-border)]">
           {steps.map((step) => (
-            <StepRow key={step.id} step={step} who={whoOf(step)} />
+            <StepRow key={step.id} step={step} who={whoOf(step)} runId={run.run_id} />
           ))}
         </ol>
         {steps.length === 0 ? <p className="text-[13px] text-[var(--ds-text-muted)]">Zu diesem Lauf sind keine Schritte gespeichert.</p> : null}

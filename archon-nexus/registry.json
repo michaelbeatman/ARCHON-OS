@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2027-01-01T15:06:41+00:00",
+  "generated_at": "2027-01-01T15:36:55+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 80,
+  "count": 81,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -137,6 +137,48 @@
       "manifest_path": "extensions/agent-browser/arcx.json",
       "readme_path": "extensions/agent-browser/README.md",
       "sha256": "71d52c6e234ab742af28a60cae4441aef22953ab0276e6a7cf3fcb42ad7935dd"
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "version": "1.0.0",
+      "description": "Gibt einen Auftrag an Googles Antigravity CLI auf deinem Rechner und liefert die Antwort. Mit Freigabe.",
+      "category": "coding",
+      "license": "proprietary",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": true,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🪐",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://antigravity.google/docs/cli/headless/",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://antigravity.google",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/antigravity/arcx.json",
+      "readme_path": "extensions/antigravity/README.md",
+      "sha256": "f7a16f57f49462be0acc5bb221852a3ae68b96d169b7c3cfec4b4892bb37f6ab"
     },
     {
       "id": "api-finder",

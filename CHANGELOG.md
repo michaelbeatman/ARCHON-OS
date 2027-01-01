@@ -2,6 +2,10 @@
 
 ## [Unveröffentlicht]
 
+- **Neuer Baustein Antigravity (ausgeschaltet):** gibt Aufträge an die Antigravity CLI auf deinem Rechner, über den Host-Updater, jeweils mit Freigabe. Braucht `ARCHON_HOST_ANTIGRAVITY=1`.
+
+## [Unveröffentlicht]
+
 - **8 weitere schlanke Bausteine (ausgeschaltet):** yt-dlp, OCRmyPDF, qpdf, sqlite-vec, restic, Pandoc, gitleaks und Presidio. OCRmyPDF braucht ein Image mit `ARCHON_WITH_SLIM_TOOLS=1`. sqlite-vec und restic schreiben nur in ihre eigene Suchdatenbank und Sicherung, restic kann nichts löschen.
 
 ## [Unveröffentlicht]

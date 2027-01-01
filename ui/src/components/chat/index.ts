@@ -9,7 +9,7 @@ export { ChatThread } from "./ChatThread";
 export { ChatComposer } from "./ChatComposer";
 export { ChatMessageBubble, ChatErrorBanner } from "./ChatMessageBubble";
 
-export { ChatCostLine, ContextBar, ModelMenu, ModeSwitch, SoulSwitch, type ChatContext, type ChatRunMode } from "./ChatChrome";
+export { ChatCostLine, ModelMenu, ModeSwitch, SoulSwitch, type ChatContext, type ChatRunMode } from "./ChatChrome";
 export { toggleSpeech } from "./speak";
 
 export {

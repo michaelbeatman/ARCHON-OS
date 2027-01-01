@@ -2,6 +2,13 @@
 
 ## [Unveröffentlicht]
 
+- **Updates für die schlanken Bausteine:** Jeder zeigt seine Version, beim Öffnen fragt Archon die neueste ab. Aktualisiert wird am Baustein oder über „Updates“ für alle, immer nur auf Klick. Eine neue Version startet erst zur Probe, geht etwas schief, bleibt die alte. Der Weg zurück steht beim Baustein.
+- **Clipen, llama.cpp, qsv, RTK und Sculta** baut dafür der Host-Updater im Docker-Image neu, freigegeben mit dem Passkey. Nach dem Einspielen muss `scripts/start_host_updater.ps1` einmal neu gestartet werden.
+- **Strenger Datenschutz:** Archon fragt dann keine Versionen ab und lädt nichts.
+- **Behoben:** Der Host-Updater brach lange Docker-Baue nach 10 Minuten ab. Große Bausteine wie Presidio passten beim Laden nicht in den kleinen Zwischenspeicher des Containers.
+
+## [Unveröffentlicht]
+
 - **8 weitere schlanke Bausteine (ausgeschaltet):** yt-dlp, OCRmyPDF, qpdf, sqlite-vec, restic, Pandoc, gitleaks und Presidio. OCRmyPDF braucht ein Image mit `ARCHON_WITH_SLIM_TOOLS=1`. sqlite-vec und restic schreiben nur in ihre eigene Suchdatenbank und Sicherung, restic kann nichts löschen.
 
 ## [Unveröffentlicht]

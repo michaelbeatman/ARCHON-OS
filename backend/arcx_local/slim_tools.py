@@ -36,13 +36,13 @@ def installed(tool: str) -> bool:
     return slim_install.installed(tool, _tools_dir())
 
 
-async def _process(argv: List[str], cwd: str, timeout: float, stdin: bytes = b"") -> tuple[int, str, str]:
+async def _process(argv: List[str], cwd: str, timeout: float, stdin: bytes = b"", *, tmp: str = "") -> tuple[int, str, str]:
     from backend.arcx_harness import foreign_process_env
 
     proc = await asyncio.create_subprocess_exec(
         *argv, cwd=cwd, env=foreign_process_env({
         "LIGHTPANDA_DISABLE_TELEMETRY": "true", "OFFICECLI_SKIP_UPDATE": "1", "OFFICECLI_NO_AUTO_RESIDENT": "1",
-        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1"}), stdin=asyncio.subprocess.PIPE,
+        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1", **({"TMPDIR": tmp} if tmp else {})}), stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     try:
         out, err = await asyncio.wait_for(proc.communicate(stdin), timeout=timeout)
@@ -66,6 +66,8 @@ async def install(tool: str) -> None:
             raise ConnectorError("PRIVACY_BLOCKED", "Strenger Datenschutz ist aktiv. Es wurde nichts heruntergeladen.")
         try:
             await slim_install.install_into(tool, _tools_dir() / tool, _process, asyncio.to_thread)
+            # Was ein frueheres Update beiseitegelegt hat, ist jetzt aelter als Archons eigene Version.
+            shutil.rmtree(_tools_dir() / ".alt" / tool, ignore_errors=True)
         except OSError as exc:
             raise ConnectorError("INSTALL_FAILED", f"Installation von {tool} fehlgeschlagen: {exc}") from exc
 

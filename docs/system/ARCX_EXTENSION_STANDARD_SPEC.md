@@ -60,6 +60,13 @@ Pfad-Eingaben müssen einen Namen aus `PATH_ARG_KEYS` (`backend/tool_warrants.py
 
 ---
 
+## 2b. Updates der schlanken Bausteine
+
+- **Quelle je Baustein:** `backend/arcx_local/slim_sources.json` nennt Herkunft (PyPI, npm, Docker Hub, OfficeCLI oder Git), das GitHub-Projekt für die Versionshinweise und den Probestart. Ein neuer schlanker Baustein braucht dort einen Eintrag, das prüft `tests/test_arcx_slim_updates.py`.
+- **Geladene Programme** (`slim_updates.py`): Die neue Version landet in `data/tools/.neu`, ihre Dateien werden gegen die Prüfsumme der Quelle geprüft, dann folgt der Probestart. Erst danach tauscht sie mit der alten den Platz, die alte liegt in `data/tools/.alt`. Die Prüfsumme zeigt, dass die Datei die der Quelle ist. Sie ersetzt keine Prüfung durch Archon.
+- **Programme im Docker-Image:** Der Host-Updater nimmt auf `/rebuild-tools` nur bekannte Bausteine und volle Commit-Kennungen an, schreibt `ARCHON_SLIM_<NAME>_REF` in die `.env` und baut ohne `git pull`. Schlägt der Bau fehl, kommt die vorherige `.env` zurück und der laufende Container bleibt unberührt.
+- **Vorrang:** Bringt ein Archon-Update eine neuere Version mit als die selbst geholte, gilt die von Archon.
+
 ## 3. Einheitliches Sicherheits- & Zugangsdaten-Modell
 
 ### 3.1 `safety`-Block (inkl. Robotik- & ERP-Schutz)

@@ -470,7 +470,8 @@ def install_uvicorn_trace_log_filter() -> None:
             if logger_name == "uvicorn.access" and handler.formatter is not None:
                 fmt = getattr(handler.formatter, "_fmt", "") or ""
                 if "trace_id" not in fmt and fmt:
-                    handler.setFormatter(logging.Formatter(f"{fmt} trace_id=%(trace_id)s"))
+                    # uvicorns eigener Formatter füllt %(levelprefix)s; logging.Formatter kennt es nicht.
+                    handler.formatter._fmt = handler.formatter._style._fmt = f"{fmt} trace_id=%(trace_id)s"
 
 
 def extract_tracestate(headers: Mapping[str, str]) -> str:

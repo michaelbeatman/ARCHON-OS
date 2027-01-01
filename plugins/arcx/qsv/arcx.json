@@ -1,0 +1,69 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "qsv",
+  "name": "qsv (große CSV-Tabellen)",
+  "version": "1.0.0",
+  "description": "Wertet große CSV-Dateien aus: Kennzahlen, Spalten, Zeilenzahl, Häufigkeiten.",
+  "category": "data",
+  "license": "Unlicense OR MIT",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "📊",
+    "docs_url": "https://github.com/dathere/qsv"
+  },
+  "settings": {
+    "tool": "qsv"
+  },
+  "inputs": {
+    "file_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "CSV-Datei",
+      "default": ""
+    },
+    "command": {
+      "type": "text",
+      "required": false,
+      "description": "stats, headers, count, frequency oder slice",
+      "default": "stats"
+    },
+    "column": {
+      "type": "text",
+      "required": false,
+      "description": "Spalte für frequency",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/dathere/qsv",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Image mit ARCHON_WITH_SLIM_TOOLS=1",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

@@ -1,0 +1,150 @@
+{
+ "obscura": {
+  "x86_64": [
+   {
+    "url": "https://registry-1.docker.io/v2/h4ckf0r0day/obscura/blobs/sha256:a763740423a5d815514a425ed3c04d7ba937aff4d5879c9feda69b59e49f02c5",
+    "sha256": "a763740423a5d815514a425ed3c04d7ba937aff4d5879c9feda69b59e49f02c5",
+    "docker": "h4ckf0r0day/obscura",
+    "files": {
+     "obscura": "bin/obscura"
+    }
+   },
+   {
+    "url": "https://registry-1.docker.io/v2/h4ckf0r0day/obscura/blobs/sha256:55a7e3cad8f7a942b3067c17eac07d5b76c61495de55e54fb0d869773e36a5e6",
+    "sha256": "55a7e3cad8f7a942b3067c17eac07d5b76c61495de55e54fb0d869773e36a5e6",
+    "docker": "h4ckf0r0day/obscura",
+    "files": {
+     "obscura-worker": "bin/obscura-worker"
+    }
+   }
+  ],
+  "aarch64": [
+   {
+    "url": "https://registry-1.docker.io/v2/h4ckf0r0day/obscura/blobs/sha256:e6439ebeed3018190f65f0d9b7ced0bf33bfd79ab29709fa74a638404bae2f91",
+    "sha256": "e6439ebeed3018190f65f0d9b7ced0bf33bfd79ab29709fa74a638404bae2f91",
+    "docker": "h4ckf0r0day/obscura",
+    "files": {
+     "obscura": "bin/obscura"
+    }
+   },
+   {
+    "url": "https://registry-1.docker.io/v2/h4ckf0r0day/obscura/blobs/sha256:ccc901e72fe21b45f8bc402b948de1c9d38bf7701016231a35ff9137ce7ed6db",
+    "sha256": "ccc901e72fe21b45f8bc402b948de1c9d38bf7701016231a35ff9137ce7ed6db",
+    "docker": "h4ckf0r0day/obscura",
+    "files": {
+     "obscura-worker": "bin/obscura-worker"
+    }
+   }
+  ]
+ },
+ "agent-browser": {
+  "x86_64": [
+   {
+    "url": "https://registry.npmjs.org/@agent-browser/cli-linux-x64-gnu/-/cli-linux-x64-gnu-0.45.1.tgz",
+    "sha256": "1ef2edd9df1c5522ccc9b2d68ce3469e17815205025ca41929aee6291a74f7a6",
+    "files": {
+     "package/bin/agent-browser": "bin/agent-browser"
+    }
+   },
+   {
+    "url": "https://registry-1.docker.io/v2/h4ckf0r0day/obscura/blobs/sha256:a763740423a5d815514a425ed3c04d7ba937aff4d5879c9feda69b59e49f02c5",
+    "sha256": "a763740423a5d815514a425ed3c04d7ba937aff4d5879c9feda69b59e49f02c5",
+    "docker": "h4ckf0r0day/obscura",
+    "files": {
+     "obscura": "bin/obscura"
+    }
+   },
+   {
+    "url": "https://registry-1.docker.io/v2/h4ckf0r0day/obscura/blobs/sha256:55a7e3cad8f7a942b3067c17eac07d5b76c61495de55e54fb0d869773e36a5e6",
+    "sha256": "55a7e3cad8f7a942b3067c17eac07d5b76c61495de55e54fb0d869773e36a5e6",
+    "docker": "h4ckf0r0day/obscura",
+    "files": {
+     "obscura-worker": "bin/obscura-worker"
+    }
+   }
+  ],
+  "aarch64": [
+   {
+    "url": "https://registry.npmjs.org/@agent-browser/cli-linux-arm64-gnu/-/cli-linux-arm64-gnu-0.45.1.tgz",
+    "sha256": "1d3443581d2c1e6d8e25841235c8c32c22e4a6beb14be83df0400f4148e100a0",
+    "files": {
+     "package/bin/agent-browser": "bin/agent-browser"
+    }
+   },
+   {
+    "url": "https://registry-1.docker.io/v2/h4ckf0r0day/obscura/blobs/sha256:e6439ebeed3018190f65f0d9b7ced0bf33bfd79ab29709fa74a638404bae2f91",
+    "sha256": "e6439ebeed3018190f65f0d9b7ced0bf33bfd79ab29709fa74a638404bae2f91",
+    "docker": "h4ckf0r0day/obscura",
+    "files": {
+     "obscura": "bin/obscura"
+    }
+   },
+   {
+    "url": "https://registry-1.docker.io/v2/h4ckf0r0day/obscura/blobs/sha256:ccc901e72fe21b45f8bc402b948de1c9d38bf7701016231a35ff9137ce7ed6db",
+    "sha256": "ccc901e72fe21b45f8bc402b948de1c9d38bf7701016231a35ff9137ce7ed6db",
+    "docker": "h4ckf0r0day/obscura",
+    "files": {
+     "obscura-worker": "bin/obscura-worker"
+    }
+   }
+  ]
+ },
+ "d2": {
+  "x86_64": [
+   {
+    "url": "https://registry-1.docker.io/v2/terrastruct/d2/blobs/sha256:ab1576b05fa43a9efc73f694e66dfdd39070d138271f880f53540740242167d1",
+    "sha256": "ab1576b05fa43a9efc73f694e66dfdd39070d138271f880f53540740242167d1",
+    "docker": "terrastruct/d2",
+    "files": {
+     "usr/local/bin/d2": "bin/d2"
+    }
+   }
+  ],
+  "aarch64": [
+   {
+    "url": "https://registry-1.docker.io/v2/terrastruct/d2/blobs/sha256:3b6d09c270b6cf164a3a6782ce62ed7d32a058e1595a46764bdc3320b4d3bcb6",
+    "sha256": "3b6d09c270b6cf164a3a6782ce62ed7d32a058e1595a46764bdc3320b4d3bcb6",
+    "docker": "terrastruct/d2",
+    "files": {
+     "usr/local/bin/d2": "bin/d2"
+    }
+   }
+  ]
+ },
+ "libvips": {
+  "x86_64": [
+   {
+    "url": "https://files.pythonhosted.org/packages/df/f3/90993aab504fa2e1f28fcc09aa16b6ea4f00e75a037d9136e737855833e2/pyvips-3.2.0.tar.gz",
+    "sha256": "5fa47cdce4e7f450747c118c12fde913e0710850c6015d8ec4f5af490003a347",
+    "tree": {
+     "pyvips-3.2.0/pyvips/": "pyvips/"
+    }
+   }
+  ],
+  "aarch64": [
+   {
+    "url": "https://files.pythonhosted.org/packages/df/f3/90993aab504fa2e1f28fcc09aa16b6ea4f00e75a037d9136e737855833e2/pyvips-3.2.0.tar.gz",
+    "sha256": "5fa47cdce4e7f450747c118c12fde913e0710850c6015d8ec4f5af490003a347",
+    "tree": {
+     "pyvips-3.2.0/pyvips/": "pyvips/"
+    }
+   }
+  ]
+ },
+ "officecli": {
+  "x86_64": [
+   {
+    "url": "https://d.officecli.ai/releases/download/v1.0.169/officecli-linux-x64",
+    "sha256": "e3649bbb9123e59fe5cb570374a7a4c5b97b0f268ad61f78f2aa8fc9c13e7435",
+    "raw": "bin/officecli"
+   }
+  ],
+  "aarch64": [
+   {
+    "url": "https://d.officecli.ai/releases/download/v1.0.169/officecli-linux-arm64",
+    "sha256": "aa09a82969c5ca671cfeff59d524b60d15c5476b6cf701c44bc1d6d964cc60f3",
+    "raw": "bin/officecli"
+   }
+  ]
+ }
+}

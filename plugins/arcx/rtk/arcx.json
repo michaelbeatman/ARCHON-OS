@@ -1,0 +1,63 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "rtk",
+  "name": "RTK (Ausgaben kürzen)",
+  "version": "1.0.0",
+  "description": "Liest Dateien, Ordner, JSON und Logs in gekürzter Form und spart so Tokens.",
+  "category": "development",
+  "license": "Apache-2.0 AND BUSL-1.1",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "✂️",
+    "docs_url": "https://github.com/rtk-ai/rtk"
+  },
+  "settings": {
+    "tool": "rtk"
+  },
+  "inputs": {
+    "path": {
+      "type": "text",
+      "required": true,
+      "description": "Datei oder Ordner",
+      "default": ""
+    },
+    "command": {
+      "type": "text",
+      "required": false,
+      "description": "read, ls, json oder log",
+      "default": "read"
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/rtk-ai/rtk",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Image mit ARCHON_WITH_SLIM_TOOLS=1",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

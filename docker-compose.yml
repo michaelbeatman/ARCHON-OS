@@ -37,6 +37,7 @@ services:
         ARCHON_BUILD_COMMIT: ${ARCHON_BUILD_COMMIT:-}
         ARCHON_WITH_CLAUDE_CODE: ${ARCHON_WITH_CLAUDE_CODE:-0}
         ARCHON_WITH_CODEX: ${ARCHON_WITH_CODEX:-0}
+        ARCHON_WITH_SLIM_TOOLS: ${ARCHON_WITH_SLIM_TOOLS:-0}
     # Quellbeleg config/version.json:2 = v0.6.5 (Vorgaenger v0.6.4.4 = Audit-Fix-Welle).
     # F5d-PIN (D09): lokal gebaut, kein Registry-Digest verifizierbar; M9-Nachmessung.
     # Der Tag ist an config/version.json gekoppelt (M9-Gate test_m9_compose_image_tag_

@@ -1,0 +1,91 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "piper",
+  "name": "Piper (Text zu Sprache)",
+  "version": "1.0.0",
+  "description": "Spricht Text als WAV-Datei, ganz auf deinem Rechner. Braucht eine Stimme (.onnx mit .onnx.json).",
+  "category": "media",
+  "license": "GPL-3.0",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.slim_tools",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "🗣️",
+    "banner_color": "",
+    "logo_url": "",
+    "docs_url": "https://github.com/OHF-voice/piper1-gpl",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {
+    "tool": "piper",
+    "model_path": ""
+  },
+  "inputs": {
+    "text": {
+      "type": "text",
+      "required": true,
+      "description": "Text",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis",
+      "filename": "",
+      "default": null
+    },
+    "file_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Gespeicherte Datei",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://github.com/OHF-voice/piper1-gpl",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

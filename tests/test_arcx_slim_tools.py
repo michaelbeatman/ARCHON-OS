@@ -8,7 +8,7 @@ import shutil
 import pytest
 
 from backend import arcx_self_service as service
-from backend.arcx_local import slim_tools
+from backend.arcx_local import slim_install, slim_tools
 
 
 def _copy(tmp_path):
@@ -23,8 +23,13 @@ def _enabled(root, aex_id):
 
 def test_every_slim_tool_has_a_block_with_pinned_hashes():
     assert set(service.activatable()) == set(slim_tools.TOOLS)
-    for tool in slim_tools.TOOLS:
-        assert "--hash=sha256:" in (slim_tools._LOCKS / f"{tool}.txt").read_text(encoding="utf-8")
+    for lock in slim_install.LOCKS.glob("*.txt"):
+        assert "--hash=sha256:" in lock.read_text(encoding="utf-8"), lock.name
+    for tool, machines in slim_install.DOWNLOADS.items():
+        assert set(machines) == {"x86_64", "aarch64"}, tool
+        assert all(e["url"].startswith("https://") and len(e["sha256"]) == 64 for entries in machines.values() for e in entries)
+    dockerfile = (service.AEX_ROOT_DIR.parents[1] / "Dockerfile").read_text(encoding="utf-8")
+    assert all(program in dockerfile or program == "clipen" for program in slim_install.BUILT.values())
 
 
 @pytest.mark.parametrize("agent", ["default", "executive_decision_architect"])
@@ -60,3 +65,34 @@ def test_agent_tool_path_switches_on_only_for_ceo_and_default(monkeypatch):
     monkeypatch.setattr("backend.tool_runtime.enforce_tool_execution", lambda **_kw: {"allowed": True})
     res = asyncio.run(execute_agent_tool(tool_name="arcx_activate", args={"ids": ["duckdb"]}, agent_id="qa_test_engineer"))
     assert res["status"] == "error" and "CEO" in res["error"]
+
+
+def test_wrong_checksum_installs_nothing(monkeypatch, tmp_path):
+    import io
+
+    entry = {"url": "https://example.com/x", "sha256": "0" * 64, "raw": "bin/x"}
+    monkeypatch.setattr(slim_install, "_open", lambda _entry: io.BytesIO(b"fremd"))
+    with pytest.raises(Exception, match="Prüfsumme"):
+        slim_install.fetch(entry, tmp_path)
+    assert not (tmp_path / "bin").exists()
+
+
+def test_program_missing_in_image_says_so(monkeypatch, tmp_path):
+    monkeypatch.setenv("ARCHON_SLIM_BIN", str(tmp_path))
+    res = asyncio.run(slim_tools.run_aex({"source": "box(1,1,1)"}, {"tool": "sculta"}, str(tmp_path), node={}))
+    assert res["error_code"] == "NOT_INSTALLED"
+
+
+@pytest.mark.parametrize("tool", ["llama-cpp", "whisper", "piper"])
+def test_model_tools_ask_for_the_model(tool, tmp_path):
+    inputs = {"prompt": "x", "text": "x", "file_path": __file__}
+    res = asyncio.run(slim_tools.run_aex(inputs, {"tool": tool, "model_path": ""}, str(tmp_path), node={}))
+    assert res["status"] == "error" and res["error_code"] in ("MODEL_MISSING", "INPUT_INVALID")
+
+
+@pytest.mark.parametrize("tool, source", [("clipen", 'a = load("/etc/passwd")'), ("clipen", 'a = trace ("x.png")'), ("d2", "x: @/etc/passwd")])
+def test_scripts_cannot_pull_in_files(tool, source):
+    from backend.arcx_local import slim_worker
+
+    with pytest.raises(SystemExit):
+        getattr(slim_worker, tool)({"source": source, "output": "/tmp/nichts.svg"}, "/nirgends")

@@ -845,9 +845,12 @@ _BUILTIN_PATH_ARGS: Dict[str, tuple[str, ...]] = {
         "erp-weclapp", "fal", "figma", "fish-audio", "google-media", "handy-stt", "higgsfield", "hyperframes", "linkedin-publish", "meeting-transcribe",
         "okria-ocr", "omnivoice", "pexels", "runway", "unlimited-ocr", "x-search", "yue2-music")},
     # Schlanke Bausteine (slim_tools)
-    **{f"aex:{aex_id}": ("file_path",) for aex_id in ("duckdb", "lightpanda", "markitdown", "trafilatura", "typst")},
+    **{f"aex:{aex_id}": ("file_path",) for aex_id in (
+        "agent-browser", "clipen", "d2", "duckdb", "libvips", "lightpanda", "llama-cpp", "markitdown", "obscura", "officecli", "piper", "qsv",
+        "sculta", "trafilatura", "typst", "whisper")},
     "aex:ripgrep": ("path",),
     "aex:ast-grep": ("path",),
+    "aex:rtk": ("path",),
     "aex:short-video": (*(f"clip_{index}_path" for index in range(1, 7)), "voice_path", "music_path"),
 }
 

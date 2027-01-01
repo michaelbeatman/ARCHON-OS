@@ -6,6 +6,31 @@ RUN npm ci --no-audit --no-fund
 COPY ui/ ./
 RUN npm run build
 
+# Schlanke ARCX-Programme ohne fertiges Paket (clipen, llama.cpp, qsv, RTK, Sculta), aus festen Quellstaenden.
+# qsv: der Flicken auf das verschwundene Repository nihohit/cached wird entfernt, deshalb dort ohne --locked.
+# Dauert beim ersten Bau deutlich laenger und braucht dabei Arbeitsspeicher. An mit ARCHON_WITH_SLIM_TOOLS=1.
+# RTK enthaelt Teile unter BUSL-1.1: vor einer Weitergabe des Images pruefen.
+FROM rust:1-trixie@sha256:6b610a3d7898d4531aee71ec90b7ac072f128c323e5719af8ff8a97fd1fbe663 AS slim-build
+ARG ARCHON_WITH_SLIM_TOOLS=0
+RUN set -eu; mkdir -p /opt/slim/bin; \
+    [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; \
+    apt-get update; apt-get install -y --no-install-recommends git cmake g++; \
+    fetch() { git init -q "/src/$1" && git -C "/src/$1" fetch -q --depth 1 "https://github.com/$2" "$3" && git -C "/src/$1" checkout -q FETCH_HEAD; }; \
+    fetch rtk rtk-ai/rtk 33b7d8bbf049665a2092c3b2817087635f9ebe6f; \
+    fetch sculta wrong-nebula/sculta b7079ac750f59270f8466f65af9dbf2e28db71de; \
+    fetch clipen wrong-nebula/clipen c9d92b14ae34c35ffd7d5f10842fd93a5d9d482a; \
+    fetch llama ggml-org/llama.cpp 2836c22f36f803f83b7bf6804f52f3d8ace96562; \
+    cargo install --locked --root /opt/slim --path /src/rtk; \
+    cargo install --locked --root /opt/slim --path /src/sculta/crates/sculta-cli; \
+    cargo install --locked --root /opt/slim --path /src/clipen/crates/clipen-cli; \
+    fetch qsv dathere/qsv 376266e0d84f49b2bad93be286f7874df438628a; \
+    sed -i '/nihohit\/cached/d' /src/qsv/Cargo.toml; \
+    CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --root /opt/slim --path /src/qsv --bin qsvlite -F lite; \
+    cmake -S /src/llama -B /src/llama/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF \
+      -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF; \
+    cmake --build /src/llama/build -j4 --target llama-completion; \
+    install -m 0755 /src/llama/build/bin/llama-completion /opt/slim/bin/
+
 FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
 # F-063: Multi-Arch-Index-Digest von python:3.13-slim (3.13.18-slim-trixie).
 # Aufgeloest am 24.11.2026 via `docker buildx imagetools inspect python:3.13-slim`.
@@ -108,6 +133,11 @@ RUN set -eu; \
     ln -s /opt/codex/bin/codex /usr/local/bin/codex; \
     rm -f /tmp/codex.tgz; \
     /usr/local/bin/codex --version
+
+# Programme aus der Stufe slim-build (leer ohne ARCHON_WITH_SLIM_TOOLS=1). libgomp1 braucht llama.cpp.
+ARG ARCHON_WITH_SLIM_TOOLS=0
+RUN [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY --from=slim-build /opt/slim/bin/ /opt/slim/bin/
 
 # Non-root runtime user & group
 RUN groupadd -g 1000 streamlitgroup && \

@@ -2,7 +2,8 @@
 
 ## [Unveröffentlicht]
 
-- **7 schlanke ARCX-Bausteine (ausgeschaltet):** DuckDB, ripgrep, ast-grep, Typst, Trafilatura, MarkItDown und Lightpanda. Alle lesen nur; das Programm wird beim ersten Lauf mit festen Prüfsummen von PyPI geladen.
+- **19 schlanke ARCX-Bausteine (ausgeschaltet):** DuckDB, ripgrep, ast-grep, Typst, Trafilatura, MarkItDown, Lightpanda, Obscura, agent-browser, D2, libvips, OfficeCLI, whisper.cpp, Piper, llama.cpp, Sculta, Clipen, qsv und RTK. Zusammen mit dem Blood Browser sind es 20. Geladene Programme werden mit festen Prüfsummen installiert.
+- **Größeres Image auf Wunsch:** Clipen, llama.cpp, qsv, RTK und Sculta stecken nur im Image, wenn es mit `ARCHON_WITH_SLIM_TOOLS=1` gebaut wird.
 - **CEO und Default** dürfen diese Bausteine bei Bedarf selbst einschalten.
 
 ## [Unveröffentlicht]

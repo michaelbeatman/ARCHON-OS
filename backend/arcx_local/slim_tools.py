@@ -1,26 +1,22 @@
 """ARCX-Bausteine fuer schlanke Programme, die Archon bei Bedarf selbst installiert.
 
-Jedes Programm kommt von PyPI, mit festen Versionen und Pruefsummen (``slim_locks/``), in einen eigenen Ordner
-unter ``data/tools``. Gearbeitet wird in einem Unterprozess ohne Archons Schluessel (``slim_worker.py``).
+Woher die Programme kommen, steht in ``slim_install.py``. Geladenes liegt in einem eigenen Ordner unter ``data/tools``. Gearbeitet wird in einem Unterprozess ohne Archons Schluessel (``slim_worker.py``).
 """
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
-import shutil
 import sys
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Mapping
 
 from backend.arcx_connectors import ConnectorError, Inputs
-from backend.arcx_local import guarded
+from backend.arcx_local import guarded, slim_install
 
 _HERE = Path(__file__).resolve().parent
-_LOCKS = _HERE / "slim_locks"
 _WORKER = _HERE / "slim_worker.py"
-TOOLS = tuple(sorted(p.stem for p in _LOCKS.glob("*.txt")))
+TOOLS = slim_install.TOOLS
 _MAX_OUTPUT = 100_000
 _INSTALL_LOCK = asyncio.Lock()
 
@@ -32,15 +28,16 @@ def _tools_dir() -> Path:
 
 
 def installed(tool: str) -> bool:
-    stamp = _tools_dir() / tool / ".lock-sha256"
-    return stamp.is_file() and stamp.read_text() == hashlib.sha256((_LOCKS / f"{tool}.txt").read_bytes()).hexdigest()
+    return slim_install.installed(tool, _tools_dir())
 
 
 async def _process(argv: List[str], cwd: str, timeout: float, stdin: bytes = b"") -> tuple[int, str, str]:
     from backend.arcx_harness import foreign_process_env
 
     proc = await asyncio.create_subprocess_exec(
-        *argv, cwd=cwd, env=foreign_process_env({"LIGHTPANDA_DISABLE_TELEMETRY": "true"}), stdin=asyncio.subprocess.PIPE,
+        *argv, cwd=cwd, env=foreign_process_env({
+        "LIGHTPANDA_DISABLE_TELEMETRY": "true", "OFFICECLI_SKIP_UPDATE": "1", "OFFICECLI_NO_AUTO_RESIDENT": "1",
+        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1"}), stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     try:
         out, err = await asyncio.wait_for(proc.communicate(stdin), timeout=timeout)
@@ -52,7 +49,7 @@ async def _process(argv: List[str], cwd: str, timeout: float, stdin: bytes = b""
 
 
 async def install(tool: str) -> None:
-    """Laedt das Programm einmalig. Nur Pakete, deren Pruefsumme in der Sperrdatei steht."""
+    """Laedt das Programm einmalig. Nur Dateien, deren Pruefsumme hier festgeschrieben ist."""
     if tool not in TOOLS:
         raise ConnectorError("INPUT_INVALID", f"Unbekanntes Programm: {tool}")
     async with _INSTALL_LOCK:
@@ -62,17 +59,10 @@ async def install(tool: str) -> None:
 
         if strict_privacy():
             raise ConnectorError("PRIVACY_BLOCKED", "Strenger Datenschutz ist aktiv. Es wurde nichts heruntergeladen.")
-        lock = _LOCKS / f"{tool}.txt"
-        target = _tools_dir() / tool
-        shutil.rmtree(target, ignore_errors=True)
-        target.mkdir(parents=True)
-        code, _out, err = await _process(
-            [sys.executable, "-m", "pip", "install", "--quiet", "--no-cache-dir", "--require-hashes", "--no-deps",
-             "--only-binary=:all:", "--target", str(target), "-r", str(lock)], str(target), 900)
-        if code:
-            shutil.rmtree(target, ignore_errors=True)
-            raise ConnectorError("INSTALL_FAILED", f"Installation von {tool} fehlgeschlagen: {err.strip()[-400:]}")
-        (target / ".lock-sha256").write_text(hashlib.sha256(lock.read_bytes()).hexdigest())
+        try:
+            await slim_install.install_into(tool, _tools_dir() / tool, _process, asyncio.to_thread)
+        except OSError as exc:
+            raise ConnectorError("INSTALL_FAILED", f"Installation von {tool} fehlgeschlagen: {exc}") from exc
 
 
 def _workspace_path(raw: str, *, directory: bool = False) -> Path:
@@ -106,41 +96,92 @@ async def _fetch(url: str) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
-def _job(tool: str, inputs: Mapping[str, Any], folder: str) -> Dict[str, Any]:
+def _need(given: Inputs, key: str) -> str:
+    value = given.text(key)
+    if not value:
+        raise ConnectorError("INPUT_INVALID", f"{key} fehlt.")
+    return value
+
+
+def _source(inputs: Mapping[str, Any], key: str = "source") -> str:
+    value = str(inputs.get(key) or "")
+    if not value.strip():
+        raise ConnectorError("INPUT_INVALID", f"{key} fehlt.")
+    return value
+
+
+def _model(settings: Mapping[str, Any]) -> str:
+    raw = str(settings.get("model_path") or "").strip()
+    if not raw:
+        raise ConnectorError("MODEL_MISSING", "In den Einstellungen des Bausteins fehlt model_path, die Modelldatei in einem freigegebenen Ordner.")
+    return str(_workspace_path(raw))
+
+
+def _file_job(given: Inputs) -> Dict[str, Any]:
+    return {"file": str(given.file())}
+
+
+def _search_job(tool: str, given: Inputs) -> Dict[str, Any]:
+    job = {"path": str(_workspace_path(_need(given, "path"), directory=True)), "pattern": _need(given, "pattern")}
+    return {**job, "language": given.text("language")} if tool == "ast-grep" else job
+
+
+def _image_job(given: Inputs, out) -> Dict[str, Any]:
+    kind = (given.text("format") or "webp").lower()
+    width = given.text("width") or "0"
+    if kind not in ("webp", "png", "jpg") or not width.isdigit() or int(width) > 20_000:
+        raise ConnectorError("INPUT_INVALID", "format ist webp, png oder jpg, width eine Zahl bis 20000.")
+    return {**_file_job(given), "width": int(width), "output": out(kind)}
+
+
+def _job(tool: str, inputs: Mapping[str, Any], folder: str, settings: Mapping[str, Any]) -> Dict[str, Any]:
     """Prueft die Eingaben und baut den Auftrag fuer den Unterprozess."""
     given = Inputs(inputs)
     stem = f"{tool}_{uuid.uuid4().hex[:8]}"
-    if tool == "duckdb":
-        return {"file": str(given.file()), "query": given.text("query") or "SELECT * FROM daten LIMIT 50"}
-    if tool in ("ripgrep", "ast-grep"):
-        pattern = given.text("pattern")
-        if not pattern:
-            raise ConnectorError("INPUT_INVALID", "Bitte ein Suchmuster als pattern angeben.")
-        job = {"path": str(_workspace_path(given.text("path"), directory=True)), "pattern": pattern}
-        return {**job, "language": given.text("language")} if tool == "ast-grep" else job
-    if tool == "typst":
-        source = str(inputs.get("source") or "")
-        if not source.strip():
-            raise ConnectorError("INPUT_INVALID", "Bitte den Typst-Text als source angeben.")
-        return {"source": source, "output": str(Path(folder) / f"{stem}.pdf")}
-    if tool == "trafilatura":
-        return {"url": _public_url(given.text("url"))}
-    if tool == "markitdown":
-        return {"file": str(given.file()), "output": str(Path(folder) / f"{stem}.md")}
-    return {"url": _public_url(given.text("url"))}
+
+    def out(suffix: str) -> str:
+        return str(Path(folder) / f"{stem}.{suffix}")
+
+    builders = {
+        "duckdb": lambda: {**_file_job(given), "query": given.text("query") or "SELECT * FROM daten LIMIT 50"},
+        "ripgrep": lambda: _search_job(tool, given),
+        "ast-grep": lambda: _search_job(tool, given),
+        "typst": lambda: {"source": _source(inputs), "output": out("pdf")},
+        "d2": lambda: {"source": _source(inputs), "output": out("svg")},
+        "sculta": lambda: {"source": _source(inputs), "output": out("glb"), "preview": out("png")},
+        "clipen": lambda: {"source": _source(inputs), "output": out("svg")},
+        "markitdown": lambda: {**_file_job(given), "output": out("md")},
+        "libvips": lambda: _image_job(given, out),
+        "qsv": lambda: {**_file_job(given), "command": given.text("command") or "stats", "column": given.text("column")},
+        "officecli": lambda: {**_file_job(given), "mode": given.text("mode") or "text"},
+        "rtk": lambda: {"path": str(_workspace_path(_need(given, "path"), directory=True)), "command": given.text("command") or "read"},
+        "llama-cpp": lambda: {"prompt": _source(inputs, "prompt"), "model": _model(settings), "tokens": int(settings.get("max_tokens") or 256)},
+        "whisper": lambda: {**_file_job(given), "model": _model(settings), "language": given.text("language") or "de"},
+        "piper": lambda: {"text": _source(inputs, "text"), "model": _model(settings), "output": out("wav")},
+        "trafilatura": lambda: {"url": _public_url(given.text("url"))},
+        "lightpanda": lambda: {"url": _public_url(given.text("url"))},
+        "obscura": lambda: {"url": _public_url(given.text("url"))},
+        "agent-browser": lambda: {"url": _public_url(given.text("url")), "session": stem},
+    }
+    if tool not in builders:
+        raise ConnectorError("INPUT_INVALID", f"Unbekanntes Programm: {tool}")
+    return builders[tool]()
 
 
 async def run_tool(tool: str, job: Mapping[str, Any], folder: str, timeout: float) -> Dict[str, Any]:
-    await install(tool)
-    code, out, err = await _process(
-        [sys.executable, "-I", str(_WORKER), tool, str(_tools_dir() / tool)], folder, timeout, json.dumps(job).encode())
+    if tool in slim_install.BUILT:
+        where = str(slim_install.built_program(tool))
+    else:
+        await install(tool)
+        where = str(_tools_dir() / tool)
+    code, out, err = await _process([sys.executable, "-I", str(_WORKER), tool, where], folder, timeout, json.dumps(job).encode())
     if code:
         raise ConnectorError("CONNECTOR_FAILED", f"{tool}: {(err or out).strip()[-600:] or f'Fehlercode {code}'}")
     return json.loads(out)
 
 
-async def _run(tool: str, inputs: Mapping[str, Any], folder: str, node: Mapping[str, Any]) -> Dict[str, Any]:
-    job = _job(tool, inputs, folder)
+async def _run(tool: str, inputs: Mapping[str, Any], settings: Mapping[str, Any], folder: str, node: Mapping[str, Any]) -> Dict[str, Any]:
+    job = _job(tool, inputs, folder, settings)
     if tool == "trafilatura":
         job["page"] = await _fetch(job["url"])
     result = await run_tool(tool, job, folder, max(30.0, float(node.get("timeout_sec") or 120) - 5))
@@ -149,4 +190,4 @@ async def _run(tool: str, inputs: Mapping[str, Any], folder: str, node: Mapping[
 
 
 async def run_aex(inputs: Dict[str, Any], settings: Dict[str, Any], artifact_dir: str, *, node: Mapping[str, Any]) -> Dict[str, Any]:
-    return await guarded(_run(str(settings.get("tool") or ""), inputs, artifact_dir, node))
+    return await guarded(_run(str(settings.get("tool") or ""), inputs, settings, artifact_dir, node))

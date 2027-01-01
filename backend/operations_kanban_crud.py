@@ -348,7 +348,7 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
                 now_iso,
                 req.model_override,
                 req.provider_override,
-                "hitl_gate" if req.require_hitl else None,
+                "approval" if req.require_hitl else None,
                 _clean_or_none(req.project_id),
             ),
         )
@@ -494,7 +494,7 @@ def create_kanban_task_impl(req: TaskCreateRequest, creator_actor: str) -> Dict[
                             now_iso,
                             req.model_override,
                             req.provider_override,
-                            "hitl_gate" if req.require_hitl else None,
+                            "approval" if req.require_hitl else None,
                         ),
                     )
                     cursor.execute(

@@ -1,3 +1,11 @@
+# Oberflaeche bauen: ui/dist ist nicht eingecheckt, ein frischer Klon braucht diesen Schritt.
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS ui-build
+WORKDIR /ui
+COPY ui/package.json ui/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY ui/ ./
+RUN npm run build
+
 FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
 # F-063: Multi-Arch-Index-Digest von python:3.13-slim (3.13.18-slim-trixie).
 # Aufgeloest am 24.11.2026 via `docker buildx imagetools inspect python:3.13-slim`.
@@ -135,7 +143,7 @@ COPY --chown=streamlituser:streamlitgroup static/ static/
 COPY --chown=streamlituser:streamlitgroup templates/ templates/
 COPY --chown=streamlituser:streamlitgroup tools/ tools/
 COPY --chown=streamlituser:streamlitgroup views/ views/
-COPY --chown=streamlituser:streamlitgroup ui/dist/ ui/dist/
+COPY --from=ui-build --chown=streamlituser:streamlitgroup /ui/dist/ ui/dist/
 RUN cp /app/agents.json /app/agent_workspace/agents.json && \
     cp /app/agents.json /app/data/agents.json && \
     chown -R streamlituser:streamlitgroup /app/agent_workspace /app/data

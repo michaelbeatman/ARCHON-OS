@@ -47,7 +47,7 @@ def installed(tool: str, root: Path) -> bool:
     return tool in BUILT or (stamp.is_file() and stamp.read_text() == _stamp(tool))
 
 
-def _open(entry: Dict[str, Any]):
+def _open(entry: Dict[str, Any]) -> Any:
     headers = {"User-Agent": "Archon-OS"}
     if entry.get("docker"):
         auth = f"https://auth.docker.io/token?service=registry.docker.io&scope=repository:{entry['docker']}:pull"

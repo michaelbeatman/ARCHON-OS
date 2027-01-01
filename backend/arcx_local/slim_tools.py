@@ -9,7 +9,7 @@ import json
 import sys
 import uuid
 from pathlib import Path
-from typing import Any, Dict, List, Mapping
+from typing import Any, Callable, Dict, List, Mapping
 
 from backend.arcx_connectors import ConnectorError, Inputs
 from backend.arcx_local import guarded, slim_install
@@ -126,7 +126,7 @@ def _search_job(tool: str, given: Inputs) -> Dict[str, Any]:
     return {**job, "language": given.text("language")} if tool == "ast-grep" else job
 
 
-def _image_job(given: Inputs, out) -> Dict[str, Any]:
+def _image_job(given: Inputs, out: Callable[[str], str]) -> Dict[str, Any]:
     kind = (given.text("format") or "webp").lower()
     width = given.text("width") or "0"
     if kind not in ("webp", "png", "jpg") or not width.isdigit() or int(width) > 20_000:

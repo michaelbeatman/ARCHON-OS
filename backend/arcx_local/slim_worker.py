@@ -4,6 +4,9 @@ import os
 import re
 import subprocess
 import sys
+from typing import Any, Dict
+
+Job = Dict[str, Any]
 
 
 def _program(path: str, args: list, ok: tuple = (0,)) -> str:
@@ -13,7 +16,7 @@ def _program(path: str, args: list, ok: tuple = (0,)) -> str:
     return done.stdout
 
 
-def duckdb(job, _folder):
+def duckdb(job: Job, _folder: str) -> Job:
     import duckdb as db
 
     path = job["file"]
@@ -32,13 +35,13 @@ def duckdb(job, _folder):
     return {"content": json.dumps([dict(zip(head, r)) for r in rows], ensure_ascii=False, default=str)}
 
 
-def ripgrep(job, folder):
+def ripgrep(job: Job, folder: str) -> Job:
     out = _program(os.path.join(folder, "bin", "rg"), ["--no-config", "--no-follow", "--line-number", "--max-count=200", "--max-columns=300",
                                   "-e", job["pattern"], "--", job["path"]], ok=(0, 1))
     return {"content": out or "Keine Treffer."}
 
 
-def ast_grep(job, folder):
+def ast_grep(job: Job, folder: str) -> Job:
     args = ["run", f"--pattern={job['pattern']}"]
     if job.get("language"):
         args.append(f"--lang={job['language']}")
@@ -46,7 +49,7 @@ def ast_grep(job, folder):
     return {"content": out or "Keine Treffer."}
 
 
-def typst(job, _folder):
+def typst(job: Job, _folder: str) -> Job:
     import tempfile
 
     import typst as compiler
@@ -61,7 +64,7 @@ def typst(job, _folder):
     return {"file_path": job["output"], "content": f"PDF gespeichert.\n{job['output']}"}
 
 
-def trafilatura(job, _folder):
+def trafilatura(job: Job, _folder: str) -> Job:
     import trafilatura as reader
 
     text = reader.extract(job["page"], url=job["url"], output_format="markdown", include_links=True)
@@ -70,7 +73,7 @@ def trafilatura(job, _folder):
     return {"content": text}
 
 
-def markitdown(job, _folder):
+def markitdown(job: Job, _folder: str) -> Job:
     from markitdown import MarkItDown
 
     text = MarkItDown(enable_plugins=False).convert_local(job["file"]).text_content.strip()
@@ -81,25 +84,25 @@ def markitdown(job, _folder):
     return {"markdown_path": job["output"], "content": text}
 
 
-def lightpanda(job, folder):
+def lightpanda(job: Job, folder: str) -> Job:
     out = _program(os.path.join(folder, "lightpanda", "lightpanda"), ["fetch", "--dump", "markdown", "--block-private-networks", job["url"]])
     return _found(out)
 
 
-def _found(out):
+def _found(out: str) -> Job:
     if not out.strip():
         sys.exit("Auf der Seite wurde nichts gefunden.")
     return {"content": out}
 
 
-def obscura(job, folder):
+def obscura(job: Job, folder: str) -> Job:
     # Innere Netze sperrt Obscura selbst, solange --allow-private-network fehlt.
     page = _program(os.path.join(folder, "bin", "obscura"), ["fetch", "--dump", "markdown", job["url"]])
     # Eingebettete Bilder waeren nur viel Base64.
     return _found(re.sub(r"data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+", "data:…", page))
 
 
-def agent_browser(job, folder):
+def agent_browser(job: Job, folder: str) -> Job:
     from urllib.parse import urlsplit
 
     host = urlsplit(job["url"]).hostname
@@ -107,7 +110,7 @@ def agent_browser(job, folder):
             "--executable-path", os.path.join(folder, "bin", "obscura"), "--allowed-domains", f"{host},*.{host}"]
     env = {**os.environ, "HOME": os.getcwd()}
 
-    def call(*args):
+    def call(*args: str) -> str:
         done = subprocess.run([*base, *args], capture_output=True, text=True, errors="replace", env=env, timeout=90)
         if done.returncode:
             sys.exit(done.stderr or done.stdout or f"Fehlercode {done.returncode}")
@@ -120,7 +123,7 @@ def agent_browser(job, folder):
         subprocess.run([*base, "close"], capture_output=True, env=env, timeout=30)
 
 
-def d2(job, folder):
+def d2(job: Job, folder: str) -> Job:
     if "@" in job["source"] or "icon" in job["source"].lower():
         sys.exit("Importe (@) und Symbole (icon) aus dem Netz sind nicht erlaubt.")
     done = subprocess.run([os.path.join(folder, "bin", "d2"), "--bundle=false", "-", job["output"]],
@@ -130,7 +133,7 @@ def d2(job, folder):
     return {"file_path": job["output"], "content": f"Diagramm gespeichert.\n{job['output']}"}
 
 
-def sculta(job, program):
+def sculta(job: Job, program: str) -> Job:
     done = subprocess.run([program, "eval", "--no-fs", "--scene", "--out", job["output"], "--render", job["preview"], "-"],
                           input=job["source"], capture_output=True, text=True, errors="replace")
     if done.returncode or not os.path.isfile(job["output"]):
@@ -138,7 +141,7 @@ def sculta(job, program):
     return {"file_path": job["output"], "preview_path": job["preview"], "content": f"{done.stdout}\n{job['output']}"}
 
 
-def clipen(job, program):
+def clipen(job: Job, program: str) -> Job:
     # load, trace und font lesen beliebige Dateien.
     if re.search(r"\b(load|trace|font)\s*\(", job["source"]):
         sys.exit("load(), trace() und font() sind nicht erlaubt.")
@@ -148,7 +151,7 @@ def clipen(job, program):
     return {"file_path": job["output"], "content": f"Grafik gespeichert.\n{job['output']}"}
 
 
-def qsv(job, program):
+def qsv(job: Job, program: str) -> Job:
     # Nur Lesebefehle. Alles andere kann Dateien schreiben oder Programme starten.
     command, column = job["command"], job["column"]
     if command not in ("stats", "headers", "count", "frequency", "slice"):
@@ -157,20 +160,20 @@ def qsv(job, program):
     return {"content": _program(program, [command, *select, "--", job["file"]])}
 
 
-def rtk(job, program):
+def rtk(job: Job, program: str) -> Job:
     command = job["command"]
     if command not in ("read", "ls", "json", "log"):
         sys.exit("command ist read, ls, json oder log.")
     return {"content": _program(program, [command, job["path"]])}
 
 
-def llama_cpp(job, program):
+def llama_cpp(job: Job, program: str) -> Job:
     out = _program(program, ["-m", job["model"], "-no-cnv", "--no-display-prompt", "--simple-io",
                              "-n", str(max(1, min(job["tokens"], 4096))), "-p", job["prompt"]])
     return {"content": out.strip() or "(leere Antwort)"}
 
 
-def whisper(job, _folder):
+def whisper(job: Job, _folder: str) -> Job:
     import wave
 
     import numpy
@@ -188,7 +191,7 @@ def whisper(job, _folder):
     return {"content": " ".join(p.text.strip() for p in parts).strip() or "(keine Sprache erkannt)"}
 
 
-def piper(job, _folder):
+def piper(job: Job, _folder: str) -> Job:
     import wave
 
     from piper import PiperVoice
@@ -198,7 +201,7 @@ def piper(job, _folder):
     return {"file_path": job["output"], "content": f"Sprachdatei gespeichert.\n{job['output']}"}
 
 
-def officecli(job, folder):
+def officecli(job: Job, folder: str) -> Job:
     # Nur ansehen. Aendernde Befehle koennen Dateien von ausserhalb einbetten.
     if job["mode"] not in ("text", "outline", "stats", "issues", "annotated"):
         sys.exit("mode ist text, outline, stats, issues oder annotated.")
@@ -206,7 +209,7 @@ def officecli(job, folder):
     return {"content": _program(os.path.join(folder, "bin", "officecli"), ["view", job["file"], job["mode"], "--max-lines", "2000"])}
 
 
-def libvips(job, _folder):
+def libvips(job: Job, _folder: str) -> Job:
     import pyvips
 
     if job["width"]:

@@ -9,7 +9,7 @@ RUN npm run build
 # Schlanke ARCX-Programme ohne fertiges Paket (clipen, llama.cpp, qsv, RTK, Sculta), aus festen Quellstaenden.
 # qsv: der Flicken auf das verschwundene Repository nihohit/cached wird entfernt, deshalb dort ohne --locked.
 # Dauert beim ersten Bau deutlich laenger und braucht dabei Arbeitsspeicher. An mit ARCHON_WITH_SLIM_TOOLS=1.
-# RTK enthaelt Teile unter BUSL-1.1: vor einer Weitergabe des Images pruefen.
+# RTK wird ohne seinen BUSL-Teil gebaut (--no-default-features), also als reine Apache-2.0-Ausgabe.
 FROM rust:1-trixie@sha256:6b610a3d7898d4531aee71ec90b7ac072f128c323e5719af8ff8a97fd1fbe663 AS slim-build
 ARG ARCHON_WITH_SLIM_TOOLS=0
 RUN set -eu; mkdir -p /opt/slim/bin; \
@@ -20,7 +20,7 @@ RUN set -eu; mkdir -p /opt/slim/bin; \
     fetch sculta wrong-nebula/sculta b7079ac750f59270f8466f65af9dbf2e28db71de; \
     fetch clipen wrong-nebula/clipen c9d92b14ae34c35ffd7d5f10842fd93a5d9d482a; \
     fetch llama ggml-org/llama.cpp 2836c22f36f803f83b7bf6804f52f3d8ace96562; \
-    cargo install --locked --root /opt/slim --path /src/rtk; \
+    cargo install --locked --no-default-features --root /opt/slim --path /src/rtk; \
     cargo install --locked --root /opt/slim --path /src/sculta/crates/sculta-cli; \
     cargo install --locked --root /opt/slim --path /src/clipen/crates/clipen-cli; \
     fetch qsv dathere/qsv 376266e0d84f49b2bad93be286f7874df438628a; \

@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2026-12-29T10:53:33+00:00",
+  "generated_at": "2027-01-01T10:07:26+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 53,
+  "count": 60,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -137,6 +137,48 @@
       "manifest_path": "extensions/api-finder/arcx.json",
       "readme_path": "extensions/api-finder/README.md",
       "sha256": "71734818c7875b4883fe3703ad4390a236eebc5e5988139154e8f1e60bee97a5"
+    },
+    {
+      "id": "ast-grep",
+      "name": "ast-grep (Code durchsuchen)",
+      "version": "1.0.0",
+      "description": "Findet Stellen im Code nach ihrem Aufbau. Ändert nichts.",
+      "category": "development",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🌳",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/ast-grep/ast-grep",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/ast-grep/ast-grep",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/ast-grep/arcx.json",
+      "readme_path": "extensions/ast-grep/README.md",
+      "sha256": "b8e78051a542f9dcc030b53e08c8f07345e3a3d645bc041e95423e40121a9dc7"
     },
     {
       "id": "blood-browser",
@@ -611,6 +653,48 @@
       "manifest_path": "extensions/docling/arcx.json",
       "readme_path": "extensions/docling/README.md",
       "sha256": "9b4c23d8e776ffe320654b032614e0c1dd1c5fd433d73eef4779d33361a91bed"
+    },
+    {
+      "id": "duckdb",
+      "name": "DuckDB (Tabellen auswerten)",
+      "version": "1.0.0",
+      "description": "Wertet CSV-, JSON- und Parquet-Dateien mit SQL aus, ohne Datenbankserver. Die Datei heißt in der Abfrage „daten“.",
+      "category": "data",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🦆",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/duckdb/duckdb",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/duckdb/duckdb",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/duckdb/arcx.json",
+      "readme_path": "extensions/duckdb/README.md",
+      "sha256": "bbd402494d6819de778db751c72921e2d58c741afeb16061cd610f37c9fa3b0b"
     },
     {
       "id": "elevenlabs",
@@ -1505,6 +1589,48 @@
       "sha256": "3a72edfe9987745e6a50bdffdc45f49e50acebb43820ee0b51d59f7dbbd5f200"
     },
     {
+      "id": "lightpanda",
+      "name": "Lightpanda (Browser)",
+      "version": "1.0.0",
+      "description": "Liest öffentliche Webseiten mit JavaScript in einem Browser, der weit weniger Arbeitsspeicher braucht als Chrome. Nur Lesen.",
+      "category": "research",
+      "license": "AGPL-3.0",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🐼",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/lightpanda-io/browser",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/lightpanda-io/browser",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/lightpanda/arcx.json",
+      "readme_path": "extensions/lightpanda/README.md",
+      "sha256": "66a5d7e03202199eddec088e725880b58fd6b2650c05c47cf1c78b61c3518bdb"
+    },
+    {
       "id": "linkedin-publish",
       "name": "LinkedIn-Beitrag",
       "version": "2.0.0",
@@ -1549,6 +1675,48 @@
       "manifest_path": "extensions/linkedin-publish/arcx.json",
       "readme_path": "extensions/linkedin-publish/README.md",
       "sha256": "b93d56378dfad12931027c51fd6855ee4ded453429e34687755f0f7e9f482038"
+    },
+    {
+      "id": "markitdown",
+      "name": "MarkItDown (Dateien in Text)",
+      "version": "1.0.0",
+      "description": "Wandelt Word, Excel, PowerPoint und PDF in Markdown um.",
+      "category": "media",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "📝",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/microsoft/markitdown",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/microsoft/markitdown",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/markitdown/arcx.json",
+      "readme_path": "extensions/markitdown/README.md",
+      "sha256": "de29411903ba8ad075e0b3eb3d18b0db456564e03c5ae779e546c2f180c783a7"
     },
     {
       "id": "meeting-transcribe",
@@ -1969,6 +2137,48 @@
       "sha256": "f69d0d37ccb6637a6c05f96595b7ba813ab82b2d017c65678e14a7c482696da1"
     },
     {
+      "id": "ripgrep",
+      "name": "ripgrep (Dateien durchsuchen)",
+      "version": "1.0.0",
+      "description": "Durchsucht Dateien eines freigegebenen Ordners sehr schnell nach einem Muster.",
+      "category": "development",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🔎",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/BurntSushi/ripgrep",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/BurntSushi/ripgrep",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/ripgrep/arcx.json",
+      "readme_path": "extensions/ripgrep/README.md",
+      "sha256": "7128fce29e919d52ac3551fbc2b2d84ff119006ad688f0b03ef950a6753f1365"
+    },
+    {
       "id": "ros2-robot-bridge",
       "name": "ROS 2 Robot-Agent Bridge",
       "version": "1.0.0",
@@ -2242,6 +2452,48 @@
       "sha256": "14900e51b70e0f5811b9d219506155932487e799053a86bcd94952595ca2c13b"
     },
     {
+      "id": "trafilatura",
+      "name": "Trafilatura (Webseitentext)",
+      "version": "1.0.0",
+      "description": "Holt den Haupttext einer öffentlichen Webseite ohne Menüs und Werbung.",
+      "category": "research",
+      "license": "Apache-2.0",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "📰",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/adbar/trafilatura",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/adbar/trafilatura",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/trafilatura/arcx.json",
+      "readme_path": "extensions/trafilatura/README.md",
+      "sha256": "99f99067bb1cf1351b6e0397c4fc6311ce15ccd4e2f386255be152e2b1e28c7b"
+    },
+    {
       "id": "tts",
       "name": "Voice / Edge-TTS",
       "version": "1.0.0",
@@ -2282,6 +2534,48 @@
       "manifest_path": "extensions/tts/arcx.json",
       "readme_path": "extensions/tts/README.md",
       "sha256": "6239ca03922c004d312d2270f9cd5ec0fcee54003f59877bfe3680e4c3d32f52"
+    },
+    {
+      "id": "typst",
+      "name": "Typst (PDF setzen)",
+      "version": "1.0.0",
+      "description": "Setzt aus Typst-Text ein PDF, ohne Word oder LaTeX.",
+      "category": "media",
+      "license": "Apache-2.0",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "📄",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/typst/typst",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/typst/typst",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/typst/arcx.json",
+      "readme_path": "extensions/typst/README.md",
+      "sha256": "be479186c9a6aa20eb8c8653ef2f6e722356e0e0a7c9cf9c4583cfcb87fd50ae"
     },
     {
       "id": "unlimited-ocr",

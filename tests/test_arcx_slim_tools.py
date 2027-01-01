@@ -1,0 +1,62 @@
+"""Schlanke ARCX-Bausteine: wer sie einschalten darf und was sie nicht duerfen."""
+from __future__ import annotations
+
+import asyncio
+import json
+import shutil
+
+import pytest
+
+from backend import arcx_self_service as service
+from backend.arcx_local import slim_tools
+
+
+def _copy(tmp_path):
+    shutil.copytree(service.AEX_ROOT_DIR / "duckdb", tmp_path / "duckdb")
+    shutil.copytree(service.AEX_ROOT_DIR / "blood-browser", tmp_path / "blood-browser")
+    return tmp_path
+
+
+def _enabled(root, aex_id):
+    return json.loads((root / aex_id / "arcx.json").read_text(encoding="utf-8"))["enabled"]
+
+
+def test_every_slim_tool_has_a_block_with_pinned_hashes():
+    assert set(service.activatable()) == set(slim_tools.TOOLS)
+    for tool in slim_tools.TOOLS:
+        assert "--hash=sha256:" in (slim_tools._LOCKS / f"{tool}.txt").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("agent", ["default", "executive_decision_architect"])
+def test_ceo_and_default_may_switch_on(agent, tmp_path):
+    root = _copy(tmp_path)
+    assert service.activate(["duckdb"], agent, root_dir=root)["activated"] == ["duckdb"]
+    assert _enabled(root, "duckdb")
+
+
+def test_nobody_else_and_nothing_else(tmp_path):
+    root = _copy(tmp_path)
+    assert service.activate(["duckdb"], "growth_hacker_lead", root_dir=root)["status"] == "blocked"
+    assert service.activate(["blood-browser", "../duckdb"], "default", root_dir=root)["activated"] == []
+    assert not _enabled(root, "duckdb") and not _enabled(root, "blood-browser")
+    assert service.receipt_for('```arcx_activate\n{"ids": ["duckdb"]}\n```', "qa_test_engineer").startswith("❌")
+
+
+def test_strict_privacy_downloads_nothing(monkeypatch, tmp_path):
+    monkeypatch.setattr(slim_tools, "_tools_dir", lambda: tmp_path)
+    monkeypatch.setattr("backend.arcx_feed_reader.strict_privacy", lambda: True)
+    res = asyncio.run(slim_tools.run_aex({"source": "x"}, {"tool": "typst"}, str(tmp_path), node={}))
+    assert res["error_code"] == "PRIVACY_BLOCKED" and not list(tmp_path.iterdir())
+
+
+def test_search_stays_inside_the_workspace():
+    res = asyncio.run(slim_tools.run_aex({"pattern": "root", "path": "/etc"}, {"tool": "ripgrep"}, "/tmp", node={}))
+    assert res["error_code"] == "INPUT_INVALID"
+
+
+def test_agent_tool_path_switches_on_only_for_ceo_and_default(monkeypatch):
+    from backend.tool_runtime import execute_agent_tool
+
+    monkeypatch.setattr("backend.tool_runtime.enforce_tool_execution", lambda **_kw: {"allowed": True})
+    res = asyncio.run(execute_agent_tool(tool_name="arcx_activate", args={"ids": ["duckdb"]}, agent_id="qa_test_engineer"))
+    assert res["status"] == "error" and "CEO" in res["error"]

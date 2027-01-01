@@ -2,6 +2,11 @@
 
 ## [Unveröffentlicht]
 
+- **7 schlanke ARCX-Bausteine (ausgeschaltet):** DuckDB, ripgrep, ast-grep, Typst, Trafilatura, MarkItDown und Lightpanda. Alle lesen nur; das Programm wird beim ersten Lauf mit festen Prüfsummen von PyPI geladen.
+- **CEO und Default** dürfen diese Bausteine bei Bedarf selbst einschalten.
+
+## [Unveröffentlicht]
+
 - **Oberfläche neu aufgeräumt:** ruhigere Seiten in allen Bereichen, gleiche Bausteine, weniger Fachsprache. Funktionen bleiben erhalten; manche sind an einen neuen Ort gezogen.
 - **Einstellungen:** eine eigene Seite mit neun Bereichen und Suche statt des Fensters.
 - **Fenster und Handy:** Agenten-Gateway, Modellpreise, Prompt Studio und Einrichtung neu aufgebaut; am Handy lässt sich direkt auf der Startseite freigeben.

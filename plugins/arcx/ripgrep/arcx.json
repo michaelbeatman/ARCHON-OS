@@ -1,0 +1,63 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "ripgrep",
+  "name": "ripgrep (Dateien durchsuchen)",
+  "version": "1.0.0",
+  "description": "Durchsucht Dateien eines freigegebenen Ordners sehr schnell nach einem Muster.",
+  "category": "development",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🔎",
+    "docs_url": "https://github.com/BurntSushi/ripgrep"
+  },
+  "settings": {
+    "tool": "ripgrep"
+  },
+  "inputs": {
+    "pattern": {
+      "type": "text",
+      "required": true,
+      "description": "Suchmuster (regulärer Ausdruck)",
+      "default": ""
+    },
+    "path": {
+      "type": "text",
+      "required": true,
+      "description": "Datei oder Ordner",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/BurntSushi/ripgrep",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Einschalten",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

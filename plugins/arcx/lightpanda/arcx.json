@@ -1,0 +1,57 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "lightpanda",
+  "name": "Lightpanda (Browser)",
+  "version": "1.0.0",
+  "description": "Liest öffentliche Webseiten mit JavaScript in einem Browser, der weit weniger Arbeitsspeicher braucht als Chrome. Nur Lesen.",
+  "category": "research",
+  "license": "AGPL-3.0",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "allowlist"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🐼",
+    "docs_url": "https://github.com/lightpanda-io/browser"
+  },
+  "settings": {
+    "tool": "lightpanda"
+  },
+  "inputs": {
+    "url": {
+      "type": "text",
+      "required": true,
+      "description": "Öffentliche https-Adresse",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/lightpanda-io/browser",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Einschalten",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

@@ -44,7 +44,7 @@ def test_nobody_else_and_nothing_else(tmp_path):
     assert service.activate(["duckdb"], "growth_hacker_lead", root_dir=root)["status"] == "blocked"
     assert service.activate(["blood-browser", "../duckdb"], "default", root_dir=root)["activated"] == []
     assert not _enabled(root, "duckdb") and not _enabled(root, "blood-browser")
-    assert service.receipt_for('```arcx_activate\n{"ids": ["duckdb"]}\n```', "qa_test_engineer").startswith("❌")
+    assert str(service.receipt_for('```arcx_activate\n{"ids": ["duckdb"]}\n```', "qa_test_engineer")).startswith("❌")
 
 
 def test_strict_privacy_downloads_nothing(monkeypatch, tmp_path):
@@ -64,7 +64,7 @@ def test_agent_tool_path_switches_on_only_for_ceo_and_default(monkeypatch):
 
     monkeypatch.setattr("backend.tool_runtime.enforce_tool_execution", lambda **_kw: {"allowed": True})
     res = asyncio.run(execute_agent_tool(tool_name="arcx_activate", args={"ids": ["duckdb"]}, agent_id="qa_test_engineer"))
-    assert res["status"] == "error" and "CEO" in res["error"]
+    assert res["status"] == "error" and "CEO" in str(res["error"])
 
 
 def test_wrong_checksum_installs_nothing(monkeypatch, tmp_path):

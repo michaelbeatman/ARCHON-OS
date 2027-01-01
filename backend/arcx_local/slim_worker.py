@@ -64,8 +64,7 @@ def typst(job, _folder):
 def trafilatura(job, _folder):
     import trafilatura as reader
 
-    page = sys.stdin_page
-    text = reader.extract(page, url=job["url"], output_format="markdown", include_links=True)
+    text = reader.extract(job["page"], url=job["url"], output_format="markdown", include_links=True)
     if not text:
         sys.exit("Auf der Seite wurde kein Haupttext gefunden.")
     return {"content": text}
@@ -222,5 +221,4 @@ if __name__ == "__main__":
     tool, folder = sys.argv[1], sys.argv[2]
     sys.path.insert(0, folder)
     job = json.load(sys.stdin)
-    sys.stdin_page = job.pop("page", "")
     print(json.dumps(globals()[tool.replace("-", "_")](job, folder)))

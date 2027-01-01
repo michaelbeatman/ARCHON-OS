@@ -15,7 +15,7 @@ async def _call(tool_name: str, args: Dict[str, Any], agent_id: str, run_id: str
 
     if tool_name == "arcx_activate":
         ids = args.get("ids")
-        return activate(ids if isinstance(ids, list) else [ids], agent_id, str(args.get("reason") or ""))
+        return activate(ids if isinstance(ids, list) else [str(ids or "")], agent_id, str(args.get("reason") or ""))
     aex_id = tool_name.removeprefix("aex__").replace("_", "-")
     manifest = activatable().get(aex_id)
     if manifest is None:

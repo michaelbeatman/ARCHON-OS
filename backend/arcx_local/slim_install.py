@@ -88,7 +88,9 @@ def fetch(entry: Dict[str, Any], target: Path) -> None:
                 if not path.resolve().is_relative_to(target.resolve()):
                     raise ConnectorError("INSTALL_FAILED", "Das Archiv enthält einen unerlaubten Pfad.")
                 path.parent.mkdir(parents=True, exist_ok=True)
-                with archive.extractfile(member) as source, open(path, "wb") as out:
+                source = archive.extractfile(member)
+                assert source is not None  # isfile() ist oben geprueft
+                with source, open(path, "wb") as out:
                     shutil.copyfileobj(source, out)
                 if dest.startswith("bin/"):
                     path.chmod(0o755)

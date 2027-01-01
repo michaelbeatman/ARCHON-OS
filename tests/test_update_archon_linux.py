@@ -104,3 +104,9 @@ def test_update_rebuilds_image_and_ui() -> None:
     assert '"${COMPOSE[@]}" build "$SERVICE"' in text
     assert "docker restart" not in text
     assert "down" not in text.split()
+
+
+def test_server_stack_reloads_only_on_request() -> None:
+    compose = (ROOT / "docker-compose.dev.yml").read_text(encoding="utf-8")
+    command = next(line for line in compose.splitlines() if "uvicorn main:app" in line)
+    assert command.count("--reload") == 1 and "${ARCHON_DEV_RELOAD:+--reload}" in command

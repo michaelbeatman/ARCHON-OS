@@ -19,7 +19,10 @@ services:
     group_add:
       - "973"
     working_dir: /app
-    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8501", "--reload"]
+    # Dieser Stack laeuft auch als Server. --reload startet Archon bei jeder geaenderten
+    # .py-Datei unter /app neu (git pull, Agenten im agent_workspace) und wartet dabei auf
+    # offene Streams. Nur zum Entwickeln einschalten: ARCHON_DEV_RELOAD=1
+    command: ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port 8501 ${ARCHON_DEV_RELOAD:+--reload}"]
     # Ansible legt .env aus .env.example an; .env.archon existiert nicht im Repo.
     env_file:
       - path: .env

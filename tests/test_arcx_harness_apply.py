@@ -6,6 +6,8 @@ import json
 import os
 import stat
 import sys
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
 
 import pytest
 from fastapi import FastAPI
@@ -28,7 +30,7 @@ print(json.dumps({{"type": "result", "subtype": "success", "is_error": False, "r
 
 
 @pytest.fixture()
-def folder(tmp_path, monkeypatch):
+def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     if sys.platform == "win32":
         pytest.skip("Das nachgespielte Programm ist ein POSIX-Skript")
     target = tmp_path / "projekte" / "app"
@@ -52,7 +54,7 @@ def folder(tmp_path, monkeypatch):
 
 
 @pytest.fixture()
-def result(folder, tmp_path):
+def result(folder: Path, tmp_path: Path) -> Path:
     """Ergebnisordner eines echten Laufs der Bausteinlaufzeit."""
     from backend.arcx_runtime import execute_aex_plugin
 
@@ -63,14 +65,14 @@ def result(folder, tmp_path):
     return apply_mod.Path(res["patch_path"]).parent
 
 
-def _block(**order):
+def _block(**order: Any) -> str:
     return "Gern.\n```arcx_run\n" + json.dumps({"id": "claude-code", "workspace_dir": "app", "prompt": "Mach {{x}}", **order}) + "\n```"
 
 
-def test_chat_order_waits_for_approval_then_runs_and_applies(folder, tmp_path, monkeypatch):
+def test_chat_order_waits_for_approval_then_runs_and_applies(folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.workflow_dag_runner import get_workflow_run, resume_workflow_run, run_workflow_dag
 
-    started = []
+    started: List[Tuple[Dict[str, Any], str]] = []
     monkeypatch.setattr("backend.workflow_templates._schedule_dag_execution", lambda dag, rid: started.append((dag, rid)))
     receipt = chat_runs.receipt_for(_block(max_cost_eur=99), "default")
     assert receipt and "wartet auf deine Freigabe" in receipt and "5.00 €" in receipt
@@ -93,7 +95,7 @@ def test_chat_order_waits_for_approval_then_runs_and_applies(folder, tmp_path, m
     ({"id": "ffmpeg-transcode"}, "nicht eingeschaltet"), ({"prompt": " "}, "Auftrag"),
     ({"workspace_dir": "fehlt"}, "gibt es nicht"), ({"workspace_dir": "/etc"}, "Erlaubt sind"), ({"workspace_dir": ".."}, "Erlaubt sind"),
 ])
-def test_bad_orders_start_nothing(folder, monkeypatch, order, text):
+def test_bad_orders_start_nothing(folder: Path, monkeypatch: pytest.MonkeyPatch, order: Dict[str, Any], text: str) -> None:
     monkeypatch.setattr("backend.workflow_templates._schedule_dag_execution", lambda *_a: pytest.fail("gestartet"))
     receipt = chat_runs.receipt_for(_block(**order), "default")
     assert receipt and receipt.startswith("❌") and text in receipt
@@ -101,13 +103,13 @@ def test_bad_orders_start_nothing(folder, monkeypatch, order, text):
     assert chat_runs.receipt_for("nur Text", "default") is None
 
 
-def test_prompt_only_offers_installed_programs(folder, monkeypatch):
+def test_prompt_only_offers_installed_programs(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "claude-code" in chat_runs.prompt_for() and str(folder) in chat_runs.prompt_for()
     monkeypatch.setattr(chat_runs.shutil, "which", lambda _n: None)
     assert chat_runs.prompt_for() == ""
 
 
-def test_apply_writes_everything_once_and_keeps_a_backup(folder, result):
+def test_apply_writes_everything_once_and_keeps_a_backup(folder: Path, result: Path) -> None:
     (folder / "a.txt").chmod(0o755)
     shown = apply_mod.preview(result)
     assert {f["path"]: f["change"] for f in shown["files"]} == {"a.txt": "geändert", "unter/b.txt": "neu", "weg.txt": "gelöscht"}
@@ -121,7 +123,7 @@ def test_apply_writes_everything_once_and_keeps_a_backup(folder, result):
         apply_mod.apply(result, shown["token"], "michael")
 
 
-def test_changed_original_blocks_everything(folder, result):
+def test_changed_original_blocks_everything(folder: Path, result: Path) -> None:
     token = apply_mod.preview(result)["token"]
     (folder / "a.txt").write_text("von Hand\n")
     assert next(f for f in apply_mod.preview(result)["files"] if f["path"] == "a.txt")["conflict"]
@@ -130,7 +132,7 @@ def test_changed_original_blocks_everything(folder, result):
     assert (folder / "a.txt").read_text() == "von Hand\n" and (folder / "weg.txt").exists() and not (folder / "unter").exists()
 
 
-def test_manipulated_result_is_refused(folder, result):
+def test_manipulated_result_is_refused(folder: Path, result: Path) -> None:
     token = apply_mod.preview(result)["token"]
     (result / "dateien" / "a.txt").write_text("untergeschoben\n")
     with pytest.raises(apply_mod.ApplyError, match="nach dem Lauf verändert"):
@@ -145,17 +147,17 @@ def test_manipulated_result_is_refused(folder, result):
             apply_mod.apply(result, token, "michael")
 
 
-def test_symlinked_folder_is_refused(folder, result, tmp_path):
+def test_symlinked_folder_is_refused(folder: Path, result: Path, tmp_path: Path) -> None:
     (tmp_path / "fremd").mkdir()
     (folder / "unter").symlink_to(tmp_path / "fremd")
     with pytest.raises(apply_mod.ApplyError, match="darf nicht"):
         apply_mod.preview(result)
 
 
-def test_write_error_restores_the_old_state(folder, result, monkeypatch):
+def test_write_error_restores_the_old_state(folder: Path, result: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     token, real = apply_mod.preview(result)["token"], apply_mod._write
 
-    def broken(target, data):
+    def broken(target: Path, data: bytes) -> None:
         if target.name == "b.txt" and target.is_relative_to(folder):
             raise PermissionError("nein")
         real(target, data)
@@ -167,7 +169,7 @@ def test_write_error_restores_the_old_state(folder, result, monkeypatch):
     assert not (result / "uebernommen.json").exists()
 
 
-def test_routes_need_an_admin(monkeypatch):
+def test_routes_need_an_admin(monkeypatch: pytest.MonkeyPatch) -> None:
     from archon.routers import _rbac
     from archon.routers.arcx import router
 

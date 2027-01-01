@@ -220,6 +220,12 @@ _UMBAU_PATHS = {
     "/api/views/library/search",
 }
 
+# Aenderungen eines Agenten-Programms ansehen und uebernehmen.
+_HARNESS_PATHS = {
+    "/api/arcx/runs/{run_id}/{node_id}/apply",
+    "/api/arcx/runs/{run_id}/{node_id}/changes",
+}
+
 
 def test_c4_router_registration_and_rbac_wiring():
     """Pfade 801 = Referenz 799 + W4-C Liability-Ack + W4-D Task-Endpunkt;
@@ -235,7 +241,8 @@ def test_c4_router_registration_and_rbac_wiring():
         paths = sorted(app_main.app.openapi()["paths"])
     assert _MOBIL_PATHS <= set(paths), sorted(_MOBIL_PATHS - set(paths))
     assert _UMBAU_PATHS <= set(paths), sorted(_UMBAU_PATHS - set(paths))
-    assert len(paths) == 958 + len(_MOBIL_PATHS) + len(_UMBAU_PATHS), (
+    assert _HARNESS_PATHS <= set(paths), sorted(_HARNESS_PATHS - set(paths))
+    assert len(paths) == 958 + len(_MOBIL_PATHS) + len(_UMBAU_PATHS) + len(_HARNESS_PATHS), (
         f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste, Handy-Pakete 1-6, Oberflächen-Umbau)"
     )
 

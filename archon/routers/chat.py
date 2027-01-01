@@ -470,6 +470,11 @@ def _prepare_chat_stream_context(
         system_prompt = enrich_chat_system_prompt(system_prompt, safe_agent_id, akte_content, user_msg)
     except Exception as akte_err:
         logger.warning(f"[Chat Stream] Konnte Personalakte für {agent_id} nicht laden: {akte_err}")
+    try:
+        from backend.arcx_chat_runs import prompt_for
+        system_prompt += prompt_for()
+    except Exception as run_err:
+        logger.warning(f"[Chat Stream] Programmier-Agenten nicht angeboten: {run_err}")
 
     all_keys = api_provider.collect_keys()
     provider = (req_provider or "").strip().lower()

@@ -280,3 +280,11 @@ export interface SuspendedResumeResponse {
   claim_reason?: string;
   claim_state?: string;
 }
+
+/** `GET /api/arcx/runs/{run}/{node}/changes`. `token` belegt beim Übernehmen, was angesehen wurde. */
+export interface HarnessChangesResponse {
+  folder: string;
+  token: string;
+  applied_at: string;
+  files: Array<{ path: string; change: string; conflict: boolean; diff: string; cut?: boolean }>;
+}

@@ -12,7 +12,12 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from archon.routers._rbac import forbid_viewer_writes, require_admin_or_503
+from archon.routers._rbac import (
+    forbid_viewer_writes,
+    require_admin_or_503,
+    require_session_actor,
+)
+from backend import arcx_harness_apply
 from backend.arcx_loader import (
     AexManifest,
     approve_and_save_aex_manifest,
@@ -112,6 +117,31 @@ def api_list_arcx_surfaces():
         "active_count": sum(1 for i in items if i.get("active")),
         "surfaces": items,
     }
+
+
+class ApplyChangesRequest(BaseModel):
+    token: str = Field(..., min_length=64, max_length=64)
+
+
+@router.get("/api/arcx/runs/{run_id}/{node_id}/changes")
+def api_harness_changes(run_id: str, node_id: str, request: Request):
+    """Was ein Agenten-Programm geändert hat, verglichen mit dem jetzigen Ordner."""
+    require_admin_or_503(request)
+    try:
+        return arcx_harness_apply.preview(arcx_harness_apply.result_dir_of(run_id, node_id))
+    except arcx_harness_apply.ApplyError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
+@router.post("/api/arcx/runs/{run_id}/{node_id}/apply")
+def api_harness_apply(run_id: str, node_id: str, request: Request, body: ApplyChangesRequest):
+    """Übernimmt genau die angesehenen Änderungen in den echten Ordner."""
+    require_admin_or_503(request)
+    actor = require_session_actor(request)
+    try:
+        return arcx_harness_apply.apply(arcx_harness_apply.result_dir_of(run_id, node_id), body.token, actor)
+    except arcx_harness_apply.ApplyError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
 
 
 @router.get("/api/aex/nexus/catalog")

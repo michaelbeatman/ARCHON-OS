@@ -3,9 +3,9 @@
   "spec_version": "1.1",
   "standard": "ARCX",
   "license": "MIT",
-  "generated_at": "2027-01-01T15:03:09+00:00",
+  "generated_at": "2027-01-01T15:06:41+00:00",
   "fair_use_notice": "ARCHON-NEXUS hosts declarative ARCX configuration manifests and links to upstream repositories only. No third-party binaries or proprietary source code are redistributed. All listed connectors are community/unofficial adapters unless explicitly marked official_vendor=true.",
-  "count": 72,
+  "count": 80,
   "extensions": [
     {
       "id": "a2a-peer-agent",
@@ -1407,6 +1407,48 @@
       "sha256": "d73818fdbe097ae6f4ce9280f3e04bc17c2aa5efc4b77e3937acdffb2ba1567a"
     },
     {
+      "id": "gitleaks",
+      "name": "gitleaks (Passwörter finden)",
+      "version": "1.0.0",
+      "description": "Sucht in einem Ordner nach versehentlich gespeicherten Passwörtern und Schlüsseln. Zeigt nur die Fundstelle, nie den Wert.",
+      "category": "operations",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🕵️",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/gitleaks/gitleaks",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/gitleaks/gitleaks",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/gitleaks/arcx.json",
+      "readme_path": "extensions/gitleaks/README.md",
+      "sha256": "80ea3cf3bf89b8209298dcd0258823f9910e425eb8b007de773c4d55768d39c4"
+    },
+    {
       "id": "google-media",
       "name": "Google Video, Bild und Musik",
       "version": "1.1.0",
@@ -2120,6 +2162,48 @@
       "sha256": "3d789ba2e6ae96014e190b74581bb2d0979f107f6452bb562cc463f0ce1d7150"
     },
     {
+      "id": "ocrmypdf",
+      "name": "OCRmyPDF (Scans durchsuchbar)",
+      "version": "1.0.0",
+      "description": "Macht aus gescannten PDFs und Bildern ein durchsuchbares PDF und liefert den Text.",
+      "category": "data",
+      "license": "MPL-2.0",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🔎",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/ocrmypdf/OCRmyPDF",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/ocrmypdf/OCRmyPDF",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/ocrmypdf/arcx.json",
+      "readme_path": "extensions/ocrmypdf/README.md",
+      "sha256": "7bff5371c2c4afec0d51ea507113f1ef290afe95a5748f87a7c0ed627debaa1d"
+    },
+    {
       "id": "officecli",
       "name": "OfficeCLI (Office lesen)",
       "version": "1.0.0",
@@ -2293,6 +2377,48 @@
       "sha256": "c277dfcc72029544833afd52a8aacc7108861241b4a9fcc5ee98d1f6057aa5c1"
     },
     {
+      "id": "pandoc",
+      "name": "Pandoc (Dokumente wandeln)",
+      "version": "1.0.0",
+      "description": "Wandelt Word, OpenDocument, Markdown, HTML und reinen Text ineinander um.",
+      "category": "data",
+      "license": "GPL-2.0-or-later",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🔁",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/jgm/pandoc",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/jgm/pandoc",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/pandoc/arcx.json",
+      "readme_path": "extensions/pandoc/README.md",
+      "sha256": "7551c235a5f2189bf37d0cd2dfef90527ab3611e2895bfe87aea40b2ea27c10f"
+    },
+    {
       "id": "paper-orchestra",
       "name": "PaperOrchestra Research Builder",
       "version": "1.0.0",
@@ -2426,6 +2552,90 @@
       "sha256": "7116d1c119aa21f964c811bc2073370631ceae296d5cc91719add1397cda3433"
     },
     {
+      "id": "presidio",
+      "name": "Presidio (Daten schwärzen)",
+      "version": "1.0.0",
+      "description": "Ersetzt in deutschem Text Namen, Orte, Firmen, E-Mail-Adressen, Telefonnummern und IBANs durch Platzhalter, ganz auf deinem Rechner.",
+      "category": "data",
+      "license": "MIT",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🫥",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/data-privacy-stack/presidio",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/data-privacy-stack/presidio",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/presidio/arcx.json",
+      "readme_path": "extensions/presidio/README.md",
+      "sha256": "b90a55da8edf877eb15b10acf5daf1ee0d7f4904f0b8a7e65c76797897cb9fc3"
+    },
+    {
+      "id": "qpdf",
+      "name": "qpdf (PDF teilen und verbinden)",
+      "version": "1.0.0",
+      "description": "Zeigt Seitenzahl, verbindet, teilt und entsperrt PDFs. Das Original bleibt unverändert.",
+      "category": "data",
+      "license": "MPL-2.0 AND Apache-2.0",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "📑",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/pikepdf/pikepdf",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/pikepdf/pikepdf",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/qpdf/arcx.json",
+      "readme_path": "extensions/qpdf/README.md",
+      "sha256": "38dabb5cd450a1dfa57236a53b331bfd108b251160832c712a8df78c51f36e78"
+    },
+    {
       "id": "qsv",
       "name": "qsv (große CSV-Tabellen)",
       "version": "1.0.0",
@@ -2513,6 +2723,50 @@
       "manifest_path": "extensions/remotion-render/arcx.json",
       "readme_path": "extensions/remotion-render/README.md",
       "sha256": "f69d0d37ccb6637a6c05f96595b7ba813ab82b2d017c65678e14a7c482696da1"
+    },
+    {
+      "id": "restic",
+      "name": "restic (Sicherung)",
+      "version": "1.0.0",
+      "description": "Sichert einen Ordner verschlüsselt. Kann nichts löschen und nichts zurückschreiben.",
+      "category": "operations",
+      "license": "BSD-2-Clause",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "💾",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/restic/restic",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/restic/restic",
+        "author": "Archon OS"
+      },
+      "credentials_required": [
+        "ARCX_RESTIC_PASSWORD"
+      ],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/restic/arcx.json",
+      "readme_path": "extensions/restic/README.md",
+      "sha256": "a0da83dccb2f541da4763413787836699fa12a8c3d22e2df453172e3219dcea4"
     },
     {
       "id": "ripgrep",
@@ -2820,6 +3074,48 @@
       "manifest_path": "extensions/short-video/arcx.json",
       "readme_path": "extensions/short-video/README.md",
       "sha256": "4c86ebca9f6e5d075731fb68b82d7f1c071511fc92cfc44f3b1f72e40d0760cf"
+    },
+    {
+      "id": "sqlite-vec",
+      "name": "sqlite-vec (Suche nach Bedeutung)",
+      "version": "1.0.0",
+      "description": "Liest die Texte eines Ordners ein und findet später Stellen nach ihrer Bedeutung, ganz auf deinem Rechner.",
+      "category": "data",
+      "license": "MIT OR Apache-2.0",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "write_reversible",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "🧠",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/asg017/sqlite-vec",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/asg017/sqlite-vec",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/sqlite-vec/arcx.json",
+      "readme_path": "extensions/sqlite-vec/README.md",
+      "sha256": "243f94df93e0776fb36ded7899c7d81c80fd911671f37f77bb0de7addd530011"
     },
     {
       "id": "suno",
@@ -3208,6 +3504,48 @@
       "manifest_path": "extensions/x-search/arcx.json",
       "readme_path": "extensions/x-search/README.md",
       "sha256": "3bd779e793e39b362a8b93f4be3226a85c9e74597038234e1dc5bdef5b4195c8"
+    },
+    {
+      "id": "yt-dlp",
+      "name": "yt-dlp (YouTube lesen)",
+      "version": "1.0.0",
+      "description": "Holt Titel, Beschreibung und Untertitel eines YouTube-Videos. Lädt keine Videos.",
+      "category": "research",
+      "license": "Unlicense",
+      "adapter_type": "python_module",
+      "protocol": "",
+      "trust_tier": "host_verified",
+      "safety": {
+        "side_effects": "read_only",
+        "require_hitl": false,
+        "require_passkey": false,
+        "dry_run_supported": true,
+        "simulate_first": false,
+        "read_actions": []
+      },
+      "ui": {
+        "icon": "📺",
+        "banner_color": "",
+        "logo_url": "",
+        "docs_url": "https://github.com/yt-dlp/yt-dlp",
+        "tags": [],
+        "surface": null
+      },
+      "has_ui_surface": false,
+      "ui_surface_slot": "none",
+      "ui_surface_label": "",
+      "source": {
+        "repo_url": "",
+        "commit_sha": "",
+        "homepage": "https://github.com/yt-dlp/yt-dlp",
+        "author": "Archon OS"
+      },
+      "credentials_required": [],
+      "community_adapter": true,
+      "official_vendor": false,
+      "manifest_path": "extensions/yt-dlp/arcx.json",
+      "readme_path": "extensions/yt-dlp/README.md",
+      "sha256": "9c8b1f76f4dbed95c8cc8c41373d664174c5ba5466a8d1084490c148d5db371b"
     },
     {
       "id": "yue2-music",

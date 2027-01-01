@@ -1,0 +1,71 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "restic",
+  "name": "restic (Sicherung)",
+  "version": "1.0.0",
+  "description": "Sichert einen Ordner verschlüsselt. Kann nichts löschen und nichts zurückschreiben.",
+  "category": "operations",
+  "license": "BSD-2-Clause",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "write_reversible",
+    "dry_run_supported": true
+  },
+  "credentials": [
+    {
+      "env_key": "ARCX_RESTIC_PASSWORD",
+      "label": "Passwort der Sicherung",
+      "required": true
+    }
+  ],
+  "ui": {
+    "icon": "💾",
+    "docs_url": "https://github.com/restic/restic"
+  },
+  "settings": {
+    "tool": "restic",
+    "repository": ""
+  },
+  "inputs": {
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "snapshots, backup, check oder init",
+      "default": "snapshots"
+    },
+    "path": {
+      "type": "text",
+      "required": false,
+      "description": "Ordner (bei backup)",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/restic/restic",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Zielordner und Passwort",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

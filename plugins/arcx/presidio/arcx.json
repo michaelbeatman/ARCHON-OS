@@ -1,0 +1,67 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "presidio",
+  "name": "Presidio (Daten schwärzen)",
+  "version": "1.0.0",
+  "description": "Ersetzt in deutschem Text Namen, Orte, Firmen, E-Mail-Adressen, Telefonnummern und IBANs durch Platzhalter, ganz auf deinem Rechner.",
+  "category": "data",
+  "license": "MIT",
+  "enabled": false,
+  "builtin": false,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "module_path": "backend.arcx_local.slim_tools",
+    "timeout_sec": 900,
+    "network": "local"
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "dry_run_supported": true
+  },
+  "ui": {
+    "icon": "🫥",
+    "docs_url": "https://github.com/data-privacy-stack/presidio"
+  },
+  "settings": {
+    "tool": "presidio"
+  },
+  "inputs": {
+    "text": {
+      "type": "text",
+      "required": false,
+      "description": "Text (oder file_path)",
+      "default": ""
+    },
+    "file_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Textdatei",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "description": "Ergebnis"
+    },
+    "file_path": {
+      "type": "file_path",
+      "description": "Gespeicherte Datei"
+    }
+  },
+  "source": {
+    "homepage": "https://github.com/data-privacy-stack/presidio",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Erkennung mit dem echten Programm und Modell geprüft."
+  }
+}

@@ -97,3 +97,33 @@ def test_scripts_cannot_pull_in_files(tool: str, source: str) -> None:
 
     with pytest.raises(SystemExit):
         getattr(slim_worker, tool)({"source": source, "output": "/tmp/nichts.svg"}, "/nirgends")
+
+
+@pytest.mark.parametrize("tool, inputs, settings, code", [
+    ("restic", {}, {"repository": "s3:bucket"}, "SETUP_MISSING"),
+    ("restic", {}, {"repository": "/tmp/repo"}, "SETUP_MISSING"),
+    ("qpdf", {"action": "split", "pages": "3-1", "file_path": __file__}, {}, "INPUT_INVALID"),
+    ("pandoc", {"file_path": __file__}, {}, "INPUT_INVALID"),
+    ("gitleaks", {"path": "/etc"}, {}, "INPUT_INVALID"),
+    ("yt-dlp", {"url": "http://youtube.com/x"}, {}, "INPUT_INVALID"),
+])
+def test_second_package_refuses_bad_requests(tool: str, inputs: dict, settings: dict, code: str, tmp_path: Path,
+                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("backend.arcx_harness.workspace_roots", lambda: [Path(__file__).resolve().parent])
+    monkeypatch.setattr("backend.arcx_feed_reader.strict_privacy", lambda: False)
+    res = asyncio.run(slim_tools.run_aex(inputs, {"tool": tool, **settings}, str(tmp_path), node={}))
+    assert res["error_code"] == code, res
+
+
+def test_index_skips_hidden_files_and_links_out_of_the_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.arcx_local import slim_index
+
+    folder = tmp_path / "w"
+    folder.mkdir()
+    (folder / "a.md").write_text("sichtbar", encoding="utf-8")
+    (folder / ".env.txt").write_text("geheim", encoding="utf-8")
+    (tmp_path / "aussen.txt").write_text("fremd", encoding="utf-8")
+    (folder / "link.txt").symlink_to(tmp_path / "aussen.txt")
+    monkeypatch.setattr("backend.arcx_harness.workspace_roots", lambda: [folder])
+    found = slim_index.chunks(folder, slim_tools._workspace_path)
+    assert [c["text"] for c in found] == ["sichtbar"]

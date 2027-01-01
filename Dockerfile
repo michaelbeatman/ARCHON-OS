@@ -134,9 +134,10 @@ RUN set -eu; \
     rm -f /tmp/codex.tgz; \
     /usr/local/bin/codex --version
 
-# Programme aus der Stufe slim-build (leer ohne ARCHON_WITH_SLIM_TOOLS=1). libgomp1 braucht llama.cpp.
+# Programme aus der Stufe slim-build (leer ohne ARCHON_WITH_SLIM_TOOLS=1). libgomp1 braucht llama.cpp, Tesseract und Ghostscript OCRmyPDF.
 ARG ARCHON_WITH_SLIM_TOOLS=0
-RUN [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+RUN [ "${ARCHON_WITH_SLIM_TOOLS}" = "1" ] || exit 0; apt-get update && apt-get install -y --no-install-recommends \
+    libgomp1 tesseract-ocr tesseract-ocr-deu ghostscript && rm -rf /var/lib/apt/lists/*
 COPY --from=slim-build /opt/slim/bin/ /opt/slim/bin/
 
 # Non-root runtime user & group

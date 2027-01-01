@@ -1,0 +1,118 @@
+{
+  "aex_version": "1.1",
+  "arcx_version": "1.1",
+  "id": "qpdf",
+  "name": "qpdf (PDF teilen und verbinden)",
+  "version": "1.0.0",
+  "description": "Zeigt Seitenzahl, verbindet, teilt und entsperrt PDFs. Das Original bleibt unverändert.",
+  "category": "data",
+  "license": "MPL-2.0 AND Apache-2.0",
+  "enabled": false,
+  "builtin": false,
+  "workflow_node_id": null,
+  "trust_tier": "host_verified",
+  "expose_as": [
+    "workflow_node",
+    "agent_tool"
+  ],
+  "adapter": {
+    "type": "python_module",
+    "protocol": "",
+    "auth_type": "none",
+    "command": [],
+    "endpoint": "",
+    "openapi_url": "",
+    "module_path": "backend.arcx_local.slim_tools",
+    "wasm_path": "",
+    "topic": "",
+    "ros_action": "",
+    "core_plugin_id": "",
+    "timeout_sec": 900,
+    "network": "local",
+    "omniroute_proxy": false
+  },
+  "safety": {
+    "side_effects": "read_only",
+    "require_hitl": false,
+    "require_passkey": false,
+    "dry_run_supported": true,
+    "simulate_first": false,
+    "read_actions": []
+  },
+  "credentials": [],
+  "ui": {
+    "icon": "📑",
+    "banner_color": "",
+    "logo_url": "",
+    "docs_url": "https://github.com/pikepdf/pikepdf",
+    "tags": [],
+    "surface": null
+  },
+  "settings": {
+    "tool": "qpdf"
+  },
+  "inputs": {
+    "file_path": {
+      "type": "file_path",
+      "required": true,
+      "description": "PDF",
+      "filename": "",
+      "default": ""
+    },
+    "action": {
+      "type": "text",
+      "required": false,
+      "description": "info, merge, split oder decrypt",
+      "filename": "",
+      "default": "info"
+    },
+    "second_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Zweites PDF für merge",
+      "filename": "",
+      "default": ""
+    },
+    "pages": {
+      "type": "text",
+      "required": false,
+      "description": "Seiten für split, z. B. 2-5",
+      "filename": "",
+      "default": ""
+    },
+    "password": {
+      "type": "text",
+      "required": false,
+      "description": "Passwort einer gesperrten PDF",
+      "filename": "",
+      "default": ""
+    }
+  },
+  "outputs": {
+    "content": {
+      "type": "text",
+      "required": false,
+      "description": "Ergebnis",
+      "filename": "",
+      "default": null
+    },
+    "file_path": {
+      "type": "file_path",
+      "required": false,
+      "description": "Gespeicherte Datei",
+      "filename": "",
+      "default": null
+    }
+  },
+  "source": {
+    "repo_url": "",
+    "commit_sha": "",
+    "homepage": "https://github.com/pikepdf/pikepdf",
+    "author": "Archon OS"
+  },
+  "verification": {
+    "state": "real",
+    "needs": "Internet beim ersten Lauf",
+    "note": "Mit dem echten Programm geprüft."
+  }
+}

@@ -6,19 +6,24 @@ from __future__ import annotations
 
 import asyncio
 import json
+import shutil
 import sys
 import uuid
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping
+from typing import Any, Callable, Dict, List, Mapping, Optional
+from urllib.parse import urlsplit
 
 from backend.arcx_connectors import ConnectorError, Inputs
-from backend.arcx_local import guarded, slim_install
+from backend.arcx_local import guarded, slim_index, slim_install
 
 _HERE = Path(__file__).resolve().parent
 _WORKER = _HERE / "slim_worker.py"
 TOOLS = slim_install.TOOLS
 _MAX_OUTPUT = 100_000
 _INSTALL_LOCK = asyncio.Lock()
+# Programme, die das System mitbringen muss (Docker-Image mit ARCHON_WITH_SLIM_TOOLS=1)
+_SYSTEM_PROGRAMS = {"ocrmypdf": ("tesseract", "gs")}
+_VIDEO_HOSTS = ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be")
 
 
 def _tools_dir() -> Path:
@@ -134,6 +139,84 @@ def _image_job(given: Inputs, out: Callable[[str], str]) -> Dict[str, Any]:
     return {**_file_job(given), "width": int(width), "output": out(kind)}
 
 
+def _video_job(given: Inputs) -> Dict[str, Any]:
+    url = _public_url(given.text("url"))
+    language = given.text("language") or "de"
+    if urlsplit(url).hostname not in _VIDEO_HOSTS:
+        raise ConnectorError("INPUT_INVALID", "Nur Adressen von YouTube sind erlaubt.")
+    if not language.replace("-", "").isalnum():
+        raise ConnectorError("INPUT_INVALID", "language ist ein Sprachkürzel wie de oder en.")
+    return {"url": url, "language": language}
+
+
+def _pdf_job(given: Inputs, out: Callable[[str], str]) -> Dict[str, Any]:
+    action = (given.text("action") or "info").lower()
+    job: Dict[str, Any] = {**_file_job(given), "action": action, "password": given.text("password"), "output": out("pdf")}
+    if action == "merge":
+        job["second"] = str(_workspace_path(_need(given, "second_path")))
+    elif action == "split":
+        first, _, last = _need(given, "pages").partition("-")
+        last = last or first
+        if not (first.isdigit() and last.isdigit() and 1 <= int(first) <= int(last)):
+            raise ConnectorError("INPUT_INVALID", "pages ist eine Seite oder ein Bereich wie 2-5.")
+        job["pages"] = [int(first), int(last)]
+    elif action not in ("info", "decrypt"):
+        raise ConnectorError("INPUT_INVALID", "action ist info, merge, split oder decrypt.")
+    return job
+
+
+def _ocr_job(given: Inputs, out: Callable[[str], str]) -> Dict[str, Any]:
+    language = given.text("language") or "deu"
+    if not language.replace("+", "").replace("_", "").isalpha():
+        raise ConnectorError("INPUT_INVALID", "language ist ein Tesseract-Kürzel wie deu, eng oder deu+eng.")
+    return {**_file_job(given), "language": language, "output": out("pdf"), "text": out("txt")}
+
+
+def _vector_job(given: Inputs, settings: Mapping[str, Any]) -> Dict[str, Any]:
+    action = (given.text("action") or "search").lower()
+    job: Dict[str, Any] = {"action": action, "limit": min(given.limit(), 50),
+                           "model": str(settings.get("embed_model") or "").strip(),
+                           "database": str(_tools_dir().parent / "slim_index" / "index.db")}
+    if action == "index":
+        job["folder"] = str(_workspace_path(_need(given, "path"), directory=True))
+    elif action == "search":
+        job["query"] = _need(given, "query")
+    else:
+        raise ConnectorError("INPUT_INVALID", "action ist index oder search.")
+    return job
+
+
+def _backup_job(given: Inputs, settings: Mapping[str, Any]) -> Dict[str, Any]:
+    action = (given.text("action") or "snapshots").lower()
+    repository = str(settings.get("repository") or "").strip()
+    # Ein Doppelpunkt hiesse sftp:, s3:, rest: oder rclone:, also Ziele ausserhalb dieses Rechners.
+    if not repository.startswith("/") or ":" in repository:
+        raise ConnectorError("SETUP_MISSING", "In den Einstellungen fehlt repository, ein lokaler Ordner für die Sicherung.")
+    job = {"action": action, "repository": repository}
+    if action == "backup":
+        job["path"] = str(_workspace_path(_need(given, "path"), directory=True))
+    return job
+
+
+_PANDOC_FROM = {".docx": "docx", ".odt": "odt", ".md": "markdown", ".txt": "markdown", ".html": "html", ".htm": "html", ".rst": "rst"}
+_PANDOC_TO = {"md": "gfm", "docx": "docx", "odt": "odt", "html": "html", "txt": "plain"}
+
+
+def _document_job(given: Inputs, out: Callable[[str], str]) -> Dict[str, Any]:
+    job = _file_job(given)
+    source = _PANDOC_FROM.get(Path(job["file"]).suffix.lower())
+    kind = (given.text("format") or "md").lower()
+    if not source or kind not in _PANDOC_TO:
+        raise ConnectorError("INPUT_INVALID", "Eingabe ist docx, odt, md, txt, html oder rst. format ist md, docx, odt, html oder txt.")
+    return {**job, "from": source, "to": _PANDOC_TO[kind], "output": out(kind)}
+
+
+def _mask_job(given: Inputs, inputs: Mapping[str, Any], out: Callable[[str], str]) -> Dict[str, Any]:
+    if given.text("file_path"):
+        return {**_file_job(given), "output": out("txt")}
+    return {"text": _source(inputs, "text"), "output": out("txt")}
+
+
 def _job(tool: str, inputs: Mapping[str, Any], folder: str, settings: Mapping[str, Any]) -> Dict[str, Any]:
     """Prueft die Eingaben und baut den Auftrag fuer den Unterprozess."""
     given = Inputs(inputs)
@@ -162,6 +245,14 @@ def _job(tool: str, inputs: Mapping[str, Any], folder: str, settings: Mapping[st
         "lightpanda": lambda: {"url": _public_url(given.text("url"))},
         "obscura": lambda: {"url": _public_url(given.text("url"))},
         "agent-browser": lambda: {"url": _public_url(given.text("url")), "session": stem},
+        "yt-dlp": lambda: _video_job(given),
+        "qpdf": lambda: _pdf_job(given, out),
+        "ocrmypdf": lambda: _ocr_job(given, out),
+        "sqlite-vec": lambda: _vector_job(given, settings),
+        "restic": lambda: _backup_job(given, settings),
+        "pandoc": lambda: _document_job(given, out),
+        "gitleaks": lambda: {"path": str(_workspace_path(_need(given, "path"), directory=True))},
+        "presidio": lambda: _mask_job(given, inputs, out),
     }
     if tool not in builders:
         raise ConnectorError("INPUT_INVALID", f"Unbekanntes Programm: {tool}")
@@ -172,6 +263,9 @@ async def run_tool(tool: str, job: Mapping[str, Any], folder: str, timeout: floa
     if tool in slim_install.BUILT:
         where = str(slim_install.built_program(tool))
     else:
+        if any(shutil.which(name) is None for name in _SYSTEM_PROGRAMS.get(tool, ())):
+            raise ConnectorError(
+                "NOT_INSTALLED", f"{tool} braucht Programme, die diesem Image fehlen. Neu bauen mit ARCHON_WITH_SLIM_TOOLS=1.")
         await install(tool)
         where = str(_tools_dir() / tool)
     code, out, err = await _process([sys.executable, "-I", str(_WORKER), tool, where], folder, timeout, json.dumps(job).encode())
@@ -180,8 +274,22 @@ async def run_tool(tool: str, job: Mapping[str, Any], folder: str, timeout: floa
     return json.loads(out)
 
 
-async def _run(tool: str, inputs: Mapping[str, Any], settings: Mapping[str, Any], folder: str, node: Mapping[str, Any]) -> Dict[str, Any]:
+async def _run(
+    tool: str, inputs: Mapping[str, Any], settings: Mapping[str, Any], folder: str, node: Mapping[str, Any],
+    credentials: Mapping[str, str],
+) -> Dict[str, Any]:
     job = _job(tool, inputs, folder, settings)
+    if tool == "restic":
+        job["password"] = str(credentials.get("ARCX_RESTIC_PASSWORD") or "")
+        if not job["password"]:
+            raise ConnectorError("SETUP_MISSING", "Das Passwort der Sicherung (ARCX_RESTIC_PASSWORD) ist nicht hinterlegt.")
+    if tool == "sqlite-vec":
+        if job["action"] == "index":
+            job["chunks"] = slim_index.chunks(Path(job["folder"]), lambda raw: _workspace_path(raw))
+            texts = [c["text"] for c in job["chunks"]]
+        else:
+            texts = [job["query"]]
+        job["vectors"] = await slim_index.embed(texts, settings, node)
     if tool == "trafilatura":
         job["page"] = await _fetch(job["url"])
     result = await run_tool(tool, job, folder, max(30.0, float(node.get("timeout_sec") or 120) - 5))
@@ -189,5 +297,8 @@ async def _run(tool: str, inputs: Mapping[str, Any], settings: Mapping[str, Any]
     return result
 
 
-async def run_aex(inputs: Dict[str, Any], settings: Dict[str, Any], artifact_dir: str, *, node: Mapping[str, Any]) -> Dict[str, Any]:
-    return await guarded(_run(str(settings.get("tool") or ""), inputs, settings, artifact_dir, node))
+async def run_aex(
+    inputs: Dict[str, Any], settings: Dict[str, Any], artifact_dir: str, *, node: Mapping[str, Any],
+    credentials: Optional[Mapping[str, str]] = None,
+) -> Dict[str, Any]:
+    return await guarded(_run(str(settings.get("tool") or ""), inputs, settings, artifact_dir, node, credentials or {}))

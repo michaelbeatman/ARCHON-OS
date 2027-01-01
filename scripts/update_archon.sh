@@ -14,11 +14,15 @@ set -euo pipefail
 say() { printf '\n==> %s\n' "$*"; }
 fail() { printf '\n[FEHLER] %s\n' "$*" >&2; exit 1; }
 
+# Ein gestoppter Container aus früheren Installationen zählt nur, wenn keiner läuft.
 find_container() {
-  local name
-  for name in "${ARCHON_CONTAINER_NAME:-}" ARCHON-OS ARCHON-OS-dev; do
-    [[ -n "$name" ]] || continue
-    if docker inspect "$name" >/dev/null 2>&1; then echo "$name"; return 0; fi
+  local name state wanted
+  for wanted in true ""; do
+    for name in "${ARCHON_CONTAINER_NAME:-}" ARCHON-OS ARCHON-OS-dev; do
+      [[ -n "$name" ]] || continue
+      state="$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" || continue
+      if [[ -z "$wanted" || "$state" == "$wanted" ]]; then echo "$name"; return 0; fi
+    done
   done
   return 1
 }

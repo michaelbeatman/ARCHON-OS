@@ -9,19 +9,16 @@ mit 1-Klick Prüfer-Export (JSON/CSV) und kryptografischer Integritätsprüfung.
 import contextlib
 import csv
 import datetime
-import functools
 import hashlib
 import hmac
 import io
-import ipaddress
 import json
 import logging
 import os
 import sqlite3
 import tempfile
 import threading
-from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +32,7 @@ except Exception:
     DB_BUSY_TIMEOUT_MS = 5000  # Fallback: SSOT (backend.db_paths) nicht importierbar
 GENESIS_HASH = "0" * 64
 
-from backend.audit_crypto import (
+from backend.audit_crypto import (  # noqa: E402, F401
     _FABRICATED_PROMPT_VERSIONS,
     _INTERNAL_GATEWAY_HOSTS,
     _LOCAL_ON_PREM_HOSTS,
@@ -118,7 +115,7 @@ def _dispatch_audit_enforced() -> bool:
     )
 
 
-from backend.audit_verify import AuditVerifyMixin
+from backend.audit_verify import AuditVerifyMixin  # noqa: E402
 
 
 class ChainedAuditLog(AuditVerifyMixin):
@@ -321,6 +318,12 @@ class ChainedAuditLog(AuditVerifyMixin):
                 # D16/M3: Span→Audit direkt (ohne Join über otel_spans).
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_log_span_id ON audit_log(span_id)")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_log_session_id ON audit_log(session_id)")
+                # WB-1: Mandanten-Historie (neueste zuerst) und Zeitraumfilter.
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_audit_log_company_id_desc "
+                    "ON audit_log(company_id, id DESC)"
+                )
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp)")
 
                 # P1: Append-only. Ohne Trigger konnte jemand mit DB-Schreibzugriff
                 # die letzten N Bloecke loeschen — verify_integrity() prueft nur
@@ -1061,7 +1064,7 @@ class ChainedAuditLog(AuditVerifyMixin):
             }
 
 
-from backend.audit_anchors import (
+from backend.audit_anchors import (  # noqa: E402, F401
     CHAIN_ANCHOR_CATEGORY,
     SECONDARY_CHAIN_HEADS,
     SECONDARY_CHAIN_TRIGGERS,

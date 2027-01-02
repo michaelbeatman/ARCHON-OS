@@ -43,3 +43,16 @@ quartz_app/
 notebooklm/
 LinkedIn-backup/
 pocketbase-media/
+# WB-1: grosse, vom Dockerfile nicht kopierte Verzeichnisse (Build-Kontext
+# 3,52 GB -> < 150 MB). Kein COPY-Ziel des Dockerfile darf hier landen.
+apps/
+android-app/
+docs/
+distribution-intern/
+_sicherung_*/
+_sicherung-*/
+pocketbase/
+audit_anchor/
+agent_workspace/
+antigravity_complete_skills_package/
+_uebergabe/

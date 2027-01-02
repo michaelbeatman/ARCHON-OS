@@ -19,25 +19,63 @@ from backend.runtime_hooks import resolve_hook
 logger = logging.getLogger("backend.audit_log")
 
 
+def _resolve_anchor_snapshot(
+    *,
+    rows: Optional[List[sqlite3.Row]],
+    id_to_hash: Optional[Dict[int, str]],
+    max_id: Optional[int],
+    live_head_hash: Optional[str],
+    has_rows: Optional[bool],
+) -> Tuple[Dict[int, str], int, str, bool]:
+    """Loest die kompakten Streaming-Summen bzw. die Legacy-rows-Liste auf."""
+    resolved_hashes = (
+        id_to_hash
+        if id_to_hash is not None
+        else {int(r["id"]): str(r["current_hash"] or "") for r in (rows or [])}
+    )
+    resolved_max_id = max_id if max_id is not None else (int(rows[-1]["id"]) if rows else 0)
+    resolved_head = (
+        live_head_hash
+        if live_head_hash is not None
+        else (str(rows[-1]["current_hash"] or "") if rows else "")
+    )
+    resolved_has_rows = bool(rows) if has_rows is None else has_rows
+    return resolved_hashes, resolved_max_id, resolved_head, resolved_has_rows
+
+
 def _verify_external_anchor(
     *,
     anchor_path: str,
     anchor_lock: Any,
     get_conn_fn: Callable[[], sqlite3.Connection],
-    rows: List[sqlite3.Row],
     chain_hashes: List[str],
     key_active: bool,
+    rows: Optional[List[sqlite3.Row]] = None,
+    id_to_hash: Optional[Dict[int, str]] = None,
+    max_id: Optional[int] = None,
+    live_head_hash: Optional[str] = None,
+    has_rows: Optional[bool] = None,
 ) -> Tuple[Optional[bool], int, int, int, str, str]:
-    """Prueft externe Ankerzeilen (v1/v2/v3) gegen DB-Snapshot und Live-Head."""
+    """Prueft externe Ankerzeilen (v1/v2/v3) gegen DB-Snapshot und Live-Head.
+
+    WB-1: Der Aufrufer darf statt der vollstaendigen ``rows``-Liste die
+    kompakten Streaming-Summen (``id_to_hash``, ``max_id``, ``live_head_hash``,
+    ``has_rows``) uebergeben, damit verify_integrity ohne Voll-Materialisierung
+    der Audit-Kette auskommt.
+    """
     anchor_ok: Optional[bool] = None
     prev_anchor_id = -1
     prev_legacy_idx = -1
-    id_to_hash = {int(r["id"]): str(r["current_hash"] or "") for r in rows}
-    max_id = int(rows[-1]["id"]) if rows else 0
+    id_to_hash, max_id, live_head_hash, has_rows = _resolve_anchor_snapshot(
+        rows=rows,
+        id_to_hash=id_to_hash,
+        max_id=max_id,
+        live_head_hash=live_head_hash,
+        has_rows=has_rows,
+    )
     known_anchor_keys = resolve_hook("backend.audit_log", "_anchor_known_keys")()
     effective_max_id = max_id
     anchor_id_to_hash = dict(id_to_hash)
-    live_head_hash = str(rows[-1]["current_hash"] or "") if rows else ""
     last_anchor_hash = ""
 
     if not anchor_path or not os.path.isfile(anchor_path):
@@ -58,7 +96,7 @@ def _verify_external_anchor(
                         for extra_row in live_conn.execute(
                             "SELECT id, current_hash FROM audit_log WHERE id > ? ORDER BY id ASC",
                             (max_id,),
-                        ).fetchall():
+                        ):
                             anchor_id_to_hash[int(extra_row["id"])] = str(
                                 extra_row["current_hash"] or ""
                             )
@@ -131,7 +169,7 @@ def _verify_external_anchor(
             anchor_ok = False
 
     anchor_head_mismatch = False
-    if anchor_ok is True and rows:
+    if anchor_ok is True and has_rows:
         if prev_anchor_id >= 0:
             if prev_anchor_id != effective_max_id and not (
                 effective_max_id > max_id and prev_anchor_id == max_id
@@ -151,15 +189,17 @@ def _verify_external_anchor(
 
 def _evaluate_empty_and_anchor_gates(
     *,
-    rows: List[sqlite3.Row],
     anchor_ok: Optional[bool],
     triggers_intact: bool,
     key_active: bool,
     anchor_path: str,
     db_path: str,
     central_db_path: str,
+    rows: Optional[List[sqlite3.Row]] = None,
+    row_count: Optional[int] = None,
 ) -> Optional[Dict[str, Any]]:
     """Wertet Anker-, Trigger- und Leer-Ketten-Gates fail-closed aus."""
+    has_rows = (row_count > 0) if row_count is not None else bool(rows)
     if anchor_ok is False:
         return {
             "valid": False,
@@ -177,7 +217,7 @@ def _evaluate_empty_and_anchor_gates(
             "corrupted_id": "audit_triggers",
             "reason": "Append-only SQLite-Trigger auf audit_log fehlen (moegliche Manipulation).",
         }
-    if not rows:
+    if not has_rows:
         empty_result: Dict[str, Any] = {
             "valid": False,
             "triggers_intact": triggers_intact,

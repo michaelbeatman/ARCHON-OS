@@ -1104,6 +1104,11 @@ class ApprovalPolicyEngine:
                 conn.execute("ALTER TABLE approval_requests ADD COLUMN escalated_to TEXT")
             if "escalation_reason" not in _columns:
                 conn.execute("ALTER TABLE approval_requests ADD COLUMN escalation_reason TEXT")
+            # WB-1: Queue-Abfragen filtern nach Status + Domain.
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_approval_requests_status_domain "
+                "ON approval_requests(status, domain)"
+            )
 
             # d14/HIGH: Aenderung der 4-Augen-Schwelle benötigt einen zweiten,
             # unabhaengigen Genehmiger. Einzel-Admin erzeugt nur einen Vorschlag.
@@ -1311,7 +1316,7 @@ class ApprovalPolicyEngine:
                         f"Policy '{key}' fehlt — Schwellen-Invariante nicht pruefbar (fail-closed)."
                     )
                 values[key] = self._parse_finance_threshold(row["policy_value"], key)
-        gap = values["finance_four_eyes_min"] - values["finance_auto_approval_max"]  # type: ignore[operator, operator, operator]
+        gap = values["finance_four_eyes_min"] - values["finance_auto_approval_max"]  # type: ignore[operator]
         if gap + _GAP_EPSILON < FINANCE_THRESHOLD_MIN_GAP:
             raise ValueError(
                 "Invariante verletzt: finance_auto_approval_max muss mindestens "

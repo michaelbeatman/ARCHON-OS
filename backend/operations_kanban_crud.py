@@ -1007,23 +1007,24 @@ def reset_zombie_kanban_tasks_impl(
 
         rows = cursor.fetchall()
         reset_ids: List[str] = []
-        for r in rows:
-            tid = r["id"]
-            cursor.execute(
+        if rows:
+            # WB-1: Status-Update und Audit-Event je Task gebuendelt in EINER
+            # Transaktion ausfuehren (statt 2*N Einzelstatement-Runden).
+            payload = json.dumps(
+                {"from": "in_progress", "to": target_status, "by": "user_or_watchdog"}
+            )
+            cursor.executemany(
                 "UPDATE tasks SET status = ?, started_at = NULL WHERE id = ?",
-                (target_status, tid),
+                [(target_status, r["id"]) for r in rows],
             )
-            cursor.execute(
+            cursor.executemany(
                 "INSERT INTO task_events (task_id, kind, payload, created_at) VALUES (?, ?, ?, ?)",
-                (
-                    tid,
-                    "zombie_reset",
-                    json.dumps({"from": "in_progress", "to": target_status, "by": "user_or_watchdog"}),
-                    now_iso,
-                ),
+                [(r["id"], "zombie_reset", payload, now_iso) for r in rows],
             )
-            d.sync_to_memory_bridge(tid, r["title"], r["assignee"], target_status)
-            reset_ids.append(tid)
+            for r in rows:
+                tid = r["id"]
+                d.sync_to_memory_bridge(tid, r["title"], r["assignee"], target_status)
+                reset_ids.append(tid)
 
         conn.commit()
         try:

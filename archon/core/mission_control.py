@@ -251,6 +251,8 @@ def _ensure_mc_tables(conn: sqlite3.Connection) -> None:
         "CREATE INDEX IF NOT EXISTS idx_tasks_status_created ON tasks(status, created_at DESC)",  # 08-03
         "CREATE INDEX IF NOT EXISTS idx_tasks_assignee_status ON tasks(assignee, status)",
         "CREATE INDEX IF NOT EXISTS idx_tasks_project_id ON tasks(project_id)",
+        "CREATE INDEX IF NOT EXISTS idx_task_links_parent ON task_links(parent_id)",
+        "CREATE INDEX IF NOT EXISTS idx_task_links_child ON task_links(child_id)",
     )
     for _ddl in _DDL:
         conn.execute(_ddl)

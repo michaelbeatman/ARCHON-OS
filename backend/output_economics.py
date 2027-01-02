@@ -22,7 +22,7 @@ import json
 import logging
 import os
 import sqlite3
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Tuple
 from urllib.parse import quote
 
 logger = logging.getLogger("archon.output_economics")
@@ -107,6 +107,22 @@ def _rows(conn: sqlite3.Connection, sql: str) -> List[Dict[str, Any]]:
     except sqlite3.Error as exc:
         logger.warning("[OutputEconomics] Query fehlgeschlagen (%s): %s", sql, exc)
         return []
+
+
+def _iter_rows(
+    conn: sqlite3.Connection, sql: str, params: Tuple[Any, ...] = ()
+) -> Iterator[Dict[str, Any]]:
+    """Streamt Abfragezeilen als Dicts, statt ganze Tabellen in den RAM zu laden."""
+    try:
+        cursor = conn.execute(sql, params)
+    except sqlite3.Error as exc:
+        logger.warning("[OutputEconomics] Query fehlgeschlagen (%s): %s", sql, exc)
+        return
+    try:
+        for row in cursor:
+            yield dict(row)
+    except sqlite3.Error as exc:
+        logger.warning("[OutputEconomics] Query abgebrochen (%s): %s", sql, exc)
 
 
 def _as_text(value: Any) -> str:
@@ -335,7 +351,7 @@ def aggregate_output_economics(
             # Deliverables: mind. eine agent_handoffs-Zeile mit nicht leerem JSON.
             handoffs: Dict[str, Dict[str, Any]] = {}
             if table_flags["agent_handoffs"]:
-                for row in _rows(conn, "SELECT task_id, deliverables_json FROM agent_handoffs"):
+                for row in _iter_rows(conn, "SELECT task_id, deliverables_json FROM agent_handoffs"):
                     tid = _as_text(row.get("task_id"))
                     if not tid:
                         continue
@@ -346,17 +362,28 @@ def aggregate_output_economics(
                     if hint and not info["hint"]:
                         info["hint"] = hint
 
-            # SSOT fuer tatsaechliche Kosten, Tokens und Modell.
+            # SSOT fuer tatsaechliche Kosten, Tokens und Modell. Statt die
+            # gesamte Ledger-Tabelle zu laden, aggregiert SQLite pro
+            # (task_id, model_used) — die Ergebnismenge ist damit durch die
+            # Anzahl Tasks*Modelle begrenzt, nicht durch die Ledger-Groesse.
             receipts: Dict[str, Dict[str, Any]] = {}
             if table_flags["execution_receipts_ledger"]:
-                for row in _rows(conn, "SELECT * FROM execution_receipts_ledger"):
+                receipt_sql = (
+                    "SELECT task_id, model_used, COUNT(*) AS receipt_count, "
+                    "COALESCE(SUM(COALESCE(prompt_tokens, 0) + COALESCE(completion_tokens, 0)), 0) AS token_count, "
+                    "COALESCE(SUM(cost_usd), 0.0) AS cost_total_usd "
+                    "FROM execution_receipts_ledger "
+                    "WHERE task_id IS NOT NULL AND TRIM(task_id) <> '' "
+                    "GROUP BY task_id, model_used ORDER BY MIN(rowid)"
+                )
+                for row in _iter_rows(conn, receipt_sql):
                     tid = _as_text(row.get("task_id"))
                     if not tid:
                         continue
                     entry = receipts.setdefault(tid, {"count": 0, "tokens": 0, "cost_usd": 0.0, "models": []})
-                    entry["count"] += 1
-                    entry["tokens"] += _as_int(row.get("prompt_tokens")) + _as_int(row.get("completion_tokens"))
-                    entry["cost_usd"] += _as_float(row.get("cost_usd"))
+                    entry["count"] += _as_int(row.get("receipt_count"))
+                    entry["tokens"] += _as_int(row.get("token_count"))
+                    entry["cost_usd"] += _as_float(row.get("cost_total_usd"))
                     model = _as_text(row.get("model_used"))
                     if model and model not in entry["models"]:
                         entry["models"].append(model)
@@ -364,14 +391,35 @@ def aggregate_output_economics(
             # Geschaetzte Kosten/Tokens: nur lesen, Tabelle ist ggf. noch nicht angelegt.
             allocations: Dict[str, Dict[str, Any]] = {}
             if table_flags["task_budget_allocations"]:
-                for row in _rows(conn, "SELECT * FROM task_budget_allocations"):
+                for row in _iter_rows(
+                    conn,
+                    "SELECT task_id, tokens_used, cost_used_eur, cost_limit_eur "
+                    "FROM task_budget_allocations",
+                ):
                     tid = _as_text(row.get("task_id"))
                     if tid:
                         allocations[tid] = row
             if not table_flags["task_budget_allocations"]:
                 warnings.append("task_budget_allocations fehlt, Schätzung aus Sidecar/0.0.")
 
-            task_rows = _rows(conn, "SELECT * FROM tasks") if table_flags["tasks"] else []
+            task_rows: Iterator[Dict[str, Any]] = iter(())
+            if table_flags["tasks"]:
+                task_cols = {
+                    str(info[1])
+                    for info in conn.execute("PRAGMA table_info(tasks)").fetchall()
+                }
+                if "id" in task_cols and "status" in task_cols:
+                    wanted = [
+                        col for col in (
+                            "id", "status", "role", "obsidian_note", "created_at", "finished_at", "model",
+                        )
+                        if col in task_cols
+                    ]
+                    task_rows = _iter_rows(
+                        conn,
+                        f"SELECT {', '.join(wanted)} FROM tasks "
+                        "WHERE LOWER(TRIM(COALESCE(status, ''))) = 'done'",
+                    )
             for row in task_rows:
                 if _as_text(row.get("status")).lower() != "done":
                     continue

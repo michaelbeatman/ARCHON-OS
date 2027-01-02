@@ -332,6 +332,15 @@ def _init_db(db_path: str = None) -> None:  # type: ignore[assignment]
             BEFORE DELETE ON execution_receipt_bypass_markers
             BEGIN SELECT RAISE(ABORT, 'bypass markers are append-only'); END
         """)
+        # WB-1: Sekundaerindizes fuer Task- und Zeitraum-Auswertungen.
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_receipts_task "
+            "ON execution_receipts_ledger(task_id)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_receipts_created_at "
+            "ON execution_receipts_ledger(created_at)"
+        )
         conn.commit()
 
 

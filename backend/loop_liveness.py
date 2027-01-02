@@ -19,7 +19,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import sys
+import threading
 import time
+import traceback
 from typing import Any, Dict, Optional
 
 logger = logging.getLogger("archon.loop_liveness")
@@ -33,6 +36,8 @@ DEFAULT_INTERVAL_S = 2.0
 # 4-s-Hang auf 200, vgl. audit_reports/2026-11-24_E2E_REGRESSION_RESULT.md).
 DEFAULT_MAX_HEARTBEAT_AGE_S = 8.0
 DEFAULT_MAX_LOOP_LAG_MS = 2000.0
+# Ab dieser Verspaetung schreibt der Beobachter die blockierende Stelle ins Log.
+STALL_LOG_S = 1.0
 
 
 def _env_float(name: str, default: float) -> float:
@@ -58,6 +63,7 @@ class LoopLivenessMonitor:
         self._max_lag_ms: float = 0.0
         self._tick_count: int = 0
         self._last_error: str = ""
+        self._watch_stop: Optional[threading.Event] = None
 
     def reset(self) -> None:
         self._task = None
@@ -67,6 +73,21 @@ class LoopLivenessMonitor:
         self._max_lag_ms = 0.0
         self._tick_count = 0
         self._last_error = ""
+
+    def _watch(self, stop: threading.Event, loop_thread: int) -> None:
+        """Haelt fest, WO der Event-Loop steht, solange er noch steht."""
+        gemeldet = 0.0
+        while not stop.wait(STALL_LOG_S / 2):
+            tick = self._last_tick_mono
+            late = time.monotonic() - tick - self.interval_s
+            if late < STALL_LOG_S or tick == gemeldet:
+                continue
+            frame = sys._current_frames().get(loop_thread)
+            if frame is None:
+                continue
+            gemeldet = tick
+            stelle = "".join(traceback.format_stack(frame)[-8:])
+            logger.warning("[LoopLiveness] Event-Loop steht seit %.1f s in:\n%s", late, stelle)
 
     async def _run(self) -> None:
         loop = asyncio.get_running_loop()
@@ -97,12 +118,26 @@ class LoopLivenessMonitor:
         self._last_error = ""
         self._started = True
         self._task = loop.create_task(self._run(), name="archon_loop_liveness")
+        self._stop_watch()
+        self._watch_stop = threading.Event()
+        threading.Thread(
+            target=self._watch,
+            args=(self._watch_stop, threading.get_ident()),
+            daemon=True,
+            name="loop-stall-watch",
+        ).start()
+
+    def _stop_watch(self) -> None:
+        if self._watch_stop is not None:
+            self._watch_stop.set()
+            self._watch_stop = None
 
     async def stop(self) -> None:
         """Beendet den Heartbeat-Task sauber beim Shutdown."""
         task = self._task
         self._task = None
         self._started = False
+        self._stop_watch()
         if task is not None and not task.done():
             task.cancel()
             try:

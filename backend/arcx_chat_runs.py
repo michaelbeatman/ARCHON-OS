@@ -32,6 +32,7 @@ MAX_MINUTES = 15
 _RUN_PREFIX = "wfrun-chat-"
 _NODE_ID = "auftrag"
 _PROGRAMS = {"claude-code": "claude", "opencode-agent": "opencode", "codex": "codex"}
+_PROTOCOLS = {"claude-code": "claude_print", "opencode-agent": "opencode_run", "codex": "codex_exec"}
 _BLOCK_RE = re.compile(r"```arcx_run[ \t]*\r?\n(.*?)\r?\n```", re.DOTALL | re.IGNORECASE)
 
 
@@ -122,17 +123,26 @@ def build_dag(order: Dict[str, Any], agent_id: str) -> Dict[str, Any]:
     }
 
 
-def start(order: Dict[str, Any], agent_id: str) -> str:
+def launch(order: Dict[str, Any], agent_id: str, started_by: str = "") -> Dict[str, Any]:
+    """Legt den Lauf an. Er haelt vor dem Programmstart fuer die Freigabe des Menschen."""
+    from backend.arcx_runtime import check_harness_login
     from backend.workflow_templates import _schedule_dag_execution
 
     dag = build_dag(order, agent_id)
     run_id = f"{_RUN_PREFIX}{secrets.token_hex(5)}"
+    check_harness_login(_PROTOCOLS[dag["id"].removeprefix("chat-")])
     dag["root_ticket_id"] = run_id
+    if started_by:
+        dag["started_by"] = started_by
     _schedule_dag_execution(dag, run_id)
-    node = dag["nodes"][0]
+    return dag
+
+
+def start(order: Dict[str, Any], agent_id: str) -> str:
+    node = launch(order, agent_id)["nodes"][0]
     params = node["plugin_params"]
     return (
-        f"🧩 **{node['title']}** wartet auf deine Freigabe unter „Human Interaction“. Grenze: {params['max_cost_eur']} €, Ordner: `{params['workspace_dir']}`{' (wird dann neu angelegt)' if node['new_folder'] else ''}. "
+        f"🧩 **{node['title']}** wartet auf deine Freigabe unter „Freigaben“. Grenze: {params['max_cost_eur']} €, Ordner: `{params['workspace_dir']}`{' (wird dann neu angelegt)' if node['new_folder'] else ''}. "
         "Danach siehst du das Ergebnis unter Workflows › Läufe und kannst es dort übernehmen."
     )
 

@@ -168,6 +168,22 @@ def _audit_detail_tenant(details: Any) -> str:
     return str((parsed or {}).get("tenant_id") or "default").strip().lower()
 
 
+def _expiry_from_days(days: int) -> Optional[str]:
+    if int(days or 0) <= 0:
+        return None
+    return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=int(days))).isoformat()
+
+
+def _is_expired(expires_at: Optional[str]) -> bool:
+    """Ohne Datum nie abgelaufen, ein unlesbares Datum sperrt (fail-closed)."""
+    if not expires_at:
+        return False
+    try:
+        return datetime.datetime.fromisoformat(expires_at) <= datetime.datetime.now(datetime.timezone.utc)
+    except (TypeError, ValueError):
+        return True
+
+
 class ApiKeyManager:
     def __init__(self, db_path: str = DB_FILE):
         self.db_path = db_path
@@ -216,11 +232,14 @@ class ApiKeyManager:
                     last_used_at TEXT,
                     is_active INTEGER DEFAULT 1,
                     revoked_at TEXT,
-                    revoked_by TEXT
+                    revoked_by TEXT,
+                    expires_at TEXT
                 );
             """)
             # F1c/F04-07: bestehende DBs ohne Mandantenspalte migrieren.
             cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(api_keys)").fetchall()}
+            if "expires_at" not in cols:
+                conn.execute("ALTER TABLE api_keys ADD COLUMN expires_at TEXT")
             if "tenant_id" not in cols:
                 conn.execute(
                     "ALTER TABLE api_keys ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'"
@@ -409,10 +428,11 @@ class ApiKeyManager:
         rate_limit_rpm: int = 60,
         rate_limit_rpd: int = 5000,
         created_by: str = "admin",
-        tenant_id: Optional[str] = None
+        tenant_id: Optional[str] = None,
+        expires_days: int = 0,
     ) -> Dict[str, Any]:
         """
-        Erstellt einen neuen kryptografischen API-Key.
+        Erstellt einen neuen kryptografischen API-Key (``expires_days`` 0 = ohne Ablauf).
         Gibt den Klartext-Token EXAKT EINMALIG zurueck.
         In der Datenbank wird ausschliesslich der Hash gespeichert.
         """
@@ -434,13 +454,14 @@ class ApiKeyManager:
         clean_tenant = _normalize_tenant_id(
             tenant_id if tenant_id is not None else _default_tenant_id()
         )
+        expires_at = _expiry_from_days(expires_days)
 
         with self._get_conn() as conn:
             conn.execute("""
                 INSERT INTO api_keys (
                     key_id, name, key_prefix, key_hash, scopes,
-                    rate_limit_rpm, rate_limit_rpd, created_at, created_by, tenant_id, is_active
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                    rate_limit_rpm, rate_limit_rpd, created_at, created_by, tenant_id, expires_at, is_active
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             """, (
                 key_id,
                 name.strip(),
@@ -451,7 +472,8 @@ class ApiKeyManager:
                 int(rate_limit_rpd),
                 now_iso,
                 created_by,
-                clean_tenant
+                clean_tenant,
+                expires_at,
             ))
 
             audit_details = {
@@ -460,7 +482,8 @@ class ApiKeyManager:
                 "scopes": cleaned_scopes,
                 "rate_limit_rpm": rate_limit_rpm,
                 "rate_limit_rpd": rate_limit_rpd,
-                "tenant_id": clean_tenant
+                "tenant_id": clean_tenant,
+                "expires_at": expires_at,
             }
             self._log_audit(key_id, "KEY_CREATED", audit_details, created_by=created_by, conn=conn, emit_global=False)
             conn.commit()
@@ -566,7 +589,8 @@ class ApiKeyManager:
         with self._get_conn() as conn:
             rows = conn.execute("""
                 SELECT key_id, name, key_prefix, scopes, rate_limit_rpm, rate_limit_rpd,
-                       created_at, created_by, last_used_at, is_active, revoked_at, revoked_by, tenant_id
+                       created_at, created_by, last_used_at, is_active, revoked_at, revoked_by, tenant_id,
+                       expires_at
                 FROM api_keys
                 WHERE tenant_id = ?
                 ORDER BY created_at DESC
@@ -594,6 +618,8 @@ class ApiKeyManager:
                     "revoked_at": r["revoked_at"],
                     "revoked_by": r["revoked_by"],
                     "tenant_id": str(r["tenant_id"] or "default"),
+                    "expires_at": r["expires_at"],
+                    "expired": _is_expired(r["expires_at"]),
                 })
             return result
 
@@ -613,10 +639,6 @@ class ApiKeyManager:
             if cur.rowcount == 0:
                 return False
 
-            tenant_row = conn.execute(
-                "SELECT tenant_id FROM api_keys WHERE key_id = ? AND tenant_id = ?",
-                (key_id, want_tenant),
-            ).fetchone()
             rev_details = {
                 "revoked_at": now_iso, "revoked_by": revoked_by,
                 "tenant_id": want_tenant,
@@ -677,7 +699,7 @@ class ApiKeyManager:
             # D04/H-04-2: KEIN Legacy-Hash-Pfad mehr. Keys unter dem alten,
             # öffentlich bekannten Salt sind kompromittiert und werden abgelehnt.
             row = conn.execute("""
-                SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, is_active, tenant_id
+                SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, is_active, tenant_id, expires_at
                 FROM api_keys
                 WHERE key_hash = ?
             """, (key_hash,)).fetchone()
@@ -687,6 +709,9 @@ class ApiKeyManager:
 
             if not row["is_active"]:
                 return False, None, "API-Key wurde widerrufen (inaktiv)."
+
+            if _is_expired(row["expires_at"]):
+                return False, None, "API-Key ist abgelaufen."
 
             # F1c/F04-07: der Key gilt nur im ausstellenden Mandanten.
             # Ohne erwarteten Mandanten gilt der migrationsfaellige Default;

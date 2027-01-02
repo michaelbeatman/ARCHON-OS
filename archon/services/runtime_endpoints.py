@@ -86,13 +86,24 @@ def _is_audit_path(path: str) -> bool:
     return str(path or "").startswith(_AUDIT_PATH_PREFIXES)
 
 
-def _finish_ingress_trace(status_code: int) -> None:
-    """WELLE-34: HTTP-Ingress-Traces wurden nie beendet.
+# Lebenszeichen und ausgelieferte Dateien: erfolgreich sagen sie nichts aus,
+# machten aber den groessten Teil der Aufzeichnung aus. Fehler (5xx) werden
+# weiterhin festgehalten.
+_UNTRACED_PATHS = frozenset({"/livez", "/readyz", "/health", "/metrics", "/favicon.ico"})
+_UNTRACED_PREFIXES = ("/static/", "/assets/")
 
-    Die Middleware startete den Trace und schrieb den Root-Span, rief aber nie
-    ``end_trace`` — Folge: 2795/2795 Zeilen in ``otel_traces`` standen auf RUNNING,
-    und der OTLP-Export (der ausschliesslich in ``end_trace`` laeuft) fand nie
-    statt (0/0 bei 1003 aufgezeichneten Spans).
+
+def _is_untraced(request: Request) -> bool:
+    path = request.url.path
+    return request.method in ("GET", "HEAD") and (
+        path in _UNTRACED_PATHS or path.startswith(_UNTRACED_PREFIXES)
+    )
+
+
+def _finish_ingress_trace(status_code: int) -> None:
+    """WELLE-34: beendet die HTTP-Trace (sonst bliebe sie RUNNING, ohne Export).
+
+    Geschrieben wird gesammelt im Hintergrund, siehe ``backend/trace_ingress.py``.
     """
     tid = _current_trace_id()
     if not tid:
@@ -100,9 +111,10 @@ def _finish_ingress_trace(status_code: int) -> None:
     try:
         from backend.otel_tracer import tracer
 
-        tracer.end_trace(tid, status="ERROR" if int(status_code) >= 500 else "OK")
+        tracer.ingress.end(tid, "ERROR" if int(status_code) >= 500 else "OK")
     except Exception as exc:  # Tracing darf keinen Request zerstoeren
         logger.debug("[Trace] Ingress-Trace konnte nicht beendet werden: %s", exc)
+
 
 def _record_ingress_root_span(request: Request) -> None:
     """F5c/D16: persistiert die eingehende Span-ID als echte Root-Zeile.
@@ -116,11 +128,11 @@ def _record_ingress_root_span(request: Request) -> None:
     try:
         from backend.otel_tracer import tracer
 
-        tracer.record_root_span(
+        tracer.ingress.begin(
             tid,
             sid,
-            name=f"http.{str(request.method).lower()}.{request.url.path}",
-            attributes={
+            f"http.{str(request.method).lower()}.{request.url.path}",
+            {
                 "http.method": str(request.method),
                 "http.route": str(request.url.path),
                 "incoming_span": sid,
@@ -131,23 +143,29 @@ def _record_ingress_root_span(request: Request) -> None:
         logger.warning("[Trace] Root-Span am Ingress fehlgeschlagen: %s", exc)
 
 
+def _flush_ingress_traces() -> None:
+    try:
+        from backend.otel_tracer import tracer
+
+        tracer.ingress.flush()
+    except Exception as exc:
+        logger.warning("[Trace] Audit-Trace nicht sofort geschrieben: %s", exc)
+
+
 class TraceContextMiddleware(BaseHTTPMiddleware):
     """Audit D16/HIGH: W3C Trace Context an der Systemgrenze (aeusserste Schicht)."""
 
     async def dispatch(self, request: Request, call_next: Callable[..., Any]) -> Any:
         # F5c/D16: Audit-/HITL-Pfade hart mit Sampling 1.0 — auch bei
         # eingehendem traceparent "...-00" oder always_off.
-        audit_ctx = (
-            _forced_audit_sampling()
-            if _is_audit_path(request.url.path)
-            else contextlib.nullcontext()
-        )
+        is_audit = _is_audit_path(request.url.path)
+        untraced = _is_untraced(request)
+        audit_ctx = _forced_audit_sampling() if is_audit else contextlib.nullcontext()
         with audit_ctx:
             incoming_tp = _extract_traceparent(request.headers)
             _start_trace(incoming_tp)
-            # SQLite-Write aus der Event-Loop auslagern; to_thread kopiert
-            # den gerade gesetzten Trace-Kontext in den Worker.
-            await asyncio.to_thread(_record_ingress_root_span, request)
+            if not untraced:
+                _record_ingress_root_span(request)
             # WELLE-17: bei eingehendem traceparent eine eigene Server-Span-ID
             # in den Antwort-Header setzen, ohne einen extra hop-Span zu schreiben.
             has_incoming_tp = bool(
@@ -156,7 +174,13 @@ class TraceContextMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
             # WELLE-34: Trace erst hier beenden (statusabhaengig) — sonst bleibt
             # jeder HTTP-Trace RUNNING und der Export laeuft nie.
-            await asyncio.to_thread(_finish_ingress_trace, response.status_code)
+            if untraced and response.status_code >= 500:
+                _record_ingress_root_span(request)
+                untraced = False
+            if not untraced:
+                _finish_ingress_trace(response.status_code)
+            if is_audit:
+                await asyncio.to_thread(_flush_ingress_traces)
             try:
                 from backend.metrics_collector import record_trace_exemplar
 
@@ -246,9 +270,12 @@ async def sse_events_stream() -> StreamingResponse:
     Server-Sent Events Stream für Realtime Push-Updates (Kanban, Telegram-Decisions, Ticker).
     Ersetzt clientseitiges aggressives Polling.
     """
-    queue = subscribe_events()
+    from archon.services.live_changes import viewer_joined, viewer_left
 
     async def event_generator() -> AsyncIterator[str]:
+        # Erst hier anmelden: bricht der Client vorher ab, bleibt nichts zurueck.
+        queue = subscribe_events()
+        viewer_joined()
         try:
             yield f"data: {json.dumps({'type': 'connected', 'timestamp': time.time()})}\n\n"
             while True:
@@ -261,6 +288,7 @@ async def sse_events_stream() -> StreamingResponse:
             logger.debug(f"[SSE] Event-Stream vom Client geschlossen: {cancel_exc}")
         finally:
             unsubscribe_events(queue)
+            viewer_left()
 
     return StreamingResponse(
         event_generator(),

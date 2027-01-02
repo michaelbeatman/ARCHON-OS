@@ -137,7 +137,8 @@ def try_acquire_loop_lock(name: str, timeout: float = 0.3) -> Optional[LoopLock]
     conn = None
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        conn = sqlite3.connect(path, timeout=timeout, isolation_level=None)
+        # Der Lock wird im Thread geholt und im Event-Loop wieder freigegeben.
+        conn = sqlite3.connect(path, timeout=timeout, isolation_level=None, check_same_thread=False)
         conn.execute("BEGIN EXCLUSIVE")
         return LoopLock(conn, path)
     except sqlite3.OperationalError as exc:
@@ -189,7 +190,7 @@ def exclusive_loop(name: str):
     def decorator(fn):
         @functools.wraps(fn)
         async def wrapper(*args, **kwargs):
-            lock = try_acquire_loop_lock(name)
+            lock = await asyncio.to_thread(try_acquire_loop_lock, name)
             if lock is None:
                 # D07/MED: laut loggen REICHT NICHT. Der nicht gestartete Loop
                 # wird jetzt zusaetzlich eskaliert (HITL + DLQ) und in /readyz

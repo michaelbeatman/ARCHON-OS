@@ -45,9 +45,14 @@ CONTROL_TOOL_POLICY: Dict[str, Dict[str, Any]] = {
     "archon__list_topics": _policy("read_only"),
     "archon__list_my_approvals": _policy("read_only"),
     "archon__get_job": _policy("read_only"),
+    "archon__list_task_outputs": _policy("read_only"),
+    "archon__get_task_output": _policy("read_only"),
     "archon__add_task_comment": _policy("kanban_rw"),
     "archon__start_task": _policy("agent_execute", "agent_dispatch"),
     "archon__chat_with_agent": _policy("agent_execute", "agent_dispatch"),
+    # Ohne eigene Freigabe: Der Lauf haelt selbst vor dem Programmstart an.
+    "archon__run_program": _policy("agent_execute"),
+    "archon__get_program_changes": _policy("read_only"),
     "archon__resume_workflow_run": _policy("agent_execute", "agent_dispatch"),
     "archon__refresh_topics": _policy("agent_execute", "agent_dispatch"),
     "archon__cancel_task": _policy("admin_full", destructive=True),
@@ -58,7 +63,7 @@ CONTROL_TOOL_POLICY: Dict[str, Dict[str, Any]] = {
 # Werkzeuge, deren Antwort gebuendelt geprueft wird, damit IDs und Status lesbar bleiben.
 READABLE_TOOLS = frozenset(CONTROL_TOOL_POLICY) | {
     "archon__create_task", "archon__list_tasks", "archon__update_task_status",
-    "archon__trigger_boardroom_debate",
+    "archon__trigger_boardroom_debate", "archon__run_workflow_template",
 }
 
 
@@ -107,13 +112,21 @@ def get_control_tool_definitions() -> List[Dict[str, Any]]:
         _tool("archon__list_topics", "Themenvorschläge ansehen",
               "Liest die heutigen Video-Themen und das Wartegleis. Auswählen kann sie nur der Mensch."),
         _tool("archon__list_my_approvals", "Eigene Freigabe-Anträge ansehen",
-              "Zeigt die Anträge, die dieser Zugang gestellt hat, mit Status. Entscheiden kann sie nur"
+              "Zeigt die Anträge dieses Zugangs mit Status und seine Läufe, die auf den Menschen warten. Entscheiden kann sie nur"
               " der Mensch in Archon.",
-              {"request_id": {"type": "string", "description": "Nur dieser Antrag"}, "limit": _LIMIT}),
+              {"request_id": {"type": "string", "description": "Nur dieser Antrag oder diese run_id"}, "limit": _LIMIT}),
         _tool("archon__get_job", "Auftrag abholen",
               "Holt das Ergebnis eines länger laufenden Auftrags. Ergebnisse bleiben eine Stunde"
               " und gehen bei einem Neustart verloren.",
               {"job_id": _TEXT}, ["job_id"]),
+        _tool("archon__list_task_outputs", "Ergebnisdateien auflisten",
+              "Listet die Dateien im Projektordner einer Aufgabe.",
+              {"task_id": _TEXT}, ["task_id"]),
+        _tool("archon__get_task_output", "Ergebnisdatei lesen",
+              "Liest eine Textdatei aus dem Projektordner einer Aufgabe. Lange Dateien kommen in"
+              " Teilen; next_offset nennt den nächsten.",
+              {"task_id": _TEXT, "path": _TEXT, "offset": {"type": "integer", "minimum": 0}},
+              ["task_id", "path"]),
         _tool("archon__add_task_comment", "Aufgabe kommentieren",
               "Schreibt einen Kommentar an eine Aufgabe.",
               {"task_id": _TEXT, "body": {"type": "string", "minLength": 1, "maxLength": 8000}},
@@ -126,6 +139,19 @@ def get_control_tool_definitions() -> List[Dict[str, Any]]:
               " eine job_id für archon__get_job zurück.",
               {"agent_id": _TEXT, "message": {"type": "string", "minLength": 1, "maxLength": 20000}},
               ["agent_id", "message"]),
+        _tool("archon__run_program", "Programmier-Agent beauftragen",
+              "Lässt Claude Code, OpenCode oder Codex an einer Kopie eines Ordners arbeiten. Der Lauf"
+              " wartet vor dem Start auf die Freigabe des Menschen in Archon. Ergebnis über"
+              " archon__get_workflow_run, Änderungen über archon__get_program_changes.",
+              {"program": {"type": "string", "enum": ["claude-code", "opencode-agent", "codex"]},
+               "workspace_dir": _TEXT, "prompt": {"type": "string", "minLength": 1, "maxLength": 20000},
+               "model": {"type": "string", "maxLength": 100},
+               "max_cost_eur": {"type": "number", "minimum": 0.01, "maximum": 5}},
+              ["program", "workspace_dir", "prompt"]),
+        _tool("archon__get_program_changes", "Änderungen eines Programm-Laufs ansehen",
+              "Zeigt, was ein mit archon__run_program gestarteter Lauf geändert hat. In den echten"
+              " Ordner übernimmt sie nur ein Mensch in Archon.",
+              {"run_id": _TEXT}, ["run_id"]),
         _tool("archon__resume_workflow_run", "Workflow-Lauf fortsetzen",
               "Setzt einen unterbrochenen Lauf fort. Wartet er auf eine Entscheidung des Menschen,"
               " bleibt er dort stehen.",

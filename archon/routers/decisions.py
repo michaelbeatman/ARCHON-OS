@@ -778,7 +778,8 @@ async def _decision_followup(typ: str, dec: dict, decision: str, proof_token: st
             return _folge_nicht("Archivierung der Boardroom-Auflösung", "kein Decision-Eintrag angelegt")
         try:
             from backend.audit_log import chained_audit_log
-            chained_audit_log.record_event(
+            await asyncio.to_thread(
+                chained_audit_log.record_event,
                 category="boardroom_hitl_resolution",
                 action="no_consensus_resolved_by_human",
                 agent_id=proof_uid or "hitl-approver",

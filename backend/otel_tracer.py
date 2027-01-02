@@ -32,7 +32,9 @@ import sys  # noqa: E402,F401
 import threading  # noqa: E402
 import time  # noqa: E402
 import uuid  # noqa: E402
-from typing import Any, Dict, List, Optional, Tuple  # noqa: E402
+from typing import Any, Callable, Dict, List, Optional, Tuple  # noqa: E402
+
+from backend.trace_ingress import TraceIngressQueue  # noqa: E402
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -82,6 +84,7 @@ class OpenTelemetryTracer:
         self._export_stats = {"success": 0, "failures": 0, "last_error": ""}
         self._record_stats = {"success": 0, "failures": 0, "sampled_out": 0, "last_error": ""}
         self._stage_failures: Dict[str, int] = {}
+        self.ingress = TraceIngressQueue(self)
         self._init_db()
 
     def note_local_trace_error(self, stage: str, exc: BaseException) -> None:
@@ -125,6 +128,17 @@ class OpenTelemetryTracer:
             self._migrate_spans_pk(conn)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_trace_task ON otel_traces(task_id);")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_spans_trace ON otel_spans(trace_id, parent_span_id);")
+            # Ablaufliste, Agenten-Verlauf und Kennzahlen (alle 15 s) lasen sonst
+            # jedes Mal die ganze Tabelle. Ausdruecke wie in den Abfragen.
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_traces_start ON otel_traces(start_time);")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_otel_traces_agent "
+                "ON otel_traces(LOWER(COALESCE(agent_id,'')), start_time);"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_otel_spans_type "
+                "ON otel_spans(LOWER(COALESCE(span_type,'')));"
+            )
             conn.commit()
 
     @staticmethod
@@ -181,6 +195,58 @@ class OpenTelemetryTracer:
         attrs = OpenTelemetryTracer._span_attributes(dict(sp))
         return str(attrs.get("archon.duplicate_of") or "")
 
+    def close_trace(self, cur: sqlite3.Cursor, trace_id: str, status: str, now_dt: datetime.datetime) -> None:
+        """Summiert die Schritte einer Trace und setzt ihren Endstand (ohne Commit)."""
+        now_iso = now_dt.isoformat()
+        span_rows = cur.execute(
+            "SELECT total_tokens, cost_usd, duration_ms, attributes_json "
+            "FROM otel_spans WHERE trace_id = ?",
+            (trace_id,),
+        ).fetchall()
+        counted = [row for row in span_rows if not self._span_duplicate_of(row)]
+        tot_tok = sum(int(row[0] or 0) for row in counted)
+        tot_cost = round(sum(float(row[1] or 0.0) for row in counted), 6)
+        span_sum_ms = sum(float(row[2] or 0.0) for row in counted)
+
+        tr_row = cur.execute(
+            "SELECT start_time FROM otel_traces WHERE trace_id = ?",
+            (trace_id,),
+        ).fetchone()
+        tot_dur = span_sum_ms
+        if tr_row and tr_row[0]:
+            try:
+                st = datetime.datetime.fromisoformat(str(tr_row[0]).replace("Z", "+00:00"))
+                if st.tzinfo is None:
+                    st = st.replace(tzinfo=datetime.timezone.utc)
+                tot_dur = max(0.0, (now_dt - st).total_seconds() * 1000.0)
+            except Exception as exc:
+                # Re-Audit D16/H4: fehlerhafte Startzeit darf nicht
+                # still durch die Span-Summe ersetzt werden.
+                self.note_local_trace_error("end_trace-duration", exc)
+                tot_dur = span_sum_ms
+
+        cur.execute("""
+            UPDATE otel_traces
+            SET status = ?, end_time = ?, total_tokens = ?, total_cost_usd = ?, duration_ms = ?
+            WHERE trace_id = ?
+        """, (status, now_iso, tot_tok, tot_cost, tot_dur, trace_id))
+
+    def write_ingress(self, write: Callable[[sqlite3.Connection], None]) -> None:
+        """Eine Transaktion fuer alle gesammelten HTTP-Klammern."""
+        with _LOCAL_LOCK:
+            conn = self._get_conn()
+            try:
+                with conn:
+                    write(conn)
+            finally:
+                conn.close()
+
+    def count_sampled_out(self) -> None:
+        self._record_stats["sampled_out"] += 1  # type: ignore[operator]
+
+    def export_finished(self, trace_id: str) -> None:
+        self._export_async(trace_id)
+
     def end_trace(self, trace_id: str, status: str = "OK", metadata_update: Optional[Dict[str, Any]] = None):
         """Schließt einen Root-Trace ab und aggregiert Spans (Wall-Clock-Dauer, F28).
 
@@ -189,42 +255,9 @@ class OpenTelemetryTracer:
         und werden weder in KPIs noch in den Export uebergenommen.
         """
         now_dt = datetime.datetime.now(datetime.timezone.utc)
-        now_iso = now_dt.isoformat()
         with _LOCAL_LOCK:
             with self._get_conn() as conn:
-                cur = conn.cursor()
-                span_rows = cur.execute(
-                    "SELECT total_tokens, cost_usd, duration_ms, attributes_json "
-                    "FROM otel_spans WHERE trace_id = ?",
-                    (trace_id,),
-                ).fetchall()
-                counted = [row for row in span_rows if not self._span_duplicate_of(row)]
-                tot_tok = sum(int(row[0] or 0) for row in counted)
-                tot_cost = round(sum(float(row[1] or 0.0) for row in counted), 6)
-                span_sum_ms = sum(float(row[2] or 0.0) for row in counted)
-
-                tr_row = cur.execute(
-                    "SELECT start_time FROM otel_traces WHERE trace_id = ?",
-                    (trace_id,),
-                ).fetchone()
-                tot_dur = span_sum_ms
-                if tr_row and tr_row[0]:
-                    try:
-                        st = datetime.datetime.fromisoformat(str(tr_row[0]).replace("Z", "+00:00"))
-                        if st.tzinfo is None:
-                            st = st.replace(tzinfo=datetime.timezone.utc)
-                        tot_dur = max(0.0, (now_dt - st).total_seconds() * 1000.0)
-                    except Exception as exc:
-                        # Re-Audit D16/H4: fehlerhafte Startzeit darf nicht
-                        # still durch die Span-Summe ersetzt werden.
-                        self.note_local_trace_error("end_trace-duration", exc)
-                        tot_dur = span_sum_ms
-
-                cur.execute("""
-                    UPDATE otel_traces
-                    SET status = ?, end_time = ?, total_tokens = ?, total_cost_usd = ?, duration_ms = ?
-                    WHERE trace_id = ?
-                """, (status, now_iso, tot_tok, tot_cost, tot_dur, trace_id))
+                self.close_trace(conn.cursor(), trace_id, status, now_dt)
                 conn.commit()
 
         # Asynchroner Export an OTLP / Langfuse (falls konfiguriert)
@@ -318,7 +351,7 @@ class OpenTelemetryTracer:
                 attrs["archon.sampled"] = True
                 attrs["archon.audit_sampling"] = "forced_1.0"
             if not sampled:
-                self._record_stats["sampled_out"] += 1  # type: ignore[operator]
+                self.count_sampled_out()
                 return ""
 
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -460,6 +493,7 @@ class OpenTelemetryTracer:
 
     def get_trace_tree(self, trace_or_task_id: str) -> Optional[Dict[str, Any]]:
         """Gibt den vollständigen Trace-Baum mit allen verschachtelten Spans zurück."""
+        self.ingress.flush()
         with self._get_conn() as conn:
             cur = conn.cursor()
             cur.execute("""
@@ -506,6 +540,7 @@ class OpenTelemetryTracer:
 
     def list_recent_traces(self, limit: int = 25) -> List[Dict[str, Any]]:
         """Listet die jüngsten Traces mit Zusammenfassungsmetriken auf."""
+        self.ingress.flush()
         with self._get_conn() as conn:
             cur = conn.cursor()
             cur.execute("""
@@ -720,6 +755,7 @@ class OpenTelemetryTracer:
                     otlp_url = otlp_ep if otlp_ep.rstrip("/").endswith("/v1/traces") else f"{otlp_ep.rstrip('/')}/v1/traces"
                     # Core-Hardening P0-3: Kein externer Telemetrie-Abfluss bei aktivem Zero-Egress
                     from urllib.parse import urlparse as _up
+
                     from backend.privacy_router import get_privacy_config as _gpc
                     _otlp_host = (_up(otlp_url).hostname or "").strip().lower()
                     if bool(_gpc().get("zero_egress_strict")) and _otlp_host not in ("127.0.0.1", "localhost", "::1", "host.docker.internal"):
@@ -780,6 +816,7 @@ class OpenTelemetryTracer:
                     batch[0]["body"]["metadata"]["traceparent"] = hop["traceparent"]
                     lf_url = f"{lf_host.rstrip('/')}/api/public/ingestion"
                     from urllib.parse import urlparse as _up_lf
+
                     from backend.privacy_router import get_privacy_config as _gpc_lf
                     _lf_hostname = (_up_lf(lf_url).hostname or "").strip().lower()
                     if bool(_gpc_lf().get("zero_egress_strict")) and _lf_hostname not in ("127.0.0.1", "localhost", "::1", "host.docker.internal"):

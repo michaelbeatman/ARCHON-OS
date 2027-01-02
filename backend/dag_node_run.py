@@ -19,6 +19,7 @@ from backend.dag_validation import (
     gate_ancestors_for_node,
 )
 from backend.node_plugin_params import node_plugin_requires_hitl
+from backend.runtime_hooks import resolve_hook
 
 logger = logging.getLogger("archon.workflow_dag")
 
@@ -60,6 +61,7 @@ def _build_node_call(
     """Löst Freigabepflicht und Ausführungskontext eines Nodes auf."""
     ntype = str(node.get("type") or "agent").lower()
     requires_gate = ntype == "gate" or bool(node.get("require_hitl")) or node_plugin_requires_hitl(ntype, node)
+    requires_gate = requires_gate or resolve_hook("backend.workflow_node_plugins", "custom_node_plugin_requires_hitl")(ntype)
     # N02-F03: ein privilegiertes Tool braucht die Freigabe EINES
     # Gate-Vorfahren. Ein Gate bloss „irgendwo“ im Plan reicht nicht.
     tool_name = str(node.get("tool") or node.get("plugin_id") or "")

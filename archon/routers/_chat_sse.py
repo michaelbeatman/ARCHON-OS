@@ -63,7 +63,9 @@ async def _guard_chat_input(
         # I3/H2: Actor und IP NUR aus dem verifizierten Ingress-Request,
         # niemals aus dem gepruften Body (session_id ist nur die source_id).
         _client_ip = str(getattr(getattr(request, "client", None), "host", "") or "")
-        san = sanitize_external_input(
+        # Der Klassifikator fragt ein Sprachmodell und darf den Event-Loop nicht anhalten.
+        san = await asyncio.to_thread(
+            sanitize_external_input,
             user_msg,
             source_id=session_id,
             source_type="chat",

@@ -14,11 +14,12 @@ Vereint:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from backend.delegation_isolation import mark_session_tainted_on_tool_read
 
@@ -507,6 +508,14 @@ def _guard_result_verdict(
         # angewendet — begrenzt auf die primaeren Ergebnisfelder, damit
         # "keine Treffer" und leere Datensatz-Felder nicht zu Fake-Fehlern
         # werden (siehe `_is_empty_relevant_leaf`).
+        from backend.tool_result_bundles import check_short_texts
+
+        def _check(value: str) -> Tuple[str, Optional[str]]:
+            return _firewall_text(tool_name, value, actor=actor, client_ip=client_ip)
+
+        # Kurze Felder teilen sich eine Modellanfrage, lange werden einzeln geprueft.
+        checked = check_short_texts(guarded, _check)
+
         def _walk(v: Any, depth: int = 0, path: str = "result") -> Any:
             nonlocal seen
             if depth > 6 or seen > 200:
@@ -514,7 +523,7 @@ def _guard_result_verdict(
                 # anderen Strukturen werden ersetzt — nie ungefiltert in den
                 # LLM-Kontext.
                 if isinstance(v, str) and v:
-                    text, code = _firewall_text(tool_name, v, actor=actor, client_ip=client_ip)
+                    text, code = checked.get(v) or _check(v)
                     if code:
                         guard_errors.append(code)
                     return text
@@ -527,7 +536,7 @@ def _guard_result_verdict(
                         guard_errors.append("EMPTY_TOOL_RESULT_FIELD")
                     return v
                 seen += 1
-                text, code = _firewall_text(tool_name, v, actor=actor, client_ip=client_ip)
+                text, code = checked.get(v) or _check(v)
                 if code:
                     guard_errors.append(code)
                 return text
@@ -794,7 +803,8 @@ async def execute_agent_tool(
             if tool_name == "visual_web_browse":
                 from backend.visual_web_agent import visual_web_agent
 
-                res = visual_web_agent.browse_and_capture(
+                res = await asyncio.to_thread(
+                    visual_web_agent.browse_and_capture,
                     task_id=str(call_args.get("task_id") or flightlog_run_id or session_id),
                     target_url=str(call_args.get("target_url") or call_args.get("url") or ""),
                     actions=call_args.get("actions"),
@@ -810,12 +820,13 @@ async def execute_agent_tool(
             else:
                 from backend.vision_pipeline import analyze_image_file
 
-                res = analyze_image_file(
+                res = await asyncio.to_thread(
+                    analyze_image_file,
                     image_path=str(call_args.get("image_path") or call_args.get("path") or ""),
                     focus_prompt=str(call_args.get("focus_prompt") or call_args.get("prompt") or ""),
                 )
             record_tool_read_side_effect(session_id, tool_name)
-            verdict = guard_result(tool_name, res, with_status=True)
+            verdict = await asyncio.to_thread(guard_result, tool_name, res, with_status=True)
             guarded = verdict.get("result")
             if str(verdict.get("status") or "").lower() == "error":
                 code = str(verdict.get("error_code") or "TOOL_OUTPUT_SANITIZATION_ERROR")
@@ -861,7 +872,7 @@ async def execute_agent_tool(
                     {"agent_id": agent_id, "session_id": session_id, "source": "plugin"},
                 )
             # D12/H-12-1: Firewall-Urteil unveraendert durchreichen und pruefen.
-            verdict = guard_result(tool_name, res, with_status=True)
+            verdict = await asyncio.to_thread(guard_result, tool_name, res, with_status=True)
             guarded = verdict.get("result")
             if str(verdict.get("status") or "").lower() == "error":
                 code = str(verdict.get("error_code") or "TOOL_OUTPUT_SANITIZATION_ERROR")
@@ -884,7 +895,7 @@ async def execute_agent_tool(
     # 2. Danach ArchonMcpServer
     try:
         from scripts.archon_mcp_server import ArchonMcpServer
-        res = ArchonMcpServer().execute_tool(tool_name, call_args)
+        res = await asyncio.to_thread(ArchonMcpServer().execute_tool, tool_name, call_args)
         if isinstance(res, dict) and str(res.get("status") or "").lower() in _ERROR_STATUSES:
             return _finalize("error", {
                 "status": "error",
@@ -907,7 +918,7 @@ async def execute_agent_tool(
         except Exception as hook_exc:
             logger.warning("[ToolRuntime] apply_after_tool_execute (mcp) fehlgeschlagen: %s", hook_exc)
         # D12/H-12-1: auch im MCP-Pfad das Firewall-Urteil pruefen.
-        verdict = guard_result(tool_name, res, with_status=True)
+        verdict = await asyncio.to_thread(guard_result, tool_name, res, with_status=True)
         guarded = verdict.get("result")
         if str(verdict.get("status") or "").lower() == "error":
             code = str(verdict.get("error_code") or "TOOL_OUTPUT_SANITIZATION_ERROR")

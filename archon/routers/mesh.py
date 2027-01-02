@@ -1,6 +1,7 @@
 """Router fuer Event-Mesh, Concurrency, Vision, RAG, Handoff, Consensus & War-Room."""
 from __future__ import annotations
 
+import asyncio
 import datetime
 import hashlib
 import hmac
@@ -308,7 +309,8 @@ async def api_ingest_inbound_event(request: Request, channel: str):
         k: str(payload.get(k) or request.headers.get(k, "") or "")
         for k in ("trace_id", "span_id", "traceparent", "tracestate")
     }
-    return event_mesh.ingest_inbound_event(
+    return await asyncio.to_thread(
+        event_mesh.ingest_inbound_event,
         channel=str(channel),
         event_type=event_type,
         payload=payload,

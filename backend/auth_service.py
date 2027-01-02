@@ -9,6 +9,7 @@ import datetime
 import hashlib
 import hmac
 import html
+import json
 import logging
 import os
 import re
@@ -17,7 +18,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -151,6 +152,40 @@ def _get_db() -> sqlite3.Connection:
     return conn
 
 
+_SETTINGS_CACHE: Dict[str, Tuple[Tuple[int, int, int], Any]] = {}
+
+
+def _load_settings_cached(path: str) -> Any:
+    """settings.json nur neu einlesen, wenn die Datei sich geaendert hat.
+
+    Jede Anfrage fragt mehrfach, ob die Anmeldung aktiv ist. Fehler werden nie
+    gemerkt, der Aufrufer bleibt dann bei aktiver Anmeldung.
+    """
+    st = os.stat(path)
+    signature = (st.st_mtime_ns, st.st_size, st.st_ino)
+    cached = _SETTINGS_CACHE.get(path)
+    if cached and cached[0] == signature:
+        return cached[1]
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    _SETTINGS_CACHE[path] = (signature, data)
+    return data
+
+
+_LAST_SEEN_INTERVAL_S = 60.0
+
+
+def _last_seen_is_stale(value: Any, now: datetime.datetime) -> bool:
+    """True, wenn last_seen_at fehlt, unlesbar ist oder aelter als eine Minute."""
+    try:
+        last = datetime.datetime.fromisoformat(str(value))
+    except ValueError:
+        return True
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=datetime.timezone.utc)
+    return not 0 <= (now - last).total_seconds() < _LAST_SEEN_INTERVAL_S
+
+
 # D09-M3: echtes Optional statt implizitem Optional per type:ignore.
 _PasswordHash = tuple[str, str]  # (stored_hash, salt)
 
@@ -278,13 +313,11 @@ class AuthService:
             os.path.join(os.getcwd(), "agent_workspace", "settings.json"),
             os.path.join(os.getcwd(), "settings.json")
         ]
-        import json
         for p in possible_paths:
             if not os.path.exists(p):
                 continue
             try:
-                with open(p, "r", encoding="utf-8") as f:
-                    s = json.load(f)
+                s = _load_settings_cached(p)
             except Exception as err:  # noqa: BLE001 - Fail-closed ist die Absicht
                 logger.error(f"[Auth] {p} nicht lesbar ({err}) — Auth bleibt aktiv.")
                 return True
@@ -585,8 +618,10 @@ class AuthService:
                     logger.error(f"verify_session: ungueltiges last_seen_at-Format, Session bleibt aktiv: {exc}")
 
             try:
-                cur.execute("UPDATE user_sessions SET last_seen_at = ? WHERE token = ?", (now, row["stored_token"]))
-                conn.commit()
+                # Hoechstens einmal je Minute: die Leerlauf-Grenze zaehlt in Stunden.
+                if _last_seen_is_stale(row["last_seen_at"], now_dt):
+                    cur.execute("UPDATE user_sessions SET last_seen_at = ? WHERE token = ?", (now, row["stored_token"]))
+                    conn.commit()
             except Exception as exc:
                 logger.error(f"verify_session: last_seen_at-Update fehlgeschlagen (Session-Verlauf wird nicht verlaengert): {exc}")
 

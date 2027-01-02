@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { useLiveReload } from "@/lib/live";
 import {
   OPS_CHECKPOINTS_API,
   WF_DAG_RUNS_API,
@@ -41,7 +42,6 @@ import { toWfError, type WfError } from "./errors";
 
 const RUN_LIMIT = 50;
 const RUN_LIMIT_MAX = 200;
-const POLL_MS = 10_000;
 
 export interface ResumeOutcome {
   kind: "run" | "suspended" | "checkpoint";
@@ -213,15 +213,11 @@ export function useWorkflowRuns(visible = true) {
     wasVisible.current = visible;
   }, [visible, loadRuns]);
   const someRunning = runs.some((r) => ["running", "pending"].includes((r.status ?? "").toLowerCase()));
-  useEffect(() => {
-    if (!visible) return;
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      void loadRuns();
-      if (detailId && someRunning) void loadDetail(detailId);
-    }, POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [visible, someRunning, detailId, loadRuns, loadDetail]);
+  useLiveReload(
+    () => Promise.all([loadRuns(), detailId && someRunning ? loadDetail(detailId) : undefined]),
+    ["workflows"],
+    { enabled: visible },
+  );
 
   const closeDetail = useCallback(() => {
     detailTicket.current += 1;
@@ -283,8 +279,7 @@ export function useWorkflowRuns(visible = true) {
 
   /**
    * `checkpoints/{id}/resume`. The handler only flips the checkpoint row to
-   * `resumed` — no consumer picks that up, so the UI labels it as a flag, not
-   * as an executed resume.
+   * `resumed`. The caller has to resume the run itself afterwards.
    */
   const resumeCheckpoint = useCallback(
     async (checkpointId: string) => {
@@ -299,8 +294,7 @@ export function useWorkflowRuns(visible = true) {
           kind: "checkpoint",
           status: res.status ?? "success",
           progressed: true,
-          message:
-            "Zwischenstand freigegeben. Der Lauf selbst geht erst mit „Weiter“ weiter.",
+          message: "Zwischenstand vermerkt.",
         });
         await loadCheckpoints();
       } catch (err) {

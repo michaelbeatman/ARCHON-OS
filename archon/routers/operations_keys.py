@@ -56,8 +56,41 @@ class ApiKeyCreateRequest(BaseModel):
     scopes: List[str] = Field(default_factory=lambda: ["read_only"])
     rate_limit_rpm: int = Field(default=60, ge=0, le=100_000)
     rate_limit_rpd: int = Field(default=5000, ge=0, le=10_000_000)
+    expires_days: int = Field(default=0, ge=0, le=3650)
+
+class McpAccessRequest(BaseModel):
+    enabled: bool
+
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)])
+
+
+@router.get("/mcp-access")
+def api_get_mcp_access(request: Request):
+    """Ob die MCP-Schnittstelle eingeschaltet ist."""
+    require_admin_or_503(request)
+    from backend import mcp_switch
+
+    return {"status": "success", **mcp_switch.status()}
+
+
+@router.post("/mcp-access")
+def api_set_mcp_access(request: Request, req: McpAccessRequest):
+    """Schaltet die MCP-Schnittstelle an oder ab (nur angemeldete Admins)."""
+    require_admin_or_503(request)
+    actor = require_session_actor(request)
+    from backend import mcp_switch
+    from backend.audit_log import chained_audit_log
+
+    result = mcp_switch.set_mcp_enabled(req.enabled, actor)
+    try:
+        chained_audit_log.record_event(
+            category="api_keys", action="mcp_access_changed", agent_id=actor,
+            payload={"enabled": req.enabled},
+        )
+    except Exception:
+        logger.exception("Audit-Eintrag zum MCP-Schalter fehlgeschlagen")
+    return {"status": "success", **result}
 
 
 @router.get("/keys")
@@ -95,6 +128,7 @@ def api_create_key(request: Request, req: ApiKeyCreateRequest):
             rate_limit_rpd=rate_limit_rpd,
             created_by=created_by,
             tenant_id=_verified_tenant_id(),
+            expires_days=req.expires_days,
         )
         return {"status": "success", "result": res}
     except AuditWriteFailedError as exc:

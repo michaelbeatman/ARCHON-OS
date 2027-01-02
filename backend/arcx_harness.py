@@ -114,6 +114,9 @@ class HarnessDriver:
         """Laeuft die Anmeldung ueber ein Abo? Ohne Anmeldung ``HarnessError``."""
         return False
 
+    def explain_failure(self, detail: str) -> None:
+        """Darf eine Fehlermeldung des Programms durch einen klareren ``HarnessError`` ersetzen."""
+
     def finish(self, usage: HarnessUsage) -> None:
         """Nach dem Ende, auch nach einem Abbruch: letzten Verbrauch lesen und aufraeumen."""
 
@@ -420,6 +423,7 @@ async def _drive(
         await proc.wait()
     if code != 0 or usage.error:
         detail = (usage.error or stderr[-600:] or f"Exit-Code {code}")
+        driver.explain_failure(detail)
         raise HarnessError(usage.error_code, f"{driver.program} meldet einen Fehler: {detail}")
 
 

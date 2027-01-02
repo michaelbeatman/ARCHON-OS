@@ -12,6 +12,8 @@ import os
 import sqlite3
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from backend.runtime_hooks import resolve_hook
+
 
 def _dag_persistence_mod() -> Any:
     """Lazy-Import ohne statische Kante workflow_gate_context -> dag_persistence."""
@@ -199,6 +201,14 @@ def is_price_gate(ref_id: str) -> bool:
     return any(f.get("label") == "Preisvergleich" for f in load_workflow_gate_context(ref_id)["facts"])
 
 
+def _add_custom_block(base: Dict[str, Any], dag: Dict[str, Any], upstream: Dict[str, Any]) -> None:
+    """Eigener Baustein: Ziel und Werte, damit die Freigabe zeigt, was gleich passiert."""
+    node = next((n for n in dag.get("nodes") or [] if isinstance(n, dict) and str(n.get("id")) == base["node_id"]), None)
+    ntype = str((node or {}).get("type") or "")
+    if node and resolve_hook("backend.workflow_node_plugins", "custom_node_plugin_requires_hitl")(ntype):
+        base["custom_block"] = resolve_hook("backend.workflow_node_plugins", "describe_custom_node_plugin_run")(node, upstream)
+
+
 def _add_harness_order(base: Dict[str, Any], dag: Dict[str, Any], upstream: Dict[str, Any]) -> None:
     """Startet der Schritt ein Agenten-Programm, steht hier vollstaendig, was freigegeben wird."""
     from backend.node_plugin_params import harness_order, order_facts
@@ -383,6 +393,7 @@ def load_workflow_gate_context(
             upstream_out[dep_id] = {"content": str(parsed_out)}
 
     _add_harness_order(base, dag, upstream_out)
+    _add_custom_block(base, dag, upstream_out)
     base["upstream"] = upstream_out
     base["missing_upstream"] = missing
     if missing:

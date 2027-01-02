@@ -68,6 +68,9 @@ from backend.operations_enrichment import (
     _parse_kanban_ts as _parse_kanban_ts,
 )
 from backend.operations_enrichment import (
+    _sync_many_to_memory_bridge as _sync_many_to_memory_bridge,
+)
+from backend.operations_enrichment import (
     _sync_to_memory_bridge as _sync_to_memory_bridge,
 )
 from backend.operations_enrichment import (
@@ -502,6 +505,11 @@ def _get_kanban_connection(company_id: Optional[str] = None, maintenance: bool =
             if "created_at" not in tl_cols:
                 conn.execute("ALTER TABLE task_links ADD COLUMN created_at TEXT")
             conn.commit()
+            # Das Board zaehlt je Karte Kommentare und uebergeordnete Karten. Erst nach
+            # der Migration: aeltere Tabellen duerfen sie nicht aufhalten.
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_task_comments_task ON task_comments(task_id)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_task_links_child ON task_links(child_id)")
+            conn.commit()
         except Exception as exc:
             print(f"[OperationsAPI] WARNUNG (MEDIUM) _get_kanban_connection: Exception im Fehler-/Fallback-Pfad: {exc}", file=sys.stderr)
         _KANBAN_JOURNAL_INIT = True
@@ -687,7 +695,7 @@ def _build_bulk_deps() -> _BulkActionDeps:
     return _BulkActionDeps(
         get_kanban_connection=_get_kanban_connection,
         load_kanban_meta=_load_kanban_meta,
-        sync_to_memory_bridge=_sync_to_memory_bridge,
+        sync_many_to_memory_bridge=_sync_many_to_memory_bridge,
         valid_kanban_statuses=VALID_KANBAN_STATUSES,
     )
 

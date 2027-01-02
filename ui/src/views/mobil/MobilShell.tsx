@@ -35,6 +35,7 @@ import {
   type MobilRunningItem,
   type MobilWaitingItem,
 } from "@/lib/mobil/aktionen";
+import { useLiveReload } from "@/lib/live";
 import { readAndClearSharedPayload, type SharedHandoffPayload } from "@/lib/mobil/shareHandoff";
 import { BelegScreen } from "./BelegScreen";
 import { FreigabeScreen } from "./FreigabeScreen";
@@ -300,11 +301,8 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
   useEffect(() => {
     if (authState === "checking") return;
     void refresh();
-    const iv = window.setInterval(() => {
-      if (!document.hidden) void refresh();
-    }, 15_000);
-    return () => window.clearInterval(iv);
   }, [authState, refresh]);
+  useLiveReload(refresh, ["approvals", "kanban"], { enabled: authState === "authenticated" });
 
   // Deep-Link ?task=<id> aus Push-Meldungen einmalig oeffnen
   useEffect(() => {

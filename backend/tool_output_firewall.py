@@ -424,12 +424,13 @@ async def run_batch_tool_calls(
         try:
             res = await tool_executor(tname, args)
             guarded = (
-                guard_tool_output_for_context(
+                await asyncio.to_thread(
+                    guard_tool_output_for_context,
                     tname, res, scheduling_class=scheduling_class,
                     max_chars=max_chars_per_result,
                 )
                 if scheduling_class
-                else guard_tool_output(tname, res, max_chars=max_chars_per_result)
+                else await asyncio.to_thread(guard_tool_output, tname, res, max_chars=max_chars_per_result)
             )
             # D01/MED: den Status aus dem Guard durchreichen — ein leeres Tool-
             # Ergebnis darf nicht durch "ok" zu einem Erfolg umgewertet werden.

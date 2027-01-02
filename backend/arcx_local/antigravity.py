@@ -2,10 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import hmac
 import json
-import time
 import urllib.error
 import urllib.request
 from typing import Any, Dict, Mapping
@@ -15,16 +12,14 @@ from backend.arcx_local import guarded
 
 
 def _post(payload: Mapping[str, Any], timeout: float) -> Dict[str, Any]:
-    from backend.host_updater_client import _updater_secret, _updater_url
+    from backend.host_updater_client import _signed_headers, _updater_secret, _updater_url
 
     secret = _updater_secret()
     if not secret:
         raise ConnectorError("SETUP_MISSING", "Der Host-Updater ist nicht eingerichtet (ARCHON_HOST_UPDATER_SECRET).")
     body = json.dumps(payload).encode("utf-8")
-    stamp = str(int(time.time()))
-    signature = hmac.new(secret.encode("utf-8"), f"{stamp}.".encode("utf-8") + body, hashlib.sha256).hexdigest()
-    request = urllib.request.Request(f"{_updater_url()}/antigravity", data=body, method="POST", headers={
-        "Content-Type": "application/json", "X-Archon-Timestamp": stamp, "X-Archon-Signature": signature})
+    headers = {"Content-Type": "application/json", **_signed_headers(secret, "POST", "/antigravity", body)}
+    request = urllib.request.Request(f"{_updater_url()}/antigravity", data=body, method="POST", headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - Adresse aus der Installation
             return dict(json.load(response))
@@ -48,6 +43,17 @@ async def _run(inputs: Mapping[str, Any], settings: Mapping[str, Any], node: Map
     prompt = str(inputs.get("prompt") or "").strip()
     if not prompt:
         raise ConnectorError("INPUT_INVALID", "prompt fehlt.")
+    # WP-3 H-06: Budget-Pruefung vor Ausfuehrung des Host-CLI-Laufs (fail-closed bei erschoepftem Budget).
+    try:
+        from backend.daily_budget import exhausted_message
+
+        budget_msg = exhausted_message()
+        if budget_msg:
+            raise ConnectorError("BUDGET_EXCEEDED", budget_msg)
+    except ConnectorError:
+        raise
+    except Exception:
+        pass
     model = str(inputs.get("model") or settings.get("default_model") or "").strip()
     return await asyncio.to_thread(_post, {"prompt": prompt, "model": model}, max(30.0, float(node.get("timeout_sec") or 600) - 5))
 

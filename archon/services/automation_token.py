@@ -63,7 +63,11 @@ def check(request: Request) -> Optional[bool]:
     """None: kein n8n-Schluessel. Sonst, ob dieser Aufruf erlaubt ist, nie mit Mandantenwechsel."""
     if not is_automation_token(request.headers.get("x-archon-service-token", "")):
         return None
-    if (request.method, request.url.path) not in ALLOWED or request.headers.get("x-tenant-id"):
+    if (
+        (request.method, request.url.path) not in ALLOWED
+        or request.headers.get("x-tenant-id")
+        or request.headers.get("x-company-id")
+    ):
         return False
     request.state.user = principal()
     return True

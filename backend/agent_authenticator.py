@@ -149,8 +149,10 @@ def get_authenticator_policy(settings_path: Optional[str] = None) -> Dict[str, A
                 extras = raw.get("extra_categories")
                 if isinstance(extras, list):
                     policy["extra_categories"] = sorted({str(x).strip().lower() for x in extras if str(x).strip()})
-        except Exception:
-            pass
+        except Exception as exc:
+            # WP-3 M-04: Fail-closed bei korrupter/unlesbarer settings.json (nie still auf schwaechere Stufe).
+            logger.error("[AgentAuthenticator] settings.json unlesbar — falle fail-closed auf 'strict' zurueck: %s", exc)
+            policy["profile"] = "strict"
     meta = PROTECTION_PROFILES[policy["profile"]]
     return {
         **policy,

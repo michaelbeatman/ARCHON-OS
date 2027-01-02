@@ -26,20 +26,37 @@ def _b64u(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
-def _registration_auth_data(rp_id: str, *, flags: int = 0x05,
-                            sign_count: int = 0, aaguid: bytes = b"\x00" * 16) -> bytes:
-    """32 Byte rpIdHash + Flags(UP|UV) + 4 Byte Counter + 16 Byte AAGUID = 53 Byte.
-
-    Seit der Haertung ist authenticatorData bei der Registrierung zwingend und
-    muss mindestens 53 Byte enthalten — alte Fixtures ohne authData sind nicht
-    mehr gueltig.
-    """
+def _cose_ec2(private_key: ec.EllipticCurvePrivateKey) -> bytes:
+    nums = private_key.public_key().public_numbers()
     return (
+        _cbor_head(5, 5)
+        + _cbor_head(0, 1) + _cbor_head(0, 2)
+        + _cbor_head(0, 3) + _cbor_head(1, 6)
+        + _cbor_head(1, 0) + _cbor_head(0, 1)
+        + _cbor_head(1, 1) + _cbor_bytes(nums.x.to_bytes(32, "big"))
+        + _cbor_head(1, 2) + _cbor_bytes(nums.y.to_bytes(32, "big"))
+    )
+
+
+def _registration_auth_data(
+    rp_id: str,
+    *,
+    flags: int = 0x45,
+    sign_count: int = 0,
+    aaguid: bytes = b"\x00" * 16,
+    credential_id: bytes = b"cred-1",
+    private_key: ec.EllipticCurvePrivateKey | None = None,
+) -> bytes:
+    """WebAuthn-konformes authenticatorData inkl. attestedCredentialData (K-01)."""
+    base = (
         hashlib.sha256(rp_id.encode("utf-8")).digest()
         + bytes([flags])
         + int(sign_count).to_bytes(4, "big")
         + aaguid
     )
+    if private_key is None:
+        return base
+    return base + len(credential_id).to_bytes(2, "big") + credential_id + _cose_ec2(private_key)
 
 
 def _cbor_head(major: int, size: int) -> bytes:
@@ -114,7 +131,7 @@ def test_passkey_hitl_requires_uv_for_payments_and_mints_single_use_token(tmp_pa
         "challenge": reg_opts["challenge"],
         "origin": "http://localhost:8420",
     }).encode("utf-8")
-    reg_auth = _registration_auth_data("localhost")
+    reg_auth = _registration_auth_data("localhost", credential_id=b"cred-1", private_key=priv)
     pk.verify_and_store_registration(
         user_id="u1",
         credential_id="cred-1",
@@ -228,8 +245,9 @@ def test_hitl_proof_action_and_resource_binding_fail_closed():
 def test_showroom_run_code_blocks_host_execution_fail_closed(monkeypatch):
     from fastapi import HTTPException
     from starlette.requests import Request
-    import views_core
+
     import backend.ephemeral_sandbox as es
+    import views_core
 
     monkeypatch.setattr(views_core, "require_admin_or_503", lambda req: None)
     monkeypatch.setattr(
@@ -396,7 +414,7 @@ def test_fan_in_blocks_parent_when_sibling_fails(tmp_path):
             {"id": "sub-2", "parent_project_id": "proj-1", "status": "failed"},
         ]
     }
-    saved = {}
+    saved: dict = {}
     cascade_called = []
 
     def _load():
@@ -459,9 +477,10 @@ def test_agent_aliases_map_workflow_roles_to_real_profiles():
 
 def test_passkey_hardening_system_category_uv_and_authdata(tmp_path, monkeypatch):
     import base64
-    import hashlib
+
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ec
+
     import backend.passkey_hitl as pk
 
     monkeypatch.setattr(pk, "PASSKEY_FILE", str(tmp_path / "passkey.json"))
@@ -520,8 +539,8 @@ def test_passkey_hardening_system_category_uv_and_authdata(tmp_path, monkeypatch
             ),
         )
 
-    # Korrektes rpIdHash + UP|UV (0x05) + AAGUID -> akzeptiert.
-    good_auth = _registration_auth_data("localhost", flags=0x05)
+    # Korrektes rpIdHash + UP|UV|AT (0x45) + AAGUID + attestedCredentialData -> akzeptiert.
+    good_auth = _registration_auth_data("localhost", flags=0x45, credential_id=b"cred_1", private_key=priv)
     good_raw, good_b64 = _client_data()
     cfg = pk.verify_and_store_registration(
         user_id="u_hard",
@@ -553,6 +572,7 @@ def test_passkey_hardening_system_category_uv_and_authdata(tmp_path, monkeypatch
 
 def test_approval_policy_hmac_mixed_chain_and_fail_closed(tmp_path, monkeypatch):
     import sqlite3
+
     import backend.approval_policy_engine as ape
     import backend.audit_log as al
 

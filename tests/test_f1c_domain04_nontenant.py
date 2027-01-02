@@ -9,18 +9,20 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import datetime
 import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID, ObjectIdentifier
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from fastapi.responses import JSONResponse
-
+from fastapi.testclient import TestClient
 
 AAGUID = bytes.fromhex("11223344556677889900112233445566")
 RP_ID = "localhost"
@@ -88,12 +90,51 @@ def _attestation_object(auth_data: bytes, sig: bytes, *, tamper_auth_data: bool 
     })
 
 
+def _make_hw_attestation_ca_and_leaf(aaguid: bytes = AAGUID):
+    now = datetime.datetime.now(datetime.timezone.utc)
+    ca_key = ec.generate_private_key(ec.SECP256R1())
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "F1C Test FIDO CA")])
+    ca_cert = (
+        x509.CertificateBuilder()
+        .subject_name(ca_name)
+        .issuer_name(ca_name)
+        .public_key(ca_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(days=1))
+        .not_valid_after(now + datetime.timedelta(days=30))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(ca_key, hashes.SHA256())
+    )
+    leaf_key = ec.generate_private_key(ec.SECP256R1())
+    leaf_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "F1C Test Hardware Key")])
+    oid = ObjectIdentifier("1.3.6.1.4.1.45724.1.1.4")
+    leaf_cert = (
+        x509.CertificateBuilder()
+        .subject_name(leaf_name)
+        .issuer_name(ca_name)
+        .public_key(leaf_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(hours=1))
+        .not_valid_after(now + datetime.timedelta(days=10))
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(x509.UnrecognizedExtension(oid, bytes([0x04, len(aaguid)]) + aaguid), critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+    return ca_cert, leaf_cert, leaf_key
+
+
 def _register(tmp_path: Path, monkeypatch, user_id: str = "u_f1c"):
     import backend.passkey_hitl as pk
 
     monkeypatch.setattr(pk, "PASSKEY_FILE", str(tmp_path / "passkeys.json"))
     monkeypatch.setattr(pk, "CONFIG_DIR", str(tmp_path))
     monkeypatch.setenv("ARCHON_PASSKEY_AAGUID_ALLOWLIST", AAGUID.hex())
+
+    ca_cert, leaf_cert, leaf_key = _make_hw_attestation_ca_and_leaf(AAGUID)
+    monkeypatch.setenv(
+        "ARCHON_PASSKEY_ATTESTATION_CA_PEM",
+        ca_cert.public_bytes(serialization.Encoding.PEM).decode("ascii"),
+    )
 
     priv = ec.generate_private_key(ec.SECP256R1())
     spki = priv.public_key().public_bytes(
@@ -105,7 +146,12 @@ def _register(tmp_path: Path, monkeypatch, user_id: str = "u_f1c"):
     client_raw = json.dumps({
         "type": "webauthn.create", "challenge": opts["challenge"], "origin": ORIGIN,
     }).encode("utf-8")
-    sig = priv.sign(auth_data + hashlib.sha256(client_raw).digest(), ec.ECDSA(hashes.SHA256()))
+    sig = leaf_key.sign(auth_data + hashlib.sha256(client_raw).digest(), ec.ECDSA(hashes.SHA256()))
+    att_obj = _cbor({
+        "fmt": "packed",
+        "attStmt": {"alg": -7, "sig": sig, "x5c": [leaf_cert.public_bytes(serialization.Encoding.DER)]},
+        "authData": auth_data,
+    })
     pk.verify_and_store_registration(
         user_id=user_id,
         credential_id=credential_id.decode("ascii"),
@@ -114,7 +160,7 @@ def _register(tmp_path: Path, monkeypatch, user_id: str = "u_f1c"):
         alg=-7,
         expected_origin=ORIGIN,
         authenticator_data_b64=_b64u(auth_data),
-        attestation_object_b64=_b64u(_attestation_object(auth_data, sig)),
+        attestation_object_b64=_b64u(att_obj),
     )
     pk.update_user_passkey_config(user_id, enabled=True, scope="all")
     return priv, credential_id.decode("ascii")
@@ -240,7 +286,8 @@ def test_manipulated_attestation_is_rejected(tmp_path: Path, monkeypatch) -> Non
         "type": "webauthn.create", "challenge": opts["challenge"], "origin": ORIGIN,
     }).encode("utf-8")
     sig = priv.sign(auth_data + hashlib.sha256(client_raw).digest(), ec.ECDSA(hashes.SHA256()))
-    common = dict(
+    # Positivkontrolle: echtes packed-Self-Attestation-Statement wird akzeptiert.
+    pk.verify_and_store_registration(
         user_id="u_att",
         credential_id=credential_id.decode("ascii"),
         client_data_b64=_b64u(client_raw),
@@ -248,11 +295,7 @@ def test_manipulated_attestation_is_rejected(tmp_path: Path, monkeypatch) -> Non
         alg=-7,
         expected_origin=ORIGIN,
         authenticator_data_b64=_b64u(auth_data),
-    )
-
-    # Positivkontrolle: echtes packed-Self-Attestation-Statement wird akzeptiert.
-    pk.verify_and_store_registration(
-        **common, attestation_object_b64=_b64u(_attestation_object(auth_data, sig))
+        attestation_object_b64=_b64u(_attestation_object(auth_data, sig)),
     )
 
     # Negativ 1: manipulierte Signatur bei sonst identischer Attestation.
@@ -262,7 +305,6 @@ def test_manipulated_attestation_is_rejected(tmp_path: Path, monkeypatch) -> Non
     client2 = json.dumps({
         "type": "webauthn.create", "challenge": opts2["challenge"], "origin": ORIGIN,
     }).encode("utf-8")
-    sig2 = priv.sign(auth_data + hashlib.sha256(client2).digest(), ec.ECDSA(hashes.SHA256()))
     with pytest.raises(ValueError, match="Attestation"):
         pk.verify_and_store_registration(
             user_id="u_att_forged",
@@ -310,7 +352,7 @@ def test_api_key_from_tenant_a_does_not_validate_in_tenant_b(tmp_path: Path, mon
         key_a, required_scope="read_only", expected_tenant="tenant-a"
     )
     assert ok_a is True, err_a
-    assert info_a["tenant_id"] == "tenant-a", info_a
+    assert info_a is not None and info_a["tenant_id"] == "tenant-a", info_a
 
     ok_b, _, err_b = mgr.validate_and_consume(
         key_a, required_scope="read_only", expected_tenant="tenant-b"

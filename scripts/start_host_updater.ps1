@@ -33,7 +33,7 @@ if (-not $py) {
 }
 
 if (-not $env:ARCHON_HOST_UPDATER_BIND) {
-    $env:ARCHON_HOST_UPDATER_BIND = "0.0.0.0"
+    $env:ARCHON_HOST_UPDATER_BIND = "127.0.0.1"
 }
 Write-Host "[Host-Updater] Nutze Python: $py (Bind: $env:ARCHON_HOST_UPDATER_BIND)"
 & $py (Join-Path $PSScriptRoot "host_updater_daemon.py")

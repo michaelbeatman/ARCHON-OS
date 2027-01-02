@@ -120,7 +120,20 @@ class ReverseProxy:
     # ---------------- intern ----------------
 
     def _build_target(self, host: str, path: str, query: str) -> str:
-        url = f"http://{host}/{path.lstrip('/')}"
+        import posixpath
+        from urllib.parse import unquote
+
+        raw_path = str(path or "")
+        decoded = unquote(raw_path)
+        if "\x00" in decoded or "\r" in decoded or "\n" in decoded or "\\" in decoded:
+            raise ValueError("Ungueltiger Proxy-Zielpfad (Steuerzeichen/Backslash).")
+        if ".." in decoded.split("/"):
+            raise ValueError("Path-Traversal ('..') im Proxy-Zielpfad blockiert.")
+        normalized = posixpath.normpath("/" + raw_path.lstrip("/"))
+        if raw_path.endswith("/") and not normalized.endswith("/"):
+            normalized += "/"
+        clean_path = normalized.lstrip("/")
+        url = f"http://{host}/{clean_path}"
         if query:
             url += f"?{query}"
         return url

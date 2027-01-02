@@ -95,7 +95,24 @@ def _register_passkey(pk_mod, *, user_id: str, credential_id: str) -> ec.Ellipti
         "challenge": opts["challenge"],
         "origin": LOCAL_ORIGIN,
     }).encode("utf-8")
-    auth_data = hashlib.sha256(LOCAL_RP_ID.encode("utf-8")).digest() + bytes([0x05]) + (0).to_bytes(4, "big") + AAGUID
+    cred_bytes = credential_id.encode("ascii")
+    nums = priv.public_key().public_numbers()
+    cose_key = _cbor({
+        1: 2,
+        3: -7,
+        -1: 1,
+        -2: nums.x.to_bytes(32, "big"),
+        -3: nums.y.to_bytes(32, "big"),
+    })
+    auth_data = (
+        hashlib.sha256(LOCAL_RP_ID.encode("utf-8")).digest()
+        + bytes([0x45])
+        + (0).to_bytes(4, "big")
+        + AAGUID
+        + len(cred_bytes).to_bytes(2, "big")
+        + cred_bytes
+        + cose_key
+    )
     signed = auth_data + hashlib.sha256(client_raw).digest()
     sig = priv.sign(signed, ec.ECDSA(hashes.SHA256()))
     att_obj = _cbor({"fmt": "packed", "attStmt": {"alg": -7, "sig": sig}, "authData": auth_data})
@@ -181,10 +198,15 @@ def test_freigabe_und_ablehnung_mit_content_hash(paket2_env, monkeypatch):
     gate_id = paket2_env["tpm"] and __import__("backend.tool_permission_manager", fromlist=["request_owner_approval"]).request_owner_approval(prop, "leonie")
 
     befehle: list = []
+
+    def _fake_run(args, **k):
+        befehle.append(args)
+        return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+
     monkeypatch.setattr(
         __import__("backend.tool_permission_manager", fromlist=["subprocess"]).subprocess,
         "run",
-        lambda args, **k: befehle.append(args) or types.SimpleNamespace(returncode=0, stdout="ok", stderr=""),
+        _fake_run,
     )
     threads: list = []
     orig_start = __import__("backend.tool_permission_manager", fromlist=["start_approved_installation"]).start_approved_installation

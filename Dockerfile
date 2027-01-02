@@ -55,13 +55,19 @@ WORKDIR /app
 
 # Base CLI tools + Multi-Arch static Docker CLI (amd64 & arm64 / Apple Silicon)
 # Debian 13 (trixie) ships no docker CLI binary in docker.io, so fetch static CLI for isolated sandboxes.
-RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates ffmpeg && \
+# WP-3 H-03: Tarball per SHA-256 verifiziert (kein ungeprueftes curl|tar).
+ARG DOCKER_CLI_VERSION=27.3.1
+ARG DOCKER_CLI_SHA256_AMD64=9b4f6fe406e50f9085ee474c451e2bb5adb119a03591f467922d3b4e2ddf31d3
+ARG DOCKER_CLI_SHA256_ARM64=4da6a6c7502b7ab561675a5ff5ac192d9b49d76d0b8847cf17ade246122279f4
+RUN set -eu; apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates ffmpeg && \
     case "${TARGETARCH:-amd64}" in \
-      arm64|aarch64) DOCKER_ARCH="aarch64" ;; \
-      *) DOCKER_ARCH="x86_64" ;; \
+      arm64|aarch64) DOCKER_ARCH="aarch64"; DOCKER_SHA="${DOCKER_CLI_SHA256_ARM64}" ;; \
+      *) DOCKER_ARCH="x86_64"; DOCKER_SHA="${DOCKER_CLI_SHA256_AMD64}" ;; \
     esac && \
-    curl -fsSL "https://download.docker.com/linux/static/stable/${DOCKER_ARCH}/docker-27.3.1.tgz" \
-      | tar -xz --strip-components=1 -C /usr/local/bin docker/docker && \
+    curl -fsSL "https://download.docker.com/linux/static/stable/${DOCKER_ARCH}/docker-${DOCKER_CLI_VERSION}.tgz" -o /tmp/docker-cli.tgz && \
+    echo "${DOCKER_SHA}  /tmp/docker-cli.tgz" | sha256sum -c - && \
+    tar -xz --strip-components=1 -C /usr/local/bin -f /tmp/docker-cli.tgz docker/docker && \
+    rm -f /tmp/docker-cli.tgz && \
     chmod +x /usr/local/bin/docker && \
     rm -rf /var/lib/apt/lists/*
 
@@ -174,9 +180,6 @@ RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock.t
 
 # Complete application code & static assets (runs standalone even without bind-mount)
 COPY --chown=streamlituser:streamlitgroup *.py ./
-# D09-M5: alle Root-*.py landen im Image und müssen auch im Build selbst
-# syntaxgeprüft sein — nicht erst in einem CI-Job, der einzelne Dateien listet.
-RUN python -m compileall -q *.py
 COPY --chown=streamlituser:streamlitgroup agent_profiles.json agents.json roles.json settings.json prompt_studio_catalog.json hermes_skills_index.json hermes_skills_cache.json ./
 COPY --chown=streamlituser:streamlitgroup archon/ archon/
 COPY --chown=streamlituser:streamlitgroup backend/ backend/
@@ -190,6 +193,10 @@ COPY --chown=streamlituser:streamlitgroup templates/ templates/
 COPY --chown=streamlituser:streamlitgroup tools/ tools/
 COPY --chown=streamlituser:streamlitgroup views/ views/
 COPY --from=ui-build --chown=streamlituser:streamlitgroup /ui/dist/ ui/dist/
+# D09-M5 + Tiefenscan #4: Alle Python-Module NACH den COPY-Schritten vorkompilieren,
+# damit read_only:true beim Cold-Start nicht 230k LOC neu uebersetzt.
+RUN python -m compileall -q *.py archon backend utils tools views && \
+    chown -R streamlituser:streamlitgroup /app/archon /app/backend /app/utils /app/tools /app/views /app/__pycache__
 RUN cp /app/agents.json /app/agent_workspace/agents.json && \
     cp /app/agents.json /app/data/agents.json && \
     chown -R streamlituser:streamlitgroup /app/agent_workspace /app/data

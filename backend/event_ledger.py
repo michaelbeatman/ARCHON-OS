@@ -310,42 +310,67 @@ class FileAnchorStore:
             raise AnchorStoreError(f"Ankerdatei nicht lesbar: {exc}") from exc
         return entries
 
-    def _anchor_index(self) -> Dict[str, Dict[str, Any]]:
-        """merkle_root -> Eintrag, inkrementell gepflegt (WELLE-20)."""
-        with self._cache["lock"]:
-            try:
-                stat = self.path.stat()
-            except OSError:
-                return {}
-            if self._cache["size"] == stat.st_size and self._cache["mtime"] == stat.st_mtime_ns:
-                return self._cache["map"]
-            offset = 0
-            mapping: Dict[str, Dict[str, Any]] = {}
-            if 0 < self._cache["offset"] <= stat.st_size:
-                offset = self._cache["offset"]
-                mapping = dict(self._cache["map"])
-            try:
-                with open(self.path, "rb") as handle:
-                    handle.seek(offset)
-                    for raw in handle:
-                        line = raw.decode("utf-8", errors="replace").strip()
-                        if not line:
-                            continue
-                        try:
-                            parsed = json.loads(line)
-                        except ValueError:
-                            continue
-                        if isinstance(parsed, dict):
-                            mapping[str(parsed.get("merkle_root") or "")] = parsed
-                    neuer_offset = handle.tell()
-            except OSError:
-                return mapping
-            self._cache["map"] = mapping
-            self._cache["offset"] = neuer_offset
-            self._cache["size"] = stat.st_size
-            self._cache["mtime"] = stat.st_mtime_ns
-            return mapping
+    @staticmethod
+    def _extract_merkle_root(raw: bytes) -> Optional[str]:
+        """Schnelle Extraktion von ``merkle_root`` ohne volles JSON-Parse je Zeile."""
+        line = raw.decode("utf-8", errors="replace").strip()
+        if not line:
+            return None
+        marker = '"merkle_root"'
+        pos = line.find(marker)
+        if pos >= 0:
+            colon = line.find(":", pos + len(marker))
+            if colon >= 0:
+                q1 = line.find('"', colon + 1)
+                if q1 >= 0:
+                    q2 = line.find('"', q1 + 1)
+                    if q2 > q1 and "\\" not in line[q1 + 1 : q2]:
+                        return line[q1 + 1 : q2]
+        try:
+            parsed = json.loads(line)
+        except ValueError:
+            return None
+        if isinstance(parsed, dict):
+            return str(parsed.get("merkle_root") or "")
+        return None
 
+    def _sync_anchor_index_locked(self) -> Dict[str, Any]:
+        """Inkrementelles Nachziehen des Anker-Index in-place (ohne O(N)-Dict-Kopie)."""
+        try:
+            stat = self.path.stat()
+        except OSError:
+            self._cache["map"].clear()
+            self._cache["offset"] = 0
+            self._cache["size"] = -1
+            self._cache["mtime"] = -1
+            return self._cache["map"]
+        if self._cache["size"] == stat.st_size and self._cache["mtime"] == stat.st_mtime_ns:
+            return self._cache["map"]
+        offset = 0
+        mapping: Dict[str, Any] = self._cache["map"]
+        if 0 < self._cache["offset"] <= stat.st_size:
+            offset = self._cache["offset"]
+        else:
+            mapping.clear()
+        try:
+            with open(self.path, "rb") as handle:
+                handle.seek(offset)
+                for raw in handle:
+                    root = self._extract_merkle_root(raw)
+                    if root is not None:
+                        mapping[root] = True
+                neuer_offset = handle.tell()
+        except OSError:
+            return mapping
+        self._cache["offset"] = neuer_offset
+        self._cache["size"] = stat.st_size
+        self._cache["mtime"] = stat.st_mtime_ns
+        return mapping
+
+    def _anchor_index(self) -> Dict[str, Any]:
+        """merkle_root -> Praesenz-Index, inkrementell gepflegt (WELLE-20 / WP-3)."""
+        with self._cache["lock"]:
+            return self._sync_anchor_index_locked()
 
     def write(
         self, merkle_root: str, first_event_id: int, last_event_id: int, event_count: int
@@ -372,14 +397,23 @@ class FileAnchorStore:
                     os.chmod(str(target), 0o400)
                 return target.name
             os.makedirs(os.path.dirname(os.path.abspath(str(self.path))), exist_ok=True)
-            # WELLE-20: Index statt vollstaendigem Dateiparse je Schreibvorgang.
-            if merkle_root in self._anchor_index():
-                return str(self.path)
-            fd = os.open(str(self.path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-            with os.fdopen(fd, "a", encoding="utf-8") as handle:
-                handle.write(blob + "\n")
-            with contextlib.suppress(OSError):
-                os.chmod(str(self.path), 0o600)
+            # WELLE-20 / WP-3: atomarer Check + Append + In-Place-Cache-Update
+            # unter dem Pfad-Lock verhindert wiederholtes Neu-Lesen und O(N)-Kopien.
+            with self._cache["lock"]:
+                index = self._sync_anchor_index_locked()
+                if merkle_root in index:
+                    return str(self.path)
+                fd = os.open(str(self.path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+                with os.fdopen(fd, "a", encoding="utf-8") as handle:
+                    handle.write(blob + "\n")
+                    handle.flush()
+                    st = os.fstat(handle.fileno())
+                with contextlib.suppress(OSError):
+                    os.chmod(str(self.path), 0o600)
+                index[merkle_root] = True
+                self._cache["offset"] = st.st_size
+                self._cache["size"] = st.st_size
+                self._cache["mtime"] = st.st_mtime_ns
             return str(self.path)
         except AnchorStoreError:
             raise

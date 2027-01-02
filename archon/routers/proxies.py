@@ -10,7 +10,7 @@ import weakref
 from typing import Optional
 
 import httpx
-from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi import Depends as _ArchonDepends
 from fastapi.responses import FileResponse
 
@@ -89,13 +89,33 @@ async def omniroute_proxy(request: Request, path: str = ""):
     return await fn(request, path)
 
 
+def _validate_asset_subpath(path: str) -> str:
+    """WP-3 H-01: Verhindert Path-Traversal und Header-Smuggling auf Asset-Proxy-Routen."""
+    from urllib.parse import unquote
+
+    raw = str(path or "")
+    decoded = unquote(raw)
+    if (
+        "\x00" in decoded
+        or "\r" in decoded
+        or "\n" in decoded
+        or "\\" in decoded
+        or ".." in decoded.split("/")
+        or raw.startswith("/")
+    ):
+        raise HTTPException(status_code=400, detail="Ungueltiger Asset-Pfad.")
+    return raw
+
+
 @router.api_route("/_next/{path:path}", methods=["GET", "HEAD"])
 async def omniroute_next_assets(request: Request, path: str = ""):
+    require_admin_or_503(request)
+    safe_path = _validate_asset_subpath(path)
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
     fn = getattr(app_main, "forward_to_omniroute", forward_to_omniroute)
-    return await fn(request, f"_next/{path}")
+    return await fn(request, f"_next/{safe_path}")
 
 
 _N8N_PROXY = None
@@ -192,14 +212,15 @@ async def n8n_proxy(request: Request, path: str = ""):
 
 @router.api_route("/assets/{path:path}", methods=["GET", "HEAD"])
 async def n8n_assets_proxy(request: Request, path: str = ""):
-    if path:
+    safe_path = _validate_asset_subpath(path) if path else ""
+    if safe_path:
         try:
             from utils.path_jail import safe_path_within
 
             assets_root = os.path.abspath("assets")
             if os.path.exists(assets_root):
                 target = safe_path_within(
-                    os.path.join(assets_root, path),
+                    os.path.join(assets_root, safe_path),
                     [assets_root],
                     must_exist=True,
                     allow_dirs=False,
@@ -208,17 +229,19 @@ async def n8n_assets_proxy(request: Request, path: str = ""):
                     return FileResponse(target)
         except Exception as exc:
             logger.debug(f"[Proxy] Statische Datei-Auslieferung uebersprungen: {exc}")
+    # WP-3 H-01: Upstream-Asset-Weiterleitung an n8n/AnythingLLM nur fuer Admins.
+    require_admin_or_503(request)
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
 
     ref = request.headers.get("referer", "")
-    if "/anythingllm-proxy" in ref and path:
-        return await forward_to_anythingllm(request, f"assets/{path}")
+    if "/anythingllm-proxy" in ref and safe_path:
+        return await forward_to_anythingllm(request, f"assets/{safe_path}")
 
     fn = getattr(app_main, "forward_to_n8n", forward_to_n8n)
-    res = await fn(request, f"assets/{path}")
-    if res.status_code in (404, 502, 503, 504) and path:
-        return await forward_to_anythingllm(request, f"assets/{path}")
+    res = await fn(request, f"assets/{safe_path}")
+    if res.status_code in (404, 502, 503, 504) and safe_path:
+        return await forward_to_anythingllm(request, f"assets/{safe_path}")
     return res
 
 
@@ -242,6 +265,31 @@ async def n8n_types_proxy(request: Request, path: str = ""):
     return await fn(request, f"types/{path}")
 
 
+def _ws_origin_allowed(websocket: WebSocket) -> bool:
+    """WP-3 M-04: CSWSH-Pruefung fuer WebSocket-Upgrades (Origin + Trusted Proxy)."""
+    from urllib.parse import urlparse
+
+    origin = (websocket.headers.get("origin") or "").strip()
+    if not origin:
+        return not bool(websocket.headers.get("cookie"))
+    trusted_proxies = {
+        p.strip().lower()
+        for p in (os.environ.get("ARCHON_TRUSTED_PROXIES") or "").split(",")
+        if p.strip()
+    }
+    client_host = (getattr(websocket.client, "host", "") or "").strip().lower()
+    use_fwd = bool(trusted_proxies and client_host in trusted_proxies)
+    host = (
+        (websocket.headers.get("x-forwarded-host") if use_fwd else "")
+        or websocket.headers.get("host")
+        or ""
+    ).strip().lower()
+    if not host:
+        return True
+    orig_host = (urlparse(origin).netloc or "").strip().lower()
+    return orig_host == host
+
+
 async def _ws_forward_n8n_push(websocket: WebSocket) -> None:
     """Authentifizierter bidirektionaler WebSocket-Relay fuer n8n `/rest/push`."""
     # W2-B/D04-H1: Verteidigung in der Tiefe. Der Demo-ASGI-Guard blockt
@@ -252,19 +300,13 @@ async def _ws_forward_n8n_push(websocket: WebSocket) -> None:
         await websocket.close(code=1008)
         return
 
-    from urllib.parse import urlparse
-
     from archon.routers.auth import get_current_user_from_request
     from backend.auth_service import auth_service
 
-    # CSWSH-Schutz: Origin-Header muss mit Host uebereinstimmen (wenn gesendet)
-    origin = (websocket.headers.get("origin") or "").strip()
-    host = (websocket.headers.get("x-forwarded-host") or websocket.headers.get("host") or "").strip().lower()
-    if origin and host:
-        orig_host = (urlparse(origin).netloc or "").strip().lower()
-        if orig_host != host:
-            await websocket.close(code=1008)
-            return
+    if not _ws_origin_allowed(websocket):
+        logger.warning("[Proxy] n8n /rest/push WebSocket wegen CSWSH/Origin-Verletzung blockiert.")
+        await websocket.close(code=1008)
+        return
 
     try:
         auth_service.is_auth_enabled()

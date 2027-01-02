@@ -273,10 +273,11 @@ def test_p6_notification_hub_triggers_dedup_and_no_double_telegram(tmp_path, mon
     monkeypatch.setattr(hub, "is_in_quiet_hours", lambda now=None: False)
     monkeypatch.setattr("backend.notification_hub.get_notification_hub", lambda: hub)
     monkeypatch.setattr("backend.notification_hub.notification_hub", hub)
-    monkeypatch.setattr(
-        "backend.notification_hub._submit_ceo_briefing",
-        lambda text, sev, title, cat: tg_calls.append(title) or {"submitted": False},
-    )
+    def _fake_briefing(text, sev, title, cat):
+        tg_calls.append(title)
+        return {"submitted": False}
+
+    monkeypatch.setattr("backend.notification_hub._submit_ceo_briefing", _fake_briefing)
     monkeypatch.setattr(
         "backend.web_push.send_notification_push",
         lambda **kw: {"sent": 0, "failed": 0, "pruned": 0, "skipped_expired": 0, "skipped_prefs": 0, "blocked_zero_egress": False},
@@ -404,9 +405,10 @@ def test_p8_web_push_zero_egress_fail_closed_and_nonblocking_timeout(monkeypatch
         time.sleep(1.5)
 
     monkeypatch.setitem(sys.modules, "pywebpush", SimpleNamespace(webpush=slow_webpush))
+    monkeypatch.setattr("utils.egress_guard.check_public_url_with_ip", lambda _url: None)
     t0 = time.monotonic()
     web_push._default_sender(
-        subscription_info={"endpoint": "https://push.example.invalid/1", "keys": {"p256dh": "a", "auth": "b"}},
+        subscription_info={"endpoint": "https://fcm.googleapis.com/fcm/send/1", "keys": {"p256dh": "a", "auth": "b"}},
         data="{}",
         vapid_private_key="priv",
         vapid_claims={"sub": "mailto:test@example.com"},
@@ -523,11 +525,11 @@ async def test_p12_and_p13_zero_budget_blocks_and_disabled_jarvis_stays_off(tmp_
 
     autonomy_settings.save_autonomy_settings({"jarvis": {"enabled": True, "daily_budget_eur": 0.0}})
     called = []
-    monkeypatch.setattr(
-        voice_gateway,
-        "_chat_openrouter_turn",
-        lambda *a, **kw: called.append("chat") or (_ for _ in ()).throw(AssertionError("Darf nicht aufgerufen werden")),
-    )
+    def _forbid_chat(*a, **kw):
+        called.append("chat")
+        raise AssertionError("Darf nicht aufgerufen werden")
+
+    monkeypatch.setattr(voice_gateway, "_chat_openrouter_turn", _forbid_chat)
     res_zero = await voice_gateway.run_jarvis_turn(actor="michael", text="Hallo", db_path=db_path)
     assert res_zero["budget"]["exhausted"] is True
     assert called == []

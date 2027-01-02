@@ -107,6 +107,14 @@ def _register_passkey(
         "origin": origin,
     }).encode("utf-8")
     cred_bytes = credential_id.encode("ascii")
+    nums = priv.public_key().public_numbers()
+    cose_key = _cbor({
+        1: 2,
+        3: -7,
+        -1: 1,
+        -2: nums.x.to_bytes(32, "big"),
+        -3: nums.y.to_bytes(32, "big"),
+    })
     auth_data = (
         hashlib.sha256(rp_id.encode("utf-8")).digest()
         + bytes([0x45])  # UP | UV | AT
@@ -114,6 +122,7 @@ def _register_passkey(
         + AAGUID
         + len(cred_bytes).to_bytes(2, "big")
         + cred_bytes
+        + cose_key
     )
     sig = priv.sign(auth_data + hashlib.sha256(client_raw).digest(), ec.ECDSA(hashes.SHA256()))
     att_obj = _cbor({

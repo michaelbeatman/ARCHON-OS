@@ -114,6 +114,16 @@ def install_arcx_extension(
     if any(str(tok).lower() in _FORBIDDEN_CLI_FLAGS for tok in cmd):
         raise ValueError("Forbidden auto-confirm CLI flag blocked by ARCX security gate.")
 
+    # Sync WP-3 H-02 (AGENTS.md): WASM-Path-Traversal und CR/LF-Smuggling in Endpunkten sperren.
+    wasm_path = str(adapter.get("wasm_path") or "").strip()
+    if wasm_path:
+        normalized_wasm = wasm_path.replace("\\", "/")
+        if normalized_wasm.startswith("/") or ".." in normalized_wasm.split("/") or "\x00" in normalized_wasm:
+            raise ValueError("Path traversal in wasm_path blocked by ARCX security gate.")
+    endpoint = str(adapter.get("endpoint") or "").strip()
+    if endpoint and any(ch in endpoint for ch in ("\r", "\n", "\x00")):
+        raise ValueError("Control characters in adapter endpoint blocked by ARCX security gate.")
+
     dest = d / "installed" / clean_id
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "arcx.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

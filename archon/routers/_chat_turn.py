@@ -500,7 +500,7 @@ async def _chat_event_stream(turn: _ChatTurn):
         from plugins.arcx.ceo_cadre_governance_bridge import append_cadre_receipt as _acr
         await asyncio.to_thread(_acr, delegation_receipts, turn.full_text, turn.agent_id)
         from backend.arcx_chat_runs import receipt_for as _harness_receipt
-        if _started := await asyncio.to_thread(_harness_receipt, turn.answer_text, turn.agent_id):
+        if _started := await asyncio.to_thread(_harness_receipt, turn.answer_text, turn.agent_id, session_id=session_id):
             delegation_receipts.append(_started)
     if delegation_receipts:
         receipt_text = "\n\n" + "\n".join(delegation_receipts)

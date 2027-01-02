@@ -23,11 +23,11 @@ import secrets
 import sys
 import threading
 import time
-from typing import Any, AsyncIterator, Callable, NamedTuple, Optional
+from typing import Any, AsyncIterator, Callable, Dict, List, NamedTuple, Optional
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -207,25 +207,147 @@ class TraceContextMiddleware(BaseHTTPMiddleware):
             return response
 
 
+_MUTATING_HTTP_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_EMBED_PROXY_PREFIXES = ("/n8n-proxy", "/omniroute-proxy", "/anythingllm-proxy")
+
+
+def _configured_allowed_origins() -> List[str]:
+    origins = [
+        "http://localhost:8501",
+        "http://127.0.0.1:8501",
+        "http://localhost:3005",
+        "http://127.0.0.1:3005",
+        "http://localhost:8787",
+        "http://127.0.0.1:8787",
+    ]
+    for env_key in ("ARCHON_CORS_ORIGINS", "ARCHON_PASSKEY_ORIGINS"):
+        for item in os.environ.get(env_key, "").split(","):
+            clean = item.strip().rstrip("/")
+            if clean and clean not in origins:
+                origins.append(clean)
+    domain = os.environ.get("ARCHON_DOMAIN", "").strip().rstrip("/")
+    if domain:
+        origin = domain if "://" in domain else f"https://{domain}"
+        if origin not in origins:
+            origins.append(origin)
+    return origins
+
+
+def _is_cookie_csrf_blocked(method: str, headers_map: Dict[str, str]) -> bool:
+    """Prueft Origin/Sec-Fetch-Site fuer zustandsaendernde Cookie-Anfragen (WP-3 H-05)."""
+    if method not in _MUTATING_HTTP_METHODS or "archon_session=" not in headers_map.get("cookie", ""):
+        return False
+    from urllib.parse import urlparse
+
+    if headers_map.get("sec-fetch-site", "").strip().lower() == "cross-site":
+        return True
+    origin = headers_map.get("origin", "").strip()
+    if not origin:
+        return False
+    orig_clean = origin.rstrip("/").lower()
+    orig_host = (urlparse(origin).netloc or "").strip().lower()
+    req_host = headers_map.get("host", "").strip().lower()
+    allowed = {o.lower() for o in _configured_allowed_origins()}
+    return orig_clean not in allowed and (not req_host or orig_host != req_host)
+
+
+def _is_https_request(scope: Dict[str, Any], headers_map: Dict[str, str]) -> bool:
+    if scope.get("scheme") == "https":
+        return True
+    trusted_proxies = {
+        p.strip().lower()
+        for p in os.environ.get("ARCHON_TRUSTED_PROXIES", "").split(",")
+        if p.strip()
+    }
+    client = scope.get("client")
+    client_host = str(client[0]).lower() if isinstance(client, (tuple, list)) and client else ""
+    return bool(trusted_proxies and client_host in trusted_proxies) and (
+        headers_map.get("x-forwarded-proto", "").strip().lower() == "https"
+    )
+
+
+def _apply_security_headers(
+    raw_out_headers: Any, *, is_embed_proxy: bool, is_https: bool
+) -> List[tuple[bytes, bytes]]:
+    out_headers = list(raw_out_headers or [])
+    present = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in out_headers}
+
+    def _add(name: str, value: str) -> None:
+        if name.lower() not in present:
+            out_headers.append((name.lower().encode("latin-1"), value.encode("latin-1")))
+            present[name.lower()] = value
+
+    _add("x-content-type-options", "nosniff")
+    _add("referrer-policy", "strict-origin-when-cross-origin")
+    _add("permissions-policy", "camera=(), geolocation=(), payment=()")
+    if not is_embed_proxy:
+        _add("x-frame-options", "SAMEORIGIN")
+        if "text/html" in present.get("content-type", "").lower():
+            _add("content-security-policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+    if is_https:
+        _add("strict-transport-security", "max-age=31536000; includeSubDomains")
+    return out_headers
+
+
+class SecurityHeadersAndCsrfMiddleware:
+    """WP-3 H-05: Reine ASGI-Middleware fuer Security-Header und Cookie-CSRF-Schutz."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = str(scope.get("method") or "GET").upper()
+        path = str(scope.get("path") or "")
+        headers_map = {
+            k.decode("latin-1").lower(): v.decode("latin-1")
+            for k, v in (scope.get("headers") or [])
+        }
+        if _is_cookie_csrf_blocked(method, headers_map):
+            resp = JSONResponse(
+                status_code=403,
+                content={"error": "csrf_origin_rejected", "detail": "Cross-Site-Anfrage mit Session-Cookie blockiert."},
+            )
+            await resp(scope, receive, send)
+            return
+
+        is_embed_proxy = any(path == p or path.startswith(p + "/") for p in _EMBED_PROXY_PREFIXES)
+        is_https = _is_https_request(scope, headers_map)
+
+        async def _send_with_headers(message: Dict[str, Any]) -> None:
+            if message.get("type") == "http.response.start":
+                message = {
+                    **message,
+                    "headers": _apply_security_headers(
+                        message.get("headers"), is_embed_proxy=is_embed_proxy, is_https=is_https
+                    ),
+                }
+            await send(message)
+
+        await self.app(scope, receive, _send_with_headers)
+
+
+def install_security_headers_middleware(app: FastAPI) -> None:
+    """Installiert Security-Header- und Cookie-CSRF-Schutz (WP-3 H-05)."""
+    app.add_middleware(SecurityHeadersAndCsrfMiddleware)
+
+
 def install_cors_middleware(app: FastAPI) -> None:
     """CORS muss AUSSERHALB des Auth-Gates liegen."""
+    # WP-3 H-05: Security-Header & Cookie-CSRF innerhalb von CORS einhaengen
+    # (so enthaelt auch main.py die Middleware ohne dortige E402-Altlasten zu beruehren).
+    app.add_middleware(SecurityHeadersAndCsrfMiddleware)
+    # WP-3 H-05: keine breite LAN-HTTP-Wildcard-Regex (192.168.*/10.*) mehr bei
+    # allow_credentials=True. LAN-/Domain-Ziele explizit ueber ARCHON_CORS_ORIGINS,
+    # ARCHON_PASSKEY_ORIGINS oder ARCHON_DOMAIN freigeben; dynamische Desktop-Ports
+    # bleiben fuer localhost/127.0.0.1 erlaubt.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://localhost:8501",
-            "http://127.0.0.1:8501",
-            "http://localhost:3005",
-            "http://127.0.0.1:3005",
-            "http://localhost:8787",
-            "http://127.0.0.1:8787",
-        ]
-        + [
-            o.strip()
-            for o in os.environ.get("ARCHON_CORS_ORIGINS", "").split(",")
-            if o.strip()
-        ],
-        # LAN-Zugriffe (Handy/Tablet) ohne Wildcard für das ganze Internet
-        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d+)?$",
+        allow_origins=_configured_allowed_origins(),
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=[

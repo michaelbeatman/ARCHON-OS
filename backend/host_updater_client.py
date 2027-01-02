@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import time
 import urllib.error
 import urllib.request
@@ -37,10 +38,30 @@ def probe_host_updater() -> bool:
         return False
 
 
+def _resolve_request_user_id(request: Request) -> str:
+    """Liest den verifizierten Session-Akteur statt des nie gesetzten state.user_id (WP-3 H-04)."""
+    from backend.rbac_guards import get_current_user_from_request
+
+    user: Any = None
+    try:
+        user = get_current_user_from_request(request)
+    except Exception:
+        user = getattr(getattr(request, "state", None), "user", None)
+    if isinstance(user, dict):
+        for key in ("username", "user_id", "sub", "email"):
+            val = user.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+    fallback = getattr(getattr(request, "state", None), "user_id", None)
+    if isinstance(fallback, str) and fallback.strip():
+        return fallback.strip()
+    return "default"
+
+
 def _require_passkey_proof(request: Request, token: Optional[str], action: str, resource: str) -> None:
     from backend.passkey_hitl import consume_hitl_proof_token
 
-    user_id = str(getattr(request.state, "user_id", None) or "default").strip() or "default"
+    user_id = _resolve_request_user_id(request)
     proof = str(token or request.headers.get("x-passkey-proof") or "").strip()
     if not proof or not consume_hitl_proof_token(
         proof, user_id, category="system", action=action, resource=resource
@@ -51,22 +72,29 @@ def _require_passkey_proof(request: Request, token: Optional[str], action: str, 
         )
 
 
+def _signed_headers(secret: str, method: str, path: str, body: bytes) -> Dict[str, str]:
+    ts = str(int(time.time()))
+    nonce = secrets.token_hex(16)
+    msg = f"{ts}.{nonce}.{method.upper()}.{path}.".encode("utf-8") + body
+    sig = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return {
+        "X-Archon-Timestamp": ts,
+        "X-Archon-Nonce": nonce,
+        "X-Archon-Signature": sig,
+    }
+
+
 def _signed_post(path: str, payload: Dict[str, Any], timeout: float = 8.0) -> Dict[str, Any]:
     secret = _updater_secret()
     if not secret:
         raise HTTPException(status_code=503, detail="ARCHON_HOST_UPDATER_SECRET ist nicht konfiguriert.")
     body = json.dumps(payload).encode("utf-8")
-    ts = str(int(time.time()))
-    sig = hmac.new(secret.encode("utf-8"), f"{ts}.".encode("utf-8") + body, hashlib.sha256).hexdigest()
+    headers = {"Content-Type": "application/json", **_signed_headers(secret, "POST", path, body)}
     req = urllib.request.Request(
         f"{_updater_url()}{path}",
         data=body,
         method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "X-Archon-Timestamp": ts,
-            "X-Archon-Signature": sig,
-        },
+        headers=headers,
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -80,10 +108,16 @@ def _signed_post(path: str, payload: Dict[str, Any], timeout: float = 8.0) -> Di
 
 def host_job() -> Dict[str, Any]:
     """Stand des letzten Auftrags auf dem Host, ohne die Ausgabe. Leer, wenn der Host-Updater nicht laeuft."""
-    if not _updater_secret():
+    secret = _updater_secret()
+    if not secret:
         return {}
     try:
-        with urllib.request.urlopen(f"{_updater_url()}/status", timeout=1.2) as resp:
+        req = urllib.request.Request(
+            f"{_updater_url()}/status",
+            method="GET",
+            headers=_signed_headers(secret, "GET", "/status", b""),
+        )
+        with urllib.request.urlopen(req, timeout=1.2) as resp:
             job = json.loads(resp.read().decode("utf-8"))
     except Exception:
         return {}

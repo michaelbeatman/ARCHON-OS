@@ -123,7 +123,7 @@ def build_dag(order: Dict[str, Any], agent_id: str) -> Dict[str, Any]:
     }
 
 
-def launch(order: Dict[str, Any], agent_id: str, started_by: str = "") -> Dict[str, Any]:
+def launch(order: Dict[str, Any], agent_id: str, started_by: str = "", *, session_id: str = "") -> Dict[str, Any]:
     """Legt den Lauf an. Er haelt vor dem Programmstart fuer die Freigabe des Menschen."""
     from backend.arcx_runtime import check_harness_login
     from backend.workflow_templates import _schedule_dag_execution
@@ -134,12 +134,29 @@ def launch(order: Dict[str, Any], agent_id: str, started_by: str = "") -> Dict[s
     dag["root_ticket_id"] = run_id
     if started_by:
         dag["started_by"] = started_by
+    # WP-3 M-01: Session-Taint aus dem ausloesenden Chat auf den neuen Lauf vererben.
+    clean_sid = str(session_id or "").strip()
+    if clean_sid:
+        try:
+            from backend.session_taint_guard import get_session_taint, mark_session_tainted
+
+            parent_taint = get_session_taint(clean_sid)
+            if parent_taint:
+                mark_session_tainted(
+                    run_id,
+                    source=f"inherited:{parent_taint.get('source') or 'chat'}",
+                    reason=f"Vererbt aus kontaminierter Chat-Session {clean_sid}",
+                )
+                dag["tainted_session"] = True
+                dag["taint_source"] = str(parent_taint.get("source") or "chat")
+        except Exception as exc:
+            logger.warning("[ARCX] Session-Taint-Vererbung fehlgeschlagen: %s", exc)
     _schedule_dag_execution(dag, run_id)
     return dag
 
 
-def start(order: Dict[str, Any], agent_id: str) -> str:
-    node = launch(order, agent_id)["nodes"][0]
+def start(order: Dict[str, Any], agent_id: str, *, session_id: str = "") -> str:
+    node = launch(order, agent_id, session_id=session_id)["nodes"][0]
     params = node["plugin_params"]
     return (
         f"🧩 **{node['title']}** wartet auf deine Freigabe unter „Freigaben“. Grenze: {params['max_cost_eur']} €, Ordner: `{params['workspace_dir']}`{' (wird dann neu angelegt)' if node['new_folder'] else ''}. "
@@ -183,7 +200,7 @@ def change_order(run_id: str, *, prompt: str, model: str, max_cost_eur: float, m
         raise HarnessError("ORDER_NOT_WAITING", "Der Auftrag wurde gerade woanders geändert. Bitte neu laden.")
 
 
-def receipt_for(reply_text: str, agent_id: str) -> Optional[str]:
+def receipt_for(reply_text: str, agent_id: str, *, session_id: str = "") -> Optional[str]:
     blocks = _BLOCK_RE.findall(str(reply_text or ""))
     if not blocks:
         return None
@@ -193,7 +210,7 @@ def receipt_for(reply_text: str, agent_id: str) -> Optional[str]:
         order = json.loads(blocks[0])
         if not isinstance(order, dict):
             raise ValueError("kein Objekt")
-        return start(order, agent_id)
+        return start(order, agent_id, session_id=session_id)
     except ValueError:
         return "❌ Nichts gestartet: Der Auftrag war nicht lesbar."
     except HarnessError as exc:

@@ -9,14 +9,22 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 from pathlib import Path
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, FrozenSet, Tuple
 
 MAX_PROMPT = 20_000
 TIMEOUT = 570
 _LOCK = threading.Lock()
-_SECRET_NAME = re.compile(r"SECRET|KEY|TOKEN|PASSW", re.IGNORECASE)
+# WP-3 H-06: strikte Env-Allowlist analog foreign_process_env statt durchlaessiger Blocklist.
+_ALLOWED_ENV_KEYS: FrozenSet[str] = frozenset({
+    "PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT",
+    "TEMP", "TMP", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",
+    "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_CACHE_HOME",
+    "LANG", "LC_ALL", "LC_CTYPE", "TERM", "TZ", "NO_COLOR",
+    "SSL_CERT_FILE", "SSL_CERT_DIR",
+})
 _MODEL = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
 
 
@@ -52,12 +60,15 @@ def run(payload: Dict[str, Any], repo_root: Path) -> Tuple[int, Dict[str, Any]]:
     argv = [program, f"--prompt={prompt}", "--sandbox", f"--print-timeout={TIMEOUT - 30}s"]
     if model:
         argv.append(f"--model={model}")
-    env = {k: v for k, v in os.environ.items() if not _SECRET_NAME.search(k)}
+    env = {k: v for k, v in os.environ.items() if k.upper() in _ALLOWED_ENV_KEYS}
     if not _LOCK.acquire(blocking=False):
         return 409, {"error": "Antigravity arbeitet bereits an einem Auftrag."}
     try:
-        done = subprocess.run(argv, cwd=str(_workdir()), env=env, stdin=subprocess.DEVNULL, capture_output=True,
-                              encoding="utf-8", errors="replace", timeout=TIMEOUT)
+        with tempfile.TemporaryDirectory(dir=str(_workdir()), prefix="run-") as run_dir:
+            done = subprocess.run(
+                argv, cwd=run_dir, env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                encoding="utf-8", errors="replace", timeout=TIMEOUT,
+            )
     except subprocess.TimeoutExpired:
         return 504, {"error": "Antigravity ist in der erlaubten Zeit nicht fertig geworden."}
     except OSError as exc:

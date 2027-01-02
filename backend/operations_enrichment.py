@@ -223,22 +223,15 @@ def _build_kanban_obsidian_map(
 ) -> Dict[str, Optional[str]]:
     """Loest alle Obsidian-Projektordner fuer ein Kanban-Board einmalig im Batch auf (statt O(N) DB/FS-Scans)."""
     from backend.post_task_pipeline import get_vault_dir
+    from backend.vault_project_index import artifact_names, project_dir_names
 
     result: Dict[str, Optional[str]] = {}
     meta_tasks = meta.get("tasks") or {}
     vault = _P(get_vault_dir()).resolve()
-    proj_root = vault / "01_PROJEKTE"
 
     # Einmalig alle Projektordner & bekannte Artefakt-Dateinamen einlesen
-    proj_dirs: List[_P] = []
-    if proj_root.is_dir():
-        try:
-            for d in proj_root.iterdir():
-                if d.is_dir():
-                    proj_dirs.append(d)
-        except Exception:
-            proj_dirs = []
-    valid_proj_names = {d.name for d in proj_dirs}
+    proj_names = project_dir_names(vault)
+    valid_proj_names = set(proj_names)
 
     # Einmalig Parent-Child-Verknuepfungen laden
     parent_by_child: Dict[str, str] = {}
@@ -255,30 +248,18 @@ def _build_kanban_obsidian_map(
         )
 
     # Einmalig Endprodukte/Zwischenberichte nach Task-IDs durchsuchen, falls noetig
-    file_hits: Dict[str, str] = {}
-    for p_dir in proj_dirs:
-        rel_p = f"01_PROJEKTE/{p_dir.name}"
-        for sub in ("03_Endprodukte", "01_Zwischenberichte"):
-            s_dir = p_dir / sub
-            if s_dir.is_dir():
-                try:
-                    for f in s_dir.iterdir():
-                        fname = f.name
-                        file_hits[fname] = rel_p
-                except Exception as exc:
-                    print(
-                        f"[OperationsAPI] Fallback _build_kanban_obsidian_map: Exception im Fehler-/Fallback-Pfad: {exc}",
-                        file=sys.stderr,
-                    )
+    file_hits: Dict[str, str] = {
+        fname: f"01_PROJEKTE/{name}" for name, files in artifact_names(vault, proj_names).items() for fname in files
+    }
 
     proj_slug_parts: List[tuple[str, str, List[str]]] = []
-    for p_dir in proj_dirs:
+    for name in proj_names:
         parts = [
             pt
-            for pt in p_dir.name.lower().split("-")
+            for pt in name.lower().split("-")
             if len(pt) >= 4 and pt not in ("projekt", "delegationsprojekt", "2026")
         ]
-        proj_slug_parts.append((f"01_PROJEKTE/{p_dir.name}", p_dir.name, parts))
+        proj_slug_parts.append((f"01_PROJEKTE/{name}", name, parts))
 
     row_by_id: Dict[str, Dict[str, Any]] = {}
     for r in rows:

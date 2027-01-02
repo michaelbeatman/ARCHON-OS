@@ -42,11 +42,12 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import threading
 import time
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, List, Optional
+
+from archon.core.profile_sources import list_profile_dirs, read_text_cached
 
 # ---------------------------------------------------------------------------
 # 0. Pfade
@@ -469,8 +470,8 @@ def read_active_config() -> Dict[str, Any]:
                 continue
             if not line.startswith((" ", "\t")):
                 break
-            l = line.strip()
-            km = re.match(r"^([\w-]+)\s*:\s*(.*)$", l)
+            line_stripped = line.strip()
+            km = re.match(r"^([\w-]+)\s*:\s*(.*)$", line_stripped)
             if km:
                 k, v = km.group(1), km.group(2).strip().strip(chr(39) + chr(34)).strip()
                 if not v:
@@ -755,7 +756,7 @@ def set_env_value(path: str, key: str, value: str) -> bool:
         out.append(f"{key}={value}")
         replaced = True
     if value == "":
-        out = [l for l in out if not (l.strip().startswith(key + "="))]
+        out = [entry for entry in out if not (entry.strip().startswith(key + "="))]
     try:
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(out) + ("\n" if out else ""))
@@ -1012,21 +1013,18 @@ def list_real_hermes_profiles(profiles_dir: Optional[str] = None) -> List[Dict[s
     if not pd or not os.path.isdir(pd):
         return []
     out: List[Dict[str, Any]] = []
-    for entry in sorted(os.listdir(pd)):
+    for entry in list_profile_dirs(pd):
         dpath = os.path.join(pd, entry)
-        if not os.path.isdir(dpath) or entry.startswith("."):
-            continue
         meta = {"name": entry, "person_name": "", "category": "", "description": "", "role_id": entry, "avatar": ""}
         py = os.path.join(dpath, "profile.yaml")
         if os.path.exists(py):
             try:
-                with open(py, "r", encoding="utf-8") as f:
-                    for line in f:
-                        m = re.match(r'^(\w+)\s*:\s*(.*)$', line.strip())
-                        if m:
-                            k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
-                            if k in meta and v:
-                                meta[k] = v
+                for line in read_text_cached(py).splitlines():
+                    m = re.match(r'^(\w+)\s*:\s*(.*)$', line.strip())
+                    if m:
+                        k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
+                        if k in meta and v:
+                            meta[k] = v
             except Exception as exc:
                 print(f"[APIProvider] profile.yaml konnte nicht gelesen werden ({py}): {exc}", file=sys.stderr)
         # Skills (echte Ordner, ohne "."-Dateien)
@@ -1043,23 +1041,22 @@ def list_real_hermes_profiles(profiles_dir: Optional[str] = None) -> List[Dict[s
         _tools_in = False
         if os.path.exists(py):
             try:
-                with open(py, "r", encoding="utf-8") as _tf:
-                    for _line in _tf:
-                        _s = _line.strip()
-                        if _s.startswith("tools:"):
-                            _tools_in = True
-                            _inline = _s.split(":", 1)[1].strip()
-                            if _inline and _inline.startswith("["):
-                                try:
-                                    prof_tools = [str(x).strip() for x in json.loads(_inline)]
-                                except Exception:
-                                    prof_tools = []
-                            continue
-                        if _tools_in:
-                            if _s.startswith("- "):
-                                prof_tools.append(_s[2:].strip().strip('"\''))
-                            elif _s and not _s.startswith("#"):
-                                _tools_in = False
+                for _line in read_text_cached(py).splitlines():
+                    _s = _line.strip()
+                    if _s.startswith("tools:"):
+                        _tools_in = True
+                        _inline = _s.split(":", 1)[1].strip()
+                        if _inline and _inline.startswith("["):
+                            try:
+                                prof_tools = [str(x).strip() for x in json.loads(_inline)]
+                            except Exception:
+                                prof_tools = []
+                        continue
+                    if _tools_in:
+                        if _s.startswith("- "):
+                            prof_tools.append(_s[2:].strip().strip('"\''))
+                        elif _s and not _s.startswith("#"):
+                            _tools_in = False
             except Exception as exc:
                 print(f"[APIProvider] tools konnten nicht gelesen werden ({py}): {exc}", file=sys.stderr)
         _tool_aliases = {
@@ -1077,11 +1074,10 @@ def list_real_hermes_profiles(profiles_dir: Optional[str] = None) -> List[Dict[s
         _ppy = py
         if os.path.exists(_ppy):
             try:
-                with open(_ppy, "r", encoding="utf-8") as _f:
-                    for _l in _f:
-                        _m = re.match(r'^description_long\s*:\s*(.*)$', _l.strip())
-                        if _m:
-                            _dl = _m.group(1).strip().strip('"').strip("'")
+                for _l in read_text_cached(_ppy).splitlines():
+                    _m = re.match(r'^description_long\s*:\s*(.*)$', _l.strip())
+                    if _m:
+                        _dl = _m.group(1).strip().strip('"').strip("'")
             except Exception as exc:
                 print(f"[APIProvider] description_long konnte nicht gelesen werden ({_ppy}): {exc}", file=sys.stderr)
         pid = entry  # Ordnername ist der echte Profil-Ident (role_id kann kollidieren)
@@ -1129,8 +1125,8 @@ def read_profile_config(profile_id: str, profiles_dir: Optional[str] = None) -> 
     if m:
         block = content[m.end():].split("\n\n")[0]
         for line in block.splitlines():
-            l = line.strip()
-            km = re.match(r"^(\w+)\s*:\s*(.*)$", l)
+            line_stripped = line.strip()
+            km = re.match(r"^(\w+)\s*:\s*(.*)$", line_stripped)
             if km:
                 k, v = km.group(1), km.group(2).strip().strip(chr(39) + chr(34)).strip()
                 if not v:

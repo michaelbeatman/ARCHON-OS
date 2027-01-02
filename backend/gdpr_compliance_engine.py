@@ -19,7 +19,8 @@ import sys
 import tempfile
 import urllib.parse
 import urllib.request
-from typing import Any, Dict, List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 _archon_exc_logger = logging.getLogger("gdpr_compliance_engine")
 
@@ -581,6 +582,726 @@ def _is_within_retention_period(
     return today <= expiry
 
 
+
+@dataclass(frozen=True)
+class ErasureStore:
+    """Deklarativer Art.-17-Store: Name plus Handler fuer den Loeschkontext."""
+
+    name: str
+    handler: Callable[["_ErasureContext"], None]
+
+
+class _ErasureContext:
+    """Gemeinsamer Zustand aller Art.-17-Stores (Ergebnis, Undo, Fehler)."""
+
+    def __init__(
+        self,
+        engine: Any,
+        term: str,
+        term_pat: re.Pattern,
+        replacement: str,
+        dry_run: bool,
+        scope_tid: Optional[str],
+        results: Dict[str, Any],
+        undo: _EraseUndoLog,
+    ) -> None:
+        self.engine = engine
+        self.term = term
+        self.term_pat = term_pat
+        self.replacement = replacement
+        self.dry_run = dry_run
+        self.scope_tid = scope_tid
+        self.results = results
+        self.undo = undo
+        self.errors: List[str] = []
+        self.legal_holds: List[Dict[str, Any]] = results["legal_holds"]
+        self.like_pat = f"%{term}%"
+        self.tenant_db_files: List[str] = []
+        self.dag_db_files: List[str] = []
+
+    def open_store(self, db_path: str, readonly: Optional[bool] = None) -> Any:
+        use_readonly = self.dry_run if readonly is None else readonly
+        return self.undo.track_conn(self.engine._get_conn(db_path, readonly=use_readonly))
+
+    def capture(
+        self, conn: Any, table: str, id_col: str, row_id: Any, cols: List[str]
+    ) -> None:
+        select_sql = ", ".join(_sql_quote(c) for c in cols)
+        row = conn.execute(
+            f"SELECT {select_sql} FROM {_sql_quote(table)} "
+            f"WHERE {_sql_quote(id_col)} = ?",
+            (row_id,),
+        ).fetchone()
+        if row is not None:
+            self.undo.record_sql(conn, table, id_col, row_id, dict(zip(cols, row)))
+
+    def redact(self, val: Any) -> str:
+        # Art. 17: das GANZE Feld anonymisieren, nicht nur das gematchte Token.
+        text = str(val or "")
+        return self.replacement if _matches_subject(text, self.term_pat) else text
+
+    def add_legal_hold(
+        self, table: str, record_id: Any, retention_years: int, legal_basis: str
+    ) -> None:
+        affected = self.results["affected"]
+        affected["legal_hold_restricted"] = affected.get("legal_hold_restricted", 0) + 1
+        self.legal_holds.append({
+            "table": table,
+            "record_id": str(record_id),
+            "retention_years": retention_years,
+            "legal_basis": legal_basis,
+        })
+
+
+def _build_erasure_results(
+    term: str, scope_tid: Optional[str], dry_run: bool, anonymize: bool
+) -> Dict[str, Any]:
+    return {
+        "requested_identifier": term,
+        "tenant_id": scope_tid,
+        "dry_run": dry_run,
+        "mode": "anonymize" if anonymize else "purge",
+        "timestamp": datetime.datetime.now().isoformat(),
+        "retention_policy": {
+            "beg_iv_accounting_years": 8,
+            "tax_special_years": 10,
+            "commercial_letters_years": 6,
+        },
+        "affected": {
+            "kanban_tasks": 0,
+            "chat_messages": 0,
+            "memory_conversations": 0,
+            "memory_learnings": 0,
+            "feedback_entries": 0,
+            "crm_contacts": 0,
+            "tenant_records": 0,
+            # W1-B: tenant-scoped lossless Session-DAG (Turns/Summaries)
+            "lossless_turns": 0,
+            "lossless_summaries": 0,
+            "receipts": 0,
+            "esign_contracts": 0,
+            "invoices": 0,
+            "obsidian_notes": 0,
+        },
+        "legal_holds": [],
+        # B3: keine Erfolgsquittung ohne Offenlegung der nicht loeschbaren
+        # signierten Ketten und ihrer Aufbewahrungsrechtsgrundlage.
+        "retained_chains": [dict(entry) for entry in RETAINED_SIGNED_CHAINS],
+        "total_affected": 0,
+        "receipt": None,
+    }
+
+
+def _erase_kanban(ctx: _ErasureContext) -> None:
+    db_path = ctx.engine.kanban_db
+    if not os.path.exists(db_path):
+        return
+    try:
+        with ctx.open_store(db_path, readonly=ctx.dry_run) as conn:
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT id, title, body, result FROM tasks
+                WHERE title LIKE ? OR body LIKE ? OR result LIKE ?
+            """, (ctx.like_pat, ctx.like_pat, ctx.like_pat))
+            rows = [
+                r for r in cur.fetchall()
+                if any(_matches_subject(r[idx], ctx.term_pat) for idx in (1, 2, 3))
+            ]
+            ctx.results["affected"]["kanban_tasks"] = len(rows)
+
+            if not ctx.dry_run and rows:
+                for tid, t_title, t_body, t_res in rows:
+                    ctx.capture(conn, "tasks", "id", tid, ["title", "body", "result"])
+                    cur.execute("""
+                        UPDATE tasks SET title = ?, body = ?, result = ?
+                        WHERE id = ?
+                    """, (ctx.redact(t_title), ctx.redact(t_body), ctx.redact(t_res), tid))
+                conn.commit()
+    except Exception as e:
+        print(f"[GDPR] Fehler bei Kanban-Löschung: {e}", file=sys.stderr)
+        ctx.errors.append(f"Kanban: {e}")
+
+
+def _erase_chat(ctx: _ErasureContext) -> None:
+    db_path = ctx.engine.state_db
+    if not os.path.exists(db_path):
+        return
+    try:
+        with ctx.open_store(db_path, readonly=ctx.dry_run) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT id, content FROM messages WHERE content LIKE ?",
+                (ctx.like_pat,),
+            )
+            rows = [r for r in cur.fetchall() if _matches_subject(r[1], ctx.term_pat)]
+            ctx.results["affected"]["chat_messages"] = len(rows)
+
+            if not ctx.dry_run and rows:
+                for mid, cont in rows:
+                    ctx.capture(conn, "messages", "id", mid, ["content"])
+                    cur.execute(
+                        "UPDATE messages SET content = ? WHERE id = ?",
+                        (ctx.redact(cont), mid),
+                    )
+                conn.commit()
+    except Exception as e:
+        print(f"[GDPR] Fehler bei Chat-Löschung: {e}", file=sys.stderr)
+        ctx.errors.append(f"Chat: {e}")
+
+
+def _table_exists(cur: Any, table: str) -> bool:
+    cur.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        (table,),
+    )
+    return cur.fetchone() is not None
+
+
+def _fetch_matching_rows(
+    cur: Any,
+    table: str,
+    id_col: str,
+    match_cols: List[str],
+    select_cols: List[str],
+    like_pat: str,
+    term_pat: re.Pattern,
+) -> Optional[List[Tuple[Any, ...]]]:
+    if not _table_exists(cur, table):
+        return None
+    where_sql = " OR ".join(f"{c} LIKE ?" for c in match_cols)
+    select_sql = ", ".join([id_col] + select_cols)
+    rows = cur.execute(
+        f"SELECT {select_sql} FROM {table} WHERE {where_sql}",
+        [like_pat] * len(match_cols),
+    ).fetchall()
+    return [
+        row for row in rows
+        if any(_matches_subject(row[idx + 1], term_pat) for idx in range(len(match_cols)))
+    ]
+
+
+def _apply_table_redactions(
+    ctx: _ErasureContext,
+    conn: Any,
+    cur: Any,
+    table: str,
+    id_col: str,
+    columns: List[str],
+    rows: List[Tuple[Any, ...]],
+) -> None:
+    if ctx.dry_run or not rows:
+        return
+    set_sql = ", ".join(f"{c} = ?" for c in columns)
+    upd_sql = f"UPDATE {table} SET {set_sql} WHERE {id_col} = ?"
+    for row in rows:
+        rid = row[0]
+        ctx.capture(conn, table, id_col, rid, columns)
+        vals = [ctx.redact(row[idx + 1]) for idx in range(len(columns))]
+        cur.execute(upd_sql, vals + [rid])
+
+
+def _erase_memory_simple_tables(ctx: _ErasureContext, conn: Any, cur: Any) -> None:
+    specs = (
+        ("learnings", "id", ["summary"], "memory_learnings"),
+        ("conversations", "id", ["content"], "memory_conversations"),
+        ("human_feedback", "id", ["comment", "corrected_text"], "feedback_entries"),
+        ("email_drafts", "draft_id", ["subject", "recipient", "body_text"], "email_drafts"),
+    )
+    for table, id_col, columns, affected_key in specs:
+        rows = _fetch_matching_rows(
+            cur, table, id_col, columns, columns, ctx.like_pat, ctx.term_pat
+        )
+        if rows is None:
+            continue
+        ctx.results["affected"][affected_key] = len(rows)
+        _apply_table_redactions(ctx, conn, cur, table, id_col, columns, rows)
+
+
+def _erase_memory_receipts(ctx: _ErasureContext, conn: Any, cur: Any) -> None:
+    match_cols = ["sender", "merchant", "details_json"]
+    select_cols = match_cols + ["receipt_date", "created_at", "category"]
+    rows = _fetch_matching_rows(
+        cur, "receipts", "id", match_cols, select_cols, ctx.like_pat, ctx.term_pat
+    )
+    if rows is None:
+        return
+    for rid, snd, mrc, det, rdt, cdt, cat in rows:
+        cat_low = str(cat or "").lower()
+        ret_years = 10 if any(
+            k in cat_low for k in ("abschluss", "bilanz", "steuer", "anlage", "special")
+        ) else 8
+        if _is_within_retention_period(rdt or cdt, retention_years=ret_years):
+            basis = (
+                "§ 147 Abs. 1 Nr. 1 AO (10J Sonderfrist)"
+                if ret_years == 10
+                else "§ 147 Abs. 3 AO / BEG IV (8J Buchungsbelege)"
+            )
+            ctx.add_legal_hold("receipts", rid, ret_years, basis)
+            continue
+        ctx.results["affected"]["receipts"] += 1
+        if not ctx.dry_run:
+            ctx.capture(conn, "receipts", "id", rid, ["sender", "merchant", "details_json"])
+            cur.execute(
+                "UPDATE receipts SET sender = ?, merchant = ?, details_json = ? WHERE id = ?",
+                (ctx.redact(snd), ctx.redact(mrc), ctx.redact(det), rid),
+            )
+
+
+def _erase_memory_esign(ctx: _ErasureContext, conn: Any, cur: Any) -> None:
+    columns = ["title", "signer_email", "signer_name"]
+    rows = _fetch_matching_rows(
+        cur, "esign_contracts", "id", columns, columns, ctx.like_pat, ctx.term_pat
+    )
+    if rows is None:
+        return
+    ctx.results["affected"]["esign_contracts"] = len(rows)
+    if ctx.dry_run or not rows:
+        return
+    for eid, etitle, eemail, ename in rows:
+        ctx.capture(conn, "esign_contracts", "id", eid, columns)
+        cur.execute(
+            "UPDATE esign_contracts SET title = ?, signer_email = ?, signer_name = ? WHERE id = ?",
+            (ctx.redact(etitle), ctx.redact(eemail), ctx.redact(ename), eid),
+        )
+
+
+def _erase_memory_invoices(ctx: _ErasureContext, conn: Any, cur: Any) -> None:
+    match_cols = ["customer_name", "customer_email", "recipient_address"]
+    select_cols = match_cols + ["invoice_date", "status"]
+    rows = _fetch_matching_rows(
+        cur, "invoices", "id", match_cols, select_cols, ctx.like_pat, ctx.term_pat
+    )
+    if rows is None:
+        return
+    for iid, cname, cmail, raddr, idate, istat in rows:
+        if _is_within_retention_period(idate, retention_years=8):
+            ctx.add_legal_hold(
+                "invoices", iid, 8,
+                "§ 147 Abs. 3 AO / § 257 Abs. 4 HGB / BEG IV (8 Jahre)",
+            )
+            continue
+        ctx.results["affected"]["invoices"] += 1
+        if not ctx.dry_run:
+            ctx.capture(
+                conn, "invoices", "id", iid,
+                ["customer_name", "customer_email", "recipient_address"],
+            )
+            cur.execute(
+                "UPDATE invoices SET customer_name = ?, customer_email = ?, recipient_address = ? WHERE id = ?",
+                (ctx.redact(cname), ctx.redact(cmail), ctx.redact(raddr), iid),
+            )
+
+
+def _erase_memory(ctx: _ErasureContext) -> None:
+    db_path = ctx.engine.memory_db
+    if not os.path.exists(db_path):
+        return
+    try:
+        with ctx.open_store(db_path, readonly=ctx.dry_run) as conn:
+            cur = conn.cursor()
+            _erase_memory_simple_tables(ctx, conn, cur)
+            _erase_memory_receipts(ctx, conn, cur)
+            _erase_memory_esign(ctx, conn, cur)
+            _erase_memory_invoices(ctx, conn, cur)
+            if not ctx.dry_run:
+                conn.commit()
+    except Exception as e:
+        print(f"[GDPR] Fehler bei Memory-Löschung: {e}", file=sys.stderr)
+        ctx.errors.append(f"Memory: {e}")
+
+
+def _record_protected_entity(
+    reasons: Dict[str, Tuple[int, str]], row_map: Dict[str, Any]
+) -> None:
+    if row_map.get("status") == "cancelled" and not row_map.get("booked_at"):
+        return
+    doc_type_val = str(row_map.get("doc_type") or "")
+    tax_reg_val = str(row_map.get("tax_regime") or "")
+    ret_years = 10 if (
+        doc_type_val in ("annual_statement", "tax_special", "balance_sheet", "inventory")
+        or tax_reg_val == "tax_special_10y"
+    ) else 8
+    ref_date = row_map.get("issue_date") or row_map.get("booked_at")
+    if not _is_within_retention_period(ref_date, retention_years=ret_years):
+        return
+    ent_key = str(row_map["entity_id"])
+    prev_yr = reasons.get(ent_key, (0, ""))[0]
+    if ret_years >= prev_yr:
+        basis = (
+            "§ 147 Abs. 1 Nr. 1 AO (10 Jahre Sonderfrist)"
+            if ret_years == 10
+            else "§ 147 Abs. 3 AO / § 257 Abs. 4 HGB / BEG IV (8 Jahre)"
+        )
+        reasons[ent_key] = (ret_years, basis)
+
+
+def _collect_protected_entity_reasons(cur: Any) -> Dict[str, Tuple[int, str]]:
+    reasons: Dict[str, Tuple[int, str]] = {}
+    if not _table_exists(cur, "erp_documents"):
+        return reasons
+    cur.execute("PRAGMA table_info(erp_documents)")
+    erp_cols = {r[1] for r in cur.fetchall()}
+    sel_fields = ["entity_id", "status"]
+    for opt_col in ("issue_date", "booked_at", "doc_type", "tax_regime"):
+        if opt_col in erp_cols:
+            sel_fields.append(opt_col)
+    rows = cur.execute(
+        f"SELECT {', '.join(sel_fields)} FROM erp_documents "
+        "WHERE status IN ('booked', 'paid', 'cancelled') AND entity_id IS NOT NULL"
+    ).fetchall()
+    for erp_row in rows:
+        row_map = dict(zip(sel_fields, erp_row))
+        _record_protected_entity(reasons, row_map)
+    return reasons
+
+
+def _tenant_table_plan(
+    cur: Any, tbl: str, cols: List[str]
+) -> Optional[Tuple[str, List[str], List[str], set]]:
+    if not _table_exists(cur, tbl):
+        return None
+    cur.execute(f"PRAGMA table_info({tbl})")
+    avail = {r[1] for r in cur.fetchall()}
+    use_cols = [c for c in cols if c in avail]
+    # email_drafts nutzt draft_id statt id — sonst bleibt genau diese Tabelle
+    # unter FULL_TENANT_ISOLATION ungeschwaerzt.
+    id_col = "id" if "id" in avail else ("draft_id" if "draft_id" in avail else None)
+    if not use_cols or not id_col:
+        return None
+    extra_cols = [
+        c for c in ("booking_date", "value_date")
+        if c in avail and c not in use_cols
+    ]
+    return id_col, use_cols, extra_cols, avail
+
+
+def _apply_tenant_row(
+    ctx: _ErasureContext,
+    conn: Any,
+    cur: Any,
+    tbl: str,
+    id_col: str,
+    use_cols: List[str],
+    extra_cols: List[str],
+    avail: set,
+    protected_entity_reasons: Dict[str, Tuple[int, str]],
+    row: Tuple[Any, ...],
+) -> None:
+    if not any(_matches_subject(row[idx + 1], ctx.term_pat) for idx in range(len(use_cols))):
+        return
+    rid = str(row[0])
+    if tbl == "crm_entities" and rid in protected_entity_reasons:
+        ret_years, basis = protected_entity_reasons[rid]
+        ctx.add_legal_hold(tbl, rid, ret_years, basis)
+        if not ctx.dry_run and "notes" in avail:
+            ctx.capture(conn, tbl, id_col, rid, ["notes"])
+            cur.execute(
+                "UPDATE crm_entities SET notes = ? WHERE id = ?",
+                (f"[DSGVO Art. 18 Sperre: Aufbewahrungspflicht gem. {basis}]", rid),
+            )
+        return
+    if tbl in ("erp_bank_transactions", "bank_transactions"):
+        bdate = row[1 + len(use_cols)] if extra_cols else None
+        if _is_within_retention_period(bdate, retention_years=8):
+            ctx.add_legal_hold(
+                tbl, rid, 8,
+                "§ 147 Abs. 3 AO / § 257 Abs. 4 HGB / BEG IV (8 Jahre)",
+            )
+            return
+    ctx.results["affected"]["tenant_records"] += 1
+    if not ctx.dry_run:
+        ctx.capture(conn, tbl, id_col, rid, use_cols)
+        set_sql = ", ".join(f"{c} = ?" for c in use_cols)
+        upd_sql = f"UPDATE {tbl} SET {set_sql} WHERE {id_col} = ?"
+        vals = [ctx.redact(row[idx + 1]) for idx in range(len(use_cols))]
+        cur.execute(upd_sql, vals + [rid])
+
+
+def _erase_tenant_tables(
+    ctx: _ErasureContext,
+    conn: Any,
+    cur: Any,
+    protected_entity_reasons: Dict[str, Tuple[int, str]],
+) -> None:
+    for tbl, cols in _TENANT_TARGETS.items():
+        plan = _tenant_table_plan(cur, tbl, cols)
+        if plan is None:
+            continue
+        id_col, use_cols, extra_cols, avail = plan
+        where_sql = " OR ".join(f"{c} LIKE ?" for c in use_cols)
+        sel_sql = (
+            f"SELECT {id_col}, {', '.join(use_cols + extra_cols)} "
+            f"FROM {tbl} WHERE {where_sql}"
+        )
+        rows = cur.execute(sel_sql, [ctx.like_pat] * len(use_cols)).fetchall()
+        for row in rows:
+            _apply_tenant_row(
+                ctx, conn, cur, tbl, id_col, use_cols, extra_cols, avail,
+                protected_entity_reasons, row,
+            )
+
+
+def _wal_checkpoint(ctx: _ErasureContext, conn: Any, tdb: str) -> None:
+    # D03/M3: -wal/-shm-Sidecars sind keine SQL-Ziele. Ein TRUNCATE-Checkpoint
+    # schreibt die (geschwaerzten) Seiten zurueck in die DB und leert das WAL,
+    # damit keine unmaskierte PII im Sidecar zurueckbleibt.
+    try:
+        mode = conn.execute("PRAGMA journal_mode;").fetchone()[0]
+        if str(mode).lower() == "wal":
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+    except sqlite3.Error as exc:
+        ctx.errors.append(f"WAL-Checkpoint({os.path.basename(tdb)}): {exc}")
+
+
+def _erase_one_tenant_db(ctx: _ErasureContext, tdb: str) -> None:
+    try:
+        with ctx.open_store(tdb, readonly=ctx.dry_run) as conn:
+            cur = conn.cursor()
+            protected_entity_reasons = _collect_protected_entity_reasons(cur)
+            _erase_tenant_tables(ctx, conn, cur, protected_entity_reasons)
+            if not ctx.dry_run:
+                conn.commit()
+                _wal_checkpoint(ctx, conn, tdb)
+    except Exception as e:
+        print(f"[GDPR] Fehler bei Tenant-DB {os.path.basename(tdb)}: {e}", file=sys.stderr)
+        ctx.errors.append(f"Tenant({os.path.basename(tdb)}): {e}")
+
+
+def _erase_tenant_erp(ctx: _ErasureContext) -> None:
+    # 3b. Multi-Tenant-DBs (ERP, Contracts, Deals, CRM crm.db, Banktransaktionen)
+    # mit BEG IV / § 147 AO Sperrpruefung; gleiche Root-Aufloesung wie Art.15.
+    tenant_db_files = _tenant_db_files(ctx.scope_tid)
+    ctx.tenant_db_files = tenant_db_files
+    ctx.results["tenant_db_files_scanned"] = len(tenant_db_files)
+    ctx.results["tenant_roots"] = _tenant_roots()
+    ctx.errors.extend(_tenant_resolution_errors())
+    mask_targets = [
+        p for p in tenant_db_files
+        if _db_copy_kind(os.path.basename(p)) == "db"
+    ]
+    # W1-B: die lossless Session-DAG liegt in memory.db/lcm_sessions.db —
+    # sowohl pro Tenant als auch in der zentralen (konsolidierten) memory.db.
+    ctx.dag_db_files = [
+        p for p in mask_targets
+        if os.path.basename(p) in ("memory.db", "lcm_sessions.db")
+    ]
+    if (
+        os.path.isfile(ctx.engine.memory_db)
+        and ctx.engine.memory_db not in ctx.dag_db_files
+    ):
+        ctx.dag_db_files.append(ctx.engine.memory_db)
+    # D03/HIGH: PocketBase-Bestand unabhaengig vom POCKETBASE_ENABLED-Flag
+    # in Art.15/17 einbeziehen (die DBs liegen physisch im Repo und werden
+    # auch gesichert — "deaktiviert" darf nicht "unloeschbar" bedeuten).
+    mask_targets += _pocketbase_db_files()
+    for tdb in mask_targets:
+        _erase_one_tenant_db(ctx, tdb)
+
+
+def _lossless_tenant_id(dag_db: str) -> Optional[str]:
+    base = os.path.basename(dag_db)
+    parent = os.path.basename(os.path.dirname(dag_db))
+    if base in ("memory.db", "lcm_sessions.db") and parent != "data":
+        return parent
+    return None
+
+
+def _snapshot_lossless_dag(ctx: _ErasureContext, dag_db: str) -> None:
+    if ctx.dry_run or not os.path.isfile(dag_db):
+        return
+    # D05/MED: die externe DAG schreibt in einer eigenen Connection.
+    # Vorabbilder werden hier festgehalten, damit ein spaeterer Storefehler
+    # auch diese Aenderungen kompensieren kann.
+    snap = ctx.open_store(dag_db, readonly=False)
+    for table, cols in (
+        ("lcm_turns", ["content"]),
+        ("lcm_summaries", ["summary_text", "integrity_hmac"]),
+    ):
+        exists = snap.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+            (table,),
+        ).fetchone()
+        if not exists:
+            continue
+        for row in snap.execute(
+            f"SELECT id, {', '.join(_sql_quote(c) for c in cols)} "
+            f"FROM {_sql_quote(table)} WHERE "
+            f"{' OR '.join(_sql_quote(c) + ' LIKE ?' for c in cols)}",
+            [ctx.like_pat] * len(cols),
+        ).fetchall():
+            ctx.undo.record_sql(snap, table, "id", row[0], dict(zip(cols, row[1:])))
+
+
+def _erase_lossless_dag(ctx: _ErasureContext) -> None:
+    # 3b-2. W1-B: tenant-scoped lossless Session-DAG (Turns + neu signierte
+    # Summaries). Ohne diesen Aufruf bleiben personenbezogene Turns/Summaries
+    # geschuetzt, obwohl Art.17 eine Quittung ausstellt.
+    ctx.results["lossless_dag"] = {}
+    for dag_db in ctx.dag_db_files:
+        try:
+            from backend.lossless_session_dag import (
+                anonymize_subject_in_lossless_history,
+            )
+            tenant_id = _lossless_tenant_id(dag_db)
+            _snapshot_lossless_dag(ctx, dag_db)
+            dag_res = anonymize_subject_in_lossless_history(
+                ctx.term, tenant_id=tenant_id, dry_run=ctx.dry_run, db_path=dag_db
+            )
+            key = tenant_id or "central"
+            ctx.results["lossless_dag"][key] = dag_res
+            ctx.results["affected"]["lossless_turns"] += int(dag_res.get("turns", 0))
+            ctx.results["affected"]["lossless_summaries"] += int(dag_res.get("summaries", 0))
+        except Exception as e:
+            print(f"[GDPR] Fehler bei Lossless-DAG {dag_db}: {e}", file=sys.stderr)
+            ctx.errors.append(f"LosslessDAG({os.path.basename(dag_db)}): {e}")
+
+
+_OBSIDIAN_TARGET_SUBDIRS = {
+    "00_HR_Agenten", "Bewerbung", "Bewerbungen", "01_PROJEKTE", "Kontakte",
+}
+_OBSIDIAN_IGNORED_DIRS = {
+    "node_modules", ".git", "AgenticOS-2026", "__pycache__", ".venv",
+    ".pytest_cache", "attachments", "Archiv", "02_Wissensbibliothek",
+}
+
+
+def _redact_obsidian_file(ctx: _ErasureContext, fpath: str, filename: str) -> None:
+    try:
+        with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
+            content = fh.read()
+        if _matches_subject(content, ctx.term_pat):
+            ctx.results["affected"]["obsidian_notes"] += 1
+            if not ctx.dry_run:
+                expected_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+                ctx.undo.record_text(fpath, content)
+                _atomic_vault_write(
+                    fpath,
+                    ctx.redact(content),
+                    expected_hash=expected_hash,
+                )
+    except Exception as e_obs:
+        ctx.errors.append(f"Obsidian({filename}): {e_obs}")
+
+
+def _scan_obsidian_vault(ctx: _ErasureContext) -> None:
+    opened = 0
+    vault_dir = ctx.engine.obsidian_dir
+    for root, dirs, files in os.walk(vault_dir):
+        dirs[:] = [
+            d for d in dirs
+            if not d.startswith(".") and d not in _OBSIDIAN_IGNORED_DIRS
+        ]
+        rel = os.path.relpath(root, vault_dir)
+        top = rel.split(os.sep)[0]
+        is_relevant_dir = (rel == ".") or (top in _OBSIDIAN_TARGET_SUBDIRS)
+        if not is_relevant_dir:
+            continue
+        for f in files:
+            if f.endswith(".md") and opened < 250:
+                opened += 1
+                _redact_obsidian_file(ctx, os.path.join(root, f), f)
+
+
+def _erase_obsidian_notes(ctx: _ErasureContext) -> None:
+    # 3c. Obsidian Vault Notizen bereinigen
+    # N03-F02: Art.17 darf NIE ueber die Vault-Root laufen. Die SSOT ist
+    # backend.tenant_context.resolve_vault_dir(scope_tid) — nur das
+    # Mandanten-Segment wird durchsucht. Die alte Root-Wurzel diente hier
+    # als `root`, damit Env/Container-Pfade erhalten bleiben.
+    from backend.tenant_context import resolve_vault_dir
+    original_obsidian_dir = ctx.engine.obsidian_dir
+    try:
+        ctx.engine.obsidian_dir = resolve_vault_dir(
+            ctx.scope_tid, root=original_obsidian_dir
+        )
+        if os.path.exists(ctx.engine.obsidian_dir):
+            try:
+                _scan_obsidian_vault(ctx)
+            except Exception as e:
+                ctx.errors.append(f"Obsidian: {e}")
+    finally:
+        ctx.engine.obsidian_dir = original_obsidian_dir
+
+
+def _fail_erasure(ctx: _ErasureContext) -> None:
+    rollback_failures = ctx.undo.rollback()
+    if rollback_failures:
+        ctx.errors.extend("Rollback: " + f for f in rollback_failures)
+    ctx.undo.close()
+    ctx.results["errors"] = ctx.errors
+    ctx.results["status"] = "failed"
+    ctx.results["receipt"] = None
+    raise RuntimeError(
+        f"DSGVO Art. 17 Löschung unvollständig, Fehler in Stores: {', '.join(ctx.errors)}"
+    )
+
+
+def _assert_erasure_hits(ctx: _ErasureContext, total: int) -> None:
+    # D03/HIGH (F012): keine Erfolgs-Quittung ohne Treffer, wenn Mandanten-
+    # DBs bekannt sind. Ein 0-Treffer-Lauf bei vorhandenen Tenant-DBs bedeutet
+    # praktisch immer eine falsche Root-Auflösung (z. B. ignoriertes
+    # ARCHON_DATA_DIR) — genau der Fall, der vorher still als Erfolg galt.
+    if total == 0 and ctx.results.get("tenant_db_files_scanned", 0) > 0:
+        ctx.undo.close()
+        ctx.results["status"] = "failed"
+        ctx.results["receipt"] = None
+        raise RuntimeError(
+            "DSGVO Art. 17: 0 Treffer bei "
+            f"{ctx.results['tenant_db_files_scanned']} bekannten Tenant-DBs unter "
+            f"{ctx.results.get('tenant_roots')} — keine Löschquittung ausgestellt "
+            "(Tenant-Root/Resolver prüfen)."
+        )
+
+
+def _finalize_erasure_receipt(engine: Any, ctx: _ErasureContext, total: int) -> None:
+    # 4. Audit-Log Quittung erstellen — erst nachdem ALLE Stores erfolgreich
+    # sind. Bis dahin bleibt die kompensierende Liste aktiv.
+    if not ctx.dry_run:
+        receipt = engine._write_audit_receipt(
+            ctx.term,
+            total,
+            ctx.results["affected"],
+            ctx.results["mode"],
+            ctx.scope_tid,
+            retained_chains=ctx.results["retained_chains"],
+        )
+        ctx.undo.commit()
+        ctx.undo.close()
+        ctx.results["receipt"] = receipt
+
+        # NotificationHub informieren
+        try:
+            from backend.notification_hub import get_notification_hub
+            get_notification_hub().dispatch_notification(
+                title="DSGVO-Löschung ausgeführt",
+                message=f"Art. 17 DSGVO Löschung/Anonymisierung für Hash '{receipt['identifier_hash'][:12]}...': {total} Datensätze bereinigt. Quittung: {receipt['receipt_id']}",
+                severity="WARNING",
+                category="gdpr_compliance"
+            )
+        except Exception as _exc:
+            _archon_exc_logger.debug("[gdpr_compliance_engine] Ignorierte Ausnahme (Z.857): %s", _exc)
+    else:
+        ctx.undo.close()
+        ctx.results["receipt"] = {
+            "receipt_id": "DRY-RUN-PREVIEW",
+            "action": "dry_run_simulation",
+            "identifier_hash": hashlib.sha256(ctx.term.encode("utf-8")).hexdigest(),
+            "records_affected": total,
+            "retained_chains": ctx.results["retained_chains"],
+            "receipt_hash": "SIMULATION_NO_CHANGES_COMMITTED"
+        }
+
+
+_ERASURE_STORES: Tuple[ErasureStore, ...] = (
+    ErasureStore("kanban", _erase_kanban),
+    ErasureStore("chat", _erase_chat),
+    ErasureStore("memory", _erase_memory),
+    ErasureStore("tenant_erp", _erase_tenant_erp),
+    ErasureStore("lossless_dag", _erase_lossless_dag),
+    ErasureStore("obsidian", _erase_obsidian_notes),
+)
+
+
 class GDPRComplianceEngine:
     """Steuert Datenauskunft und Datenlöschung über alle Speicherschichten."""
 
@@ -1010,516 +1731,24 @@ class GDPRComplianceEngine:
         term_pat = _compile_subject_regex(term)
 
         replacement = "[ANONYMISIERT_DSGVO_ART17]" if anonymize else ""
-        errors: List[str] = []
-        legal_holds: List[Dict[str, Any]] = []
+        results = _build_erasure_results(term, scope_tid, dry_run, anonymize)
         # D05/MED: ein Fehler in einem spaeteren Store darf keine bereits
         # committete Teilloeschung hinterlassen.
         undo = _EraseUndoLog()
+        ctx = _ErasureContext(
+            self, term, term_pat, replacement, dry_run, scope_tid, results, undo
+        )
 
-        def _open_store(db_path: str, readonly: bool = False):
-            return undo.track_conn(self._get_conn(db_path, readonly=readonly))
+        for store in _ERASURE_STORES:
+            store.handler(ctx)
 
-        def _capture(
-            conn, table: str, id_col: str, row_id: Any, cols: List[str]
-        ) -> None:
-            select_sql = ", ".join(_sql_quote(c) for c in cols)
-            row = conn.execute(
-                f"SELECT {select_sql} FROM {_sql_quote(table)} "
-                f"WHERE {_sql_quote(id_col)} = ?",
-                (row_id,),
-            ).fetchone()
-            if row is not None:
-                undo.record_sql(conn, table, id_col, row_id, dict(zip(cols, row)))
-
-        results: Dict[str, Any] = {
-            "requested_identifier": term,
-            "tenant_id": scope_tid,
-            "dry_run": dry_run,
-            "mode": "anonymize" if anonymize else "purge",
-            "timestamp": datetime.datetime.now().isoformat(),
-            "retention_policy": {
-                "beg_iv_accounting_years": 8,
-                "tax_special_years": 10,
-                "commercial_letters_years": 6,
-            },
-            "affected": {
-                "kanban_tasks": 0,
-                "chat_messages": 0,
-                "memory_conversations": 0,
-                "memory_learnings": 0,
-                "feedback_entries": 0,
-                "crm_contacts": 0,
-                "tenant_records": 0,
-                # W1-B: tenant-scoped lossless Session-DAG (Turns/Summaries)
-                "lossless_turns": 0,
-                "lossless_summaries": 0,
-                "receipts": 0,
-                "esign_contracts": 0,
-                "invoices": 0,
-                "obsidian_notes": 0,
-            },
-            "legal_holds": legal_holds,
-            # B3: keine Erfolgsquittung ohne Offenlegung der nicht loeschbaren
-            # signierten Ketten und ihrer Aufbewahrungsrechtsgrundlage.
-            "retained_chains": [dict(entry) for entry in RETAINED_SIGNED_CHAINS],
-            "total_affected": 0,
-            "receipt": None,
-        }
-
-        def _redact_ci(val: Optional[str]) -> str:
-            # Art. 17: das GANZE Feld anonymisieren, nicht nur das gematchte
-            # Token. Vorher wurde aus "Michael Keller" "[ANONYMISIERT] Keller"
-            # — der Nachname blieb personenbezogen.
-            text = str(val or "")
-            return replacement if _matches_subject(text, term_pat) else text
-
-        # 1. Kanban Tasks
-        if os.path.exists(self.kanban_db):
-            try:
-                with _open_store(self.kanban_db, readonly=dry_run) as conn:
-                    cur = conn.cursor()
-                    cur.execute("""
-                        SELECT id, title, body, result FROM tasks
-                        WHERE title LIKE ? OR body LIKE ? OR result LIKE ?
-                    """, (f"%{term}%", f"%{term}%", f"%{term}%"))
-                    rows = [
-                        r for r in cur.fetchall()
-                        if any(_matches_subject(r[idx], term_pat) for idx in (1, 2, 3))
-                    ]
-                    results["affected"]["kanban_tasks"] = len(rows)
-
-                    if not dry_run and rows:
-                        for tid, t_title, t_body, t_res in rows:
-                            _capture(conn, "tasks", "id", tid, ["title", "body", "result"])
-                            cur.execute("""
-                                UPDATE tasks SET title = ?, body = ?, result = ?
-                                WHERE id = ?
-                            """, (_redact_ci(t_title), _redact_ci(t_body), _redact_ci(t_res), tid))
-                        conn.commit()
-            except Exception as e:
-                print(f"[GDPR] Fehler bei Kanban-Löschung: {e}", file=sys.stderr)
-                errors.append(f"Kanban: {e}")
-
-        # 2. Chat Nachrichten (state.db)
-        if os.path.exists(self.state_db):
-            try:
-                with _open_store(self.state_db, readonly=dry_run) as conn:
-                    cur = conn.cursor()
-                    cur.execute("SELECT id, content FROM messages WHERE content LIKE ?", (f"%{term}%",))
-                    rows = [r for r in cur.fetchall() if _matches_subject(r[1], term_pat)]
-                    results["affected"]["chat_messages"] = len(rows)
-
-                    if not dry_run and rows:
-                        for mid, cont in rows:
-                            _capture(conn, "messages", "id", mid, ["content"])
-                            cur.execute("UPDATE messages SET content = ? WHERE id = ?", (_redact_ci(cont), mid))
-                        conn.commit()
-            except Exception as e:
-                print(f"[GDPR] Fehler bei Chat-Löschung: {e}", file=sys.stderr)
-                errors.append(f"Chat: {e}")
-
-        # 3. Langzeitgedächtnis, Belege, E-Signatur & Mahnwesen (agentic_memory.db)
-        if os.path.exists(self.memory_db):
-            try:
-                with _open_store(self.memory_db, readonly=dry_run) as conn:
-                    cur = conn.cursor()
-                    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='learnings'")
-                    if cur.fetchone():
-                        cur.execute("SELECT id, summary FROM learnings WHERE summary LIKE ?", (f"%{term}%",))
-                        l_rows = [r for r in cur.fetchall() if _matches_subject(r[1], term_pat)]
-                        results["affected"]["memory_learnings"] = len(l_rows)
-                        if not dry_run and l_rows:
-                            for lid, s in l_rows:
-                                _capture(conn, "learnings", "id", lid, ["summary"])
-                                cur.execute("UPDATE learnings SET summary = ? WHERE id = ?",
-                                            (_redact_ci(s), lid))
-
-                    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='conversations'")
-                    if cur.fetchone():
-                        cur.execute("SELECT id, content FROM conversations WHERE content LIKE ?", (f"%{term}%",))
-                        c_rows = [r for r in cur.fetchall() if _matches_subject(r[1], term_pat)]
-                        results["affected"]["memory_conversations"] = len(c_rows)
-                        if not dry_run and c_rows:
-                            for cid, cont in c_rows:
-                                _capture(conn, "conversations", "id", cid, ["content"])
-                                cur.execute("UPDATE conversations SET content = ? WHERE id = ?", (_redact_ci(cont), cid))
-
-                    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='human_feedback'")
-                    if cur.fetchone():
-                        cur.execute("SELECT id, comment, corrected_text FROM human_feedback WHERE comment LIKE ? OR corrected_text LIKE ?", (f"%{term}%", f"%{term}%"))
-                        f_rows = [r for r in cur.fetchall() if any(_matches_subject(r[idx], term_pat) for idx in (1, 2))]
-                        results["affected"]["feedback_entries"] = len(f_rows)
-                        if not dry_run and f_rows:
-                            for fid, c, cr in f_rows:
-                                _capture(conn, "human_feedback", "id", fid, ["comment", "corrected_text"])
-                                cur.execute("UPDATE human_feedback SET comment = ?, corrected_text = ? WHERE id = ?",
-                                            (_redact_ci(c), _redact_ci(cr), fid))
-
-                    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='email_drafts'")
-                    if cur.fetchone():
-                        cur.execute("SELECT draft_id, subject, recipient, body_text FROM email_drafts WHERE recipient LIKE ? OR subject LIKE ? OR body_text LIKE ?", (f"%{term}%", f"%{term}%", f"%{term}%"))
-                        ed_rows = [r for r in cur.fetchall() if any(_matches_subject(r[idx], term_pat) for idx in (1, 2, 3))]
-                        results["affected"]["email_drafts"] = len(ed_rows)
-                        if not dry_run and ed_rows:
-                            for did, subj, recp, btxt in ed_rows:
-                                _capture(conn, "email_drafts", "draft_id", did, ["subject", "recipient", "body_text"])
-                                cur.execute("UPDATE email_drafts SET subject = ?, recipient = ?, body_text = ? WHERE draft_id = ?",
-                                            (_redact_ci(subj), _redact_ci(recp), _redact_ci(btxt), did))
-
-                    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='receipts'")
-                    if cur.fetchone():
-                        cur.execute("SELECT id, sender, merchant, details_json, receipt_date, created_at, category FROM receipts WHERE sender LIKE ? OR merchant LIKE ? OR details_json LIKE ?", (f"%{term}%", f"%{term}%", f"%{term}%"))
-                        rc_rows = [r for r in cur.fetchall() if any(_matches_subject(r[idx], term_pat) for idx in (1, 2, 3))]
-                        for rid, snd, mrc, det, rdt, cdt, cat in rc_rows:
-                            cat_low = str(cat or "").lower()
-                            ret_years = 10 if any(k in cat_low for k in ("abschluss", "bilanz", "steuer", "anlage", "special")) else 8
-                            if _is_within_retention_period(rdt or cdt, retention_years=ret_years):
-                                results["affected"]["legal_hold_restricted"] = results["affected"].get("legal_hold_restricted", 0) + 1
-                                legal_holds.append({
-                                    "table": "receipts",
-                                    "record_id": str(rid),
-                                    "retention_years": ret_years,
-                                    "legal_basis": "§ 147 Abs. 1 Nr. 1 AO (10J Sonderfrist)" if ret_years == 10 else "§ 147 Abs. 3 AO / BEG IV (8J Buchungsbelege)",
-                                })
-                                continue
-                            results["affected"]["receipts"] += 1
-                            if not dry_run:
-                                _capture(conn, "receipts", "id", rid, ["sender", "merchant", "details_json"])
-                                cur.execute("UPDATE receipts SET sender = ?, merchant = ?, details_json = ? WHERE id = ?",
-                                            (_redact_ci(snd), _redact_ci(mrc), _redact_ci(det), rid))
-
-                    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='esign_contracts'")
-                    if cur.fetchone():
-                        cur.execute("SELECT id, title, signer_email, signer_name FROM esign_contracts WHERE title LIKE ? OR signer_email LIKE ? OR signer_name LIKE ?", (f"%{term}%", f"%{term}%", f"%{term}%"))
-                        es_rows = [r for r in cur.fetchall() if any(_matches_subject(r[idx], term_pat) for idx in (1, 2, 3))]
-                        results["affected"]["esign_contracts"] = len(es_rows)
-                        if not dry_run and es_rows:
-                            for eid, etitle, eemail, ename in es_rows:
-                                _capture(conn, "esign_contracts", "id", eid, ["title", "signer_email", "signer_name"])
-                                cur.execute("UPDATE esign_contracts SET title = ?, signer_email = ?, signer_name = ? WHERE id = ?",
-                                            (_redact_ci(etitle), _redact_ci(eemail), _redact_ci(ename), eid))
-
-                    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='invoices'")
-                    if cur.fetchone():
-                        cur.execute("SELECT id, customer_name, customer_email, recipient_address, invoice_date, status FROM invoices WHERE customer_name LIKE ? OR customer_email LIKE ? OR recipient_address LIKE ?", (f"%{term}%", f"%{term}%", f"%{term}%"))
-                        inv_rows = [r for r in cur.fetchall() if any(_matches_subject(r[idx], term_pat) for idx in (1, 2, 3))]
-                        for iid, cname, cmail, raddr, idate, istat in inv_rows:
-                            if _is_within_retention_period(idate, retention_years=8):
-                                results["affected"]["legal_hold_restricted"] = results["affected"].get("legal_hold_restricted", 0) + 1
-                                legal_holds.append({
-                                    "table": "invoices",
-                                    "record_id": str(iid),
-                                    "retention_years": 8,
-                                    "legal_basis": "§ 147 Abs. 3 AO / § 257 Abs. 4 HGB / BEG IV (8 Jahre)",
-                                })
-                                continue
-                            results["affected"]["invoices"] += 1
-                            if not dry_run:
-                                _capture(conn, "invoices", "id", iid, ["customer_name", "customer_email", "recipient_address"])
-                                cur.execute("UPDATE invoices SET customer_name = ?, customer_email = ?, recipient_address = ? WHERE id = ?",
-                                            (_redact_ci(cname), _redact_ci(cmail), _redact_ci(raddr), iid))
-
-                    if not dry_run:
-                        conn.commit()
-            except Exception as e:
-                print(f"[GDPR] Fehler bei Memory-Löschung: {e}", file=sys.stderr)
-                errors.append(f"Memory: {e}")
-
-        # 3b. Multi-Tenant-DBs (ERP, Contracts, Deals, CRM crm.db, Banktransaktionen) mit BEG IV / § 147 AO Sperrprüfung
-        # D03/HIGH: gleiche Root-Auflösung wie in Art.15 (APP_DATA_DIR + Legacy).
-        tenant_db_files = _tenant_db_files(scope_tid)
-        results["tenant_db_files_scanned"] = len(tenant_db_files)
-        results["tenant_roots"] = _tenant_roots()
-        errors.extend(_tenant_resolution_errors())
-        # D03/M3: SQL-Ziele aus der gemeinsamen SSOT-Liste; -wal/-shm sind
-        # keine DBs und werden ueber ihre Basis-DB (WAL-Checkpoint) behandelt.
-        mask_targets = [
-            p for p in tenant_db_files
-            if _db_copy_kind(os.path.basename(p)) == "db"
-        ]
-        # W1-B: die lossless Session-DAG liegt in memory.db/lcm_sessions.db —
-        # sowohl pro Tenant als auch in der zentralen (konsolidierten) memory.db.
-        dag_db_files = [
-            p for p in mask_targets
-            if os.path.basename(p) in ("memory.db", "lcm_sessions.db")
-        ]
-        if os.path.isfile(self.memory_db) and self.memory_db not in dag_db_files:
-            dag_db_files.append(self.memory_db)
-        # D03/HIGH: PocketBase-Bestand unabhaengig vom POCKETBASE_ENABLED-Flag
-        # in Art.15/17 einbeziehen (die DBs liegen physisch im Repo und werden
-        # auch gesichert — "deaktiviert" darf nicht "unloeschbar" bedeuten).
-        mask_targets += _pocketbase_db_files()
-        like_pat = f"%{term}%"
-        for tdb in mask_targets:
-            try:
-                with _open_store(tdb, readonly=dry_run) as conn:
-                    cur = conn.cursor()
-                    protected_entity_reasons: Dict[str, Tuple[int, str]] = {}
-                    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='erp_documents'")
-                    if cur.fetchone():
-                        cur.execute("PRAGMA table_info(erp_documents)")
-                        erp_cols = {r[1] for r in cur.fetchall()}
-                        sel_fields = ["entity_id", "status"]
-                        for opt_col in ("issue_date", "booked_at", "doc_type", "tax_regime"):
-                            if opt_col in erp_cols:
-                                sel_fields.append(opt_col)
-                        for erp_row in cur.execute(
-                            f"SELECT {', '.join(sel_fields)} FROM erp_documents WHERE status IN ('booked', 'paid', 'cancelled') AND entity_id IS NOT NULL"
-                        ).fetchall():
-                            row_map = dict(zip(sel_fields, erp_row))
-                            if row_map.get("status") == "cancelled" and not row_map.get("booked_at"):
-                                continue
-                            doc_type_val = str(row_map.get("doc_type") or "")
-                            tax_reg_val = str(row_map.get("tax_regime") or "")
-                            ret_years = 10 if (
-                                doc_type_val in ("annual_statement", "tax_special", "balance_sheet", "inventory")
-                                or tax_reg_val == "tax_special_10y"
-                            ) else 8
-                            ref_date = row_map.get("issue_date") or row_map.get("booked_at")
-                            if _is_within_retention_period(ref_date, retention_years=ret_years):
-                                ent_key = str(row_map["entity_id"])
-                                prev_yr = protected_entity_reasons.get(ent_key, (0, ""))[0]
-                                if ret_years >= prev_yr:
-                                    basis = (
-                                        "§ 147 Abs. 1 Nr. 1 AO (10 Jahre Sonderfrist)"
-                                        if ret_years == 10
-                                        else "§ 147 Abs. 3 AO / § 257 Abs. 4 HGB / BEG IV (8 Jahre)"
-                                    )
-                                    protected_entity_reasons[ent_key] = (ret_years, basis)
-
-                    for tbl, cols in _TENANT_TARGETS.items():
-                        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (tbl,))
-                        if not cur.fetchone():
-                            continue
-                        cur.execute(f"PRAGMA table_info({tbl})")
-                        avail = {r[1] for r in cur.fetchall()}
-                        use_cols = [c for c in cols if c in avail]
-                        # email_drafts nutzt draft_id statt id — sonst bleibt
-                        # genau diese Tabelle unter FULL_TENANT_ISOLATION ungeschwaerzt.
-                        id_col = "id" if "id" in avail else ("draft_id" if "draft_id" in avail else None)
-                        if not use_cols or not id_col:
-                            continue
-                        extra_cols = [c for c in ("booking_date", "value_date") if c in avail and c not in use_cols]
-                        where_sql = " OR ".join(f"{c} LIKE ?" for c in use_cols)
-                        sel_sql = f"SELECT {id_col}, {', '.join(use_cols + extra_cols)} FROM {tbl} WHERE {where_sql}"
-                        t_rows = cur.execute(sel_sql, [like_pat] * len(use_cols)).fetchall()
-                        for row in t_rows:
-                            if not any(_matches_subject(row[idx + 1], term_pat) for idx in range(len(use_cols))):
-                                continue
-                            rid = str(row[0])
-                            if tbl == "crm_entities" and rid in protected_entity_reasons:
-                                ret_years, basis = protected_entity_reasons[rid]
-                                results["affected"]["legal_hold_restricted"] = results["affected"].get("legal_hold_restricted", 0) + 1
-                                legal_holds.append({
-                                    "table": tbl,
-                                    "record_id": rid,
-                                    "retention_years": ret_years,
-                                    "legal_basis": basis,
-                                })
-                                if not dry_run and "notes" in avail:
-                                    _capture(conn, tbl, id_col, rid, ["notes"])
-                                    cur.execute(
-                                        "UPDATE crm_entities SET notes = ? WHERE id = ?",
-                                        (f"[DSGVO Art. 18 Sperre: Aufbewahrungspflicht gem. {basis}]", rid),
-                                    )
-                                continue
-                            if tbl in ("erp_bank_transactions", "bank_transactions"):
-                                bdate = row[1 + len(use_cols)] if extra_cols else None
-                                if _is_within_retention_period(bdate, retention_years=8):
-                                    results["affected"]["legal_hold_restricted"] = results["affected"].get("legal_hold_restricted", 0) + 1
-                                    legal_holds.append({
-                                        "table": tbl,
-                                        "record_id": rid,
-                                        "retention_years": 8,
-                                        "legal_basis": "§ 147 Abs. 3 AO / § 257 Abs. 4 HGB / BEG IV (8 Jahre)",
-                                    })
-                                    continue
-                            results["affected"]["tenant_records"] += 1
-                            if not dry_run:
-                                _capture(conn, tbl, id_col, rid, use_cols)
-                                set_sql = ", ".join(f"{c} = ?" for c in use_cols)
-                                upd_sql = f"UPDATE {tbl} SET {set_sql} WHERE {id_col} = ?"
-                                vals = [_redact_ci(row[idx + 1]) for idx in range(len(use_cols))]
-                                cur.execute(upd_sql, vals + [rid])
-                    if not dry_run:
-                        conn.commit()
-                        # D03/M3: -wal/-shm-Sidecars sind keine SQL-Ziele. Ein
-                        # TRUNCATE-Checkpoint schreibt die (geschwaerzten)
-                        # Seiten zurueck in die DB und leert das WAL, damit
-                        # keine unmaskierte PII im Sidecar zurueckbleibt.
-                        try:
-                            mode = conn.execute("PRAGMA journal_mode;").fetchone()[0]
-                            if str(mode).lower() == "wal":
-                                conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
-                        except sqlite3.Error as exc:
-                            errors.append(
-                                f"WAL-Checkpoint({os.path.basename(tdb)}): {exc}"
-                            )
-            except Exception as e:
-                print(f"[GDPR] Fehler bei Tenant-DB {os.path.basename(tdb)}: {e}", file=sys.stderr)
-                errors.append(f"Tenant({os.path.basename(tdb)}): {e}")
-
-        # 3b-2. W1-B: tenant-scoped lossless Session-DAG (Turns + neu
-        # signierte Summaries). Ohne diesen Aufruf bleiben personenbezogene
-        # Turns/Summaries geschuetzt, obwohl Art.17 eine Quittung ausstellt.
-        results["lossless_dag"] = {}
-        for dag_db in dag_db_files:
-            try:
-                from backend.lossless_session_dag import (
-                    anonymize_subject_in_lossless_history,
-                )
-                tenant_id = (
-                    os.path.basename(os.path.dirname(dag_db))
-                    if os.path.basename(dag_db) in ("memory.db", "lcm_sessions.db")
-                    and os.path.basename(os.path.dirname(dag_db)) != "data"
-                    else None
-                )
-                # D05/MED: die externe DAG schreibt in einer eigenen Connection.
-                # Vorabbilder werden hier festgehalten, damit ein spaeterer
-                # Storefehler auch diese Aenderungen kompensieren kann.
-                if not dry_run and os.path.isfile(dag_db):
-                    snap = _open_store(dag_db)
-                    for table, cols in (
-                        ("lcm_turns", ["content"]),
-                        ("lcm_summaries", ["summary_text", "integrity_hmac"]),
-                    ):
-                        exists = snap.execute(
-                            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-                            (table,),
-                        ).fetchone()
-                        if not exists:
-                            continue
-                        for row in snap.execute(
-                            f"SELECT id, {', '.join(_sql_quote(c) for c in cols)} "
-                            f"FROM {_sql_quote(table)} WHERE "
-                            f"{' OR '.join(_sql_quote(c) + ' LIKE ?' for c in cols)}",
-                            [like_pat] * len(cols),
-                        ).fetchall():
-                            undo.record_sql(snap, table, "id", row[0], dict(zip(cols, row[1:])))
-                dag_res = anonymize_subject_in_lossless_history(
-                    term, tenant_id=tenant_id, dry_run=dry_run, db_path=dag_db
-                )
-                key = tenant_id or "central"
-                results["lossless_dag"][key] = dag_res
-                results["affected"]["lossless_turns"] += int(dag_res.get("turns", 0))
-                results["affected"]["lossless_summaries"] += int(dag_res.get("summaries", 0))
-            except Exception as e:
-                print(f"[GDPR] Fehler bei Lossless-DAG {dag_db}: {e}", file=sys.stderr)
-                errors.append(f"LosslessDAG({os.path.basename(dag_db)}): {e}")
-
-        # 3c. Obsidian Vault Notizen bereinigen
-        # N03-F02: Art.17 darf NIE ueber die Vault-Root laufen. Die SSOT ist
-        # backend.tenant_context.resolve_vault_dir(scope_tid) — nur das
-        # Mandanten-Segment wird durchsucht. Die alte Root-Wurzel diente hier
-        # als `root`, damit Env/Container-Pfade erhalten bleiben.
-        from backend.tenant_context import resolve_vault_dir
-        _original_obsidian_dir = self.obsidian_dir
-        try:
-            self.obsidian_dir = resolve_vault_dir(scope_tid, root=_original_obsidian_dir)
-            if os.path.exists(self.obsidian_dir):
-                try:
-                    target_subdirs = {"00_HR_Agenten", "Bewerbung", "Bewerbungen", "01_PROJEKTE", "Kontakte"}
-                    opened = 0
-                    for root, dirs, files in os.walk(self.obsidian_dir):
-                        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in (
-                            "node_modules", ".git", "AgenticOS-2026", "__pycache__", ".venv", ".pytest_cache", "attachments", "Archiv", "02_Wissensbibliothek"
-                        )]
-                        rel = os.path.relpath(root, self.obsidian_dir)
-                        top = rel.split(os.sep)[0]
-                        is_relevant_dir = (rel == ".") or (top in target_subdirs)
-                        if not is_relevant_dir:
-                            continue
-                        for f in files:
-                            if f.endswith(".md") and opened < 250:
-                                opened += 1
-                                fpath = os.path.join(root, f)
-                                try:
-                                    with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
-                                        content = fh.read()
-                                    if _matches_subject(content, term_pat):
-                                        results["affected"]["obsidian_notes"] += 1
-                                        if not dry_run:
-                                            expected_hash = hashlib.sha256(
-                                                content.encode("utf-8")
-                                            ).hexdigest()
-                                            undo.record_text(fpath, content)
-                                            _atomic_vault_write(
-                                                fpath,
-                                                _redact_ci(content),
-                                                expected_hash=expected_hash,
-                                            )
-                                except Exception as e_obs:
-                                    errors.append(f"Obsidian({f}): {e_obs}")
-                except Exception as e:
-                    errors.append(f"Obsidian: {e}")
-        finally:
-            self.obsidian_dir = _original_obsidian_dir
-
-        if errors:
-            rollback_failures = undo.rollback()
-            if rollback_failures:
-                errors.extend("Rollback: " + f for f in rollback_failures)
-            undo.close()
-            results["errors"] = errors
-            results["status"] = "failed"
-            results["receipt"] = None
-            raise RuntimeError(f"DSGVO Art. 17 Löschung unvollständig, Fehler in Stores: {', '.join(errors)}")
+        if ctx.errors:
+            _fail_erasure(ctx)
 
         total = sum(results["affected"].values())
         results["total_affected"] = total
-
-        # D03/HIGH (F012): keine Erfolgs-Quittung ohne Treffer, wenn Mandanten-
-        # DBs bekannt sind. Ein 0-Treffer-Lauf bei vorhandenen Tenant-DBs bedeutet
-        # praktisch immer eine falsche Root-Auflösung (z. B. ignoriertes
-        # ARCHON_DATA_DIR) — genau der Fall, der vorher still als Erfolg galt.
-        if total == 0 and results.get("tenant_db_files_scanned", 0) > 0:
-            undo.close()
-            results["status"] = "failed"
-            results["receipt"] = None
-            raise RuntimeError(
-                "DSGVO Art. 17: 0 Treffer bei "
-                f"{results['tenant_db_files_scanned']} bekannten Tenant-DBs unter "
-                f"{results.get('tenant_roots')} — keine Löschquittung ausgestellt "
-                "(Tenant-Root/Resolver prüfen)."
-            )
-
-        # 4. Audit-Log Quittung erstellen — erst nachdem ALLE Stores
-        # erfolgreich sind. Bis dahin bleibt die kompensierende Liste aktiv.
-        if not dry_run:
-            receipt = self._write_audit_receipt(
-                term,
-                total,
-                results["affected"],
-                results["mode"],
-                scope_tid,
-                retained_chains=results["retained_chains"],
-            )
-            undo.commit()
-            undo.close()
-            results["receipt"] = receipt
-
-            # NotificationHub informieren
-            try:
-                from backend.notification_hub import get_notification_hub
-                get_notification_hub().dispatch_notification(
-                    title="DSGVO-Löschung ausgeführt",
-                    message=f"Art. 17 DSGVO Löschung/Anonymisierung für Hash '{receipt['identifier_hash'][:12]}...': {total} Datensätze bereinigt. Quittung: {receipt['receipt_id']}",
-                    severity="WARNING",
-                    category="gdpr_compliance"
-                )
-            except Exception as _exc:
-                _archon_exc_logger.debug("[gdpr_compliance_engine] Ignorierte Ausnahme (Z.857): %s", _exc)
-        else:
-            undo.close()
-            results["receipt"] = {
-                "receipt_id": "DRY-RUN-PREVIEW",
-                "action": "dry_run_simulation",
-                "identifier_hash": hashlib.sha256(term.encode("utf-8")).hexdigest(),
-                "records_affected": total,
-                "retained_chains": results["retained_chains"],
-                "receipt_hash": "SIMULATION_NO_CHANGES_COMMITTED"
-            }
-
+        _assert_erasure_hits(ctx, total)
+        _finalize_erasure_receipt(self, ctx, total)
         return results
 
     def list_processing_activities(self) -> List[Dict[str, Any]]:

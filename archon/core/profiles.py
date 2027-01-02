@@ -16,7 +16,7 @@ import shutil
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 from fastapi import APIRouter, HTTPException, Request
@@ -24,6 +24,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from archon.core.config import config
 from archon.core.paths import HERMES_PROFILES_BASE, OPT_DATA_DIR
+from archon.core.profile_sources import (
+    list_profile_dirs,
+    load_first_json,
+    load_yaml_cached,
+    read_text_cached,
+)
 from archon.core.runtime import APP_ROOT, MEMORY_DIR, PROFILE_SSOT_LOCK, logger
 
 
@@ -537,16 +543,459 @@ def _filter_cached_profile_skills(profiles: Any) -> List[Dict[str, Any]]:
     return [dict(p) if isinstance(p, dict) else p for p in filtered]
 
 
+def _is_profiles_cache_fresh(now: float, cur_mtime: float) -> bool:
+    return (
+        _HERMES_PROFILES_CACHE is not None
+        and (now - _HERMES_PROFILES_CACHE_TIME) < _HERMES_PROFILES_CACHE_TTL
+        and (_HERMES_PROFILES_CACHE_MTIME == 0.0 or cur_mtime <= _HERMES_PROFILES_CACHE_MTIME)
+    )
+
+
+def _load_profiles_fallback_map() -> Dict[str, Any]:
+    from archon.core.profiles_ssot import get_agent_profiles_ssot_path
+
+    json_fallback_map: Dict[str, Any] = {}
+    primary_ssot = get_agent_profiles_ssot_path(app_root=APP_ROOT, memory_dir=MEMORY_DIR)
+    app_ssot = os.path.join(APP_ROOT, "agent_profiles.json")
+    mem_ssot = os.path.join(MEMORY_DIR, "agent_profiles.json")
+    candidates = list(dict.fromkeys([primary_ssot, mem_ssot, app_ssot, "agent_profiles.json"]))
+
+    def _on_error(cand: str, exc: Exception) -> None:
+        logger.warning(f"[Profiles] Error loading fallback {cand}: {exc}")
+
+    j_data = load_first_json(candidates, on_error=_on_error)
+    if isinstance(j_data, list):
+        for item in j_data:
+            if isinstance(item, dict) and item.get("id"):
+                json_fallback_map[item["id"]] = item
+    return json_fallback_map
+
+
+def _list_profile_subdirs(profiles_dir: str) -> List[str]:
+    if not os.path.exists(profiles_dir):
+        return []
+    return list_profile_dirs(profiles_dir, sort=False)
+
+
+def _resolve_active_profile_ids(
+    json_fallback_map: Dict[str, Any], subdirs: List[str]
+) -> List[str]:
+    # SSOT: die Rollenliste kommt aus der JSON-SSOT (agent_profiles.json). Die
+    # Ordner im Hermes-Spiegel sind ABGELEITETE Artefakte: sie reichern Rollen
+    # an, bestimmen aber nicht, welche Rollen es gibt.
+    active_profile_ids = list(json_fallback_map.keys())
+    if not active_profile_ids:
+        # SSOT nicht lesbar -> konservativer Rueckfall auf die vorhandenen Ordner.
+        active_profile_ids = subdirs
+    _stale_dirs = sorted(set(subdirs) - set(active_profile_ids))
+    if _stale_dirs:
+        logger.warning(
+            "[Profiles] Verwaiste Spiegel-Ordner ohne SSOT-Rolle (werden ignoriert): %s%s",
+            ", ".join(_stale_dirs[:8]), " …" if len(_stale_dirs) > 8 else "",
+        )
+    return active_profile_ids
+
+
+def _read_profile_yaml(yaml_path: str) -> Dict[str, Any]:
+    if not os.path.exists(yaml_path):
+        return {}
+    try:
+        data = load_yaml_cached(yaml_path)
+        return data or {}
+    except Exception as e:
+        logger.warning(f"[Profiles] Error reading {yaml_path}: {e}")
+        return {}
+
+
+def _read_profile_config_yaml(cfg_path: str) -> Dict[str, Any]:
+    if not os.path.exists(cfg_path):
+        return {}
+    try:
+        data = load_yaml_cached(cfg_path)
+        return data or {}
+    except (OSError, yaml.YAMLError) as exc:
+        logger.warning(f"[Profiles] YAML-Config {cfg_path} nicht lesbar: {exc}")
+        return {}
+
+
+def _read_soul_prompt(soul_path: str) -> str:
+    if not os.path.exists(soul_path):
+        return ""
+    try:
+        return read_text_cached(soul_path, errors="ignore").strip()
+    except OSError as exc:
+        logger.warning(f"[Profiles] SOUL-Datei {soul_path} nicht lesbar: {exc}")
+        return ""
+
+
+def _discover_skill_names(skills_sub: str) -> List[str]:
+    discovered_in_folder = [
+        d for d in os.listdir(skills_sub)
+        if os.path.isdir(os.path.join(skills_sub, d)) and not d.startswith(".")
+    ]
+    discovered_files = [
+        os.path.splitext(f)[0] for f in os.listdir(skills_sub)
+        if os.path.isfile(os.path.join(skills_sub, f)) and f.endswith(".md") and not f.startswith(".")
+    ]
+    return discovered_in_folder + discovered_files
+
+
+def _collect_profile_skills(
+    skills_sub: str, ydata: Dict[str, Any], fallback: Dict[str, Any]
+) -> Tuple[List[str], List[str], List[str]]:
+    # Skills auflösen: Wenn profile.yaml explizit 'skills' definiert, ist das der SSOT
+    active_skills: List[str] = []
+    if "skills" in ydata and isinstance(ydata.get("skills"), list):
+        active_skills = list(ydata["skills"])
+    else:
+        if os.path.exists(skills_sub):
+            active_skills.extend(_discover_skill_names(skills_sub))
+        if isinstance(fallback.get("skills"), list):
+            active_skills.extend(fallback["skills"])
+    active_skills = list(dict.fromkeys([s for s in active_skills if s]))
+    declared_skills = list(active_skills)  # SSOT auf Disk bleibt unangetastet
+    # F2c/D15: nur echt verdrahtete Skills sind aktiv; der Rest wird
+    # sichtbar als "nicht verdrahtet" gemeldet statt Fake-Inhalte zu laden.
+    active_skills, unresolved_skills = resolve_wired_skills(active_skills)
+    return active_skills, unresolved_skills, declared_skills
+
+
+def _resolve_identity_fields(
+    p_id: str,
+    ydata: Dict[str, Any],
+    fallback: Dict[str, Any],
+    soul_prompt: str,
+) -> Tuple[str, str, str, str, str]:
+    # Attribute auflösen (YAML -> Disk -> JSON Fallback -> Defaults)
+    name = ydata.get("name") or fallback.get("name") or p_id.replace("_", " ").title()
+    person_name = (
+        ydata.get("person_name")
+        or fallback.get("person_name")
+        or fallback.get("display_name")
+        or ydata.get("name")
+        or fallback.get("name")
+        or p_id
+    )
+    category = ydata.get("category") or fallback.get("category") or "1. Strategie, Führung & Lebensplanung"
+    description = ydata.get("description") or fallback.get("description") or (
+        soul_prompt[:140] + "..." if soul_prompt else ""
+    )
+    prompt = (
+        soul_prompt
+        or ydata.get("prompt")
+        or fallback.get("prompt")
+        or fallback.get("system_prompt")
+        or f"Du bist {person_name} ({name})."
+    )
+    return name, person_name, category, description, prompt
+
+
+def _resolve_profile_tools(ydata: Dict[str, Any], fallback: Dict[str, Any]) -> Any:
+    return ydata.get("tools") or fallback.get("tools") or DEFAULT_HERMES_TOOLS
+
+
+def _resolve_profile_favorite(
+    p_id: str, ydata: Dict[str, Any], fallback: Dict[str, Any]
+) -> bool:
+    return bool(
+        ydata.get("is_favorite")
+        if "is_favorite" in ydata
+        else fallback.get("is_favorite", (p_id in ["default", "founder"]))
+    )
+
+
+def _resolve_profile_avatar(
+    p_id: str, ydata: Dict[str, Any], fallback: Dict[str, Any]
+) -> Optional[str]:
+    # Avatar-Auflösung. Vorrang hat der Eintrag im profile.yaml (er ist die
+    # Quelle der Wahrheit und war faktisch schon vorher maßgeblich, weil die
+    # Datei-Erkennung ins Leere lief); die Datei-Erkennung ist nur noch der
+    # Fallback fuer Profile ohne Avatar-Eintrag.
+    avatar_val: Optional[str] = None
+    cand_y = ydata.get("avatar") or ydata.get("avatar_url")
+    cand_fb = fallback.get("avatar") or fallback.get("avatar_url")
+    if cand_y:
+        # Ein data:-URI ist der neueste Upload: er wird als Datei materialisiert,
+        # statt 1,25 MB Base64 in jede Listen-Antwort zu legen. Schlaegt das fehl,
+        # bleibt der Originalwert stehen (nie stillschweigend ein anderes Bild).
+        avatar_val = materialize_data_uri_avatar(p_id, cand_y) or (
+            cand_y if "dicebear.com" not in cand_y else None)
+    if not avatar_val and cand_fb and "dicebear.com" not in cand_fb:
+        avatar_val = cand_fb
+    if not avatar_val:
+        # Automatische Erkennung vorhandener Custom-Avatare: Laufzeitverzeichnis
+        # zuerst, dann der versionierte Altbestand (resolve_avatar_file).
+        for _ext in [".png", ".jpg", ".jpeg", ".webp"]:
+            if resolve_avatar_file(f"custom_{p_id}{_ext}"):
+                avatar_val = f"/static/avatars/custom_{p_id}{_ext}"
+                break
+    if not avatar_val:
+        # Z-19: Deterministischer Fallback aus dem Katalog via SHA256 (PYTHONHASHSEED-unabhaengig)
+        _h = int(hashlib.sha256(str(p_id).encode("utf-8")).hexdigest(), 16) % 108 + 1
+        if _h == 1:
+            _h = 2
+        avatar_val = f"/static/avatars/avatar_{_h:03d}.jpg"
+    return avatar_val
+
+
+def _resolve_profile_model_fields(
+    ydata: Dict[str, Any], cdata: Dict[str, Any], fallback: Dict[str, Any]
+) -> Tuple[Any, Any, Any]:
+    model_cfg = cdata.get("model")
+    provider = (
+        ydata.get("provider")
+        or (model_cfg.get("provider") if isinstance(model_cfg, dict) else None)
+        or fallback.get("provider", "omniroute")
+    )
+    model = (
+        ydata.get("model")
+        or (model_cfg.get("default") if isinstance(model_cfg, dict) else None)
+        or fallback.get("model", "auto/best-free")
+    )
+    llm_cfg = ydata.get("llm")
+    reasoning_level = (
+        ydata.get("reasoning_level")
+        or (llm_cfg.get("reasoning_level") if isinstance(llm_cfg, dict) else None)
+        or fallback.get("reasoning_level", "high")
+    )
+    return provider, model, reasoning_level
+
+
+def _resolve_profile_callsign(
+    p_id: str, ydata: Dict[str, Any], fallback: Dict[str, Any]
+) -> str:
+    callsign = ydata.get("callsign") or fallback.get("callsign") or ""
+    if not callsign:
+        if p_id == "executive_decision_architect":
+            callsign = "robert"
+        elif p_id == "founder":
+            callsign = "alex"
+    return str(callsign).strip().lower()
+
+
+def _apply_special_profile_defaults(
+    p_id: str,
+    name: str,
+    person_name: str,
+    prompt: str,
+    avatar_val: Optional[str],
+    is_fav: bool,
+    soul_prompt: str,
+) -> Tuple[str, str, str, str, Optional[str], bool]:
+    # Sonderbehandlung für default & founder
+    if p_id in ["default", "hermes_default"]:
+        p_id = "default"
+        name = name or "Hermes Default (Root Engine)"
+        person_name = person_name or "Hermes Orchestrator"
+        is_fav = True
+        if not (avatar_val and "avatar_001.jpg" not in avatar_val and "dicebear.com" not in avatar_val):
+            avatar_val = "/static/avatars/hermes_default_avatar.png"
+        if not soul_prompt:
+            prompt = prompt or "You are Hermes Agent, an intelligent AI assistant created by Nous Research. You are helpful, knowledgeable, and direct. You assist users with a wide range of tasks including answering questions, writing and editing code, analyzing information, creative work, and executing actions via your tools."
+    elif p_id == "founder":
+        name = name or "Strategic Founder & System Architect"
+        person_name = person_name or "Alex Rivera"
+        is_fav = True
+        if not soul_prompt:
+            prompt = prompt or "Du bist Alex Rivera, der strategische Gründer und System-Architekt von Archon OS. Deine Aufgabe ist die strategische Gesamtausrichtung, Festlegung von Prioritäten und Koordination aller operativen Fachagenten."
+    return p_id, name, person_name, prompt, avatar_val, is_fav
+
+
+def _pick_english_candidate(de_text: str, candidates: Tuple[Any, ...]) -> Any:
+    for candidate in candidates:
+        text = str(candidate or "").strip()
+        if text and text != de_text and _is_english_text(text):
+            return candidate
+    return ""
+
+
+def _resolve_localized_fields(
+    name: str,
+    category: str,
+    description: str,
+    prompt: str,
+    ydata: Dict[str, Any],
+    fallback: Dict[str, Any],
+) -> Tuple[Any, Any, Any, Any, Any]:
+    name_en = ydata.get("name_en") or fallback.get("name_en") or name
+    category_en = ydata.get("category_en") or fallback.get("category_en") or _CATEGORY_DE_TO_EN.get(category, category)
+    description_en = ydata.get("description_en") or fallback.get("description_en") or description
+    # D15/LANG-GUARD: englische Felder NIE aus dem DEUTSCHEN `prompt` ableiten
+    # und den abgeleiteten Disk-Spiegel NICHT vor der SSOT-JSON bevorzugen.
+    de_text = str(prompt or "").strip()
+    prompt_en = _pick_english_candidate(
+        de_text,
+        (
+            fallback.get("prompt_en"), fallback.get("system_prompt_en"),
+            ydata.get("prompt_en"), ydata.get("system_prompt_en"),
+        ),
+    )
+    system_prompt_en = _pick_english_candidate(
+        de_text,
+        (
+            fallback.get("system_prompt_en"), fallback.get("prompt_en"),
+            ydata.get("system_prompt_en"), ydata.get("prompt_en"),
+        ),
+    ) or prompt_en
+    return name_en, category_en, description_en, prompt_en, system_prompt_en
+
+
+def _build_profile_yaml_payload(
+    p_id: str,
+    name: str,
+    name_en: Any,
+    person_name: str,
+    category: str,
+    category_en: Any,
+    description: str,
+    description_en: Any,
+    avatar_val: Optional[str],
+    tools: Any,
+    declared_skills: List[str],
+    status_val: Any,
+    is_fav: bool,
+    provider: Any,
+    model: Any,
+) -> Dict[str, Any]:
+    return {
+        "name": name,
+        "name_en": name_en,
+        "person_name": person_name,
+        "category": category,
+        "category_en": category_en,
+        "description": description,
+        "description_en": description_en,
+        "role_id": p_id,
+        "avatar": avatar_val,
+        "avatar_url": avatar_val,
+        "tools": tools,
+        "skills": declared_skills,
+        "status": status_val,
+        "is_favorite": is_fav,
+        "provider": provider,
+        "model": model
+    }
+
+
+def _write_profile_mirrors(
+    soul_path: str, yaml_path: str, prompt: str, y_payload: Dict[str, Any]
+) -> None:
+    # Dateisystem auf Disk synchron halten
+    if not os.path.exists(soul_path):
+        try:
+            with open(soul_path, "w", encoding="utf-8") as f:
+                f.write(prompt + chr(10))
+        except OSError as exc:
+            logger.warning(f"[Profiles] SOUL-Datei {soul_path} konnte nicht geschrieben werden: {exc}")
+
+    if not os.path.exists(yaml_path):
+        try:
+            with open(yaml_path, "w", encoding="utf-8") as f:
+                yaml.dump(y_payload, f, allow_unicode=True, sort_keys=False)
+        except (OSError, yaml.YAMLError) as exc:
+            logger.warning(f"[Profiles] YAML-Profil {yaml_path} konnte nicht geschrieben werden: {exc}")
+
+
+def _hydrate_profile(
+    p_id: str, fallback: Dict[str, Any], profiles_dir: str
+) -> Dict[str, Any]:
+    prof_dir = os.path.join(profiles_dir, p_id)
+    os.makedirs(prof_dir, exist_ok=True)
+    yaml_path = os.path.join(prof_dir, "profile.yaml")
+    cfg_path = os.path.join(prof_dir, "config.yaml")
+    soul_path = os.path.join(prof_dir, "SOUL.md")
+    ydata = _read_profile_yaml(yaml_path)
+    cdata = _read_profile_config_yaml(cfg_path)
+    soul_prompt = _read_soul_prompt(soul_path)
+    skills_sub = os.path.join(prof_dir, "skills")
+    active_skills, unresolved_skills, declared_skills = _collect_profile_skills(
+        skills_sub, ydata, fallback
+    )
+    name, person_name, category, description, prompt = _resolve_identity_fields(
+        p_id, ydata, fallback, soul_prompt
+    )
+    tools = _resolve_profile_tools(ydata, fallback)
+    avatar_val = _resolve_profile_avatar(p_id, ydata, fallback)
+    provider, model, reasoning_level = _resolve_profile_model_fields(ydata, cdata, fallback)
+    status_val = fallback.get("status") or ydata.get("status", "active")
+    is_fav = _resolve_profile_favorite(p_id, ydata, fallback)
+    callsign = _resolve_profile_callsign(p_id, ydata, fallback)
+    p_id, name, person_name, prompt, avatar_val, is_fav = _apply_special_profile_defaults(
+        p_id, name, person_name, prompt, avatar_val, is_fav, soul_prompt
+    )
+    name_en, category_en, description_en, prompt_en, system_prompt_en = _resolve_localized_fields(
+        name, category, description, prompt, ydata, fallback
+    )
+    y_payload = _build_profile_yaml_payload(
+        p_id, name, name_en, person_name, category, category_en, description,
+        description_en, avatar_val, tools, declared_skills, status_val, is_fav,
+        provider, model,
+    )
+    _write_profile_mirrors(soul_path, yaml_path, prompt, y_payload)
+    profile_data = dict(fallback)
+    profile_data.update({
+        "id": p_id,
+        "name": name,
+        "name_en": name_en,
+        "person_name": person_name,
+        "callsign": callsign,
+        "category": category,
+        "category_en": category_en,
+        "description": description,
+        "description_en": description_en,
+        "prompt": prompt,
+        "prompt_en": prompt_en,
+        "system_prompt_en": system_prompt_en,
+        "skills": active_skills,
+        "skills_unresolved": unresolved_skills,
+        "tools": tools,
+        "avatar": avatar_val,
+        "avatar_url": avatar_val,
+        "provider": provider,
+        "model": model,
+        "reasoning_level": reasoning_level,
+        "status": status_val,
+        "is_favorite": is_fav
+    })
+    return profile_data
+
+
+def _hydrate_all_profiles(
+    active_profile_ids: List[str],
+    json_fallback_map: Dict[str, Any],
+    profiles_dir: str,
+) -> List[Dict[str, Any]]:
+    enriched_profiles: List[Dict[str, Any]] = []
+    for p_id in active_profile_ids:
+        fb_entry = json_fallback_map.get(p_id) or {}
+        if p_id != "default" and str(fb_entry.get("status", "")).strip().lower() == "inactive":
+            # Inaktive Profile beim Cold-Cache-Scan ueberspringen (kein Disk-I/O auf
+            # profile.yaml/config.yaml/SOUL.md/skills), bleiben aber im Kader sichtbar.
+            inactive_prof = dict(fb_entry)
+            inactive_prof["id"] = p_id
+            inactive_prof["status"] = "inactive"
+            enriched_profiles.append(inactive_prof)
+            continue
+        fallback = json_fallback_map.get(p_id, {})
+        enriched_profiles.append(_hydrate_profile(p_id, fallback, profiles_dir))
+    return enriched_profiles
+
+
+def _profile_sort_key(p: Dict[str, Any]) -> Tuple[int, Any]:
+    pid = p.get("id", "")
+    if pid == "default":
+        return (0, "")
+    if pid == "founder":
+        return (1, "")
+    return (2, p.get("category", "") + "_" + p.get("name", ""))
+
+
 def api_get_hermes_profiles(lang: Optional[str] = None):
     global _HERMES_PROFILES_CACHE, _HERMES_PROFILES_CACHE_TIME, _HERMES_PROFILES_CACHE_MTIME
     resolved_lang = _resolve_profiles_lang(lang)
     now = time.time()
     cur_mtime = _compute_profiles_mtime()
-    if (
-        _HERMES_PROFILES_CACHE is not None
-        and (now - _HERMES_PROFILES_CACHE_TIME) < _HERMES_PROFILES_CACHE_TTL
-        and (_HERMES_PROFILES_CACHE_MTIME == 0.0 or cur_mtime <= _HERMES_PROFILES_CACHE_MTIME)
-    ):
+    if _is_profiles_cache_fresh(now, cur_mtime):
         cached = _filter_cached_profile_skills(_HERMES_PROFILES_CACHE)
         try:
             from backend.domain_activation import filter_active_profiles
@@ -561,284 +1010,15 @@ def api_get_hermes_profiles(lang: Optional[str] = None):
     # F-20: lokale _APP_ROOT-Schattenkopie entfernt — der Mirror landete so in
     # archon/core/agent_profiles.json (im git versioniert), statt in der SSOT
     # agent_profiles.json im Repo-Root (APP_ROOT aus archon.core.runtime).
-    from archon.core.profiles_ssot import get_agent_profiles_ssot_path
-
-    json_fallback_map = {}
-    primary_ssot = get_agent_profiles_ssot_path(app_root=APP_ROOT, memory_dir=MEMORY_DIR)
-    app_ssot = os.path.join(APP_ROOT, "agent_profiles.json")
-    mem_ssot = os.path.join(MEMORY_DIR, "agent_profiles.json")
-    candidates = list(dict.fromkeys([primary_ssot, mem_ssot, app_ssot, "agent_profiles.json"]))
-    for cand in candidates:
-        if os.path.exists(cand):
-            try:
-                with open(cand, "r", encoding="utf-8") as f:
-                    j_data = json.load(f)
-                    if isinstance(j_data, list):
-                        for item in j_data:
-                            if isinstance(item, dict) and item.get("id"):
-                                json_fallback_map[item["id"]] = item
-                    break
-            except Exception as e:
-                logger.warning(f"[Profiles] Error loading fallback {cand}: {e}")
-
-    # 2. Live-Verzeichnisse aus HERMES_PROFILES_DIR scannen (SSOT)
-    subdirs = []
-    if os.path.exists(HERMES_PROFILES_DIR):
-        subdirs = [
-            d for d in os.listdir(HERMES_PROFILES_DIR)
-            if os.path.isdir(os.path.join(HERMES_PROFILES_DIR, d)) and not d.startswith(".")
-        ]
-
-    # SSOT: die Rollenliste kommt aus der JSON-SSOT (agent_profiles.json). Die
-    # Ordner im Hermes-Spiegel sind ABGELEITETE Artefakte: sie reichern Rollen
-    # an, bestimmen aber nicht, welche Rollen es gibt.
-    # Belegte Gruende (30.11.2026):
-    #  * ein teilbefuellter Spiegel schnitt die SSOT ab (72 -> 4 Rollen) -> die
-    #    Rollenklassifikation fiel fail-closed auf 'default' zurueck
-    #    (Reihenfolge-Fehlschlag test_d01_d02_capture_use...);
-    #  * ein verwaister Ordner ('alpha', in der SSOT entfernt) hielt eine
-    #    geloeschte Rolle am Leben.
-    # Kein Codepfad loescht Profil-Ordner, um Rollen zu deaktivieren — entfernt
-    # werden nur Skill-Eintraege (archon/services/profiles_service.py:492-497).
-    active_profile_ids = list(json_fallback_map.keys())
-    if not active_profile_ids:
-        # SSOT nicht lesbar -> konservativer Rueckfall auf die vorhandenen Ordner.
-        active_profile_ids = subdirs
-    _stale_dirs = sorted(set(subdirs) - set(active_profile_ids))
-    if _stale_dirs:
-        logger.warning(
-            "[Profiles] Verwaiste Spiegel-Ordner ohne SSOT-Rolle (werden ignoriert): %s%s",
-            ", ".join(_stale_dirs[:8]), " …" if len(_stale_dirs) > 8 else "",
-        )
-
-    enriched_profiles = []
-    for p_id in active_profile_ids:
-        fb_entry = json_fallback_map.get(p_id) or {}
-        if p_id != "default" and str(fb_entry.get("status", "")).strip().lower() == "inactive":
-            # Inaktive Profile beim Cold-Cache-Scan ueberspringen (kein Disk-I/O auf
-            # profile.yaml/config.yaml/SOUL.md/skills), bleiben aber im Kader sichtbar.
-            inactive_prof = dict(fb_entry)
-            inactive_prof["id"] = p_id
-            inactive_prof["status"] = "inactive"
-            enriched_profiles.append(inactive_prof)
-            continue
-        prof_dir = os.path.join(HERMES_PROFILES_DIR, p_id)
-        os.makedirs(prof_dir, exist_ok=True)
-
-        ydata: Dict[str, Any] = {}
-        yaml_path = os.path.join(prof_dir, "profile.yaml")
-        if os.path.exists(yaml_path):
-            try:
-                with open(yaml_path, "r", encoding="utf-8") as f:
-                    ydata = yaml.safe_load(f) or {}
-            except Exception as e:
-                logger.warning(f"[Profiles] Error reading {yaml_path}: {e}")
-
-        cdata: Dict[str, Any] = {}
-        cfg_path = os.path.join(prof_dir, "config.yaml")
-        if os.path.exists(cfg_path):
-            try:
-                with open(cfg_path, "r", encoding="utf-8") as f:
-                    cdata = yaml.safe_load(f) or {}
-            except (OSError, yaml.YAMLError) as exc:
-                logger.warning(f"[Profiles] YAML-Config {cfg_path} nicht lesbar: {exc}")
-
-        soul_prompt = ""
-        soul_path = os.path.join(prof_dir, "SOUL.md")
-        if os.path.exists(soul_path):
-            try:
-                with open(soul_path, "r", encoding="utf-8", errors="ignore") as f:
-                    soul_prompt = f.read().strip()
-            except OSError as exc:
-                logger.warning(f"[Profiles] SOUL-Datei {soul_path} nicht lesbar: {exc}")
-
-        # Skills auflösen: Wenn profile.yaml explizit 'skills' definiert, ist das der SSOT
-        skills_sub = os.path.join(prof_dir, "skills")
-        fallback = json_fallback_map.get(p_id, {})
-        active_skills = []
-        if "skills" in ydata and isinstance(ydata.get("skills"), list):
-            active_skills = list(ydata["skills"])
-        else:
-            if os.path.exists(skills_sub):
-                discovered_in_folder = [
-                    d for d in os.listdir(skills_sub)
-                    if os.path.isdir(os.path.join(skills_sub, d)) and not d.startswith(".")
-                ]
-                discovered_files = [
-                    os.path.splitext(f)[0] for f in os.listdir(skills_sub)
-                    if os.path.isfile(os.path.join(skills_sub, f)) and f.endswith(".md") and not f.startswith(".")
-                ]
-                active_skills.extend(discovered_in_folder + discovered_files)
-            if isinstance(fallback.get("skills"), list):
-                active_skills.extend(fallback["skills"])
-        active_skills = list(dict.fromkeys([s for s in active_skills if s]))
-        declared_skills = list(active_skills)  # SSOT auf Disk bleibt unangetastet
-        # F2c/D15: nur echt verdrahtete Skills sind aktiv; der Rest wird
-        # sichtbar als "nicht verdrahtet" gemeldet statt Fake-Inhalte zu laden.
-        active_skills, unresolved_skills = resolve_wired_skills(active_skills)
-
-        # Attribute auflösen (YAML -> Disk -> JSON Fallback -> Defaults)
-        name = ydata.get("name") or fallback.get("name") or p_id.replace("_", " ").title()
-        person_name = ydata.get("person_name") or fallback.get("person_name") or fallback.get("display_name") or ydata.get("name") or fallback.get("name") or p_id
-        category = ydata.get("category") or fallback.get("category") or "1. Strategie, Führung & Lebensplanung"
-        description = ydata.get("description") or fallback.get("description") or (soul_prompt[:140] + "..." if soul_prompt else "")
-        prompt = soul_prompt or ydata.get("prompt") or fallback.get("prompt") or fallback.get("system_prompt") or f"Du bist {person_name} ({name})."
-        tools = ydata.get("tools") or fallback.get("tools") or DEFAULT_HERMES_TOOLS
-        # Avatar-Auflösung. Vorrang hat der Eintrag im profile.yaml (er ist die
-        # Quelle der Wahrheit und war faktisch schon vorher maßgeblich, weil die
-        # Datei-Erkennung ins Leere lief); die Datei-Erkennung ist nur noch der
-        # Fallback fuer Profile ohne Avatar-Eintrag.
-        avatar_val = None
-        cand_y = ydata.get("avatar") or ydata.get("avatar_url")
-        cand_fb = fallback.get("avatar") or fallback.get("avatar_url")
-        if cand_y:
-            # Ein data:-URI ist der neueste Upload: er wird als Datei materialisiert,
-            # statt 1,25 MB Base64 in jede Listen-Antwort zu legen. Schlaegt das fehl,
-            # bleibt der Originalwert stehen (nie stillschweigend ein anderes Bild).
-            avatar_val = materialize_data_uri_avatar(p_id, cand_y) or (
-                cand_y if "dicebear.com" not in cand_y else None)
-        if not avatar_val and cand_fb and "dicebear.com" not in cand_fb:
-            avatar_val = cand_fb
-        if not avatar_val:
-            # Automatische Erkennung vorhandener Custom-Avatare: Laufzeitverzeichnis
-            # zuerst, dann der versionierte Altbestand (resolve_avatar_file).
-            for _ext in [".png", ".jpg", ".jpeg", ".webp"]:
-                if resolve_avatar_file(f"custom_{p_id}{_ext}"):
-                    avatar_val = f"/static/avatars/custom_{p_id}{_ext}"
-                    break
-        if not avatar_val:
-            # Z-19: Deterministischer Fallback aus dem Katalog via SHA256 (PYTHONHASHSEED-unabhaengig)
-            _h = int(hashlib.sha256(str(p_id).encode("utf-8")).hexdigest(), 16) % 108 + 1
-            if _h == 1:
-                _h = 2
-            avatar_val = f"/static/avatars/avatar_{_h:03d}.jpg"
-        
-        provider = ydata.get("provider") or (cdata.get("model", {}).get("provider") if isinstance(cdata.get("model"), dict) else None) or fallback.get("provider", "omniroute")
-        model = ydata.get("model") or (cdata.get("model", {}).get("default") if isinstance(cdata.get("model"), dict) else None) or fallback.get("model", "auto/best-free")
-        reasoning_level = ydata.get("reasoning_level") or (ydata.get("llm", {}).get("reasoning_level") if isinstance(ydata.get("llm"), dict) else None) or fallback.get("reasoning_level", "high")
-        status_val = fallback.get("status") or ydata.get("status", "active")
-        is_fav = bool(ydata.get("is_favorite") if "is_favorite" in ydata else fallback.get("is_favorite", (p_id in ["default", "founder"])))
-        callsign = ydata.get("callsign") or fallback.get("callsign") or ""
-        if not callsign:
-            if p_id == "executive_decision_architect":
-                callsign = "robert"
-            elif p_id == "founder":
-                callsign = "alex"
-        callsign = str(callsign).strip().lower()
-
-        # Sonderbehandlung für default & founder
-        if p_id in ["default", "hermes_default"]:
-            p_id = "default"
-            name = name or "Hermes Default (Root Engine)"
-            person_name = person_name or "Hermes Orchestrator"
-            is_fav = True
-            if not (avatar_val and "avatar_001.jpg" not in avatar_val and "dicebear.com" not in avatar_val):
-                avatar_val = "/static/avatars/hermes_default_avatar.png"
-            if not soul_prompt:
-                prompt = prompt or "You are Hermes Agent, an intelligent AI assistant created by Nous Research. You are helpful, knowledgeable, and direct. You assist users with a wide range of tasks including answering questions, writing and editing code, analyzing information, creative work, and executing actions via your tools."
-        elif p_id == "founder":
-            name = name or "Strategic Founder & System Architect"
-            person_name = person_name or "Alex Rivera"
-            is_fav = True
-            if not soul_prompt:
-                prompt = prompt or "Du bist Alex Rivera, der strategische Gründer und System-Architekt von Archon OS. Deine Aufgabe ist die strategische Gesamtausrichtung, Festlegung von Prioritäten und Koordination aller operativen Fachagenten."
-
-        name_en = ydata.get("name_en") or fallback.get("name_en") or name
-        category_en = ydata.get("category_en") or fallback.get("category_en") or _CATEGORY_DE_TO_EN.get(category, category)
-        description_en = ydata.get("description_en") or fallback.get("description_en") or description
-        # D15/LANG-GUARD: englische Felder NIE aus dem DEUTSCHEN `prompt` ableiten
-        # und den abgeleiteten Disk-Spiegel NICHT vor der SSOT-JSON bevorzugen.
-        # Belegt 30.11.2026: der Spiegel trug deutsches `prompt_en`, wurde bevorzugt
-        # und ueberschrieb beim Rueckschreiben (scripts/sync_soul_modes.py:1939) die
-        # SSOT -> test_fix_all_m8_roles/test_p1_profile_ssot/test_r3_f6 wurden rot.
-        _de_text = str(prompt or "").strip()
-
-        def _en_only(*candidates):
-            for _c in candidates:
-                _s = str(_c or "").strip()
-                if _s and _s != _de_text and _is_english_text(_s):
-                    return _c
-            return ""
-
-        prompt_en = _en_only(
-            fallback.get("prompt_en"), fallback.get("system_prompt_en"),
-            ydata.get("prompt_en"), ydata.get("system_prompt_en"),
-        )
-        system_prompt_en = _en_only(
-            fallback.get("system_prompt_en"), fallback.get("prompt_en"),
-            ydata.get("system_prompt_en"), ydata.get("prompt_en"),
-        ) or prompt_en
-
-        # Dateisystem auf Disk synchron halten
-        if not os.path.exists(soul_path):
-            try:
-                with open(soul_path, "w", encoding="utf-8") as f:
-                    f.write(prompt + "\n")
-            except OSError as exc:
-                logger.warning(f"[Profiles] SOUL-Datei {soul_path} konnte nicht geschrieben werden: {exc}")
-
-        if not os.path.exists(yaml_path):
-            try:
-                y_payload = {
-                    "name": name,
-                    "name_en": name_en,
-                    "person_name": person_name,
-                    "category": category,
-                    "category_en": category_en,
-                    "description": description,
-                    "description_en": description_en,
-                    "role_id": p_id,
-                    "avatar": avatar_val,
-                    "avatar_url": avatar_val,
-                    "tools": tools,
-                    "skills": declared_skills,
-                    "status": status_val,
-                    "is_favorite": is_fav,
-                    "provider": provider,
-                    "model": model
-                }
-                with open(yaml_path, "w", encoding="utf-8") as f:
-                    yaml.dump(y_payload, f, allow_unicode=True, sort_keys=False)
-            except (OSError, yaml.YAMLError) as exc:
-                logger.warning(f"[Profiles] YAML-Profil {yaml_path} konnte nicht geschrieben werden: {exc}")
-
-        profile_data = dict(fallback)
-        profile_data.update({
-            "id": p_id,
-            "name": name,
-            "name_en": name_en,
-            "person_name": person_name,
-            "callsign": callsign,
-            "category": category,
-            "category_en": category_en,
-            "description": description,
-            "description_en": description_en,
-            "prompt": prompt,
-            "prompt_en": prompt_en,
-            "system_prompt_en": system_prompt_en,
-            "skills": active_skills,
-            "skills_unresolved": unresolved_skills,
-            "tools": tools,
-            "avatar": avatar_val,
-            "avatar_url": avatar_val,
-            "provider": provider,
-            "model": model,
-            "reasoning_level": reasoning_level,
-            "status": status_val,
-            "is_favorite": is_fav
-        })
-        enriched_profiles.append(profile_data)
+    json_fallback_map = _load_profiles_fallback_map()
+    subdirs = _list_profile_subdirs(HERMES_PROFILES_DIR)
+    active_profile_ids = _resolve_active_profile_ids(json_fallback_map, subdirs)
+    enriched_profiles = _hydrate_all_profiles(
+        active_profile_ids, json_fallback_map, HERMES_PROFILES_DIR
+    )
 
     # Sortierung: default zuerst, founder als zweiter, danach alphabetisch nach Kategorie & Name
-    def _sort_key(p):
-        pid = p.get("id", "")
-        if pid == "default":
-            return (0, "")
-        if pid == "founder":
-            return (1, "")
-        return (2, p.get("category", "") + "_" + p.get("name", ""))
-
-    enriched_profiles.sort(key=_sort_key)
+    enriched_profiles.sort(key=_profile_sort_key)
 
     _HERMES_PROFILES_CACHE = enriched_profiles
     _HERMES_PROFILES_CACHE_TIME = now

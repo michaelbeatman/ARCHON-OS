@@ -5,7 +5,8 @@ Extrahiert aus main.py zur Modularisierung.
 
 import os
 import shutil
-from typing import Any, Dict, List, Optional
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 from fastapi import APIRouter, Body, HTTPException, Request
@@ -207,6 +208,532 @@ def _safe_config_target(path: Optional[str]) -> Optional[str]:
     except PathJailError as e:
         raise HTTPException(status_code=403, detail={"code": "hermes_config_path_not_allowed", "params": {"error": str(e)}})
 
+@dataclass(frozen=True)
+class _FieldSpec:
+    """Deklarative Zuordnung eines Formularfelds auf einen YAML-Pfad."""
+
+    path: Tuple[str, ...]
+    kind: str
+    mirrors: Tuple[Tuple[str, ...], ...] = ()
+    deferred_mirrors: bool = False
+
+
+# form_key -> yaml_path + typ/normalizer. Die Reihenfolge entspricht der
+# historischen Abschnittsfolge der YAML-Datei.
+_FIELD_SPECS: Dict[str, _FieldSpec] = {
+    # Sektion 1: Modell
+    "model_default": _FieldSpec(("model", "default"), "str"),
+    "model_provider": _FieldSpec(("model", "provider"), "str"),
+    "base_url": _FieldSpec(("model", "base_url"), "str_or_delete"),
+    # Sektion 2: Agent
+    "reasoning_effort": _FieldSpec(("agent", "reasoning_effort"), "str"),
+    "max_context_tokens": _FieldSpec(("agent", "max_context_tokens"), "int"),
+    "max_history_messages": _FieldSpec(("agent", "max_history_messages"), "int"),
+    "task_timeout_seconds": _FieldSpec(("agent", "task_timeout_seconds"), "int"),
+    "max_turns": _FieldSpec(("agent", "max_turns"), "int"),
+    "verify_on_stop": _FieldSpec(("agent", "verify_on_stop"), "bool"),
+    "verbose": _FieldSpec(("agent", "verbose"), "bool"),
+    # Sektion 3: Display, Streaming & Dashboard
+    "language": _FieldSpec(("display", "language"), "str"),
+    "busy_input_mode": _FieldSpec(("display", "busy_input_mode"), "str"),
+    "background_process_notifications": _FieldSpec(
+        ("display", "background_process_notifications"), "str"
+    ),
+    "tool_progress": _FieldSpec(("display", "tool_progress"), "str"),
+    "timestamp_format": _FieldSpec(("display", "timestamp_format"), "str"),
+    "skin": _FieldSpec(("display", "skin"), "str"),
+    "reasoning_full": _FieldSpec(
+        ("display", "reasoning_full"), "bool", (("display", "show_reasoning"),),
+        deferred_mirrors=True,
+    ),
+    "show_cost": _FieldSpec(("display", "show_cost"), "bool"),
+    "timestamps": _FieldSpec(("display", "timestamps"), "bool"),
+    "bell_on_complete": _FieldSpec(("display", "bell_on_complete"), "bool"),
+    "compact": _FieldSpec(("display", "compact"), "bool"),
+    "interim_assistant_messages": _FieldSpec(
+        ("display", "interim_assistant_messages"), "bool"
+    ),
+    "long_running_notifications": _FieldSpec(
+        ("display", "long_running_notifications"), "bool"
+    ),
+    "cleanup_progress": _FieldSpec(("display", "cleanup_progress"), "bool"),
+    "streaming_enabled": _FieldSpec(
+        ("display", "streaming"), "bool", (("streaming", "enabled"),)
+    ),
+    "dashboard_theme": _FieldSpec(
+        ("display", "dashboard_theme"), "str", (("dashboard", "theme"),)
+    ),
+    # Sektion 4: Gateway & Plattformen
+    "multiplex_profiles": _FieldSpec(("gateway", "multiplex_profiles"), "bool"),
+    "a2a_enabled": _FieldSpec(("platforms", "a2a", "enabled"), "bool"),
+    "telegram_enabled": _FieldSpec(("platforms", "telegram", "enabled"), "bool"),
+    "webhook_enabled": _FieldSpec(("platforms", "webhook", "enabled"), "bool"),
+    "api_server_enabled": _FieldSpec(("platforms", "api_server", "enabled"), "bool"),
+    "group_sessions_per_user": _FieldSpec(("group_sessions_per_user",), "bool"),
+    "command_allowlist": _FieldSpec(("command_allowlist",), "list"),
+    # Sektion 5: Allowlist & Code-Execution
+    "code_max_tool_calls": _FieldSpec(("code_execution", "max_tool_calls"), "int"),
+    "code_timeout": _FieldSpec(("code_execution", "timeout"), "int"),
+    # Sektion 6: Terminal & Container
+    "terminal_backend": _FieldSpec(("terminal", "backend"), "str"),
+    "terminal_cwd": _FieldSpec(("terminal", "cwd"), "str"),
+    "terminal_home_mode": _FieldSpec(("terminal", "home_mode"), "str"),
+    "terminal_timeout": _FieldSpec(("terminal", "timeout"), "int"),
+    "terminal_container_memory": _FieldSpec(("terminal", "container_memory"), "int"),
+    "terminal_container_disk": _FieldSpec(("terminal", "container_disk"), "int"),
+    "terminal_lifetime_seconds": _FieldSpec(("terminal", "lifetime_seconds"), "int"),
+    "terminal_container_cpu": _FieldSpec(("terminal", "container_cpu"), "float"),
+    "terminal_container_persistent": _FieldSpec(
+        ("terminal", "container_persistent"), "bool"
+    ),
+    "terminal_docker_mount_cwd": _FieldSpec(
+        ("terminal", "docker_mount_cwd_to_workspace"), "bool"
+    ),
+    # Sektion 7: Tool-Loop-Guardrails
+    "loop_warnings_enabled": _FieldSpec(
+        ("tool_loop_guardrails", "warnings_enabled"), "bool"
+    ),
+    "loop_hard_stop_enabled": _FieldSpec(
+        ("tool_loop_guardrails", "hard_stop_enabled"), "bool"
+    ),
+    "warn_exact_failure": _FieldSpec(
+        ("tool_loop_guardrails", "warn_after", "exact_failure"), "int"
+    ),
+    "warn_same_tool_failure": _FieldSpec(
+        ("tool_loop_guardrails", "warn_after", "same_tool_failure"), "int"
+    ),
+    "warn_idempotent_no_progress": _FieldSpec(
+        ("tool_loop_guardrails", "warn_after", "idempotent_no_progress"), "int"
+    ),
+    "stop_exact_failure": _FieldSpec(
+        ("tool_loop_guardrails", "hard_stop_after", "exact_failure"), "int"
+    ),
+    "stop_same_tool_failure": _FieldSpec(
+        ("tool_loop_guardrails", "hard_stop_after", "same_tool_failure"), "int"
+    ),
+    "stop_idempotent_no_progress": _FieldSpec(
+        ("tool_loop_guardrails", "hard_stop_after", "idempotent_no_progress"), "int"
+    ),
+    # Sektion 8: Kontext-Kompression & Prompt-Caching
+    "compression_enabled": _FieldSpec(("compression", "enabled"), "bool"),
+    "compression_threshold": _FieldSpec(("compression", "threshold"), "float"),
+    "compression_target_ratio": _FieldSpec(("compression", "target_ratio"), "float"),
+    "compression_protect_last_n": _FieldSpec(("compression", "protect_last_n"), "int"),
+    "compression_protect_first_n": _FieldSpec(("compression", "protect_first_n"), "int"),
+    "compression_codex_autoraise": _FieldSpec(
+        ("compression", "codex_gpt55_autoraise"), "bool"
+    ),
+    "prompt_cache_ttl": _FieldSpec(("prompt_caching", "cache_ttl"), "str"),
+    # Sektion 9: Memory, Session-Reset & Skills
+    "memory_enabled": _FieldSpec(("memory", "memory_enabled"), "bool"),
+    "user_profile_enabled": _FieldSpec(("memory", "user_profile_enabled"), "bool"),
+    "memory_char_limit": _FieldSpec(("memory", "memory_char_limit"), "int"),
+    "user_char_limit": _FieldSpec(("memory", "user_char_limit"), "int"),
+    "memory_flush_min_turns": _FieldSpec(("memory", "flush_min_turns"), "int"),
+    "memory_nudge_interval": _FieldSpec(("memory", "nudge_interval"), "int"),
+    "session_reset_mode": _FieldSpec(("session_reset", "mode"), "str"),
+    "session_reset_at_hour": _FieldSpec(("session_reset", "at_hour"), "int"),
+    "session_reset_idle_minutes": _FieldSpec(("session_reset", "idle_minutes"), "int"),
+    "skills_creation_nudge_interval": _FieldSpec(
+        ("skills", "creation_nudge_interval"), "int"
+    ),
+    # Sektion 10: Delegation & MoA
+    "delegation_max_iterations": _FieldSpec(("delegation", "max_iterations"), "int"),
+    "delegation_max_concurrent_children": _FieldSpec(
+        ("delegation", "max_concurrent_children"), "int"
+    ),
+    "moa_enabled": _FieldSpec(("moa", "enabled"), "bool"),
+    "moa_fanout": _FieldSpec(("moa", "fanout"), "str"),
+    "moa_max_tokens": _FieldSpec(("moa", "max_tokens"), "int"),
+    "moa_degraded_policy": _FieldSpec(("moa", "degraded_reference_policy"), "str"),
+    "moa_aggregator_provider": _FieldSpec(("moa", "aggregator", "provider"), "str"),
+    "moa_aggregator_model": _FieldSpec(("moa", "aggregator", "model"), "str"),
+    # Sektion 11: Auxiliary (Vision & Web)
+    "aux_vision_provider": _FieldSpec(("auxiliary", "vision", "provider"), "str"),
+    "aux_vision_model": _FieldSpec(("auxiliary", "vision", "model"), "str"),
+    "aux_web_provider": _FieldSpec(("auxiliary", "web_extract", "provider"), "str"),
+    "aux_web_model": _FieldSpec(("auxiliary", "web_extract", "model"), "str"),
+    # Sektion 12: Browser & Tool-Search
+    "browser_inactivity_timeout": _FieldSpec(("browser", "inactivity_timeout"), "int"),
+    "browser_cloud_provider": _FieldSpec(("browser", "cloud_provider"), "str"),
+    "browser_use_gateway": _FieldSpec(("browser", "use_gateway"), "bool"),
+    "tool_search_enabled": _FieldSpec(("tools", "tool_search", "enabled"), "str"),
+    "tool_search_threshold_pct": _FieldSpec(
+        ("tools", "tool_search", "threshold_pct"), "int"
+    ),
+    "tool_search_limit": _FieldSpec(
+        ("tools", "tool_search", "search_default_limit"), "int"
+    ),
+    "tool_search_listing": _FieldSpec(("tools", "tool_search", "listing"), "str"),
+    # Sektion 13: STT & Voice
+    "stt_enabled": _FieldSpec(("stt", "enabled"), "bool"),
+    "stt_provider": _FieldSpec(("stt", "provider"), "str"),
+    "stt_language": _FieldSpec(
+        ("stt", "language"), "str", (("stt", "groq", "language"),)
+    ),
+    "stt_groq_model": _FieldSpec(("stt", "groq", "model"), "str"),
+    "stt_openai_model": _FieldSpec(("stt", "openai", "model"), "str"),
+    "stt_local_model": _FieldSpec(("stt", "local", "model"), "str"),
+    "voice_auto_tts": _FieldSpec(("voice", "auto_tts"), "bool"),
+    # Sektion 14: Updates
+    "updates_pre_backup": _FieldSpec(("updates", "pre_update_backup"), "bool"),
+    "updates_backup_keep": _FieldSpec(("updates", "backup_keep"), "int"),
+    "updates_local_changes": _FieldSpec(
+        ("updates", "non_interactive_local_changes"), "str"
+    ),
+}
+
+# Abschnittsweise Reihenfolge: ("ensure", pfad) legt das YAML-Dict an,
+# ("field", form_key) schreibt den Wert (inkl. nicht-deferred Spiegel),
+# ("deferred", form_key) schreibt bewusst nachgelagerte Spiegel-Pfade.
+_FORM_STEPS: Tuple[Tuple[str, Any], ...] = (
+    ("ensure", ("model",)),
+    ("field", "model_default"), ("field", "model_provider"), ("field", "base_url"),
+    ("ensure", ("agent",)),
+    ("field", "reasoning_effort"), ("field", "max_context_tokens"),
+    ("field", "max_history_messages"), ("field", "task_timeout_seconds"),
+    ("field", "max_turns"), ("field", "verify_on_stop"), ("field", "verbose"),
+    ("ensure", ("display",)),
+    ("field", "language"), ("field", "busy_input_mode"),
+    ("field", "background_process_notifications"), ("field", "tool_progress"),
+    ("field", "timestamp_format"), ("field", "skin"), ("field", "reasoning_full"),
+    ("field", "show_cost"), ("field", "timestamps"), ("field", "bell_on_complete"),
+    ("field", "compact"), ("field", "interim_assistant_messages"),
+    ("field", "long_running_notifications"), ("field", "cleanup_progress"),
+    ("deferred", "reasoning_full"),
+    ("field", "streaming_enabled"), ("field", "dashboard_theme"),
+    ("ensure", ("gateway",)),
+    ("field", "multiplex_profiles"),
+    ("ensure", ("platforms",)),
+    ("field", "a2a_enabled"), ("field", "telegram_enabled"),
+    ("field", "webhook_enabled"), ("field", "api_server_enabled"),
+    ("field", "group_sessions_per_user"), ("field", "command_allowlist"),
+    ("ensure", ("code_execution",)),
+    ("field", "code_max_tool_calls"), ("field", "code_timeout"),
+    ("ensure", ("terminal",)),
+    ("field", "terminal_backend"), ("field", "terminal_cwd"),
+    ("field", "terminal_home_mode"), ("field", "terminal_timeout"),
+    ("field", "terminal_container_memory"), ("field", "terminal_container_disk"),
+    ("field", "terminal_lifetime_seconds"), ("field", "terminal_container_cpu"),
+    ("field", "terminal_container_persistent"), ("field", "terminal_docker_mount_cwd"),
+    ("ensure", ("tool_loop_guardrails",)),
+    ("field", "loop_warnings_enabled"), ("field", "loop_hard_stop_enabled"),
+    ("ensure", ("tool_loop_guardrails", "warn_after")),
+    ("field", "warn_exact_failure"), ("field", "warn_same_tool_failure"),
+    ("field", "warn_idempotent_no_progress"),
+    ("ensure", ("tool_loop_guardrails", "hard_stop_after")),
+    ("field", "stop_exact_failure"), ("field", "stop_same_tool_failure"),
+    ("field", "stop_idempotent_no_progress"),
+    ("ensure", ("compression",)),
+    ("field", "compression_enabled"), ("field", "compression_threshold"),
+    ("field", "compression_target_ratio"), ("field", "compression_protect_last_n"),
+    ("field", "compression_protect_first_n"), ("field", "compression_codex_autoraise"),
+    ("field", "prompt_cache_ttl"),
+    ("ensure", ("memory",)),
+    ("field", "memory_enabled"), ("field", "user_profile_enabled"),
+    ("field", "memory_char_limit"), ("field", "user_char_limit"),
+    ("field", "memory_flush_min_turns"), ("field", "memory_nudge_interval"),
+    ("ensure", ("session_reset",)),
+    ("field", "session_reset_mode"), ("field", "session_reset_at_hour"),
+    ("field", "session_reset_idle_minutes"), ("field", "skills_creation_nudge_interval"),
+    ("ensure", ("delegation",)),
+    ("field", "delegation_max_iterations"), ("field", "delegation_max_concurrent_children"),
+    ("ensure", ("moa",)),
+    ("field", "moa_enabled"), ("field", "moa_fanout"), ("field", "moa_max_tokens"),
+    ("field", "moa_degraded_policy"),
+    ("ensure", ("moa", "aggregator")),
+    ("field", "moa_aggregator_provider"), ("field", "moa_aggregator_model"),
+    ("ensure", ("auxiliary",)), ("ensure", ("auxiliary", "vision")),
+    ("field", "aux_vision_provider"), ("field", "aux_vision_model"),
+    ("ensure", ("auxiliary", "web_extract")),
+    ("field", "aux_web_provider"), ("field", "aux_web_model"),
+    ("ensure", ("browser",)),
+    ("field", "browser_inactivity_timeout"), ("field", "browser_cloud_provider"),
+    ("field", "browser_use_gateway"),
+    ("ensure", ("tools",)), ("ensure", ("tools", "tool_search")),
+    ("field", "tool_search_enabled"), ("field", "tool_search_threshold_pct"),
+    ("field", "tool_search_limit"), ("field", "tool_search_listing"),
+    ("ensure", ("stt",)),
+    ("field", "stt_enabled"), ("field", "stt_provider"), ("field", "stt_language"),
+    ("field", "stt_groq_model"), ("field", "stt_openai_model"),
+    ("field", "stt_local_model"), ("field", "voice_auto_tts"),
+    ("ensure", ("updates",)),
+    ("field", "updates_pre_backup"), ("field", "updates_backup_keep"),
+    ("field", "updates_local_changes"),
+)
+
+
+def _ensure_dict(parent: Dict[str, Any], key: str) -> Dict[str, Any]:
+    if not isinstance(parent.get(key), dict):
+        parent[key] = {}
+    return parent[key]
+
+
+def _ensure_path(root: Dict[str, Any], path: Tuple[str, ...]) -> Dict[str, Any]:
+    node = root
+    for part in path:
+        node = _ensure_dict(node, part)
+    return node
+
+
+def _set_path_value(root: Dict[str, Any], path: Tuple[str, ...], value: Any) -> None:
+    parent = _ensure_path(root, path[:-1])
+    parent[path[-1]] = value
+
+
+def _normalize_field_value(
+    key: str, spec: _FieldSpec, raw: Any
+) -> Tuple[bool, Any]:
+    if spec.kind == "bool":
+        return True, bool(raw)
+    if spec.kind == "int":
+        try:
+            return True, int(raw)
+        except (ValueError, TypeError) as exc:
+            logger.debug(f"[HermesConfig] Ungueltiger Integer-Wert fuer '{key}': {exc}")
+            return False, None
+    if spec.kind == "float":
+        try:
+            return True, float(raw)
+        except (ValueError, TypeError) as exc:
+            logger.debug(f"[HermesConfig] Ungueltiger Float-Wert fuer '{key}': {exc}")
+            return False, None
+    if spec.kind == "list":
+        if isinstance(raw, list):
+            return True, raw
+        return False, None
+    return True, str(raw).strip()
+
+
+def _apply_field(
+    root: Dict[str, Any], key: str, spec: _FieldSpec, raw: Any
+) -> None:
+    parent = _ensure_path(root, spec.path[:-1])
+    if spec.kind == "str_or_delete":
+        value = str(raw).strip()
+        if value:
+            parent[spec.path[-1]] = value
+        elif spec.path[-1] in parent:
+            del parent[spec.path[-1]]
+        return
+    ok, value = _normalize_field_value(key, spec, raw)
+    if not ok:
+        return
+    parent[spec.path[-1]] = value
+    if spec.deferred_mirrors:
+        return
+    for mirror in spec.mirrors:
+        _set_path_value(root, mirror, value)
+
+
+def _apply_deferred_mirrors(
+    root: Dict[str, Any], key: str, spec: _FieldSpec, raw: Any
+) -> None:
+    ok, value = _normalize_field_value(key, spec, raw)
+    if not ok:
+        return
+    for mirror in spec.mirrors:
+        _set_path_value(root, mirror, value)
+
+
+def _apply_form_settings(
+    existing_data: Dict[str, Any], settings: Dict[str, Any]
+) -> None:
+    for action, payload in _FORM_STEPS:
+        if action == "ensure":
+            _ensure_path(existing_data, payload)
+        elif action == "field":
+            if payload in settings:
+                _apply_field(existing_data, payload, _FIELD_SPECS[payload], settings[payload])
+        elif action == "deferred":
+            if payload in settings:
+                _apply_deferred_mirrors(
+                    existing_data, payload, _FIELD_SPECS[payload], settings[payload]
+                )
+
+
+_AUTONOMY_SYNC_SPECS: Tuple[
+    Tuple[str, Tuple[Tuple[str, str, Any], ...]], ...
+] = (
+    ("concurrency", (
+        ("delegation_max_concurrent_children", "max_concurrent_agents", int),
+        ("task_timeout_seconds", "queue_timeout_seconds", int),
+    )),
+    ("circuit_breaker", (
+        ("loop_warnings_enabled", "loop_detection_enabled", bool),
+        ("stop_exact_failure", "max_identical_turns", int),
+        ("max_turns", "max_steps_per_task", int),
+    )),
+    ("ephemeral_sandbox", (
+        ("terminal_container_cpu", "cpu_limit", float),
+        ("terminal_timeout", "timeout_seconds", int),
+    )),
+    ("context_compactor", (
+        ("compression_enabled", "enabled", bool),
+        ("compression_protect_last_n", "keep_recent_turns", int),
+    )),
+)
+
+
+def _sync_autonomy_settings(settings: Dict[str, Any]) -> None:
+    # BIDIREKTIONALE SYNCHRONISATION: Hermes (config.yaml) -> Archon Autonomie-Module (settings.json)
+    try:
+        from backend.autonomy_settings import save_autonomy_settings
+        aut_sync: Dict[str, Any] = {}
+        for section, fields in _AUTONOMY_SYNC_SPECS:
+            present = [
+                (src, dst, conv) for src, dst, conv in fields if src in settings
+            ]
+            if not present:
+                continue
+            aut_sync[section] = {
+                dst: conv(settings[src]) for src, dst, conv in present
+            }
+        if "moa_enabled" in settings:
+            aut_sync["consensus_gate"] = {"enabled": bool(settings["moa_enabled"])}
+        if aut_sync:
+            save_autonomy_settings(aut_sync)
+    except Exception as e_sync:
+        logger.warning(f"[Hermes -> Archon Sync] {e_sync}")
+
+
+def _load_existing_yaml(target_path: str) -> Dict[str, Any]:
+    existing_data: Dict[str, Any] = {}
+    if os.path.exists(target_path):
+        try:
+            with open(target_path, "r", encoding="utf-8") as f:
+                existing_data = yaml.safe_load(f.read()) or {}
+                if not isinstance(existing_data, dict):
+                    existing_data = {}
+        except Exception:
+            existing_data = {}
+    return existing_data
+
+
+def _sync_default_profile_config(settings: Dict[str, Any]) -> None:
+    def_prof_cfg = os.path.join(HERMES_PROFILES_BASE, "default", "config.yaml")
+    if not os.path.exists(def_prof_cfg):
+        return
+    try:
+        with open(def_prof_cfg, "r", encoding="utf-8") as f_dp:
+            dp_data = yaml.safe_load(f_dp.read()) or {}
+        if isinstance(dp_data, dict):
+            dp_m = _ensure_dict(dp_data, "model")
+            if "model_default" in settings and str(settings["model_default"]).strip():
+                dp_m["default"] = str(settings["model_default"]).strip()
+            if "model_provider" in settings and str(settings["model_provider"]).strip():
+                dp_m["provider"] = str(settings["model_provider"]).strip()
+            if "base_url" in settings:
+                b_u = str(settings["base_url"]).strip()
+                if b_u:
+                    dp_m["base_url"] = b_u
+                elif "base_url" in dp_m:
+                    del dp_m["base_url"]
+            write_yaml_atomic(def_prof_cfg, dp_data)
+    except Exception as dp_err:
+        logger.warning(f"[Hermes Settings] Default profile sync warning: {dp_err}")
+
+
+def _save_form_config(
+    target_path: str, existing_data: Dict[str, Any], settings: Dict[str, Any]
+) -> None:
+    try:
+        if os.path.exists(target_path):
+            shutil.copy2(target_path, target_path + ".bak")
+        os.makedirs(os.path.dirname(target_path), exist_ok=True)
+        write_yaml_atomic(target_path, existing_data)
+
+        # Wenn die globale Basis-Konfiguration (HERMES_CONFIG_YAML) gespeichert wird,
+        # synchronisiere model.default & model.provider auch nach default/config.yaml
+        if os.path.abspath(target_path) == os.path.abspath(HERMES_CONFIG_YAML):
+            _sync_default_profile_config(settings)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail={"code": "hermes_config_save_failed", "params": {"error": str(e)}})
+
+
+def _update_profile_yaml(
+    prof_yaml: str, m_def: str, m_prov: str, r_eff: str
+) -> None:
+    with open(prof_yaml, "r", encoding="utf-8") as fy:
+        pdata = yaml.safe_load(fy) or {}
+    if m_def:
+        pdata["model"] = m_def
+    if m_prov:
+        pdata["provider"] = m_prov
+    if r_eff:
+        pdata["reasoning_level"] = r_eff
+    if not isinstance(pdata.get("llm"), dict):
+        pdata["llm"] = {}
+    if m_def:
+        pdata["llm"]["model"] = m_def
+    if m_prov:
+        pdata["llm"]["provider"] = m_prov
+    if r_eff:
+        pdata["llm"]["reasoning_level"] = r_eff
+    write_yaml_atomic(prof_yaml, pdata)
+
+
+def _build_profile_ssot_sync_fields(
+    prof_id: str, m_def: str, m_prov: str, r_eff: str
+) -> Any:
+    def _sync_profile_ssot_fields(ap_list: list[dict[str, Any]]) -> bool:
+        for item in ap_list:
+            if isinstance(item, dict) and item.get("id") == prof_id:
+                if m_def:
+                    item["model"] = m_def
+                if m_prov:
+                    item["provider"] = m_prov
+                if r_eff:
+                    item["reasoning_level"] = r_eff
+                return True
+        return False
+
+    return _sync_profile_ssot_fields
+
+
+def _sync_profile_files_and_ssot(
+    target_path: str, settings: Dict[str, Any]
+) -> None:
+    # Wenn target_path zu einem spezifischen Agenten-Profil gehört, synchronisiere profile.yaml, agent_profiles.json & Org-Chart
+    try:
+        prof_dir = os.path.dirname(os.path.abspath(target_path))
+        prof_yaml = os.path.join(prof_dir, "profile.yaml")
+        prof_id = os.path.basename(prof_dir)
+        m_def = str(settings.get("model_default", "")).strip()
+        m_prov = str(settings.get("model_provider", "")).strip()
+        r_eff = str(settings.get("reasoning_effort", "")).strip().lower()
+        if os.path.exists(prof_yaml) and (m_def or m_prov or r_eff):
+            _update_profile_yaml(prof_yaml, m_def, m_prov, r_eff)
+            # agent_profiles.json ueber die kanonische beschreibbare SSOT nachziehen
+            from archon.core.profiles_ssot import mutate_agent_profiles_ssot
+
+            _sync_profile_ssot_fields = _build_profile_ssot_sync_fields(
+                prof_id, m_def, m_prov, r_eff
+            )
+            try:
+                mutate_agent_profiles_ssot(_sync_profile_ssot_fields, app_root=APP_ROOT)
+            except Exception as ssot_err:
+                logger.warning(f"[Hermes Settings] SSOT profile sync warning: {ssot_err}")
+            _sync_fn = _DEPS.get("_sync_org_hierarchy_node")
+            if _sync_fn:
+                _sync_fn(
+                    prof_id,
+                    provider=m_prov or None,
+                    model=m_def or None,
+                    reasoning_level=r_eff or None,
+                )
+            invalidate_hermes_profiles_cache()
+    except Exception as sync_err:
+        logger.warning(f"[Hermes Settings] Global profile sync warning: {sync_err}")
+
+
+def _emit_save_ticker(target_path: str) -> None:
+    try:
+        add_ticker("Hermes Core", f"Einstellungen gespeichert für: {os.path.basename(target_path)}")
+    except Exception as tk_exc:
+        logger.debug(f"[HermesConfig] Ticker-Meldung (save settings) fehlgeschlagen: {tk_exc}")
+
+
 @router.get("/api/hermes/settings")
 def api_get_hermes_form_config(path: Optional[str] = None):
     import yaml
@@ -402,7 +929,7 @@ def api_save_hermes_form_config(request: Request, payload: HermesFormConfigBody 
     data = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else dict(payload or {})
     target_path = data.get("config_path")
     settings = data.get("settings", {})
-    
+
     if not target_path:
         active_path, _ = _get_hermes_config_paths()
         target_path = active_path
@@ -414,349 +941,12 @@ def api_save_hermes_form_config(request: Request, payload: HermesFormConfigBody 
     if not target_path:
         raise HTTPException(status_code=400, detail={"code": "hermes_config_invalid_path", "params": {}})
 
-    existing_data: Dict[str, Any] = {}
-    if os.path.exists(target_path):
-        try:
-            with open(target_path, "r", encoding="utf-8") as f:
-                existing_data = yaml.safe_load(f.read()) or {}
-                if not isinstance(existing_data, dict):
-                    existing_data = {}
-        except Exception:
-            existing_data = {}
-
-    def _ensure_dict(parent: dict, key: str) -> dict:
-        if not isinstance(parent.get(key), dict):
-            parent[key] = {}
-        return parent[key]
-
-    # Sektion 1: Modell
-    m_dict = _ensure_dict(existing_data, "model")
-    if "model_default" in settings:
-        m_dict["default"] = str(settings["model_default"]).strip()
-    if "model_provider" in settings:
-        m_dict["provider"] = str(settings["model_provider"]).strip()
-    if "base_url" in settings:
-        b_url = str(settings["base_url"]).strip()
-        if b_url:
-            m_dict["base_url"] = b_url
-        elif "base_url" in m_dict:
-            del m_dict["base_url"]
-
-    def _set_int(dst: Dict[str, Any], dst_key: str, src_key: str) -> None:
-        if src_key in settings:
-            try:
-                dst[dst_key] = int(settings[src_key])
-            except (ValueError, TypeError) as exc:
-                logger.debug(f"[HermesConfig] Ungueltiger Integer-Wert fuer '{src_key}': {exc}")
-
-    def _set_float(dst: Dict[str, Any], dst_key: str, src_key: str) -> None:
-        if src_key in settings:
-            try:
-                dst[dst_key] = float(settings[src_key])
-            except (ValueError, TypeError) as exc:
-                logger.debug(f"[HermesConfig] Ungueltiger Float-Wert fuer '{src_key}': {exc}")
-
-    # Sektion 2: Agent
-    a_dict = _ensure_dict(existing_data, "agent")
-    if "reasoning_effort" in settings:
-        a_dict["reasoning_effort"] = str(settings["reasoning_effort"]).strip()
-    for int_key in ("max_context_tokens", "max_history_messages", "task_timeout_seconds", "max_turns"):
-        _set_int(a_dict, int_key, int_key)
-    for bool_key in ("verify_on_stop", "verbose"):
-        if bool_key in settings:
-            a_dict[bool_key] = bool(settings[bool_key])
-
-    # Sektion 3: Display, Streaming & Dashboard
-    d_dict = _ensure_dict(existing_data, "display")
-    for str_key in ("language", "busy_input_mode", "background_process_notifications", "tool_progress", "timestamp_format", "skin"):
-        if str_key in settings:
-            d_dict[str_key] = str(settings[str_key]).strip()
-    for bool_key in ("reasoning_full", "show_cost", "timestamps", "bell_on_complete", "compact", "interim_assistant_messages", "long_running_notifications", "cleanup_progress"):
-        if bool_key in settings:
-            d_dict[bool_key] = bool(settings[bool_key])
-    if "reasoning_full" in settings:
-        d_dict["show_reasoning"] = bool(settings["reasoning_full"])
-    if "streaming_enabled" in settings:
-        d_dict["streaming"] = bool(settings["streaming_enabled"])
-        _ensure_dict(existing_data, "streaming")["enabled"] = bool(settings["streaming_enabled"])
-    if "dashboard_theme" in settings:
-        d_dict["dashboard_theme"] = str(settings["dashboard_theme"]).strip()
-        _ensure_dict(existing_data, "dashboard")["theme"] = str(settings["dashboard_theme"]).strip()
-
-    # Sektion 4: Gateway & Plattformen
-    gw_dict = _ensure_dict(existing_data, "gateway")
-    if "multiplex_profiles" in settings:
-        gw_dict["multiplex_profiles"] = bool(settings["multiplex_profiles"])
-    pl_dict = _ensure_dict(existing_data, "platforms")
-    if "a2a_enabled" in settings:
-        _ensure_dict(pl_dict, "a2a")["enabled"] = bool(settings["a2a_enabled"])
-    if "telegram_enabled" in settings:
-        _ensure_dict(pl_dict, "telegram")["enabled"] = bool(settings["telegram_enabled"])
-    if "webhook_enabled" in settings:
-        _ensure_dict(pl_dict, "webhook")["enabled"] = bool(settings["webhook_enabled"])
-    if "api_server_enabled" in settings:
-        _ensure_dict(pl_dict, "api_server")["enabled"] = bool(settings["api_server_enabled"])
-    if "group_sessions_per_user" in settings:
-        existing_data["group_sessions_per_user"] = bool(settings["group_sessions_per_user"])
-
-    # Sektion 5: Allowlist & Code-Execution
-    if "command_allowlist" in settings and isinstance(settings["command_allowlist"], list):
-        existing_data["command_allowlist"] = settings["command_allowlist"]
-    ce_dict = _ensure_dict(existing_data, "code_execution")
-    _set_int(ce_dict, "max_tool_calls", "code_max_tool_calls")
-    _set_int(ce_dict, "timeout", "code_timeout")
-
-    # Sektion 6: Terminal & Container
-    t_dict = _ensure_dict(existing_data, "terminal")
-    for s_k, y_k in (("terminal_backend", "backend"), ("terminal_cwd", "cwd"), ("terminal_home_mode", "home_mode")):
-        if s_k in settings:
-            t_dict[y_k] = str(settings[s_k]).strip()
-    for s_k, y_k in (("terminal_timeout", "timeout"), ("terminal_container_memory", "container_memory"), ("terminal_container_disk", "container_disk"), ("terminal_lifetime_seconds", "lifetime_seconds")):
-        _set_int(t_dict, y_k, s_k)
-    _set_float(t_dict, "container_cpu", "terminal_container_cpu")
-    if "terminal_container_persistent" in settings:
-        t_dict["container_persistent"] = bool(settings["terminal_container_persistent"])
-    if "terminal_docker_mount_cwd" in settings:
-        t_dict["docker_mount_cwd_to_workspace"] = bool(settings["terminal_docker_mount_cwd"])
-
-    # Sektion 7: Tool-Loop-Guardrails
-    lg_dict = _ensure_dict(existing_data, "tool_loop_guardrails")
-    if "loop_warnings_enabled" in settings:
-        lg_dict["warnings_enabled"] = bool(settings["loop_warnings_enabled"])
-    if "loop_hard_stop_enabled" in settings:
-        lg_dict["hard_stop_enabled"] = bool(settings["loop_hard_stop_enabled"])
-    wa_dict = _ensure_dict(lg_dict, "warn_after")
-    for s_k, y_k in (("warn_exact_failure", "exact_failure"), ("warn_same_tool_failure", "same_tool_failure"), ("warn_idempotent_no_progress", "idempotent_no_progress")):
-        _set_int(wa_dict, y_k, s_k)
-    sa_dict = _ensure_dict(lg_dict, "hard_stop_after")
-    for s_k, y_k in (("stop_exact_failure", "exact_failure"), ("stop_same_tool_failure", "same_tool_failure"), ("stop_idempotent_no_progress", "idempotent_no_progress")):
-        _set_int(sa_dict, y_k, s_k)
-
-    # Sektion 8: Kontext-Kompression & Prompt-Caching
-    cp_dict = _ensure_dict(existing_data, "compression")
-    if "compression_enabled" in settings:
-        cp_dict["enabled"] = bool(settings["compression_enabled"])
-    for s_k, y_k in (("compression_threshold", "threshold"), ("compression_target_ratio", "target_ratio")):
-        _set_float(cp_dict, y_k, s_k)
-    for s_k, y_k in (("compression_protect_last_n", "protect_last_n"), ("compression_protect_first_n", "protect_first_n")):
-        _set_int(cp_dict, y_k, s_k)
-    if "compression_codex_autoraise" in settings:
-        cp_dict["codex_gpt55_autoraise"] = bool(settings["compression_codex_autoraise"])
-    if "prompt_cache_ttl" in settings:
-        _ensure_dict(existing_data, "prompt_caching")["cache_ttl"] = str(settings["prompt_cache_ttl"]).strip()
-
-    # Sektion 9: Memory, Session-Reset & Skills
-    mm_dict = _ensure_dict(existing_data, "memory")
-    for s_k in ("memory_enabled", "user_profile_enabled"):
-        if s_k in settings:
-            mm_dict[s_k] = bool(settings[s_k])
-    for s_k, y_k in (("memory_char_limit", "memory_char_limit"), ("user_char_limit", "user_char_limit"), ("memory_flush_min_turns", "flush_min_turns"), ("memory_nudge_interval", "nudge_interval")):
-        _set_int(mm_dict, y_k, s_k)
-    sr_dict = _ensure_dict(existing_data, "session_reset")
-    if "session_reset_mode" in settings:
-        sr_dict["mode"] = str(settings["session_reset_mode"]).strip()
-    for s_k, y_k in (("session_reset_at_hour", "at_hour"), ("session_reset_idle_minutes", "idle_minutes")):
-        _set_int(sr_dict, y_k, s_k)
-    if "skills_creation_nudge_interval" in settings:
-        _set_int(_ensure_dict(existing_data, "skills"), "creation_nudge_interval", "skills_creation_nudge_interval")
-
-    # Sektion 10: Delegation & MoA
-    dl_dict = _ensure_dict(existing_data, "delegation")
-    for s_k, y_k in (("delegation_max_iterations", "max_iterations"), ("delegation_max_concurrent_children", "max_concurrent_children")):
-        _set_int(dl_dict, y_k, s_k)
-    moa_dict = _ensure_dict(existing_data, "moa")
-    if "moa_enabled" in settings:
-        moa_dict["enabled"] = bool(settings["moa_enabled"])
-    if "moa_fanout" in settings:
-        moa_dict["fanout"] = str(settings["moa_fanout"]).strip()
-    _set_int(moa_dict, "max_tokens", "moa_max_tokens")
-    if "moa_degraded_policy" in settings:
-        moa_dict["degraded_reference_policy"] = str(settings["moa_degraded_policy"]).strip()
-    moa_agg_dict = _ensure_dict(moa_dict, "aggregator")
-    if "moa_aggregator_provider" in settings:
-        moa_agg_dict["provider"] = str(settings["moa_aggregator_provider"]).strip()
-    if "moa_aggregator_model" in settings:
-        moa_agg_dict["model"] = str(settings["moa_aggregator_model"]).strip()
-
-    # Sektion 11: Auxiliary (Vision & Web)
-    aux_dict = _ensure_dict(existing_data, "auxiliary")
-    vis_dict = _ensure_dict(aux_dict, "vision")
-    if "aux_vision_provider" in settings:
-        vis_dict["provider"] = str(settings["aux_vision_provider"]).strip()
-    if "aux_vision_model" in settings:
-        vis_dict["model"] = str(settings["aux_vision_model"]).strip()
-    web_dict = _ensure_dict(aux_dict, "web_extract")
-    if "aux_web_provider" in settings:
-        web_dict["provider"] = str(settings["aux_web_provider"]).strip()
-    if "aux_web_model" in settings:
-        web_dict["model"] = str(settings["aux_web_model"]).strip()
-
-    # Sektion 12: Browser & Tool-Search
-    br_dict = _ensure_dict(existing_data, "browser")
-    _set_int(br_dict, "inactivity_timeout", "browser_inactivity_timeout")
-    if "browser_cloud_provider" in settings:
-        br_dict["cloud_provider"] = str(settings["browser_cloud_provider"]).strip()
-    if "browser_use_gateway" in settings:
-        br_dict["use_gateway"] = bool(settings["browser_use_gateway"])
-    ts_dict = _ensure_dict(_ensure_dict(existing_data, "tools"), "tool_search")
-    if "tool_search_enabled" in settings:
-        ts_dict["enabled"] = str(settings["tool_search_enabled"]).strip()
-    _set_int(ts_dict, "threshold_pct", "tool_search_threshold_pct")
-    _set_int(ts_dict, "search_default_limit", "tool_search_limit")
-    if "tool_search_listing" in settings:
-        ts_dict["listing"] = str(settings["tool_search_listing"]).strip()
-
-    # Sektion 13: STT & Voice
-    stt_dict = _ensure_dict(existing_data, "stt")
-    if "stt_enabled" in settings:
-        stt_dict["enabled"] = bool(settings["stt_enabled"])
-    if "stt_provider" in settings:
-        stt_dict["provider"] = str(settings["stt_provider"]).strip()
-    if "stt_language" in settings:
-        stt_dict["language"] = str(settings["stt_language"]).strip()
-        _ensure_dict(stt_dict, "groq")["language"] = str(settings["stt_language"]).strip()
-    if "stt_groq_model" in settings:
-        _ensure_dict(stt_dict, "groq")["model"] = str(settings["stt_groq_model"]).strip()
-    if "stt_openai_model" in settings:
-        _ensure_dict(stt_dict, "openai")["model"] = str(settings["stt_openai_model"]).strip()
-    if "stt_local_model" in settings:
-        _ensure_dict(stt_dict, "local")["model"] = str(settings["stt_local_model"]).strip()
-    if "voice_auto_tts" in settings:
-        _ensure_dict(existing_data, "voice")["auto_tts"] = bool(settings["voice_auto_tts"])
-
-    # Sektion 14: Updates
-    up_dict = _ensure_dict(existing_data, "updates")
-    if "updates_pre_backup" in settings:
-        up_dict["pre_update_backup"] = bool(settings["updates_pre_backup"])
-    _set_int(up_dict, "backup_keep", "updates_backup_keep")
-    if "updates_local_changes" in settings:
-        up_dict["non_interactive_local_changes"] = str(settings["updates_local_changes"]).strip()
-
-    # BIDIREKTIONALE SYNCHRONISATION: Hermes (config.yaml) -> Archon Autonomie-Module (settings.json)
-    try:
-        from backend.autonomy_settings import save_autonomy_settings
-        aut_sync: Dict[str, Any] = {}
-        if "delegation_max_concurrent_children" in settings or "task_timeout_seconds" in settings:
-            aut_sync["concurrency"] = {}
-            if "delegation_max_concurrent_children" in settings:
-                aut_sync["concurrency"]["max_concurrent_agents"] = int(settings["delegation_max_concurrent_children"])
-            if "task_timeout_seconds" in settings:
-                aut_sync["concurrency"]["queue_timeout_seconds"] = int(settings["task_timeout_seconds"])
-        if "stop_exact_failure" in settings or "max_turns" in settings or "loop_warnings_enabled" in settings:
-            aut_sync["circuit_breaker"] = {}
-            if "loop_warnings_enabled" in settings:
-                aut_sync["circuit_breaker"]["loop_detection_enabled"] = bool(settings["loop_warnings_enabled"])
-            if "stop_exact_failure" in settings:
-                aut_sync["circuit_breaker"]["max_identical_turns"] = int(settings["stop_exact_failure"])
-            if "max_turns" in settings:
-                aut_sync["circuit_breaker"]["max_steps_per_task"] = int(settings["max_turns"])
-        if "terminal_container_cpu" in settings or "terminal_timeout" in settings:
-            aut_sync["ephemeral_sandbox"] = {}
-            if "terminal_container_cpu" in settings:
-                aut_sync["ephemeral_sandbox"]["cpu_limit"] = float(settings["terminal_container_cpu"])
-            if "terminal_timeout" in settings:
-                aut_sync["ephemeral_sandbox"]["timeout_seconds"] = int(settings["terminal_timeout"])
-        if "compression_enabled" in settings or "compression_protect_last_n" in settings:
-            aut_sync["context_compactor"] = {}
-            if "compression_enabled" in settings:
-                aut_sync["context_compactor"]["enabled"] = bool(settings["compression_enabled"])
-            if "compression_protect_last_n" in settings:
-                aut_sync["context_compactor"]["keep_recent_turns"] = int(settings["compression_protect_last_n"])
-        if "moa_enabled" in settings:
-            aut_sync["consensus_gate"] = {"enabled": bool(settings["moa_enabled"])}
-        if aut_sync:
-            save_autonomy_settings(aut_sync)
-    except Exception as e_sync:
-        logger.warning(f"[Hermes -> Archon Sync] {e_sync}")
-
-    try:
-        if os.path.exists(target_path):
-            shutil.copy2(target_path, target_path + ".bak")
-        os.makedirs(os.path.dirname(target_path), exist_ok=True)
-        write_yaml_atomic(target_path, existing_data)
-
-        # Wenn die globale Basis-Konfiguration (HERMES_CONFIG_YAML) gespeichert wird,
-        # synchronisiere model.default & model.provider auch nach default/config.yaml
-        if os.path.abspath(target_path) == os.path.abspath(HERMES_CONFIG_YAML):
-            def_prof_cfg = os.path.join(HERMES_PROFILES_BASE, "default", "config.yaml")
-            if os.path.exists(def_prof_cfg):
-                try:
-                    with open(def_prof_cfg, "r", encoding="utf-8") as f_dp:
-                        dp_data = yaml.safe_load(f_dp.read()) or {}
-                    if isinstance(dp_data, dict):
-                        dp_m = _ensure_dict(dp_data, "model")
-                        if "model_default" in settings and str(settings["model_default"]).strip():
-                            dp_m["default"] = str(settings["model_default"]).strip()
-                        if "model_provider" in settings and str(settings["model_provider"]).strip():
-                            dp_m["provider"] = str(settings["model_provider"]).strip()
-                        if "base_url" in settings:
-                            b_u = str(settings["base_url"]).strip()
-                            if b_u:
-                                dp_m["base_url"] = b_u
-                            elif "base_url" in dp_m:
-                                del dp_m["base_url"]
-                        write_yaml_atomic(def_prof_cfg, dp_data)
-                except Exception as dp_err:
-                    logger.warning(f"[Hermes Settings] Default profile sync warning: {dp_err}")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail={"code": "hermes_config_save_failed", "params": {"error": str(e)}})
-
-    # Wenn target_path zu einem spezifischen Agenten-Profil gehört, synchronisiere profile.yaml, agent_profiles.json & Org-Chart
-    try:
-        prof_dir = os.path.dirname(os.path.abspath(target_path))
-        prof_yaml = os.path.join(prof_dir, "profile.yaml")
-        prof_id = os.path.basename(prof_dir)
-        m_def = str(settings.get("model_default", "")).strip()
-        m_prov = str(settings.get("model_provider", "")).strip()
-        r_eff = str(settings.get("reasoning_effort", "")).strip().lower()
-        if os.path.exists(prof_yaml) and (m_def or m_prov or r_eff):
-            with open(prof_yaml, "r", encoding="utf-8") as fy:
-                pdata = yaml.safe_load(fy) or {}
-            if m_def:
-                pdata["model"] = m_def
-            if m_prov:
-                pdata["provider"] = m_prov
-            if r_eff:
-                pdata["reasoning_level"] = r_eff
-            if not isinstance(pdata.get("llm"), dict):
-                pdata["llm"] = {}
-            if m_def:
-                pdata["llm"]["model"] = m_def
-            if m_prov:
-                pdata["llm"]["provider"] = m_prov
-            if r_eff:
-                pdata["llm"]["reasoning_level"] = r_eff
-            write_yaml_atomic(prof_yaml, pdata)
-            # agent_profiles.json ueber die kanonische beschreibbare SSOT nachziehen
-            from archon.core.profiles_ssot import mutate_agent_profiles_ssot
-
-            def _sync_profile_ssot_fields(ap_list: list[dict[str, Any]]) -> bool:
-                for item in ap_list:
-                    if isinstance(item, dict) and item.get("id") == prof_id:
-                        if m_def:
-                            item["model"] = m_def
-                        if m_prov:
-                            item["provider"] = m_prov
-                        if r_eff:
-                            item["reasoning_level"] = r_eff
-                        return True
-                return False
-
-            try:
-                mutate_agent_profiles_ssot(_sync_profile_ssot_fields, app_root=APP_ROOT)
-            except Exception as ssot_err:
-                logger.warning(f"[Hermes Settings] SSOT profile sync warning: {ssot_err}")
-            _sync_fn = _DEPS.get("_sync_org_hierarchy_node")
-            if _sync_fn:
-                _sync_fn(prof_id, provider=m_prov or None, model=m_def or None, reasoning_level=r_eff or None)
-            invalidate_hermes_profiles_cache()
-    except Exception as sync_err:
-        logger.warning(f"[Hermes Settings] Global profile sync warning: {sync_err}")
-
-    try:
-        add_ticker("Hermes Core", f"Einstellungen gespeichert für: {os.path.basename(target_path)}")
-    except Exception as tk_exc:
-        logger.debug(f"[HermesConfig] Ticker-Meldung (save settings) fehlgeschlagen: {tk_exc}")
+    existing_data = _load_existing_yaml(target_path)
+    _apply_form_settings(existing_data, settings)
+    _sync_autonomy_settings(settings)
+    _save_form_config(target_path, existing_data, settings)
+    _sync_profile_files_and_ssot(target_path, settings)
+    _emit_save_ticker(target_path)
 
     return {
         "status": "success",

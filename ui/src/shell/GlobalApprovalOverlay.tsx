@@ -1,7 +1,7 @@
 /**
  * Globales HITL-Freigabe-Overlay (persistentes Windows-Toast-Badge am rechten Rand).
  *
- * Pollt `/api/operations/approvals/requests?status=open` (vereinigt
+ * Lädt bei jeder gemeldeten Änderung `/api/operations/approvals/requests?status=open` (vereinigt
  * Policy-Requests, Tool-Permission-Gates `gate-*`, CEO-Kader-Vorschläge,
  * Decision-Tasks `dec:*` und Kanban-Autonomie-Freigaben `kanban:*`).
  *
@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, ChevronRight, ShieldAlert, X } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { apiFetch, type ApprovalRequestItem, type ApprovalRequestsResponse } from "@/lib/api";
+import { useLiveReload } from "@/lib/live";
 import { approveRequest } from "@/views/approvals/approveRequest";
 
 const APPROVALS_API = "/api/operations/approvals";
@@ -41,23 +42,15 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
   useEffect(() => {
     if (!enabled) return;
     void loadPending();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void loadPending();
-    }, 15000);
     const onChanged = () => {
       void loadPending();
     };
-    const onFocus = () => {
-      void loadPending();
-    };
     window.addEventListener("archon:approvals-changed", onChanged);
-    window.addEventListener("focus", onFocus);
     return () => {
-      window.clearInterval(timer);
       window.removeEventListener("archon:approvals-changed", onChanged);
-      window.removeEventListener("focus", onFocus);
     };
   }, [enabled, loadPending]);
+  useLiveReload(loadPending, ["approvals", "kanban"], { enabled });
 
   const handleDecision = async (req: ApprovalRequestItem, action: "approve" | "reject") => {
     setBusyId(req.id);

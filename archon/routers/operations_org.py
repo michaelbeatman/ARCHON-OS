@@ -137,12 +137,19 @@ def get_org_chart():
     except Exception as exc:
         print(f"[OperationsAPI] Task-Counts konnten nicht geladen werden (Kanban-DB): {exc}", file=sys.stderr)
 
+    budget_conn = None
+    try:
+        from backend.role_budget_engine import budget_read_conn
+        budget_conn = budget_read_conn()
+    except Exception as exc:
+        _archon_exc_logger.debug("[operations_org] Gemeinsame Budget-Verbindung nicht verfuegbar: %s", exc)
+
     def _enrich(agent_id: str, is_lead: bool = False):
         p = profiles.get(agent_id, {})
         budget_info = {}
         try:
             from backend.role_budget_engine import get_role_usage_today
-            u = get_role_usage_today(agent_id)
+            u = get_role_usage_today(agent_id, conn=budget_conn)
             budget_info = {
                 "daily_token_budget": u["daily_token_budget"],
                 "daily_cost_limit_eur": u["daily_cost_limit_eur"],
@@ -167,14 +174,18 @@ def get_org_chart():
             **budget_info,
         }
 
-    chairman = _enrich("executive_decision_architect", is_lead=True)
-    orchestrator = _enrich("system_architect_orchestrator", is_lead=True)
+    try:
+        chairman = _enrich("executive_decision_architect", is_lead=True)
+        orchestrator = _enrich("system_architect_orchestrator", is_lead=True)
 
-    teams = []
-    for t in TEAMS_DEFINITION:
-        lead = _enrich(t["lead_id"], is_lead=True)  # type: ignore[arg-type]
-        members = [_enrich(m_id) for m_id in t["members"] if m_id != t["lead_id"] and m_id in profiles]
-        teams.append({"id": t["id"], "name": t["name"], "color": t["color"], "lead": lead, "member_count": len(members) + 1, "members": members})
+        teams = []
+        for t in TEAMS_DEFINITION:
+            lead = _enrich(t["lead_id"], is_lead=True)  # type: ignore[arg-type]
+            members = [_enrich(m_id) for m_id in t["members"] if m_id != t["lead_id"] and m_id in profiles]
+            teams.append({"id": t["id"], "name": t["name"], "color": t["color"], "lead": lead, "member_count": len(members) + 1, "members": members})
+    finally:
+        if budget_conn is not None:
+            budget_conn.close()
 
     result = {
         "status": "success",

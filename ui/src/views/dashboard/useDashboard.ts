@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLiveReload } from "@/lib/live";
 import { getChatProfiles } from "@/views/chatProfiles";
 import type { AuditLike } from "@/lib/auditText";
 import type { GuardianSessionUsage, GuardianTrendPoint, KanbanTask } from "@/lib/api";
 
-const POLL_MS = 45_000;
+/** Neun Abrufe auf einmal, deshalb mit mehr Abstand als die Listen. */
+const GAP_MS = 15_000;
 const TIMEOUT_MS = 2500;
 /** Ohne Lebenszeichen länger als das gilt eine laufende Aufgabe als hängend. */
 export const STUCK_MINUTES = 30;
@@ -167,14 +169,11 @@ export function useDashboard() {
   useEffect(() => {
     alive.current = true;
     void reload();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void reload();
-    }, POLL_MS);
     return () => {
       alive.current = false;
-      window.clearInterval(timer);
     };
   }, [reload]);
+  useLiveReload(reload, ["approvals", "kanban"], { gapMs: GAP_MS });
 
   return { data, reload };
 }

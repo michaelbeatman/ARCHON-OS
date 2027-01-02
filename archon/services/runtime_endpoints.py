@@ -270,9 +270,12 @@ async def sse_events_stream() -> StreamingResponse:
     Server-Sent Events Stream für Realtime Push-Updates (Kanban, Telegram-Decisions, Ticker).
     Ersetzt clientseitiges aggressives Polling.
     """
-    queue = subscribe_events()
+    from archon.services.live_changes import viewer_joined, viewer_left
 
     async def event_generator() -> AsyncIterator[str]:
+        # Erst hier anmelden: bricht der Client vorher ab, bleibt nichts zurueck.
+        queue = subscribe_events()
+        viewer_joined()
         try:
             yield f"data: {json.dumps({'type': 'connected', 'timestamp': time.time()})}\n\n"
             while True:
@@ -285,6 +288,7 @@ async def sse_events_stream() -> StreamingResponse:
             logger.debug(f"[SSE] Event-Stream vom Client geschlossen: {cancel_exc}")
         finally:
             unsubscribe_events(queue)
+            viewer_left()
 
     return StreamingResponse(
         event_generator(),

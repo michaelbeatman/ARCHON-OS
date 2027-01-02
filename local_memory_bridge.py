@@ -9,7 +9,7 @@ import sqlite3
 import sys
 import tempfile
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("archon.local_memory_bridge")
 
@@ -536,10 +536,10 @@ tags: [{_frontmatter_scalar("learning")}, {_frontmatter_scalar("memory")}, {_fro
 
         if recent_learnings:
             context_lines.append("\n### [ADAPTIVES GEDAECHTNIS & RELEVANTE ERKENNTNISSE]")
-            for l in recent_learnings:
-                link_str = f" ({l['obsidian_link']})" if l.get('obsidian_link') else ""
-                score_str = f" [Score: {l.get('decayed_score', 1.0)}]" if 'decayed_score' in l else ""
-                context_lines.append(f"- [{l['category']}] {l['summary']}{link_str}{score_str}")
+            for item in recent_learnings:
+                link_str = f" ({item['obsidian_link']})" if item.get('obsidian_link') else ""
+                score_str = f" [Score: {item.get('decayed_score', 1.0)}]" if 'decayed_score' in item else ""
+                context_lines.append(f"- [{item['category']}] {item['summary']}{link_str}{score_str}")
 
         return "\n".join(context_lines)
 
@@ -883,47 +883,52 @@ tags: [{_frontmatter_scalar("learning")}, {_frontmatter_scalar("memory")}, {_fro
         Synchronisiert einen Task-Eintrag zwischen Operations-Kanban (kanban.db)
         und dem zentralen Agentengedächtnis (agentic_memory.db -> tasks).
         """
+        self.sync_tasks([(task_id, title, role, status, result, obsidian_note)])
+        return {"status": "synced", "task_id": task_id, "task_status": status}
+
+    def sync_tasks(self, items: List[Tuple[str, str, str, str, Optional[str], Optional[str]]]) -> None:
+        """Wie ``sync_task`` fuer viele Aufgaben ``(id, titel, rolle, status, ergebnis, notiz)`` in einer Transaktion."""
         now_iso = datetime.datetime.now().isoformat()
-        finished_at = now_iso if str(status).lower() in ("done", "completed", "archived") else None
         with self._get_conn() as conn:
             cur = conn.cursor()
-            cur.execute("SELECT id, title, role, result, obsidian_note, created_at FROM tasks WHERE id = ?", (task_id,))
-            existing = cur.fetchone()
-            if existing:
-                cur.execute("""
-                    UPDATE tasks
-                    SET title = COALESCE(?, title),
-                        role = COALESCE(?, role),
-                        status = ?,
-                        result = COALESCE(?, result),
-                        obsidian_note = COALESCE(?, obsidian_note),
-                        finished_at = COALESCE(?, finished_at)
-                    WHERE id = ?
-                """, (
-                    title or existing["title"],
-                    role or existing["role"],
-                    status,
-                    result,
-                    obsidian_note,
-                    finished_at,
-                    task_id
-                ))
-            else:
-                cur.execute("""
-                    INSERT INTO tasks (id, title, role, status, result, obsidian_note, created_at, finished_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    task_id,
-                    title or task_id,
-                    role or "unassigned",
-                    status,
-                    result,
-                    obsidian_note,
-                    now_iso,
-                    finished_at
-                ))
+            for task_id, title, role, status, result, obsidian_note in items:
+                finished_at = now_iso if str(status).lower() in ("done", "completed", "archived") else None
+                cur.execute("SELECT id, title, role, result, obsidian_note, created_at FROM tasks WHERE id = ?", (task_id,))
+                existing = cur.fetchone()
+                if existing:
+                    cur.execute("""
+                        UPDATE tasks
+                        SET title = COALESCE(?, title),
+                            role = COALESCE(?, role),
+                            status = ?,
+                            result = COALESCE(?, result),
+                            obsidian_note = COALESCE(?, obsidian_note),
+                            finished_at = COALESCE(?, finished_at)
+                        WHERE id = ?
+                    """, (
+                        title or existing["title"],
+                        role or existing["role"],
+                        status,
+                        result,
+                        obsidian_note,
+                        finished_at,
+                        task_id
+                    ))
+                else:
+                    cur.execute("""
+                        INSERT INTO tasks (id, title, role, status, result, obsidian_note, created_at, finished_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, (
+                        task_id,
+                        title or task_id,
+                        role or "unassigned",
+                        status,
+                        result,
+                        obsidian_note,
+                        now_iso,
+                        finished_at
+                    ))
             conn.commit()
-        return {"status": "synced", "task_id": task_id, "task_status": status}
 
 
 

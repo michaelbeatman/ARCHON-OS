@@ -683,7 +683,9 @@ def _has_open_workflow_run(template_id: str) -> bool:
         try:
             placeholders = ",".join("?" for _ in matching_tids)
             row = conn.execute(
-                f"SELECT COUNT(*) FROM tasks WHERE id IN ({placeholders}) AND status IN ('todo', 'in_progress', 'backlog', 'ready')",
+                f"SELECT COUNT(*) FROM tasks WHERE id IN ({placeholders}) AND "
+                "(status IN ('todo', 'in_progress', 'backlog', 'ready') "
+                "OR (status = 'blocked' AND block_kind = 'hitl_gate'))",
                 matching_tids,
             ).fetchone()
             return bool(row and row[0] > 0)
@@ -691,6 +693,26 @@ def _has_open_workflow_run(template_id: str) -> bool:
             conn.close()
     except Exception:
         return False
+
+
+def _report_failed_start(sched: Dict[str, Any], exc: Exception, disabled: bool) -> None:
+    """Meldet einen gescheiterten Start. Ticker und Telegram nur beim ersten Fehler einer Serie."""
+    logger.warning("[WorkflowScheduler] Zeitplan '%s' konnte nicht starten: %s", sched["id"], exc)
+    if str(sched.get("last_status") or "").startswith("error") and not disabled:
+        return
+    name = str(sched.get("title") or sched.get("template_id") or sched["id"])
+    text = f"Zeitplan „{name}“ konnte nicht starten: {str(exc)[:200]}"
+    if disabled:
+        text += " Er wurde abgeschaltet."
+    try:
+        from archon.core.runtime import add_ticker
+
+        add_ticker("Zeitplan", text)
+        from telegram_notify import send_telegram_message, tg_escape
+
+        send_telegram_message(tg_escape(text))
+    except Exception as notify_exc:
+        logger.warning("[WorkflowScheduler] Meldung zum Zeitplan '%s' fehlgeschlagen: %s", sched["id"], notify_exc)
 
 
 def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datetime, extra_inputs: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
@@ -764,6 +786,7 @@ def _execute_schedule_row(conn: sqlite3.Connection, row: sqlite3.Row, now: datet
             (f"error: {str(exc)[:120]}", 0 if disable_on_err else 1, sid),
         )
         conn.commit()
+        _report_failed_start(sched, exc, bool(disable_on_err))
         return None
 
 

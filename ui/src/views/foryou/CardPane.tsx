@@ -2,7 +2,7 @@ import { plainOutput } from "@/lib/plainOutput";
 import { useState, type ReactNode } from "react";
 import { Check, SquareKanban } from "lucide-react";
 import { Button, Chip, Hint, Pane } from "@/components/ui";
-import { decideForYou, dismissForYou, type AttentionItem, type ForYouItem } from "@/lib/api/forYou";
+import { decideForYou, dismissForYou, retryForYou, type AttentionItem, type ForYouItem } from "@/lib/api/forYou";
 import { HarnessChanges } from "@/views/workflows/HarnessChanges";
 import { decisionProof } from "@/lib/api/decisionProof";
 import { longWhen, toMillis } from "@/lib/messageTime";
@@ -102,14 +102,14 @@ export function CardPane({ item, nameOf, onOpen, onDone }: { item: ForYouItem; n
 
 /** Aufgabe, die hängt oder geprüft werden will. Entschieden wird auf der Karte im Kanban. */
 /** Wegräumen mit ehrlicher Fehlermeldung, falls es nicht klappt. */
-function DismissButton({ id, label, done, onDone }: { id: string; label: string; done: string; onDone: (text: string) => void }) {
+function DismissButton({ id, label, done, onDone, send = dismissForYou }: { id: string; label: string; done: string; onDone: (text: string) => void; send?: (id: string) => Promise<unknown> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const dismiss = async () => {
     setBusy(true);
     setError("");
     try {
-      await dismissForYou(id);
+      await send(id);
       onDone(done);
     } catch (err) {
       setError(errorText(err));
@@ -152,7 +152,12 @@ export function AttentionPane({ entry, nameOf, onOpen, onDone }: { entry: Attent
       lead={entry.reason}
       footer={
         <span className="ml-auto flex items-center gap-2">
-          {entry.dismissable ? <DismissButton id={entry.task_id || entry.id} label="Erledigt" done="Meldung weggeräumt." onDone={onDone} /> : null}
+          {entry.dismissable ? (
+            <>
+              <DismissButton id={entry.task_id || entry.id} label="Erledigt" done="Meldung weggeräumt." onDone={onDone} />
+              <DismissButton id={entry.task_id || entry.id} label="Erneut starten" done="Neu angelegt. Bitte unten freigeben." send={retryForYou} onDone={onDone} />
+            </>
+          ) : null}
           <Button variant="primary" onClick={() => onOpen(entry.task_id || entry.id)}>
             <SquareKanban className="h-4 w-4" />
             Im Kanban öffnen

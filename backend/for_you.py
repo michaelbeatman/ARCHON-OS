@@ -461,6 +461,21 @@ def dismiss_failed_order(task_id: str) -> None:
         raise ForYouError("Diese Meldung gibt es nicht mehr.")
 
 
+def is_failed_order(task_id: str) -> bool:
+    return (_task_details([task_id]).get(task_id) or {}).get("block_kind") == "order_failed" and _task_status(task_id) != "archived"
+
+
+def _task_status(task_id: str) -> str:
+    from backend import operations_api as api
+
+    conn = api._get_kanban_connection()
+    try:
+        row = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    finally:
+        conn.close()
+    return str(row[0]) if row else ""
+
+
 def _superseded(task_id: str) -> bool:
     """Derselbe Auftrag hat danach geklappt, die alte Fehlermeldung ist dann ueberholt."""
     from backend.kanban_sidecar import load_kanban_meta

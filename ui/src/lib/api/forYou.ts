@@ -231,3 +231,6 @@ export const decideForYou = (
   });
 
 export const dismissForYou = (id: string) => apiFetch(`/api/needs-me/for-you/${encodeURIComponent(id)}/dismiss`, { method: "POST" });
+
+/** Legt einen fehlgeschlagenen Auftrag neu an, er wartet dann wieder auf die Freigabe. */
+export const retryForYou = (id: string) => apiFetch(`/api/needs-me/for-you/${encodeURIComponent(id)}/retry`, { method: "POST" });

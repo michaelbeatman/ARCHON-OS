@@ -11,6 +11,7 @@ import { plainOutput } from "@/lib/plainOutput";
 import { Facts } from "@/views/foryou/CardPane";
 import type { AgentProfile, KanbanTask, KanbanTaskDetailResponse } from "@/lib/api";
 import { euro } from "@/views/dashboard/format";
+import { retryForYou } from "@/lib/api/forYou";
 import { assigneeLabel, formatMoment, taskTitle } from "@/views/operations/format";
 import { type TFn } from "@/views/operations/shared";
 import { TaskComposer } from "@/views/operations/TaskComposer";
@@ -94,10 +95,11 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
   const openGate = isWorkflowGate && decisionOpen;
   const canDecide = decision ? decisionOpen : status !== "done" && status !== "archived";
   const name = task ? assigneeLabel(task, t) : "";
+  const failedOrder = rec.block_kind === "order_failed" && !archived;
   const cost = Number(task?.cost ?? 0);
 
   const summary = [
-    isWorkflowGate && !openGate ? `Entschieden: ${decisionStatus}` : statusLabel(status),
+    failedOrder ? "Fehlgeschlagen" : isWorkflowGate && !openGate ? `Entschieden: ${decisionStatus}` : statusLabel(status),
     task?.created_at ? `angelegt ${formatMoment(task.created_at)}` : "",
     cost > 0 ? `bisher ${euro(cost)}` : "",
   ].filter(Boolean);
@@ -197,12 +199,12 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
                     onReview={props.onQualityReview}
                     onRefresh={() => props.onMeta({})}
                   />
-                  <TaskHistory comments={detail?.comments ?? []} events={detail?.events ?? []} agentName={name} />
+                  <TaskHistory comments={detail?.comments ?? []} events={detail?.events ?? []} agentName={name} approved={isWorkflowGate && decisionStatus === "freigegeben"} />
                 </div>
                 <div className="flex min-w-0 flex-col gap-4">
                   <TaskProperties
                     task={task}
-                    status={status}
+                    status={failedOrder ? "failed" : status}
                     profiles={props.profiles}
                     busy={busy}
                     locked={isWorkflowGate || archived}
@@ -250,6 +252,7 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
                   </Button>
                 )}
                 {openGate ? <span className="text-xs text-[var(--ds-text-muted)]">Freigeben setzt den Workflow fort, Ablehnen beendet den ganzen Lauf.</span> : null}
+                {failedOrder ? <RetryOrder taskId={taskId} /> : null}
                 {canDecide ? (
                   <div className="ml-auto flex gap-2">
                     <Button disabled={busy} onClick={() => (decisionOpen ? setConfirmReject(true) : props.onHitl(taskId, "abort"))}>
@@ -299,6 +302,36 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
         }
       />
     </>
+  );
+}
+
+/** Nächster Schritt nach einem Fehlschlag. Das Programm startet erst nach einer neuen Freigabe. */
+function RetryOrder({ taskId }: { taskId: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [error, setError] = useState("");
+  const retry = async () => {
+    setState("busy");
+    setError("");
+    try {
+      await retryForYou(taskId);
+      setState("done");
+      window.dispatchEvent(new CustomEvent("archon:approvals-changed"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Das hat nicht geklappt.");
+      setState("idle");
+    }
+  };
+  return (
+    <div className="ml-auto flex items-center gap-2">
+      {error ? <span role="alert" className="text-xs text-[var(--ds-danger)]">{error}</span> : null}
+      {state === "done" ? (
+        <span className="text-xs text-[var(--ds-text-muted)]">Neu angelegt. Bitte unter „Freigaben“ freigeben.</span>
+      ) : (
+        <Button variant="primary" disabled={state === "busy"} onClick={() => void retry()}>
+          Erneut starten
+        </Button>
+      )}
+    </div>
   );
 }
 

@@ -21,6 +21,7 @@ const STATUS_OPTIONS = [
 ];
 
 export function statusLabel(status: string): string {
+  if (status === "failed") return "Fehlgeschlagen";
   return STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status;
 }
 

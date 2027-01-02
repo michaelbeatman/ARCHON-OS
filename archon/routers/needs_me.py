@@ -304,6 +304,19 @@ def api_for_you_dismiss(request: Request, task_id: str) -> dict[str, Any]:
     return {"status": "success"}
 
 
+@router.post("/for-you/{task_id}/retry")
+async def api_for_you_retry(request: Request, task_id: str) -> dict[str, Any]:
+    """Legt einen fehlgeschlagenen Auftrag neu an. Das Programm startet erst nach der Freigabe."""
+    require_approver(request)
+    from backend.arcx_harness import HarnessError
+
+    try:
+        run_id = harness_pending.retry_failed_order(task_id)
+    except (HarnessError, ValueError, arcx_harness_apply.ApplyError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "success", "run_id": run_id}
+
+
 @router.get("/for-you/{task_id}")
 def api_for_you_gate(request: Request, task_id: str) -> dict[str, Any]:
     require_approver(request)

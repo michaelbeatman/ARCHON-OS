@@ -234,6 +234,13 @@ def test_failed_order_can_be_cleared_and_vanishes_after_a_successful_retry(folde
         monkeypatch.setattr(harness, "copy_workspace", too_big)
         failed = run(client, "blocked")
         assert hanging(client) == [failed]
+        detail = client.get(f"/api/operations/kanban/tasks/{failed}", headers=HEAD).json()
+        assert "failed" in [e["kind"] for e in detail["events"]]
+        retried = client.post(f"/api/needs-me/for-you/{failed}/retry", headers=HEAD)
+        assert retried.status_code == 200 and hanging(client) == []
+        assert client.post(f"/api/needs-me/for-you/{failed}/retry", headers=HEAD).status_code == 409
+        with sqlite3.connect(env["kanban_db"]) as conn:
+            conn.execute("UPDATE tasks SET status = 'blocked' WHERE id = ?", (failed,))
         monkeypatch.setattr(harness, "copy_workspace", real)
         run(client, "done")
         assert hanging(client) == []

@@ -97,3 +97,23 @@ def succeeded_later(run_id: str) -> bool:
             (tenant, failed["workflow_id"], failed["created_at"], _LIMIT),
         ).fetchall()
     return any(_order_of(row["dag_json"]) == order for row in later)
+
+
+def retry_failed_order(task_id: str) -> str:
+    """Legt einen fehlgeschlagenen Chat-Auftrag neu an. Er wartet wieder auf die Freigabe, die alte Karte geht weg."""
+    entry = ((resolve_hook("backend.kanban_sidecar", "load_kanban_meta")() or {}).get("tasks") or {}).get(task_id) or {}
+    run_id = str((entry.get("decision") or {}).get("ref_id") or "").partition(":")[0]
+    connect, ledger_tenant = _dag()
+    with connect() as conn:
+        row = conn.execute("SELECT workflow_id, dag_json FROM workflow_runs WHERE tenant_id = ? AND run_id = ?", (ledger_tenant(), run_id)).fetchone()
+    if row is None or not resolve_hook("backend.arcx_chat_runs", "is_chat_order")(str(row["workflow_id"]), run_id):
+        raise apply.ApplyError(409, "Diesen Auftrag bitte unter Workflows neu starten.")
+    node = json.loads(row["dag_json"])["nodes"][0]
+    # Vorher pruefen: Ein zweiter Klick legt so keinen zweiten Auftrag an.
+    if not resolve_hook("backend.for_you", "is_failed_order")(task_id):
+        raise apply.ApplyError(409, "Diese Meldung gibt es nicht mehr.")
+    order = {**node["plugin_params"], "id": str(node["type"]).removeprefix("aex:")}
+    # Scheitert das Anlegen, bleibt die alte Meldung stehen.
+    started = resolve_hook("backend.arcx_chat_runs", "launch")(order, str(node.get("agent_id") or ""))
+    resolve_hook("backend.for_you", "dismiss_failed_order")(task_id)
+    return str(started["root_ticket_id"])

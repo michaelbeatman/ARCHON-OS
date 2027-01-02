@@ -89,11 +89,68 @@ def test_tool_runtime_blocked_call_records_error_span(monkeypatch):
     assert captured[0][1]["status"] == "ERROR"
 
 
-def test_dag_gate_nodes_get_gate_span_type():
-    src = _source("backend/workflow_dag_runner.py")
-    assert "requires_gate = ntype == \"gate\" or bool(node.get(\"require_hitl\"))" in src
-    assert 'span_type="gate" if _is_gate else "agent"' in src
-    assert '"gate.decision"' in src
+def test_dag_gate_nodes_get_gate_span_type(tmp_path, monkeypatch):
+    import asyncio
+    import uuid
+
+    import backend.otel_tracer as otel
+    from backend import trajectory_budget as tb
+    from backend.dag_run import run_workflow_dag
+
+    monkeypatch.setattr(tb, "resolve_trajectory_db_path", lambda db_path=None: str(tmp_path / "traj.db"))
+    monkeypatch.setattr(tb, "_audit", lambda *a, **k: None)
+    spans: list[dict] = []
+
+    class _Tracer:
+        def start_trace(self, name, run_id=None, agent_id=None):
+            return "a" * 32
+
+        def record_root_span(self, trace_id, span_id, name, attrs=None):
+            return "b" * 16
+
+        def record_span(self, trace_id, name, span_type, **kwargs):
+            spans.append({"trace_id": trace_id, "name": name, "span_type": span_type, **kwargs})
+
+        def end_trace(self, trace_id, status):
+            return None
+
+    monkeypatch.setattr(otel, "tracer", _Tracer())
+    rid = f"w4d2-gate-{uuid.uuid4().hex[:8]}"
+
+    async def _executor(node, upstream):
+        return {"status": "success", "content": "ok"}
+
+    result = asyncio.run(run_workflow_dag(
+        {
+            "id": "wf-gate-spans",
+            "root_ticket_id": rid,
+            "max_budget_eur": 1.0,
+            "max_concurrent_tasks": 1,
+            "nodes": [
+                {"id": "g1", "type": "gate"},
+                {"id": "h1", "type": "agent", "require_hitl": True},
+                {"id": "a1", "type": "agent"},
+            ],
+            "edges": [],
+        },
+        executor_fn=_executor,
+        run_id=rid,
+        db_path=str(tmp_path / "dag.db"),
+        gate_approvals={"g1": True, "h1": True},
+    ))
+    assert result["status"] == "completed", result
+
+    by_name = {span["name"]: span for span in spans}
+    gate_span = by_name["dag.node.g1"]
+    hitl_span = by_name["dag.node.h1"]
+    agent_span = by_name["dag.node.a1"]
+    assert gate_span["span_type"] == "gate"
+    assert hitl_span["span_type"] == "gate"
+    assert agent_span["span_type"] == "agent"
+    for span in (gate_span, hitl_span):
+        assert span["attributes"]["gate.required"] is True
+        assert span["attributes"]["gate.decision"] == "success"
+    assert agent_span["attributes"]["gate.required"] is False
 
 
 def test_eval_fixture_filter_includes_new_span_types():

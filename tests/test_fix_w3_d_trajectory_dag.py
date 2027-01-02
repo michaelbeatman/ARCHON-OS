@@ -9,6 +9,7 @@ import asyncio
 import logging
 import sqlite3
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -46,17 +47,55 @@ def test_dag_validator_rejects_hops_above_ssot():
     assert good["valid"] is True, good["errors"]
 
 
-def test_no_runtime_widener_left_in_dag_source():
-    src = (ROOT / "backend" / "workflow_dag_runner.py").read_text(encoding="utf-8")
-    assert "AND max_hops < ?" not in src, "Der 50er-Expand-Pfad muss ersatzlos entfernt sein."
-    assert "max_hops=(_max_hops_cfg or None)" in src
-    assert "min(50" in src  # Rueckwaertskompatibler Parser-Guard (stale source test)
-    # D03/H2: der Aufruf ist mehrzeilig (tenant_id als Keyword) — regex statt
-    # starrer String-Gleichheit, damit der Nachweis robust bleibt.
-    import re
-    assert re.search(r"asyncio\.to_thread\(\s*_persist_run_cancelled_sync", src)
-    assert "_finalize_run_sync, db_path, rid, wf_id" in src
-    assert "_persist_node_state_sync, db_path, rid, nid" in src
+def test_no_runtime_widener_left_in_dag_source(tmp_path, monkeypatch):
+    import backend.trajectory_budget as tb
+    from backend.dag_run import run_workflow_dag
+    from backend.dag_run_state import _requested_max_hops
+
+    traj_db = str(tmp_path / "traj.db")
+    monkeypatch.setattr(tb, "resolve_trajectory_db_path", lambda db_path=None: traj_db)
+    monkeypatch.setattr(tb, "_audit", lambda *a, **k: None)
+
+    # Parser-Guard: unsinnig hohe Eingaben werden sofort auf die SSOT geklemmt.
+    assert _requested_max_hops({"max_hops": 50}) == tb.MAX_DELEGATION_DEPTH
+    assert _requested_max_hops({"max_hops": 2}) == 2
+    assert _requested_max_hops({}) == 0
+
+    async def _executor(node, upstream):
+        return {"status": "success", "content": "ok"}
+
+    # Ein bereits enger gesetzter Hop-Cap darf zur Laufzeit nicht wieder
+    # erweitert werden (kein Expand-Pfad auf 50).
+    rid = f"w3d-widen-{uuid.uuid4().hex[:8]}"
+    tid = tb.stable_trajectory_id(rid)
+    tb.ensure_trajectory(tid, rid, max_hops=2, db_path=traj_db)
+    dag = {
+        "id": "wf-widen",
+        "root_ticket_id": rid,
+        "max_budget_eur": 1.0,
+        "max_hops": 3,
+        "nodes": [{"id": "n1", "type": "agent"}],
+        "edges": [],
+    }
+    result = asyncio.run(run_workflow_dag(
+        dag, executor_fn=_executor, run_id=rid, db_path=str(tmp_path / "dag.db")
+    ))
+    assert result["status"] == "completed", result
+    assert result["trajectory_id"] == tid
+    row = tb.get_trajectory(tid, db_path=traj_db)
+    assert row is not None
+    assert row["max_hops"] == 2
+
+    # Ein frischer Lauf mit max_hops=2 persistiert genau diesen Wert.
+    rid2 = f"w3d-widen-fresh-{uuid.uuid4().hex[:8]}"
+    fresh_dag = {**dag, "root_ticket_id": rid2, "max_hops": 2}
+    fresh = asyncio.run(run_workflow_dag(
+        fresh_dag, executor_fn=_executor, run_id=rid2, db_path=str(tmp_path / "dag2.db")
+    ))
+    assert fresh["status"] == "completed", fresh
+    fresh_row = tb.get_trajectory(fresh["trajectory_id"], db_path=traj_db)
+    assert fresh_row is not None
+    assert fresh_row["max_hops"] == 2
 
 
 # ---------------------------------------------------------------------------
@@ -183,7 +222,10 @@ def test_flightlog_audit_failure_is_escalated(tmp_path, monkeypatch):
 
     monkeypatch.setattr(tb, "_audit", _audit_boom)
     escalations = []
-    escalation = lambda action, payload: escalations.append(action)
+
+    def escalation(action, payload):
+        escalations.append(action)
+
     monkeypatch.setattr(dp, "_recovery_audit", escalation)
     monkeypatch.setattr(dag, "_recovery_audit", escalation)
 
@@ -239,18 +281,157 @@ def test_recover_orphaned_runs_terminates_expired_lease(tmp_path):
     assert kernel.transitions == [("orphan-1", "FAILED", "lease_lost")]
 
 
-def test_recovery_errors_are_not_swallowed_in_source():
-    src = (ROOT / "backend" / "workflow_dag_runner.py").read_text(encoding="utf-8")
-    for marker in (
-        "cancel_status_persist_failed",
-        "status_transition_failed",
-        "terminal_transition_failed",
-        "lease_lost_unrecovered",
-        "flightlog_flags fehlgeschlagen",
-    ):
-        assert marker in src, f"Fehlender D07-Eskalationspfad: {marker}"
-    assert 'logger.debug("[WorkflowDAG] Cancelled-Status nicht persistierbar' not in src
-    assert 'logger.debug("[WorkflowDAG] Durable-Kernel Transition fehlgeschlagen' not in src
+def test_recovery_errors_are_not_swallowed_in_source(tmp_path, monkeypatch, caplog):
+    import backend.dag_persistence as dp
+    import backend.dag_resume as dag_resume
+    import backend.dag_run as dag_run
+    import backend.flightlog_backtester as fb
+    import backend.trajectory_budget as tb
+
+    monkeypatch.setattr(tb, "resolve_trajectory_db_path", lambda db_path=None: str(tmp_path / "traj.db"))
+    monkeypatch.setattr(tb, "_audit", lambda *a, **k: None)
+
+    async def _noop_executor(node, upstream):
+        return {"status": "success", "content": "ok"}
+
+    def _paused_run(db: str, rid: str):
+        dag = {
+            "id": "wf-w3d",
+            "root_ticket_id": rid,
+            "max_budget_eur": 1.0,
+            "nodes": [{"id": "g", "type": "gate"}],
+            "edges": [],
+        }
+        res = asyncio.run(dag_run.run_workflow_dag(
+            dag, executor_fn=_noop_executor, run_id=rid, db_path=db
+        ))
+        assert res["status"] == "paused", res
+
+    class _FailingKernel:
+        def claim(self, run_id, ttl_seconds=300, dag_fingerprint="", fencing_token=None):
+            return {"claimed": True, "fencing_token": fencing_token or "tok-w3d"}
+
+        def transition(self, run_id, to_state, token, reason=""):
+            raise RuntimeError("kernel transition down")
+
+        def renew(self, *args, **kwargs):
+            return True
+
+    # Pausierte Runs fuer die Resume-Szenarien vorab anlegen, bevor der
+    # Initiallauf fuer den Cancel-Test gepatcht wird.
+    db1 = str(tmp_path / "resume-status.db")
+    rid1 = f"w3d-status-{uuid.uuid4().hex[:8]}"
+    _paused_run(db1, rid1)
+    db2 = str(tmp_path / "resume-terminal.db")
+    rid2 = f"w3d-terminal-{uuid.uuid4().hex[:8]}"
+    _paused_run(db2, rid2)
+    db3 = str(tmp_path / "resume-lease.db")
+    rid3 = f"w3d-lease-{uuid.uuid4().hex[:8]}"
+    _paused_run(db3, rid3)
+
+    # 1. Cancel-Persistenzfehler wird auf ERROR geloggt und auditiert.
+    async def _cancel_boom(*args, **kwargs):
+        raise asyncio.CancelledError()
+
+    def _persist_boom(*args, **kwargs):
+        raise RuntimeError("ledger locked")
+
+    cancel_audits: list[tuple[str, dict]] = []
+    monkeypatch.setattr(dag_run, "_run_workflow_dag_impl", _cancel_boom)
+    monkeypatch.setattr(dag_run, "_persist_run_cancelled_sync", _persist_boom)
+    monkeypatch.setattr(
+        dag_run, "_recovery_audit", lambda action, payload: cancel_audits.append((action, payload))
+    )
+    with caplog.at_level(logging.ERROR, logger="archon.workflow_dag"):
+        with pytest.raises(asyncio.CancelledError):
+            asyncio.run(dag_run.run_workflow_dag(
+                {"nodes": []}, run_id="w3d-cancel-fail", db_path=str(tmp_path / "c.db")
+            ))
+    assert any(action == "cancel_status_persist_failed" for action, _ in cancel_audits)
+    assert "Cancelled-Status nicht persistierbar" in caplog.text
+
+    # 2. Fehlgeschlagene FAILED-Transition beim Resume wird nicht verschluckt.
+    resume_audits: list[tuple[str, dict]] = []
+    monkeypatch.setattr(dag_resume, "_kernel_for_run", lambda db_path=None: _FailingKernel())
+    monkeypatch.setattr(
+        dag_resume, "_recovery_audit", lambda action, payload: resume_audits.append((action, payload))
+    )
+    monkeypatch.setattr(
+        "backend.content_machine.finalize_assets_for_workflow_run",
+        lambda *a, **k: {"updated": 0},
+    )
+
+    async def _raise_run(**kwargs):
+        raise RuntimeError("run exploded")
+
+    monkeypatch.setattr(dag_resume, "run_workflow_dag", _raise_run)
+    caplog.clear()
+    with caplog.at_level(logging.ERROR, logger="archon.workflow_dag"):
+        with pytest.raises(RuntimeError, match="run exploded"):
+            asyncio.run(dag_resume.resume_workflow_run(
+                rid1, executor_fn=_noop_executor, db_path=db1
+            ))
+    assert any(action == "status_transition_failed" for action, _ in resume_audits)
+    assert "status_transition_failed" in caplog.text
+
+    # 3. Fehlgeschlagene Terminal-Transition liefert sichtbares Result + Audit.
+    async def _ok_run(**kwargs):
+        await asyncio.sleep(0)
+        return {"status": "completed", "run_id": kwargs.get("run_id"), "outputs": {}}
+
+    monkeypatch.setattr(dag_resume, "run_workflow_dag", _ok_run)
+    resume_audits.clear()
+    caplog.clear()
+    with caplog.at_level(logging.ERROR, logger="archon.workflow_dag"):
+        result = asyncio.run(dag_resume.resume_workflow_run(
+            rid2, gate_approvals={"g": True}, executor_fn=_noop_executor, db_path=db2
+        ))
+    assert result["kernel_state"] == "unpersisted"
+    assert any("terminal_transition_failed" in item for item in result.get("failed_cancels", []))
+    assert any(action == "terminal_transition_failed" for action, _ in resume_audits)
+    assert "Durable-Kernel Transition fehlgeschlagen" in caplog.text
+
+    # 4. Lease-Verlust, dessen Recovery keinen Run rettet, wird auditiert.
+    async def _lose_lease(run_id, kernel, token, guard):
+        guard.lost.set()
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(dag_resume, "_lease_heartbeat", _lose_lease)
+    monkeypatch.setattr(
+        dag_resume, "recover_orphaned_runs",
+        lambda *args, **kwargs: {"scanned": 1, "recovered": [], "skipped": [{"run_id": rid3}]},
+    )
+    resume_audits.clear()
+    result3 = asyncio.run(dag_resume.resume_workflow_run(
+        rid3, executor_fn=_noop_executor, db_path=db3
+    ))
+    assert result3["status"] == "failed"
+    assert result3["error"] == "lease_lost"
+    assert any(action == "lease_lost_unrecovered" for action, _ in resume_audits)
+
+    # 5. Flightlog-Flags-Auditfehler wird geloggt und auditiert (nicht verschluckt).
+    monkeypatch.setattr(fb, "record_flight_event", lambda **kwargs: None)
+    monkeypatch.setattr(fb, "mirror_flight_event_to_trace", lambda **kwargs: None)
+    monkeypatch.setattr(fb, "detect_silent_failures", lambda *a, **k: {"flags": ["loop"]})
+
+    def _audit_boom(*args, **kwargs):
+        raise RuntimeError("audit unavailable")
+
+    monkeypatch.setattr(tb, "_audit", _audit_boom)
+    persist_audits: list[tuple[str, dict]] = []
+    monkeypatch.setattr(
+        dp, "_recovery_audit", lambda action, payload: persist_audits.append((action, payload))
+    )
+    caplog.clear()
+    with caplog.at_level(logging.ERROR, logger="archon.workflow_dag"):
+        out = dp._finalize_run_sync(
+            str(tmp_path / "final.db"), "w3d-flight", "wf", "completed", None, "traj-x", {}
+        )
+    assert out["final_status"] == "completed"
+    assert out["flight_flags"] == ["loop"]
+    assert any("loop" in warning for warning in out["warnings"])
+    assert any(action == "audit_write_failed" for action, _ in persist_audits)
+    assert "flightlog_flags fehlgeschlagen" in caplog.text
 
 
 # ---------------------------------------------------------------------------

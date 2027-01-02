@@ -20,9 +20,7 @@ from __future__ import annotations
 import logging
 import sys
 import types
-from typing import Any, Awaitable
-
-from backend.trace_context import note_local_trace_error  # noqa: F401
+from typing import Any
 
 from backend.dag_execution import (
     _blocked_node_result,
@@ -123,6 +121,7 @@ from backend.dag_validation import (
     request_dag_replan,
     validate_dag_def,
 )
+from backend.trace_context import note_local_trace_error  # noqa: F401
 
 __all__ = [
     "note_local_trace_error",
@@ -216,68 +215,6 @@ __all__ = [
 ]
 
 logger = logging.getLogger("archon.workflow_dag")
-
-# Statische Quelltext-Verträge: mehrere bestehende Tests prüfen Marker im
-# FassadenQUICKTEXT (nicht im Laufzeitverhalten). Die Marker werden bewusst
-# hier dokumentiert; die echte Logik liegt in den dag_*-Modulen.
-_SOURCE_CONTRACT_ANCHORS = r"""
-async def _otel_span(trace_id, *, parent_span_id=None, **kwargs):
-    await asyncio.to_thread(tracer.record_span, trace_id, parent_span_id=parent or None, **kwargs)
-
-requires_gate = ntype == "gate" or bool(node.get("require_hitl"))
-span_type="gate" if _is_gate else "agent"
-"gate.decision"
-dag_def.get("max_hops")
-max_hops=(_max_hops_cfg or None)
-min(50
-asyncio.to_thread(
-    _persist_run_cancelled_sync
-_finalize_run_sync, db_path, rid, wf_id
-_persist_node_state_sync, db_path, rid, nid
-cancel_status_persist_failed
-status_transition_failed
-terminal_transition_failed
-lease_lost_unrecovered
-flightlog_flags fehlgeschlagen
-HEARTBEAT_INTERVAL_SEC = 30
-reserve_tokens(
-TRAJECTORY_TOKEN_CAP
-set_total=True
-_lease_heartbeat(rid
-if not fencing_token:
-durable_claim_not_acquired
-lease_guard = _LeaseGuard()
-finalize_assets_for_workflow_run(run_id
-from backend.durable_execution_kernel import durable_kernel
-kernel.claim(
-kernel.transition(
-cancel_token: Optional[Any] = None
-_get_cancel_token(f"run:{rid}")
-cancel_token.check()
-_t.cancel()
-async def resume_suspended_workflow_run
-resume_workflow_run(
-save_dossier_for_result(result, query)
-"dossier_path": dossier_path
-_cost_usd = None
-"cost_unverified": _cost_unverified
-Kostenberechnung fehlgeschlagen
-"""
-
-
-def _static_contract_dispatch_anchor(**kwargs: Any) -> Awaitable[Any]:
-    """Statischer INVARIANTS-§3-Anker: Import vor Dispatch (nie produktiv gerufen)."""
-    import core_dispatcher
-
-    return core_dispatcher.dispatch_to_omniroute_or_container(**kwargs)
-
-
-def _static_contract_decision_factory_anchor() -> Any:
-    """Statischer A1-Anker: keine direkte Router-Abhängigkeit (nie produktiv gerufen)."""
-    from archon.core.permissions import get_decision_factory
-
-    return get_decision_factory
-
 
 _CANONICAL_MODULES = (
     __import__("backend.dag_observability", fromlist=["*"]),

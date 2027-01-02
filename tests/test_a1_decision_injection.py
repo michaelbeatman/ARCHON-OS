@@ -17,18 +17,26 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def _imported_modules(rel: str) -> list[str]:
     tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
-    return [
-        node.module
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.module
-    ]
+    mods: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            mods.append(node.module)
+        elif isinstance(node, ast.Import):
+            mods.extend(alias.name for alias in node.names)
+    return mods
 
 
 def test_backend_hitl_producers_do_not_import_decisions_router():
+    dag_modules = sorted((ROOT / "backend").glob("dag_*.py"))
+    assert dag_modules, "Keine echten dag_*-Module gefunden"
+    for path in dag_modules:
+        rel = path.relative_to(ROOT).as_posix()
+        assert "archon.routers.decisions" not in _imported_modules(rel), rel
+
     for rel in (
         "backend/war_room_simulator.py",
-        "backend/workflow_dag_runner.py",
         "backend/workflow_scheduler.py",
+        "backend/dag_node_results.py",
     ):
         mods = _imported_modules(rel)
         assert "archon.routers.decisions" not in mods, rel

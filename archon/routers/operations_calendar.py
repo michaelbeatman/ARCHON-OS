@@ -151,7 +151,7 @@ def broadcast_calendar_update(action: str, detail: Optional[Dict[str, Any]] = No
     try:
         from archon.core.task_registry import spawn
 
-        loop = asyncio.get_running_loop()
+        asyncio.get_running_loop()
         spawn(_send_all(), name="calendar_ws_broadcast")
     except RuntimeError:
         if _ws_loop and _ws_loop.is_running():
@@ -174,7 +174,7 @@ async def calendar_ws_endpoint(websocket: WebSocket):
                 auth_hdr = websocket.headers.get("authorization") or ""
                 if auth_hdr.lower().startswith("bearer "):
                     tok = auth_hdr[7:].strip()
-            user = auth_service.verify_session(tok) if tok else None
+            user = (await asyncio.to_thread(auth_service.verify_session, tok)) if tok else None
             if not user or user.get("role") == "anonymous":
                 await websocket.close(code=1008)
                 return

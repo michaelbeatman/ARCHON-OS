@@ -78,6 +78,7 @@ def test_f1_ingress_persists_real_root_span(tmp_path, monkeypatch):
         call_next,
         headers={"traceparent": tp},
     )
+    tr.ingress.flush()
 
     with sqlite3.connect(tr.db_path) as conn:
         rows = conn.execute(
@@ -194,6 +195,7 @@ def test_f6_middleware_forces_sampling_on_hitl_route(tmp_path, monkeypatch):
         method="POST",
         headers={"traceparent": tc.format_traceparent(TRACE_ID, SPAN_ID, sampled=False)},
     )
+    tr.ingress.flush()
     assert seen["sampled"] is True, seen
     assert seen["trace_id"] == TRACE_ID
 

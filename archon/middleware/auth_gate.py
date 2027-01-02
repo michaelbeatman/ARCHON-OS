@@ -323,7 +323,12 @@ async def run_auth_gate_middleware(
 
     verified = False
     try:
-        session_user = (await asyncio.to_thread(_auth.verify_session, token)) if token else None
+        # Die Ratenbegrenzung hat dieselbe Session in derselben Anfrage schon geprueft.
+        known_token, known_user = getattr(request.state, "verified_session", ("", None))
+        if token and known_token == token:
+            session_user = known_user
+        else:
+            session_user = (await asyncio.to_thread(_auth.verify_session, token)) if token else None
         if session_user:
             session_user["auth_enabled"] = True
             request.state.user = session_user

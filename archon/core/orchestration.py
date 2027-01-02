@@ -521,7 +521,8 @@ async def _execute_mission_control_task(
                 ticker(agent_name, f"Task #{task_id} blockiert — {reason}")
                 try:
                     from backend.audit_log import chained_audit_log
-                    chained_audit_log.record_event(
+                    await asyncio.to_thread(
+                        chained_audit_log.record_event,
                         category="orchestration", action="unknown_agent_id_blocked",
                         agent_id="system", payload={"task_id": str(task_id), "agent_id": agent_id},
                     )
@@ -540,7 +541,8 @@ async def _execute_mission_control_task(
             )
             try:
                 from backend.audit_log import chained_audit_log
-                chained_audit_log.record_event(
+                await asyncio.to_thread(
+                    chained_audit_log.record_event,
                     category="orchestration", action="root_agent_fallback",
                     agent_id="system", payload={"task_id": str(task_id)},
                 )
@@ -960,7 +962,10 @@ def _set_agent_profile_status(
         from archon.core.profiles import invalidate_hermes_profiles_cache as invalidate_profiles
 
     try:
-        from archon.core.profiles_ssot import get_agent_profiles_ssot_path, mutate_agent_profiles_ssot
+        from archon.core.profiles_ssot import (
+            get_agent_profiles_ssot_path,
+            mutate_agent_profiles_ssot,
+        )
 
         ssot = get_agent_profiles_ssot_path(app_root=APP_ROOT)
         app_seed = os.path.join(APP_ROOT, "agent_profiles.json")

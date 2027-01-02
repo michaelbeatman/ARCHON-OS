@@ -379,7 +379,7 @@ async def api_kanban_task_hitl(request: Request, task_id: str):
 
 # --- M91: Precedent Log (Tenant-/Project-isoliert) ---
 @router.get("/api/operations/precedents")
-async def api_list_precedents(project_id: Optional[str] = None):
+def api_list_precedents(project_id: Optional[str] = None):
     from backend.precedent_log import canonical_tenant_id, list_precedents
     from backend.tenant_context import tenant_context
     # D11/MED: `tenant`/`tenant_id` über einen Kanoniker auflösen.
@@ -408,7 +408,7 @@ async def api_create_precedent(request: Request):
 
 
 @router.delete("/api/operations/precedents/{precedent_id}")
-async def api_revoke_precedent(request: Request, precedent_id: str):
+def api_revoke_precedent(request: Request, precedent_id: str):
     from archon.routers._rbac import require_admin_or_503
     require_admin_or_503(request)
     from backend.precedent_log import canonical_tenant_id, revoke_precedent

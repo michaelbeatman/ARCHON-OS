@@ -1,6 +1,7 @@
 """Router fuer Core Settings, Ticker, Agents & Roles."""
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Dict, List, Optional
 
@@ -130,7 +131,8 @@ async def api_save_settings(request: Request, settings: TopLevelSettingsBody = B
     try:
         from backend.audit_log import chained_audit_log
         keys_changed = list(settings_data.keys()) if isinstance(settings_data, dict) else ["all"]
-        chained_audit_log.record_event(
+        await asyncio.to_thread(
+            chained_audit_log.record_event,
             category="config",
             action="settings_saved",
             agent_id="operator",

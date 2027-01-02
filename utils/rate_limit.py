@@ -32,6 +32,7 @@ Konfiguration über Umgebung:
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import ipaddress
 import os
@@ -39,7 +40,7 @@ import re
 import socket
 import threading
 import time
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -137,6 +138,7 @@ EXEMPT_READ_ASSET_PREFIXES: Tuple[str, ...] = (
 )
 
 _TRUSTED_PROXY_ENV = "ARCHON_RATE_LIMIT_TRUSTED_PROXIES"
+_PROXY_NAME_TTL_S = 30.0
 _PROXY_NAME_CACHE: Dict[str, Tuple[float, List[str]]] = {}
 
 
@@ -161,7 +163,7 @@ def _resolve_proxy_name(name: str) -> List[str]:
     """
     now = time.monotonic()
     cached = _PROXY_NAME_CACHE.get(name)
-    if cached and now - cached[0] < 30.0:
+    if cached and now - cached[0] < _PROXY_NAME_TTL_S:
         return cached[1]
     try:
         ips = sorted({str(info[4][0]) for info in socket.getaddrinfo(name, None)})
@@ -169,6 +171,20 @@ def _resolve_proxy_name(name: str) -> List[str]:
         ips = []
     _PROXY_NAME_CACHE[name] = (now, ips)
     return ips
+
+
+def _proxy_lookup_due() -> bool:
+    """True, wenn die naechste Pruefung einen Proxy-Namen per DNS aufloesen muesste."""
+    if not _trust_forwarded():
+        return False
+    now = time.monotonic()
+    for item in str(os.environ.get(_TRUSTED_PROXY_ENV, "") or "").split(","):
+        name = item.strip().lower()
+        if re.fullmatch(r"[a-z][a-z0-9_-]*", name) and name != "localhost":
+            cached = _PROXY_NAME_CACHE.get(name)
+            if not cached or now - cached[0] >= _PROXY_NAME_TTL_S:
+                return True
+    return False
 
 
 def _is_trusted_proxy_ip(client: str) -> bool:
@@ -239,6 +255,16 @@ def client_ip(request: Request) -> str:
     return client
 
 
+def _session_token(request: Request) -> str:
+    """Session-Token aus denselben Quellen und in derselben Reihenfolge wie im auth_gate."""
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        return auth_header[7:].strip()
+    if "x-archon-session" in request.headers:
+        return request.headers.get("x-archon-session", "").strip()
+    return request.cookies.get("archon_session", "").strip()
+
+
 def _verified_principal(request: Request) -> str:
     """Principal aus der VERIFIZIERTEN Session (Audit 23.11.2026).
 
@@ -248,20 +274,15 @@ def _verified_principal(request: Request) -> str:
     wuerde den Strict-Bucket beliebig umgehen). Deshalb hier dieselben
     Token-Quellen wie im auth_gate lesen und serverseitig verifizieren.
     """
-    token = ""
-    auth_header = request.headers.get("authorization", "")
-    if auth_header.lower().startswith("bearer "):
-        token = auth_header[7:].strip()
-    elif "x-archon-session" in request.headers:
-        token = request.headers.get("x-archon-session", "").strip()
-    elif "archon_session" in request.cookies:
-        token = request.cookies.get("archon_session", "").strip()
+    token = _session_token(request)
     if not token:
         return "anon"
     try:
         from backend.auth_service import auth_service
         user = auth_service.verify_session(token)
         if user:
+            # Das auth_gate derselben Anfrage muss nicht noch einmal pruefen.
+            request.state.verified_session = (token, dict(user))
             uid = str(user.get("id") or user.get("username") or "").strip()
             if uid:
                 return hashlib.sha256(uid.encode("utf-8")).hexdigest()[:12]
@@ -362,11 +383,19 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Angreifer konnte mit wechselndem `Authorization: Bearer <zufall>` den
         # Strict-Bucket (20/min) beliebig umgehen. Jetzt: verifizierte Session
         # (siehe _verified_principal), sonst konstanter anon-Bucket pro IP.
-        _principal = _verified_principal(request)
+        # Datenbank und Namensaufloesung nie im Event-Loop.
+        _principal = (
+            await asyncio.to_thread(_verified_principal, request)
+            if _session_token(request) else "anon"
+        )
         # Anmeldung und Passkey haben ihren eigenen engen Topf, sonst leeren ihn
         # Chat und Update-Pruefungen mit und man kommt nicht mehr hinein.
         kind = "default" if not strict else "auth" if path.startswith("/api/auth") else "strict"
-        bucket_key = (self._client_key(request), _principal, kind)
+        client_key = (
+            await asyncio.to_thread(self._client_key, request)
+            if _proxy_lookup_due() else self._client_key(request)
+        )
+        bucket_key = (client_key, _principal, kind)
 
         with self._lock:
             bucket = self._buckets.get(bucket_key)

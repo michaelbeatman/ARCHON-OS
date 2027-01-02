@@ -12,6 +12,9 @@
 - **Größeres Image auf Wunsch:** Clipen, llama.cpp, qsv, RTK und Sculta stecken nur im Image, wenn es mit `ARCHON_WITH_SLIM_TOOLS=1` gebaut wird.
 - **CEO und Default** dürfen diese Bausteine bei Bedarf selbst einschalten.
 - **Update unter Linux:** `scripts/update_archon.sh` brach beim Start ab und hätte sonst nur neu gestartet. Jetzt baut es Oberfläche und Image neu, sichert vorher, behält die Datenträger bei und meldet erst Erfolg, wenn die neue Oberfläche ausgeliefert wird. `--check` prüft nur.
+- **Behoben:** Das Kanban-Board fiel bei sehr großen Aufgaben zeitweise mit „database or disk is full“ aus. Sortiert werden jetzt nur die Zeilennummern, nicht die ganzen Texte.
+- **Behoben:** Blockierte Aufgaben bekamen alle 30 Sekunden denselben Vermerk angehängt und wuchsen dadurch auf mehrere Megabyte. Er steht jetzt nur noch einmal da.
+- **Behoben:** Mit einer Schlüsselrotation (`ARCHON_AUDIT_HMAC_EPOCH_FROM` größer als 0) meldete Archon fälschlich, der Schlüssel für das Prüfprotokoll fehle. Kurze Protokolle wie das für E-Mails, DSGVO und API-Schlüssel nahmen dabei keine neuen Einträge an.
 - **Eigene Änderungen beim Update:** Passen lokale Änderungen nicht zum neuen Stand, bleiben sie im Git-Stash statt verworfen zu werden.
 - **Master Chat zeigt den echten Absender:** Über jeder Antwort stehen Name und Bild des Agenten, der sie geschrieben hat, nicht mehr die des gerade gewählten. Wer oben einen Agenten wählt, landet in dessen letztem Gespräch oder in einem leeren Chat. Nach einem Seitenwechsel ist derselbe Chat mit demselben Agenten wieder offen.
 - **Oberfläche neu aufgeräumt:** ruhigere Seiten in allen Bereichen, gleiche Bausteine, weniger Fachsprache. Funktionen bleiben erhalten; manche sind an einen neuen Ort gezogen.

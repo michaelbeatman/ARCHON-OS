@@ -17,10 +17,12 @@ from typing import Any, Optional  # noqa: E402
 
 from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
+from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
 from archon.core.paths import KANBAN_CARDS_FILE, KANBAN_DB_PATH  # noqa: E402
 from archon.core.runtime import atomic_write_json, logger, run_io_bound  # noqa: E402
 from backend.db_paths import get_db_connection  # noqa: E402
+from backend.kanban_row_order import POSITION, fetch_ordered, ordered_tasks_cte  # noqa: E402
 from backend.platform_paths import HERMES_HOME  # noqa: E402
 
 router = APIRouter(dependencies=[_ArchonDepends(_forbid_viewer_writes)], tags=["kanban"])
@@ -78,10 +80,12 @@ def api_get_kanban():
         try:
             kconn = get_db_connection(kanban_db, timeout=5.0)
             kconn.row_factory = sqlite3.Row
-            rows = kconn.execute(
-                "SELECT id, title, body as description, assignee, status, priority, created_at FROM tasks WHERE status != 'archived' ORDER BY priority DESC, created_at DESC"
-            ).fetchall()
-            return [dict(r) for r in rows]
+            rows = fetch_ordered(kconn.execute(
+                ordered_tasks_cte("priority DESC, created_at DESC", "status != 'archived'")
+                + "SELECT sort_pos, id, title, body as description, assignee, status, priority, created_at "
+                "FROM sorted_tasks CROSS JOIN tasks ON tasks.rowid = sorted_tasks.rid"
+            ))
+            return [{k: r[k] for k in r.keys() if k != POSITION} for r in rows]
         except Exception as e:
             logger.warning(f"[Kanban Router] Fehler beim Lesen aus {kanban_db}: {e}")
         finally:
@@ -133,8 +137,6 @@ def _persist_kanban_sync(cards: Any) -> None:
             if kconn:
                 kconn.close()
 
-
-from pydantic import BaseModel, ConfigDict, Field
 
 MAX_KANBAN_CARDS = 5000
 MAX_KANBAN_PAYLOAD_BYTES = 10 * 1024 * 1024

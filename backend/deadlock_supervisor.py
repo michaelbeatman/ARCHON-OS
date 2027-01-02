@@ -4,16 +4,15 @@ Deadlock- & Stagnations-Wächter für parallele Subagenten (Pillar 1 & 2).
 Erkennt zirkuläre Abhängigkeiten und stagnierende Tasks im Kanban/Scheduler.
 Löst Blockaden nach konfigurierbarer Inaktivität autonom auf.
 """
-import logging
-_archon_exc_logger = logging.getLogger("deadlock_supervisor")
-
-import os
-import sys
-import sqlite3
 import datetime
+import logging
+import os
+import sqlite3
 import time
 import uuid
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, Optional
+
+_archon_exc_logger = logging.getLogger("deadlock_supervisor")
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -336,8 +335,17 @@ class DeadlockSupervisor:
                     age_sec = (now - c_at).total_seconds()
                     if age_sec > stagnation_threshold_seconds:
                         body_txt = t["body"] or ""
+                        escalated = "[DEADLOCK-ESCALATED:" in body_txt
+                        # Der Mission-Control-Speicherpfad macht aus "failed" wieder
+                        # "blocked". Ohne diese Sperre haengt der naechste Lauf den
+                        # Vermerk erneut an, und die Karte waechst ohne Grenze.
+                        if escalated and t["status"] == "blocked":
+                            continue
                         prior_resets = body_txt.count("[STAGNATION-RESOLVED:")
-                        if prior_resets >= 3:
+                        if escalated:
+                            new_status = "failed"
+                            new_body = body_txt
+                        elif prior_resets >= 3:
                             new_status = "failed"
                             new_body = body_txt + f"\n\n[DEADLOCK-ESCALATED: Maximale Reaktivierungen ({prior_resets}) nach {int(age_sec)}s Blockade erreicht.]"
                         else:

@@ -202,7 +202,10 @@ def _key_for_block(block_id: Any) -> bytes:
     except (TypeError, ValueError):
         return epochs[-1][1]
     usable = [key for start, key in epochs if start <= block_num]
-    return usable[-1] if usable else b""
+    # EPOCH_FROM zaehlt in der Haupt-Kette. Neue und eigene Ketten (Integritaetsprobe,
+    # E-Mail-, DSGVO-, API-Key-Protokoll) beginnen bei 1: dort gilt der aelteste Key,
+    # sonst scheitert jeder Eintrag mit "Key fehlt", obwohl er gesetzt ist.
+    return usable[-1] if usable else epochs[0][1]
 
 
 def sign_block(raw_str: str, block_id: Any = None, *, allow_legacy: bool = False) -> str:

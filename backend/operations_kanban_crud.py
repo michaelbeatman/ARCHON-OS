@@ -22,6 +22,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 
 from archon.core.provider_registry import get_provider
+from backend.kanban_row_order import POSITION, fetch_ordered, ordered_tasks_cte
 from backend.kanban_start_rules import (
     mark_waiting,
     next_run,
@@ -159,6 +160,12 @@ def verify_decision_patch_proof(proof: Any, task_id: str, status: str) -> bool:
     return hmac.compare_digest(expected, signature)
 
 
+def _without_position(row: Any) -> Dict[str, Any]:
+    task = dict(row)
+    task.pop(POSITION, None)
+    return task
+
+
 def list_kanban_tasks(archived: Any = False) -> Dict[str, Any]:
     """Board-Daten: aktive Tasks gruppiert nach Spalten; ?archived=true liefert die flache Archiv-Liste."""
     d = _deps()
@@ -170,7 +177,7 @@ def list_kanban_tasks(archived: Any = False) -> Dict[str, Any]:
     profiles = d.load_profiles_map()
     meta = d.load_kanban_meta()
     base_select = """
-            SELECT rowid AS task_num, id, title, body, assignee, status, priority, created_by,
+            SELECT sort_pos, rowid AS task_num, id, title, body, assignee, status, priority, created_by,
                    created_at, started_at, completed_at, result, model_override, provider_override, block_kind,
                    (SELECT count(*) FROM task_comments c WHERE c.task_id = tasks.id) AS comment_count,
                    (SELECT max(e.created_at) FROM task_events e WHERE e.task_id = tasks.id) AS last_event_at,
@@ -179,19 +186,19 @@ def list_kanban_tasks(archived: Any = False) -> Dict[str, Any]:
                      WHERE l.parent_id = tasks.id AND COALESCE(l.kind, 'subtask') = 'subtask'
                        AND c.status IN ('done', 'archived')) AS subtask_done_count,
                    (SELECT count(*) FROM task_links l WHERE l.child_id = tasks.id AND COALESCE(l.kind, 'subtask') = 'subtask') AS parent_count
-            FROM tasks
+            FROM sorted_tasks CROSS JOIN tasks ON tasks.rowid = sorted_tasks.rid
     """
     try:
         cursor = conn.cursor()
         if archived_flag:
-            cursor.execute(base_select + " WHERE status = 'archived' ORDER BY completed_at DESC")
-            arch_rows = cursor.fetchall()
+            cursor.execute(ordered_tasks_cte("completed_at DESC", "status = 'archived'") + base_select)
+            arch_rows = [_without_position(r) for r in fetch_ordered(cursor)]
             obs_map = d.build_kanban_obsidian_map(conn, arch_rows, meta)
-            tasks = [d.enrich_task(dict(r), profiles, meta, obsidian_map=obs_map) for r in arch_rows]
+            tasks = [d.enrich_task(r, profiles, meta, obsidian_map=obs_map) for r in arch_rows]
             return {"status": "success", "archived": True, "tasks": tasks, "total": len(tasks)}
 
-        cursor.execute(base_select + " ORDER BY priority DESC, created_at DESC")
-        rows = cursor.fetchall()
+        cursor.execute(ordered_tasks_cte("priority DESC, created_at DESC", "LOWER(COALESCE(status, '')) != 'archived'") + base_select)
+        rows = [_without_position(r) for r in fetch_ordered(cursor)]
         obs_map = d.build_kanban_obsidian_map(conn, rows, meta)
 
         columns: Dict[str, List[Any]] = {
@@ -207,8 +214,7 @@ def list_kanban_tasks(archived: Any = False) -> Dict[str, Any]:
         }
 
         active_rows = 0
-        for r in rows:
-            task_dict = dict(r)
+        for task_dict in rows:
             st = (task_dict.get("status") or "todo").lower()
             if st == "archived":
                 continue

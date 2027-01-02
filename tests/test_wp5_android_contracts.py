@@ -13,7 +13,7 @@ POLL_WORKER = ANDROID_MAIN / "java" / "de" / "archon" / "mobil" / "ArchonPollWor
 MOBIL_SHELL = ROOT / "ui" / "src" / "views" / "mobil" / "MobilShell.tsx"
 
 
-def test_android_share_ime_back_and_offline_contracts():
+def test_android_share_ime_back_and_offline_contracts() -> None:
     kt = MAIN_ACTIVITY.read_text(encoding="utf-8")
     # Tastatur-Insets fuer targetSdk 36
     assert "WindowInsetsCompat.Type.ime()" in kt
@@ -30,7 +30,7 @@ def test_android_share_ime_back_and_offline_contracts():
         assert ascii_umlaut not in kt
 
 
-def test_android_network_security_and_no_cookie_redirects():
+def test_android_network_security_and_no_cookie_redirects() -> None:
     manifest = MANIFEST.read_text(encoding="utf-8")
     assert 'android:usesCleartextTraffic="false"' in manifest
     assert 'android:networkSecurityConfig="@xml/network_security_config"' in manifest
@@ -46,7 +46,7 @@ def test_android_network_security_and_no_cookie_redirects():
         assert "instanceFollowRedirects = false" in src
 
 
-def test_mobil_shell_handles_popstate_and_native_share_event():
+def test_mobil_shell_handles_popstate_and_native_share_event() -> None:
     tsx = MOBIL_SHELL.read_text(encoding="utf-8")
     assert 'window.addEventListener("popstate"' in tsx
     assert "window.history.pushState(" in tsx

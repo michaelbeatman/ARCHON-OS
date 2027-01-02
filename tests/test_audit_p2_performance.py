@@ -33,7 +33,10 @@ def test_profile_list_uses_mtime_cache():
     text = _text("archon/routers/agent_chat.py")
     ast.parse(text)
     assert "_PROFILES_LIST_CACHE" in text
-    assert "st_mtime_ns" in text
+    sources = _text("archon/core/profile_sources.py")
+    ast.parse(sources)
+    assert "profile_sources" in text
+    assert "st_mtime_ns" in sources
 
 
 def test_compliance_export_supports_optional_pagination():

@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import uuid
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -178,6 +179,1070 @@ def _normalize_layout(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     except (TypeError, ValueError):
         out["dunning_interest_pct"] = 0.0
     return out
+
+
+
+@dataclass
+class _TemplateState:
+    """Aufbereiteter Render-Kontext fuer alle Vorlagentypen."""
+
+    template_type: str
+    norm_type: str
+    company: Dict[str, Any]
+    custom: Dict[str, Any]
+    layout: Dict[str, Any]
+    data_sufficient: bool
+    insufficient_banner: str
+    today_de: str
+    due_date_de: str
+    c_name: str
+    c_slogan: str
+    c_street: str
+    c_zip: str
+    c_city: str
+    c_phone: str
+    c_email: str
+    c_web: str
+    c_court: str
+    c_hrb: str
+    c_directors: str
+    c_taxnum: str
+    c_vatid: str
+    c_bankname: str
+    c_iban: str
+    c_bic: str
+    c_primary: str
+    c_font: str
+    c_logo: str
+    pad_px: int
+    is_small: bool
+    recipient_name: str
+    recipient_contact: str
+    recipient_street: str
+    recipient_city: str
+    raw_subject: str
+    raw_body_text: str
+    items: List[Dict[str, Any]]
+    net_total: float
+    tax_buckets: Dict[float, float]
+    tax_amount: float
+    gross_total: float
+    doc_number: str
+    placeholder_map: Dict[str, str]
+    epc_qr_payload: str
+    girocode_html: str
+    page_wrap_open: str
+    subject: str
+    body_text: str
+    intro_html: str
+    outro_html: str
+    rendered_html: str = ""
+    doc_title_label: str = "BELEG"
+    meta_pairs: List[Tuple[str, str]] = field(default_factory=list)
+
+
+def _resolve_render_company(mgr: "CorporateManager", company_id: Optional[str]) -> Dict[str, Any]:
+    company = mgr.get_company(company_id)
+    if not company:
+        # R-21: unbekannte, explizit angefragte company_id -> Fehler statt
+        # stillem Ausweichen auf eine andere Rechtsperson (falsche USt/IBAN).
+        if company_id:
+            raise ValueError(f"Unbekannte Company-ID: {company_id}")
+        company = DEFAULT_PRIMARY_COMPANY
+    return company
+
+
+def _erp_doc_items(lines: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [
+        {
+            "pos": ln.get("pos_no", idx + 1),
+            "desc": ln.get("title", ""),
+            "qty": ln.get("quantity", 1),
+            "unit": ln.get("unit", "Stk."),
+            "price": ln.get("unit_price_net", 0.0),
+            # R-23: Zeilensteuersatz und -rabatt aus dem
+            # ERP-Beleg mitschleppen, sonst rechnet das
+            # Template fest mit 19 % ohne Rabatt.
+            "discount_pct": ln.get("discount_pct", 0.0),
+            "tax_rate_pct": ln.get("tax_rate_pct", 19.0)
+        }
+        for idx, ln in enumerate(lines)
+    ]
+
+
+def _apply_erp_document(
+    custom: Dict[str, Any], doc: Dict[str, Any], template_type: str
+) -> str:
+    snap = doc.get("recipient_snapshot") or {}
+    custom.setdefault("recipient_name", snap.get("display_name") or doc.get("entity_name") or "")
+    if snap.get("contact_name"):
+        custom.setdefault("recipient_contact", snap["contact_name"])
+    if snap.get("street"):
+        custom.setdefault("recipient_street", snap["street"])
+    if snap.get("postal_code") or snap.get("city"):
+        custom.setdefault("recipient_city", f"{snap.get('postal_code', '')} {snap.get('city', '')}".strip())
+    custom.setdefault("invoice_num", doc.get("doc_number"))
+    custom.setdefault("offer_num", doc.get("doc_number"))
+    custom.setdefault("order_num", doc.get("doc_number"))
+    if doc.get("doc_type") in ("offer", "ang") and template_type in ("letterhead", "default"):
+        template_type = "offer"
+    elif doc.get("doc_type") in ("order", "order_confirmation", "ab") and template_type in ("letterhead", "default"):
+        template_type = "order_confirmation"
+    elif doc.get("doc_type") == "invoice" and template_type in ("letterhead", "default"):
+        template_type = "invoice"
+    if doc.get("lines"):
+        custom["items"] = _erp_doc_items(doc["lines"])
+    return template_type
+
+
+def _apply_erp_entity(custom: Dict[str, Any], detail: Dict[str, Any]) -> None:
+    ent = detail["entity"]
+    contacts = detail.get("contacts") or []
+    prim = contacts[0] if contacts else {}
+    # 01-02: kein erfundener Musterempfänger. Ohne echte
+    # Stammdaten bleibt das Feld leer und wird vom
+    # Data-Sufficient-Gate sichtbar markiert.
+    custom["recipient_name"] = ent.get("display_name", "")
+    if not str(custom["recipient_name"]).strip():
+        custom["recipient_name"] = ""
+    if prim.get("full_name"):
+        sal = prim.get("salutation", "")
+        custom["recipient_contact"] = f"{sal} {prim['full_name']}".strip()
+    if ent.get("street"):
+        custom["recipient_street"] = ent["street"]
+    if ent.get("postal_code") or ent.get("city"):
+        custom["recipient_city"] = f"{ent.get('postal_code', '')} {ent.get('city', '')}".strip()
+
+
+def _enrich_from_erp(
+    custom: Dict[str, Any], active_cid: str, template_type: str
+) -> str:
+    if not (custom.get("entity_id") or custom.get("document_id")):
+        return template_type
+    try:
+        from backend.runtime_hooks import resolve_hook
+        erp_manager = resolve_hook("backend.erp_manager", "erp_manager")
+        if custom.get("document_id"):
+            doc = erp_manager.get_document(custom["document_id"], company_id=active_cid)
+            if doc:
+                template_type = _apply_erp_document(custom, doc, template_type)
+        elif custom.get("entity_id"):
+            detail = erp_manager.get_entity_detail(custom["entity_id"], company_id=active_cid)
+            if detail and detail.get("entity"):
+                _apply_erp_entity(custom, detail)
+    except Exception as exc:
+        print(f"[Corporate] Adressdaten des Empfaengers konnten nicht geladen werden: {exc}", file=sys.stderr)
+    return template_type
+
+
+def _build_layout_context(
+    company: Dict[str, Any], custom: Dict[str, Any], norm_type: str
+) -> Tuple[Dict[str, Any], str, str, int]:
+    saved_layouts = _as_dict(company.get("template_layouts"))
+    merged_layout_raw = dict(saved_layouts.get(norm_type) or {})
+    if isinstance(custom.get("layout"), dict):
+        merged_layout_raw.update(custom["layout"])
+    for k in DEFAULT_TEMPLATE_LAYOUT:
+        if k in custom and custom[k] not in (None, ""):
+            merged_layout_raw[k] = custom[k]
+    layout = _normalize_layout(merged_layout_raw)
+    des = company.get("design", {})
+    c_font = layout["font_family"] or des.get("font_family", "Inter, sans-serif")
+    c_logo = str(custom.get("logo_url") or des.get("logo_url", "") or "").strip()
+    margin_mm = layout["margin_mm"]
+    pad_px = max(24, min(68, int(round(margin_mm * 2.8))))
+    return layout, c_font, c_logo, pad_px
+
+
+def _build_company_fields(company: Dict[str, Any]) -> Dict[str, Any]:
+    addr = company.get("address", {})
+    cont = company.get("contact", {})
+    reg = company.get("registry", {})
+    tax = company.get("tax", {})
+    bank = company.get("bank", {})
+    des = company.get("design", {})
+    return {
+        "c_name": company.get("name", "Unternehmen"),
+        "c_slogan": company.get("slogan", ""),
+        "c_street": addr.get("street", ""),
+        "c_zip": addr.get("postal_code", ""),
+        "c_city": addr.get("city", ""),
+        "c_phone": cont.get("phone", ""),
+        "c_email": cont.get("email", ""),
+        "c_web": cont.get("website", ""),
+        "c_court": reg.get("court", ""),
+        "c_hrb": reg.get("number", ""),
+        "c_directors": reg.get("managing_directors", ""),
+        "c_taxnum": tax.get("tax_number", ""),
+        "c_vatid": tax.get("vat_id", ""),
+        "is_small": tax.get("small_business", False),
+        "c_bankname": bank.get("bank_name", ""),
+        "c_iban": bank.get("iban", ""),
+        "c_bic": bank.get("bic", ""),
+        "c_primary": des.get("primary_color", "#4f46e5"),
+    }
+
+
+def _line_net(item: Dict[str, Any]) -> float:
+    qty = float(item.get("qty", 1) or 1)
+    price = float(item.get("price", 0) or 0)
+    disc = float(item.get("discount_pct", 0) or 0)
+    return round(max(0.0, qty * price * (1.0 - disc / 100.0)), 2)
+
+
+def _line_tax_rate(item: Dict[str, Any], is_small: bool) -> float:
+    if is_small:
+        return 0.0
+    raw = item.get("tax_rate_pct")
+    if raw is None or raw == "":
+        return 0.19
+    return float(raw) / 100.0
+
+
+def _tax_buckets(items: List[Dict[str, Any]], is_small: bool) -> Dict[float, float]:
+    buckets: Dict[float, float] = {}
+    for item in items:
+        r = _line_tax_rate(item, is_small)
+        buckets[r] = round(buckets.get(r, 0.0) + _line_net(item) * r, 2)
+    return buckets
+
+
+def _tax_rows_html(
+    state: _TemplateState, buckets: Dict[float, float], small_note: str
+) -> str:
+    if state.is_small:
+        return small_note
+    return chr(10).join(
+        f"""
+                <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; color: #475569;">
+                  <span>Umsatzsteuer ({int(round(r * 100))}%):</span>
+                  <span style="font-weight: 600;">{t:,.2f} €</span>
+                </div>
+                """ for r, t in sorted(buckets.items(), reverse=True)
+    )
+
+
+def _render_logo_html(state: _TemplateState) -> str:
+    if not state.layout["show_logo"] or not state.c_logo or not _SAFE_LOGO_URL_RE.match(state.c_logo):
+        return ""
+    safe_src = _esc(state.c_logo)
+    return f'<img src="{safe_src}" alt="{_esc(state.c_name)} Logo" style="max-height: 44px; max-width: 140px; object-fit: contain; margin-bottom: 6px; display: block;">'
+
+
+def _render_fold_marks_html(state: _TemplateState) -> str:
+    if not state.layout["show_fold_marks"]:
+        return ""
+    return (
+        '<div aria-hidden="true" style="position:absolute; left:0; top:105mm; width:5mm; border-top:1px solid #cbd5e1;"></div>'
+        '<div aria-hidden="true" style="position:absolute; left:0; top:148.5mm; width:7mm; border-top:1px solid #94a3b8;"></div>'
+        '<div aria-hidden="true" style="position:absolute; left:0; top:210mm; width:5mm; border-top:1px solid #cbd5e1;"></div>'
+    )
+
+
+def _render_header_html(state: _TemplateState, right_lines: List[str]) -> str:
+    c_primary = state.c_primary
+    c_name = state.c_name
+    c_slogan = state.c_slogan
+    layout = state.layout
+    border_css = f"2px solid {_esc(c_primary)}" if layout["header_style"] == "bar" else "1px solid #cbd5e1"
+    logo_block = _render_logo_html(state)
+    right_html = "".join(f"<div>{ln}</div>" for ln in right_lines)
+    return f"""
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: {border_css}; padding-bottom: 18px; margin-bottom: 24px;">
+                  <div>
+                    {logo_block}
+                    <h1 style="margin: 0; font-size: 22px; font-weight: 800; color: {_esc(c_primary)}; letter-spacing: -0.02em;">{_esc(c_name)}</h1>
+                    <div style="font-size: 11px; color: #64748b; font-weight: 500; margin-top: 3px;">{_esc(c_slogan)}</div>
+                  </div>
+                  <div style="text-align: right; font-size: 11px; color: #475569; line-height: 1.5;">
+                    {right_html}
+                  </div>
+                </div>"""
+
+
+def _render_footer_html(state: _TemplateState, hgb_style: bool = False) -> str:
+    c_name = state.c_name
+    c_street = state.c_street
+    c_zip = state.c_zip
+    c_city = state.c_city
+    c_directors = state.c_directors
+    c_court = state.c_court
+    c_hrb = state.c_hrb
+    c_vatid = state.c_vatid
+    c_taxnum = state.c_taxnum
+    c_email = state.c_email
+    c_bankname = state.c_bankname
+    c_iban = state.c_iban
+    c_bic = state.c_bic
+    layout = state.layout
+    cols = layout["footer_columns"]
+    grid_cols = "1fr 1fr" if cols == 2 else "1fr 1fr 1fr"
+    col1 = (
+        f"""<div>
+                  <div style="font-weight: 700; color: #334155;">Geschäftsführung:</div>
+                  <div>{_esc(c_directors)}</div>
+                  <div style="margin-top: 2px;">Registergericht: {_esc(c_court)}</div>
+                  <div>Reg.-Nr.: {_esc(c_hrb)}</div>
+                </div>"""
+        if hgb_style
+        else f"""<div>
+                  <div style="font-weight: 700; color: #334155;">{_esc(c_name)}</div>
+                  <div>{_esc(c_street)}, {_esc(c_zip)} {_esc(c_city)}</div>
+                  <div>Geschäftsführung: {_esc(c_directors)}</div>
+                  <div>{_esc(c_court)}, {_esc(c_hrb)}</div>
+                </div>"""
+    )
+    col2 = f"""<div>
+                  <div style="font-weight: 700; color: #334155;">Steuer-Identifikation:</div>
+                  <div>USt-IdNr.: {_esc(c_vatid)}</div>
+                  <div>Steuernummer: {_esc(c_taxnum)}</div>
+                  <div>E-Mail: {_esc(c_email)}</div>
+                </div>"""
+    col3 = (
+        f"""<div>
+                  <div style="font-weight: 700; color: #334155;">Bankverbindung:</div>
+                  <div>{_esc(c_bankname)}</div>
+                  <div>IBAN: <strong>{_esc(c_iban)}</strong></div>
+                  <div>BIC: <strong>{_esc(c_bic)}</strong></div>
+                </div>"""
+        if layout["show_bank_footer"] and cols == 3
+        else ""
+    )
+    if cols == 2 or not layout["show_bank_footer"]:
+        grid_cols = "1fr 1fr"
+    return f"""
+              <div style="border-top: 1px solid #e2e8f0; padding-top: 14px; margin-top: 30px; display: grid; grid-template-columns: {grid_cols}; gap: 15px; font-size: 9.5px; color: #64748b; line-height: 1.4;">
+                {col1}{col2}{col3}
+              </div>"""
+
+
+def _render_items_table_html(
+    state: _TemplateState, header_col_label: str = "Bezeichnung / Leistung"
+) -> str:
+    items = state.items
+    rows = "".join([
+        f"""
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 10px 8px; font-size: 12px; color: #64748b;">{_esc(item.get('pos', ''))}</td>
+                  <td style="padding: 10px 8px; font-size: 12px; font-weight: 600; color: #0f172a;">{_esc(item.get('desc', ''))}</td>
+                  <td style="padding: 10px 8px; font-size: 12px; text-align: center; color: #334155;">{_esc(item.get('qty', 1))} {_esc(item.get('unit', 'Stk'))}</td>
+                  <td style="padding: 10px 8px; font-size: 12px; text-align: right; color: #334155;">{float(item.get('price') or 0.0):,.2f} €</td>
+                  <td style="padding: 10px 8px; font-size: 12px; text-align: right; font-weight: 700; color: #0f172a;">{_line_net(item):,.2f} €</td>
+                </tr>"""
+        for item in items
+    ])
+    return f"""
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px;">
+                  <thead>
+                    <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1; font-size: 11px; text-transform: uppercase; color: #475569; letter-spacing: 0.03em;">
+                      <th style="padding: 10px 8px; text-align: left; width: 40px;">Pos</th>
+                      <th style="padding: 10px 8px; text-align: left;">{header_col_label}</th>
+                      <th style="padding: 10px 8px; text-align: center; width: 100px;">Menge</th>
+                      <th style="padding: 10px 8px; text-align: right; width: 110px;">Einzelpreis</th>
+                      <th style="padding: 10px 8px; text-align: right; width: 110px;">Gesamt</th>
+                    </tr>
+                  </thead>
+                  <tbody>{rows}</tbody>
+                </table>"""
+
+
+def _subst(state: _TemplateState, raw_text: str, extra_table: str = "") -> str:
+    escaped = _esc(raw_text)
+
+    def _repl(m: re.Match) -> str:
+        key = m.group(1)
+        if key == "invoice.items_table":
+            return extra_table
+        return state.placeholder_map.get(key, m.group(0))
+
+    return _PLACEHOLDER_TOKEN_RE.sub(_repl, escaped)
+
+
+def _build_document_items(
+    norm_type: str, custom: Dict[str, Any], layout: Dict[str, Any]
+) -> Tuple[str, List[Dict[str, Any]]]:
+    items: List[Dict[str, Any]] = []
+    doc_number = _esc(custom.get("ref_code", "AS-2026/01"))
+    if norm_type == "invoice":
+        doc_number = _esc(custom.get("invoice_num", f"RE-{datetime.now().strftime('%Y%m')}-001"))
+        items = custom.get("items") or [
+            {"pos": 1, "desc": "Archon OS Enterprise Subscription (Monatlich)", "qty": 1, "unit": "Monat", "price": 490.00},
+            {"pos": 2, "desc": "Dedizierter Agenten-Cluster & Setup", "qty": 1, "unit": "Pauschal", "price": 1250.00},
+        ]
+    elif norm_type == "offer":
+        doc_number = _esc(custom.get("offer_num", f"ANG-{datetime.now().strftime('%Y%m')}-001"))
+        items = custom.get("items") or [
+            {"pos": 1, "desc": "Archon OS Enterprise Lizenz & KI-Agenten Setup", "qty": 1, "unit": "Pauschal", "price": 4500.00},
+            {"pos": 2, "desc": "Architektur-Consulting & Anbindung Primärsysteme", "qty": 16, "unit": "Std.", "price": 180.00},
+        ]
+    elif norm_type == "order_confirmation":
+        doc_number = _esc(custom.get("order_num", f"AB-{datetime.now().strftime('%Y%m')}-001"))
+        items = custom.get("items") or [
+            {"pos": 1, "desc": "Archon OS Enterprise Subscription (Q4-2026)", "qty": 1, "unit": "Monat", "price": 490.00},
+            {"pos": 2, "desc": "Autonome Agenten-Workflows & Tool-Integration", "qty": 40, "unit": "Std.", "price": 180.00},
+        ]
+    elif norm_type == "dunning":
+        doc_number = _esc(custom.get("dunning_num") or custom.get("invoice_num") or f"MAHN-{datetime.now().strftime('%Y%m')}-001")
+        orig_amt = float(custom.get("open_amount") or custom.get("amount_gross") or 1740.00)
+        fee = float(layout["dunning_fee"]) if layout["dunning_level"] >= 2 else 0.0
+        items = custom.get("items") or [
+            {"pos": 1, "desc": f"Offene Forderung aus Rechnung {custom.get('invoice_num') or doc_number}", "qty": 1, "unit": "Beleg", "price": round(orig_amt, 2), "tax_rate_pct": 0.0},
+            *([{"pos": 2, "desc": f"Mahngebühr (Mahnstufe {layout['dunning_level']})", "qty": 1, "unit": "Pauschal", "price": fee, "tax_rate_pct": 0.0}] if fee > 0 else []),
+        ]
+    return doc_number, items
+
+
+def _compute_totals(
+    items: List[Dict[str, Any]], is_small: bool
+) -> Tuple[float, Dict[float, float], float, float]:
+    if not items:
+        return 0.0, {}, 0.0, 0.0
+    net_total = round(sum(_line_net(i) for i in items), 2)
+    buckets = _tax_buckets(items, is_small)
+    tax_amount = round(sum(buckets.values()), 2)
+    gross_total = round(net_total + tax_amount, 2)
+    return net_total, buckets, tax_amount, gross_total
+
+
+def _build_placeholder_map(state: _TemplateState) -> Dict[str, str]:
+    return {
+        "company.name": _esc(state.c_name),
+        "company.street": _esc(state.c_street),
+        "company.city": f"{_esc(state.c_zip)} {_esc(state.c_city)}".strip(),
+        "company.vat_id": _esc(state.c_vatid),
+        "company.tax_number": _esc(state.c_taxnum),
+        "company.iban": _esc(state.c_iban),
+        "company.bic": _esc(state.c_bic),
+        "company.managing_directors": _esc(state.c_directors),
+        "customer.name": state.recipient_name,
+        "customer.contact": state.recipient_contact,
+        "customer.street": state.recipient_street,
+        "customer.city": state.recipient_city,
+        "doc.number": state.doc_number,
+        "doc.date": _esc(state.custom.get("issue_date") or state.today_de),
+        "doc.due_date": _esc(state.due_date_de),
+        "doc.net_total": f"{state.net_total:,.2f} €",
+        "doc.gross_total": f"{state.gross_total:,.2f} €",
+        "doc.subject": _esc(state.raw_subject),
+    }
+
+
+def _build_girocode(state: _TemplateState) -> Tuple[str, str]:
+    clean_iban = "".join(str(state.c_iban or "").split())
+    if not (
+        state.norm_type in ("invoice", "dunning")
+        and state.layout["show_girocode"]
+        and len(clean_iban) >= 15
+        and state.gross_total > 0
+    ):
+        return "", ""
+    try:
+        from backend.qr_girocode import build_epc_qr_payload, render_qr_svg
+        epc_qr_payload = build_epc_qr_payload(
+            recipient_name=state.c_name,
+            iban=clean_iban,
+            amount_eur=state.gross_total,
+            currency=str(state.custom.get("currency") or "EUR"),
+            bic=state.c_bic,
+            reference=html.unescape(state.doc_number),
+        )
+        qr_svg = render_qr_svg(epc_qr_payload, size_px=88, title=f"GiroCode {html.unescape(state.doc_number)}")
+        girocode_html = (
+            '<div style="display:flex; flex-direction:column; align-items:center; shrink:0; padding:8px; border:1px solid #cbd5e1; border-radius:6px; background:#ffffff;">'
+            f'{qr_svg}'
+            '<span style="font-size:8.5px; font-weight:700; color:#475569; margin-top:4px; letter-spacing:0.04em;">GIROCODE EPC-QR</span>'
+            '</div>'
+        )
+        return epc_qr_payload, girocode_html
+    except Exception:
+        return "", ""
+
+
+def _build_template_state(
+    company: Dict[str, Any],
+    custom: Dict[str, Any],
+    template_type: str,
+    norm_type: str,
+    data_sufficient: bool,
+) -> _TemplateState:
+    today_de = datetime.now().strftime("%d.%m.%Y")
+    due_date_de = custom.get("due_date") or datetime.now().strftime("%d.%m.%Y")
+    layout, c_font, c_logo, pad_px = _build_layout_context(company, custom, norm_type)
+    company_fields = _build_company_fields(company)
+    recipient_name = _esc(custom.get("recipient_name", ""))
+    recipient_contact = _esc(custom.get("recipient_contact", ""))
+    recipient_street = _esc(custom.get("recipient_street", ""))
+    recipient_city = _esc(custom.get("recipient_city", ""))
+    # Sichtbarer Marker, wenn Pflichtdaten fehlen — nie ein stilles,
+    # hübsch formuliertes Dokument mit leerer Anschrift.
+    insufficient_banner = (
+        '<div data-document-state="insufficient" style="background:#fff1f2;border-left:4px solid #e11d48;'
+        'padding:12px 16px;margin-bottom:18px;color:#9f1239;font-weight:700;">'
+        'KEIN EMPFÄNGER NACHGEWIESEN — unvollständiges Dokument, nicht freigabefähig.</div>'
+        if not data_sufficient else ""
+    )
+    raw_subject = str(custom.get("subject", "Geschäftliche Mitteilung") or "")
+    raw_body_text = str(
+        custom.get(
+            "body_text",
+            "Sehr geehrte Damen und Herren," + chr(10) + chr(10) + "vielen Dank für die angenehme Zusammenarbeit...",
+        )
+        or ""
+    )
+    # Vorab Dokumentnummer & Positionen berechnen, damit {{doc.*}} & § 14 UStG Live-Check sie nutzen können
+    doc_number, items = _build_document_items(norm_type, custom, layout)
+    net_total, tax_buckets, tax_amount, gross_total = _compute_totals(
+        items, company_fields["is_small"]
+    )
+    state = _TemplateState(
+        **{
+            **company_fields,
+            "template_type": template_type,
+            "norm_type": norm_type,
+            "company": company,
+            "custom": custom,
+            "layout": layout,
+            "data_sufficient": data_sufficient,
+            "insufficient_banner": insufficient_banner,
+            "today_de": today_de,
+            "due_date_de": due_date_de,
+            "c_font": c_font,
+            "c_logo": c_logo,
+            "pad_px": pad_px,
+            "recipient_name": recipient_name,
+            "recipient_contact": recipient_contact,
+            "recipient_street": recipient_street,
+            "recipient_city": recipient_city,
+            "raw_subject": raw_subject,
+            "raw_body_text": raw_body_text,
+            "items": items,
+            "net_total": net_total,
+            "tax_buckets": tax_buckets,
+            "tax_amount": tax_amount,
+            "gross_total": gross_total,
+            "doc_number": doc_number,
+            "placeholder_map": {},
+            "epc_qr_payload": "",
+            "girocode_html": "",
+            "page_wrap_open": "",
+            "subject": "",
+            "body_text": "",
+            "intro_html": "",
+            "outro_html": "",
+        }
+    )
+    state.placeholder_map = _build_placeholder_map(state)
+    state.epc_qr_payload, state.girocode_html = _build_girocode(state)
+    state.page_wrap_open = f'<div style="position: relative; font-family: {_esc(state.c_font)}; color: #1e293b; max-width: 800px; margin: 0 auto; background: #ffffff; padding: {state.pad_px}px; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); min-height: 1050px; display: flex; flex-direction: column; justify-content: space-between;">{_render_fold_marks_html(state)}'
+    state.subject = _subst(state, state.raw_subject)
+    state.body_text = _subst(state, state.raw_body_text)
+    state.intro_html = f'<div style="font-size: 12.5px; color: #334155; line-height: 1.6; margin-bottom: 18px; white-space: pre-line;">{_subst(state, state.layout["intro_text"])}</div>' if state.layout["intro_text"].strip() else ""
+    state.outro_html = f'<div style="font-size: 12px; color: #334155; line-height: 1.6; margin-top: 14px; white-space: pre-line;">{_subst(state, state.layout["outro_text"])}</div>' if state.layout["outro_text"].strip() else ""
+    return state
+
+
+def _render_letterhead_html(state: _TemplateState) -> Tuple[str, str, List[Tuple[str, str]]]:
+    page_wrap_open = state.page_wrap_open
+    c_street = state.c_street
+    c_zip = state.c_zip
+    c_city = state.c_city
+    c_phone = state.c_phone
+    c_email = state.c_email
+    c_web = state.c_web
+    c_primary = state.c_primary
+    c_name = state.c_name
+    recipient_name = state.recipient_name
+    recipient_contact = state.recipient_contact
+    recipient_street = state.recipient_street
+    recipient_city = state.recipient_city
+    custom = state.custom
+    doc_number = state.doc_number
+    today_de = state.today_de
+    subject = state.subject
+    intro_html = state.intro_html
+    body_text = state.body_text
+    outro_html = state.outro_html
+    c_directors = state.c_directors
+    doc_title_label = "DIN 5008 Geschäftsbrief"
+    rendered_html = f"""
+            {page_wrap_open}
+              <div>
+                {_render_header_html(state, [_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"Tel: {_esc(c_phone)} | {_esc(c_email)}", f'<span style="color:{_esc(c_primary)}; font-weight:600;">{_esc(c_web)}</span>'])}
+                <div style="margin-bottom: 35px;">
+                  <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 8px; letter-spacing: 0.02em;">
+                    {_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}
+                  </div>
+                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a; font-weight: 500;">
+                    <div>{recipient_name}</div>
+                    <div>{recipient_contact}</div>
+                    <div>{recipient_street}</div>
+                    <div>{recipient_city}</div>
+                  </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 24px; border-top: 1px solid #f1f5f9; padding-top: 10px;">
+                  <div>Ihre Nachricht vom: {_esc(custom.get('ref_date', '-'))}</div>
+                  <div>Unser Zeichen: {doc_number}</div>
+                  <div style="font-weight: 600; color: #0f172a;">{_esc(c_city)}, den {_esc(today_de)}</div>
+                </div>
+                <div style="margin-bottom: 20px;">
+                  <h2 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">{subject}</h2>
+                  {intro_html}
+                  <div style="font-size: 13px; line-height: 1.7; color: #334155; white-space: pre-line;">{body_text}</div>
+                  {outro_html}
+                </div>
+                <div style="margin-top: 35px; font-size: 13px; color: #334155;">
+                  <div>Mit freundlichen Grüßen,</div>
+                  <div style="font-weight: 700; color: {_esc(c_primary)}; margin-top: 24px;">{_esc(c_name)}</div>
+                  <div style="font-size: 11px; color: #64748b;">{_esc(c_directors)}</div>
+                </div>
+              </div>
+              {_render_footer_html(state, hgb_style=True)}
+            </div>"""
+    meta_pairs = [("Datum:", today_de), ("Zeichen:", html.unescape(doc_number))]
+    return rendered_html, doc_title_label, meta_pairs
+
+
+def _render_invoice_html(state: _TemplateState) -> Tuple[str, str, List[Tuple[str, str]]]:
+    page_wrap_open = state.page_wrap_open
+    c_street = state.c_street
+    c_zip = state.c_zip
+    c_city = state.c_city
+    c_vatid = state.c_vatid
+    c_taxnum = state.c_taxnum
+    c_name = state.c_name
+    c_primary = state.c_primary
+    recipient_name = state.recipient_name
+    recipient_contact = state.recipient_contact
+    recipient_street = state.recipient_street
+    recipient_city = state.recipient_city
+    custom = state.custom
+    doc_number = state.doc_number
+    today_de = state.today_de
+    due_date_de = state.due_date_de
+    intro_html = state.intro_html
+    tax_buckets = state.tax_buckets
+    net_total = state.net_total
+    gross_total = state.gross_total
+    girocode_html = state.girocode_html
+    outro_html = state.outro_html
+    doc_title_label = "RECHNUNG"
+    tax_row_html = _tax_rows_html(
+        state, tax_buckets,
+        '<div style="font-size: 10px; color: #64748b; font-style: italic; margin-top: 4px;">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerstatus).</div>',
+    )
+    table_html = _render_items_table_html(state, "Bezeichnung / Leistung")
+    rendered_html = f"""
+            {page_wrap_open}
+              <div>
+                {_render_header_html(state, [_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"USt-IdNr.: <strong>{_esc(c_vatid)}</strong>", f"Steuernummer: <strong>{_esc(c_taxnum)}</strong>"])}
+                <div style="display: flex; justify-content: space-between; margin-bottom: 26px;">
+                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a;">
+                    <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 6px;">{_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}</div>
+                    <div style="font-weight: 700;">{recipient_name}</div>
+                    <div>{recipient_contact}</div>
+                    <div>{recipient_street}</div>
+                    <div>{recipient_city}</div>
+                  </div>
+                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px; min-width: 220px; font-size: 11.5px; line-height: 1.6;">
+                    <div style="font-weight: 800; color: {_esc(c_primary)}; font-size: 13px; margin-bottom: 4px;">RECHNUNG</div>
+                    <div>Rechnungs-Nr.: <strong>{doc_number}</strong></div>
+                    <div>Rechnungsdatum: <strong>{_esc(today_de)}</strong></div>
+                    <div>Leistungsdatum: <strong>{_esc(custom.get('supply_date') or today_de)}</strong></div>
+                    <div>Zahlungsziel: <strong>{_esc(due_date_de)}</strong></div>
+                  </div>
+                </div>
+                {intro_html}
+                {table_html}
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 24px;">
+                  <div style="width: 280px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px;">
+                    <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; color: #475569;">
+                      <span>Nettobetrag:</span>
+                      <span style="font-weight: 600;">{net_total:,.2f} €</span>
+                    </div>
+                    {tax_row_html}
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0 0 0; margin-top: 6px; border-top: 2px solid {_esc(c_primary)}; font-size: 14px; font-weight: 800; color: #0f172a;">
+                      <span>Gesamtbetrag:</span>
+                      <span style="color: {_esc(c_primary)};">{gross_total:,.2f} €</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom: 20px;">
+                  <div style="flex:1; font-size: 12px; color: #334155; line-height: 1.6; background: #eff6ff; border-left: 4px solid {_esc(c_primary)}; padding: 12px 16px; border-radius: 0 4px 4px 0;">
+                    Bitte überweisen Sie den Rechnungsbetrag von <strong>{gross_total:,.2f} €</strong> bis zum <strong>{_esc(due_date_de)}</strong> auf das unten genannte Geschäftskonto unter Angabe der Rechnungsnummer <strong>{doc_number}</strong>.
+                  </div>
+                  {girocode_html}
+                </div>
+                {outro_html}
+              </div>
+              {_render_footer_html(state)}
+            </div>"""
+    meta_pairs = [("Rechnungs-Nr.:", html.unescape(doc_number)), ("Rechnungsdatum:", today_de), ("Fällig bis:", str(due_date_de))]
+    return rendered_html, doc_title_label, meta_pairs
+
+
+def _render_offer_html(state: _TemplateState) -> Tuple[str, str, List[Tuple[str, str]]]:
+    page_wrap_open = state.page_wrap_open
+    c_street = state.c_street
+    c_zip = state.c_zip
+    c_city = state.c_city
+    c_vatid = state.c_vatid
+    c_taxnum = state.c_taxnum
+    c_name = state.c_name
+    c_primary = state.c_primary
+    recipient_name = state.recipient_name
+    recipient_contact = state.recipient_contact
+    recipient_street = state.recipient_street
+    recipient_city = state.recipient_city
+    custom = state.custom
+    doc_number = state.doc_number
+    today_de = state.today_de
+    intro_html = state.intro_html
+    tax_buckets = state.tax_buckets
+    net_total = state.net_total
+    gross_total = state.gross_total
+    outro_html = state.outro_html
+    doc_title_label = "ANGEBOT"
+    valid_until_de = _esc(custom.get("valid_until_de", (datetime.now() + timedelta(days=30)).strftime("%d.%m.%Y")))
+    tax_row_html = _tax_rows_html(
+        state, tax_buckets,
+        '<div style="font-size: 10px; color: #64748b; font-style: italic; margin-top: 4px;">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</div>',
+    )
+    default_intro = intro_html or '<div style="font-size: 12.5px; color: #334155; line-height: 1.6; margin-bottom: 20px;">Sehr geehrte Damen und Herren,<br>vielen Dank für Ihr Interesse und die freundlichen Vorgespräche. Gerne unterbreiten wir Ihnen auf Basis Ihrer Anforderungen folgendes freibleibendes Angebot:</div>'
+    rendered_html = f"""
+            {page_wrap_open}
+              <div>
+                {_render_header_html(state, [_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"USt-IdNr.: <strong>{_esc(c_vatid)}</strong>", f"Steuernummer: <strong>{_esc(c_taxnum)}</strong>"])}
+                <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
+                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a;">
+                    <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 6px;">{_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}</div>
+                    <div style="font-weight: 700;">{recipient_name}</div>
+                    <div>{recipient_contact}</div>
+                    <div>{recipient_street}</div>
+                    <div>{recipient_city}</div>
+                  </div>
+                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px; min-width: 220px; font-size: 11.5px; line-height: 1.6;">
+                    <div style="font-weight: 800; color: {_esc(c_primary)}; font-size: 13px; margin-bottom: 4px;">ANGEBOT</div>
+                    <div>Angebots-Nr.: <strong>{doc_number}</strong></div>
+                    <div>Angebotsdatum: <strong>{_esc(today_de)}</strong></div>
+                    <div>Gültig bis: <strong>{valid_until_de}</strong></div>
+                    <div>Kunden-Nr.: <strong>{_esc(custom.get('debtor_no', '10001'))}</strong></div>
+                  </div>
+                </div>
+                {default_intro}
+                {_render_items_table_html(state, "Bezeichnung / Leistungsumfang")}
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 24px;">
+                  <div style="width: 280px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px;">
+                    <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; color: #475569;">
+                      <span>Nettobetrag:</span>
+                      <span style="font-weight: 600;">{net_total:,.2f} €</span>
+                    </div>
+                    {tax_row_html}
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0 0 0; margin-top: 6px; border-top: 2px solid {_esc(c_primary)}; font-size: 14px; font-weight: 800; color: #0f172a;">
+                      <span>Gesamtangebot:</span>
+                      <span style="color: {_esc(c_primary)};">{gross_total:,.2f} €</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="font-size: 11.5px; color: #334155; line-height: 1.6; background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">
+                  <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">Konditionen &amp; Zahlungsbedingungen:</div>
+                  <div>• Zahlungsziel: 14 Tage netto nach Rechnungserhalt ohne Abzug.</div>
+                  <div>• Projektstart / Leistungsbereitstellung erfolgt unmittelbar nach Auftragsbestätigung.</div>
+                  <div>• Es gelten unsere Allgemeinen Geschäftsbedingungen (AGB).</div>
+                </div>
+                <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 14px; margin-bottom: 18px;">
+                  <div style="font-size: 11px; font-weight: 700; color: #0f172a; margin-bottom: 8px;">Auftragserteilung / Angebotsannahme:</div>
+                  <div style="font-size: 10.5px; color: #64748b; margin-bottom: 25px;">Hiermit nehmen wir das vorstehende Angebot mit der Angebots-Nr. <strong>{doc_number}</strong> verbindlich an.</div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; font-size: 11px;">
+                    <div style="border-top: 1px solid #94a3b8; padding-top: 4px; color: #64748b;">Ort, Datum</div>
+                    <div style="border-top: 1px solid #94a3b8; padding-top: 4px; color: #64748b;">Rechtsverbindliche Unterschrift Auftraggeber</div>
+                  </div>
+                </div>
+                {outro_html}
+              </div>
+              {_render_footer_html(state)}
+            </div>"""
+    meta_pairs = [("Angebots-Nr.:", html.unescape(doc_number)), ("Datum:", today_de), ("Gültig bis:", html.unescape(valid_until_de))]
+    return rendered_html, doc_title_label, meta_pairs
+
+
+def _render_order_confirmation_html(state: _TemplateState) -> Tuple[str, str, List[Tuple[str, str]]]:
+    page_wrap_open = state.page_wrap_open
+    c_street = state.c_street
+    c_zip = state.c_zip
+    c_city = state.c_city
+    c_vatid = state.c_vatid
+    c_taxnum = state.c_taxnum
+    c_name = state.c_name
+    c_primary = state.c_primary
+    recipient_name = state.recipient_name
+    recipient_contact = state.recipient_contact
+    recipient_street = state.recipient_street
+    recipient_city = state.recipient_city
+    custom = state.custom
+    doc_number = state.doc_number
+    today_de = state.today_de
+    intro_html = state.intro_html
+    tax_buckets = state.tax_buckets
+    net_total = state.net_total
+    gross_total = state.gross_total
+    outro_html = state.outro_html
+    doc_title_label = "AUFTRAGSBESTÄTIGUNG"
+    tax_row_html = _tax_rows_html(
+        state, tax_buckets,
+        '<div style="font-size: 10px; color: #64748b; font-style: italic; margin-top: 4px;">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</div>',
+    )
+    default_intro = intro_html or '<div style="font-size: 12.5px; color: #334155; line-height: 1.6; margin-bottom: 20px;">Sehr geehrte Damen und Herren,<br>vielen Dank für Ihren Auftrag. Wir bestätigen die Durchführung der nachfolgend aufgeführten Leistungen und Lieferungen zu den vereinbarten Konditionen:</div>'
+    rendered_html = f"""
+            {page_wrap_open}
+              <div>
+                {_render_header_html(state, [_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"USt-IdNr.: <strong>{_esc(c_vatid)}</strong>", f"Steuernummer: <strong>{_esc(c_taxnum)}</strong>"])}
+                <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
+                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a;">
+                    <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 6px;">{_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}</div>
+                    <div style="font-weight: 700;">{recipient_name}</div>
+                    <div>{recipient_contact}</div>
+                    <div>{recipient_street}</div>
+                    <div>{recipient_city}</div>
+                  </div>
+                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px; min-width: 220px; font-size: 11.5px; line-height: 1.6;">
+                    <div style="font-weight: 800; color: {_esc(c_primary)}; font-size: 13px; margin-bottom: 4px;">AUFTRAGSBESTÄTIGUNG</div>
+                    <div>Auftrags-Nr.: <strong>{doc_number}</strong></div>
+                    <div>Auftragsdatum: <strong>{_esc(today_de)}</strong></div>
+                    <div>Ausführung: <strong>Nach Vereinbarung</strong></div>
+                    <div>Kunden-Nr.: <strong>{_esc(custom.get('debtor_no', '10001'))}</strong></div>
+                  </div>
+                </div>
+                {default_intro}
+                {_render_items_table_html(state, "Bezeichnung / Leistungsumfang")}
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 24px;">
+                  <div style="width: 280px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px;">
+                    <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; color: #475569;">
+                      <span>Nettobetrag:</span>
+                      <span style="font-weight: 600;">{net_total:,.2f} €</span>
+                    </div>
+                    {tax_row_html}
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0 0 0; margin-top: 6px; border-top: 2px solid {_esc(c_primary)}; font-size: 14px; font-weight: 800; color: #0f172a;">
+                      <span>Auftragsvolumen:</span>
+                      <span style="color: {_esc(c_primary)};">{gross_total:,.2f} €</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="font-size: 12px; color: #334155; line-height: 1.6; background: #f0fdf4; border-left: 4px solid #16a34a; padding: 12px 16px; border-radius: 0 4px 4px 0; margin-bottom: 20px;">
+                  Wir sichern Ihnen eine fachgerechte und termingetreue Ausführung zu. Bei Fragen zur Auftragsabwicklung steht Ihnen unser Projektteam jederzeit zur Verfügung.
+                </div>
+                {outro_html}
+              </div>
+              {_render_footer_html(state)}
+            </div>"""
+    meta_pairs = [("Auftrags-Nr.:", html.unescape(doc_number)), ("Datum:", today_de)]
+    return rendered_html, doc_title_label, meta_pairs
+
+
+def _render_dunning_html(state: _TemplateState) -> Tuple[str, str, List[Tuple[str, str]]]:
+    layout = state.layout
+    intro_html = state.intro_html
+    doc_number = state.doc_number
+    c_street = state.c_street
+    c_zip = state.c_zip
+    c_city = state.c_city
+    c_vatid = state.c_vatid
+    c_email = state.c_email
+    c_name = state.c_name
+    page_wrap_open = state.page_wrap_open
+    recipient_name = state.recipient_name
+    recipient_contact = state.recipient_contact
+    recipient_street = state.recipient_street
+    recipient_city = state.recipient_city
+    today_de = state.today_de
+    due_date_de = state.due_date_de
+    gross_total = state.gross_total
+    girocode_html = state.girocode_html
+    outro_html = state.outro_html
+    doc_title_label = "ZAHLUNGSERINNERUNG (STUFE 1)"
+    lvl = layout["dunning_level"]
+    level_titles = {
+        1: "ZAHLUNGSERINNERUNG (STUFE 1)",
+        2: "ZWEITE MAHNUNG (§ 286 / § 288 BGB)",
+        3: "LETZTE AUSSERGERICHTLICHE MAHNUNG (STUFE 3)",
+    }
+    doc_title_label = level_titles.get(lvl, level_titles[1])
+    accent_warn = "#d97706" if lvl == 1 else ("#ea580c" if lvl == 2 else "#dc2626")
+    default_dunning_intro = intro_html or (
+        f'<div style="font-size: 12.5px; color: #334155; line-height: 1.6; margin-bottom: 18px;">'
+        f'Sehr geehrte Damen und Herren,<br>bei der Prüfung unserer offenen Posten (OPOS) mussten wir feststellen, '
+        f'dass nachfolgende Forderung aus Beleg <strong>{doc_number}</strong> bislang noch nicht beglichen wurde:</div>'
+    )
+    rendered_html = f"""
+            {page_wrap_open}
+              <div>
+                {_render_header_html(state, [_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"USt-IdNr.: <strong>{_esc(c_vatid)}</strong>", f"E-Mail: {_esc(c_email)}"])}
+                <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
+                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a;">
+                    <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 6px;">{_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}</div>
+                    <div style="font-weight: 700;">{recipient_name}</div>
+                    <div>{recipient_contact}</div>
+                    <div>{recipient_street}</div>
+                    <div>{recipient_city}</div>
+                  </div>
+                  <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 14px; min-width: 230px; font-size: 11.5px; line-height: 1.6;">
+                    <div style="font-weight: 800; color: {accent_warn}; font-size: 12.5px; margin-bottom: 4px;">{doc_title_label}</div>
+                    <div>Beleg / Referenz: <strong>{doc_number}</strong></div>
+                    <div>Mahn-Datum: <strong>{_esc(today_de)}</strong></div>
+                    <div>Neue Frist bis: <strong>{_esc(due_date_de)}</strong></div>
+                  </div>
+                </div>
+                {default_dunning_intro}
+                {_render_items_table_html(state, "Offene Posten / Verzugspositionen")}
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom: 22px;">
+                  <div style="flex:1; font-size: 12px; color: #334155; line-height: 1.6; background: #fff7ed; border-left: 4px solid {accent_warn}; padding: 12px 16px; border-radius: 0 4px 4px 0;">
+                    Bitte überweisen Sie den offenen Gesamtbetrag von <strong>{gross_total:,.2f} €</strong> innerhalb von 7 Tagen bis spätestens <strong>{_esc(due_date_de)}</strong> unter Angabe von <strong>{doc_number}</strong>. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie diese Nachricht bitte als gegenstandslos.
+                  </div>
+                  {girocode_html}
+                </div>
+                {outro_html}
+              </div>
+              {_render_footer_html(state)}
+            </div>"""
+    meta_pairs = [("Mahnstufe:", str(lvl)), ("Referenz:", html.unescape(doc_number)), ("Frist bis:", str(due_date_de))]
+    return rendered_html, doc_title_label, meta_pairs
+
+
+def _render_nda_html(state: _TemplateState) -> Tuple[str, str, List[Tuple[str, str]]]:
+    page_wrap_open = state.page_wrap_open
+    c_primary = state.c_primary
+    intro_html = state.intro_html
+    c_name = state.c_name
+    c_street = state.c_street
+    c_zip = state.c_zip
+    c_city = state.c_city
+    recipient_name = state.recipient_name
+    recipient_street = state.recipient_street
+    recipient_city = state.recipient_city
+    recipient_contact = state.recipient_contact
+    outro_html = state.outro_html
+    today_de = state.today_de
+    c_court = state.c_court
+    c_hrb = state.c_hrb
+    c_vatid = state.c_vatid
+    doc_title_label = "VERTRAULICHKEITSVEREINBARUNG (NDA)"
+    rendered_html = f"""
+            {page_wrap_open}
+              <div>
+                <div style="text-align: center; border-bottom: 2px solid {_esc(c_primary)}; padding-bottom: 16px; margin-bottom: 30px;">
+                  <h1 style="margin: 0; font-size: 20px; font-weight: 800; color: {_esc(c_primary)}; text-transform: uppercase; letter-spacing: 0.05em;">Vertraulichkeitsvereinbarung (NDA)</h1>
+                  <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Non-Disclosure Agreement zur Wahrung von Geschäfts- und Betriebsgeheimnissen</div>
+                </div>
+                {intro_html}
+                <div style="font-size: 12.5px; line-height: 1.7; color: #334155; margin-bottom: 24px;">
+                  <p>Zwischen</p>
+                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+                    <strong>{_esc(c_name)}</strong>, {_esc(c_street)}, {_esc(c_zip)} {_esc(c_city)}, gesetzlich vertreten durch die Geschäftsführung (nachfolgend <em>Partei 1</em>)
+                  </div>
+                  <p>und</p>
+                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 20px;">
+                    <strong>{recipient_name}</strong>, {recipient_street}, {recipient_city}, vertreten durch {recipient_contact} (nachfolgend <em>Partei 2</em>)
+                  </div>
+                  <h3 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 6px 0;">§ 1 Gegenstand &amp; Definition Vertraulicher Informationen</h3>
+                  <p>Die Parteien beabsichtigen Gespräche über eine strategische Kooperation und Softwareentwicklung im Bereich künstlicher Intelligenz. Vertrauliche Informationen im Sinne dieser Vereinbarung umfassen alle technischen Daten, Quellcodes, Schnittstellendesigns, Geschäftsmodelle und Prozessabläufe.</p>
+                  <h3 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 6px 0;">§ 2 Geheimhaltungspflichten &amp; Datensicherheit</h3>
+                  <p>Die empfangende Partei verpflichtet sich, sämtliche überlassenen Informationen streng vertraulich zu behandeln, sie vor unbefugtem Zugriff Dritter durch dem Stand der Technik entsprechende Sicherheitsmaßnahmen zu schützen und ausschließlich zum vertraglich vereinbarten Zweck zu nutzen.</p>
+                  <h3 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 6px 0;">§ 3 Laufzeit &amp; Rückgabepflicht</h3>
+                  <p>Diese Vereinbarung tritt mit Unterzeichnung in Kraft. Die Geheimhaltungspflicht besteht für einen Zeitraum von 5 Jahren über die Beendigung der Gespräche hinaus fort. Auf schriftliche Anforderung sind sämtliche Unterlagen und Datenträger vollständig zu vernichten oder herauszugeben.</p>
+                </div>
+                {outro_html}
+                <div style="margin-top: 50px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; font-size: 12px;">
+                  <div>
+                    <div style="color: #64748b; margin-bottom: 40px;">{_esc(c_city)}, den {_esc(today_de)}</div>
+                    <div style="border-top: 1px solid #0f172a; padding-top: 8px;">
+                      <div style="font-weight: 700; color: #0f172a;">{_esc(c_name)}</div>
+                      <div style="color: #64748b; font-size: 10px;">(Unterschrift / Geschäftsführung)</div>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="color: #64748b; margin-bottom: 40px;">Ort, Datum: _____________________</div>
+                    <div style="border-top: 1px solid #0f172a; padding-top: 8px;">
+                      <div style="font-weight: 700; color: #0f172a;">{recipient_name}</div>
+                      <div style="color: #64748b; font-size: 10px;">(Unterschrift / Bevollmächtigter)</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="border-top: 1px solid #e2e8f0; padding-top: 10px; margin-top: 30px; text-align: center; font-size: 9.5px; color: #94a3b8;">
+                {_esc(c_name)} • {_esc(c_court)} {_esc(c_hrb)} • USt-IdNr.: {_esc(c_vatid)} • Vertraulichkeitsstufe: DSGVO / Geschäftsgeheimnisgesetz
+              </div>
+            </div>"""
+    meta_pairs = [("Datum:", today_de), ("Typ:", "NDA / Vertraulichkeit")]
+    return rendered_html, doc_title_label, meta_pairs
+
+
+def _render_unknown_html(template_type: str) -> str:
+    return f"<div style='font-family: sans-serif; padding: 20px;'>Unbekannter Vorlagentyp: {_esc(template_type)}</div>"
+
+
+_RENDERERS = {
+    "letterhead": _render_letterhead_html,
+    "invoice": _render_invoice_html,
+    "offer": _render_offer_html,
+    "order_confirmation": _render_order_confirmation_html,
+    "dunning": _render_dunning_html,
+    "nda": _render_nda_html,
+}
+
+
+def _render_template_html(
+    state: _TemplateState,
+) -> Tuple[str, str, List[Tuple[str, str]]]:
+    renderer = _RENDERERS.get(state.norm_type)
+    if renderer is None:
+        return _render_unknown_html(state.template_type), "BELEG", []
+    return renderer(state)
+
+
+def _build_pdf_items(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [
+        {
+            "pos": item.get("pos", idx + 1),
+            "desc": item.get("desc", ""),
+            "qty": item.get("qty", 1),
+            "unit": item.get("unit", "Stk"),
+            "price": float(item.get("price") or 0.0),
+            "line_net": _line_net(item),
+        }
+        for idx, item in enumerate(items)
+    ]
+
+
+def _build_pdf_meta(
+    state: _TemplateState,
+    meta_pairs: List[Tuple[str, str]],
+    epc_qr_payload: str,
+) -> Dict[str, Any]:
+    return {
+        "doc_title": state.doc_title_label,
+        "doc_number": html.unescape(state.doc_number),
+        "company_name": state.c_name,
+        "company_address": f"{state.c_street} | {state.c_zip} {state.c_city}".strip(" |"),
+        "company_tax": f"USt-IdNr.: {state.c_vatid} | Steuernr.: {state.c_taxnum} | {state.c_court} {state.c_hrb}",
+        "company_bank": f"{state.c_bankname} | IBAN: {state.c_iban} | BIC: {state.c_bic}",
+        "recipient_lines": [
+            html.unescape(state.recipient_name),
+            html.unescape(state.recipient_contact),
+            html.unescape(state.recipient_street),
+            html.unescape(state.recipient_city),
+        ],
+        "meta_pairs": meta_pairs,
+        "subject": html.unescape(state.subject) if state.norm_type == "letterhead" else "",
+        "intro_text": (
+            html.unescape(_subst(state, state.layout["intro_text"] or (state.raw_body_text if state.norm_type == "letterhead" else "")))
+        ),
+        "outro_text": html.unescape(_subst(state, state.layout["outro_text"])),
+        "items": _build_pdf_items(state.items),
+        "net_total": state.net_total,
+        "tax_amount": state.tax_amount,
+        "gross_total": state.gross_total,
+        "currency": str(state.custom.get("currency") or "EUR"),
+        "epc_qr_payload": epc_qr_payload,
+    }
 
 
 class CorporateManager:
@@ -592,78 +1657,10 @@ class CorporateManager:
         Renders DIN 5008 letterhead, § 14 UStG invoice, NDA, or offer.
         Returns HTML snippet and metadata.
         """
-        company = self.get_company(company_id)
-        if not company:
-            # R-21: unbekannte, explizit angefragte company_id -> Fehler statt
-            # stillem Ausweichen auf eine andere Rechtsperson (falsche USt/IBAN).
-            if company_id:
-                raise ValueError(f"Unbekannte Company-ID: {company_id}")
-            company = DEFAULT_PRIMARY_COMPANY
-
+        company = _resolve_render_company(self, company_id)
         custom = dict(custom or {})
         active_cid = company.get("id") or "archon-systems"
-
-        if custom.get("entity_id") or custom.get("document_id"):
-            try:
-                from backend.runtime_hooks import resolve_hook
-                erp_manager = resolve_hook("backend.erp_manager", "erp_manager")
-                if custom.get("document_id"):
-                    doc = erp_manager.get_document(custom["document_id"], company_id=active_cid)
-                    if doc:
-                        snap = doc.get("recipient_snapshot") or {}
-                        custom.setdefault("recipient_name", snap.get("display_name") or doc.get("entity_name") or "")
-                        if snap.get("contact_name"):
-                            custom.setdefault("recipient_contact", snap["contact_name"])
-                        if snap.get("street"):
-                            custom.setdefault("recipient_street", snap["street"])
-                        if snap.get("postal_code") or snap.get("city"):
-                            custom.setdefault("recipient_city", f"{snap.get('postal_code', '')} {snap.get('city', '')}".strip())
-                        custom.setdefault("invoice_num", doc.get("doc_number"))
-                        custom.setdefault("offer_num", doc.get("doc_number"))
-                        custom.setdefault("order_num", doc.get("doc_number"))
-                        if doc.get("doc_type") in ("offer", "ang") and template_type in ("letterhead", "default"):
-                            template_type = "offer"
-                        elif doc.get("doc_type") in ("order", "order_confirmation", "ab") and template_type in ("letterhead", "default"):
-                            template_type = "order_confirmation"
-                        elif doc.get("doc_type") == "invoice" and template_type in ("letterhead", "default"):
-                            template_type = "invoice"
-                        if doc.get("lines"):
-                            custom["items"] = [
-                                {
-                                    "pos": ln.get("pos_no", idx + 1),
-                                    "desc": ln.get("title", ""),
-                                    "qty": ln.get("quantity", 1),
-                                    "unit": ln.get("unit", "Stk."),
-                                    "price": ln.get("unit_price_net", 0.0),
-                                    # R-23: Zeilensteuersatz und -rabatt aus dem
-                                    # ERP-Beleg mitschleppen, sonst rechnet das
-                                    # Template fest mit 19 % ohne Rabatt.
-                                    "discount_pct": ln.get("discount_pct", 0.0),
-                                    "tax_rate_pct": ln.get("tax_rate_pct", 19.0)
-                                }
-                                for idx, ln in enumerate(doc["lines"])
-                            ]
-                elif custom.get("entity_id"):
-                    detail = erp_manager.get_entity_detail(custom["entity_id"], company_id=active_cid)
-                    if detail and detail.get("entity"):
-                        ent = detail["entity"]
-                        contacts = detail.get("contacts") or []
-                        prim = contacts[0] if contacts else {}
-                        # 01-02: kein erfundener Musterempfänger. Ohne echte
-                        # Stammdaten bleibt das Feld leer und wird vom
-                        # Data-Sufficient-Gate sichtbar markiert.
-                        custom["recipient_name"] = ent.get("display_name", "")
-                        if not str(custom["recipient_name"]).strip():
-                            custom["recipient_name"] = ""
-                        if prim.get("full_name"):
-                            sal = prim.get("salutation", "")
-                            custom["recipient_contact"] = f"{sal} {prim['full_name']}".strip()
-                        if ent.get("street"):
-                            custom["recipient_street"] = ent["street"]
-                        if ent.get("postal_code") or ent.get("city"):
-                            custom["recipient_city"] = f"{ent.get('postal_code', '')} {ent.get('city', '')}".strip()
-            except Exception as exc:
-                print(f"[Corporate] Adressdaten des Empfaengers konnten nicht geladen werden: {exc}", file=sys.stderr)
+        template_type = _enrich_from_erp(custom, active_cid, template_type)
 
         # 01-02 (D01/HIGH): Live-Vorschau/API verlangt echte Empfängerdaten.
         # Ohne Nachweis fail-closed (RequestValidationError => HTTP 422).
@@ -672,695 +1669,44 @@ class CorporateManager:
         if strict_live_data and not data_sufficient:
             raise InsufficientCorporateDataError("recipient_missing")
 
-        today_de = datetime.now().strftime("%d.%m.%Y")
-        due_date_de = custom.get("due_date") or datetime.now().strftime("%d.%m.%Y")
-        
-        # Basis-Stammdaten
-        c_name = company.get("name", "Unternehmen")
-        c_legal = company.get("legal_form", "")
-        c_slogan = company.get("slogan", "")
-        addr = company.get("address", {})
-        c_street = addr.get("street", "")
-        c_zip = addr.get("postal_code", "")
-        c_city = addr.get("city", "")
-        c_country = addr.get("country", "Deutschland")
-        
-        cont = company.get("contact", {})
-        c_phone = cont.get("phone", "")
-        c_email = cont.get("email", "")
-        c_web = cont.get("website", "")
-
-        reg = company.get("registry", {})
-        c_court = reg.get("court", "")
-        c_hrb = reg.get("number", "")
-        c_directors = reg.get("managing_directors", "")
-
-        tax = company.get("tax", {})
-        c_taxnum = tax.get("tax_number", "")
-        c_vatid = tax.get("vat_id", "")
-        is_small = tax.get("small_business", False)
-
-        # R-23: Positionen mit eigenem Steuersatz (z. B. 7 %) und Rabatt rechnen.
-        # Vorher: fest `0.0 if is_small else 0.19` und Summen aus qty*price —
-        # ein ERP-Beleg mit 7-%-Position druckte 19 % USt und einen hoheren
-        # Bruttobetrag als gespeichert (§14-UStG-Verstoß).
-        def _line_net(item):
-            qty = float(item.get("qty", 1) or 1)
-            price = float(item.get("price", 0) or 0)
-            disc = float(item.get("discount_pct", 0) or 0)
-            return round(max(0.0, qty * price * (1.0 - disc / 100.0)), 2)
-
-        def _line_tax_rate(item):
-            if is_small:
-                return 0.0
-            raw = item.get("tax_rate_pct")
-            if raw is None or raw == "":
-                return 0.19
-            return float(raw) / 100.0
-
-        def _tax_buckets(items):
-            buckets: Dict[float, float] = {}
-            for item in items:
-                r = _line_tax_rate(item)
-                buckets[r] = round(buckets.get(r, 0.0) + _line_net(item) * r, 2)
-            return buckets
-
-        def _tax_rows_html(buckets, small_note):
-            if is_small:
-                return small_note
-            return "\n".join(
-                f"""
-                <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; color: #475569;">
-                  <span>Umsatzsteuer ({int(round(r * 100))}%):</span>
-                  <span style="font-weight: 600;">{t:,.2f} €</span>
-                </div>
-                """ for r, t in sorted(buckets.items(), reverse=True)
-            )
-
-        bank = company.get("bank", {})
-        c_bankname = bank.get("bank_name", "")
-        c_iban = bank.get("iban", "")
-        c_bic = bank.get("bic", "")
-
-        des = company.get("design", {})
-        c_primary = des.get("primary_color", "#4f46e5")
-        c_secondary = des.get("secondary_color", "#06b6d4")
-
-        saved_layouts = _as_dict(company.get("template_layouts"))
         norm_type = _normalize_template_type(template_type)
-        merged_layout_raw = dict(saved_layouts.get(norm_type) or {})
-        if isinstance(custom.get("layout"), dict):
-            merged_layout_raw.update(custom["layout"])
-        for k in DEFAULT_TEMPLATE_LAYOUT:
-            if k in custom and custom[k] not in (None, ""):
-                merged_layout_raw[k] = custom[k]
-        layout = _normalize_layout(merged_layout_raw)
-
-        c_font = layout["font_family"] or des.get("font_family", "Inter, sans-serif")
-        c_logo = str(custom.get("logo_url") or des.get("logo_url", "") or "").strip()
-        margin_mm = layout["margin_mm"]
-        pad_px = max(24, min(68, int(round(margin_mm * 2.8))))
-
-        # 01-02: keine Musteradresse als echte Geschäftsdaten ausgeben.
-        recipient_name = _esc(custom.get("recipient_name", ""))
-        recipient_contact = _esc(custom.get("recipient_contact", ""))
-        recipient_street = _esc(custom.get("recipient_street", ""))
-        recipient_city = _esc(custom.get("recipient_city", ""))
-
-        # Sichtbarer Marker, wenn Pflichtdaten fehlen — nie ein stilles,
-        # hübsch formuliertes Dokument mit leerer Anschrift.
-        insufficient_banner = (
-            '<div data-document-state="insufficient" style="background:#fff1f2;border-left:4px solid #e11d48;'
-            'padding:12px 16px;margin-bottom:18px;color:#9f1239;font-weight:700;">'
-            'KEIN EMPFÄNGER NACHGEWIESEN — unvollständiges Dokument, nicht freigabefähig.</div>'
-            if not data_sufficient else ""
+        state = _build_template_state(
+            company, custom, template_type, norm_type, data_sufficient
         )
-
-        raw_subject = str(custom.get("subject", "Geschäftliche Mitteilung") or "")
-        raw_body_text = str(
-            custom.get(
-                "body_text",
-                "Sehr geehrte Damen und Herren,\n\nvielen Dank für die angenehme Zusammenarbeit...",
-            )
-            or ""
-        )
-
-        # Vorab Dokumentnummer & Positionen berechnen, damit {{doc.*}} & § 14 UStG Live-Check sie nutzen können
-        items: List[Dict[str, Any]] = []
-        net_total = 0.0
-        tax_buckets: Dict[float, float] = {}
-        tax_amount = 0.0
-        gross_total = 0.0
-        doc_number = _esc(custom.get("ref_code", "AS-2026/01"))
-
-        if norm_type == "invoice":
-            doc_number = _esc(custom.get("invoice_num", f"RE-{datetime.now().strftime('%Y%m')}-001"))
-            items = custom.get("items") or [
-                {"pos": 1, "desc": "Archon OS Enterprise Subscription (Monatlich)", "qty": 1, "unit": "Monat", "price": 490.00},
-                {"pos": 2, "desc": "Dedizierter Agenten-Cluster & Setup", "qty": 1, "unit": "Pauschal", "price": 1250.00},
-            ]
-        elif norm_type == "offer":
-            doc_number = _esc(custom.get("offer_num", f"ANG-{datetime.now().strftime('%Y%m')}-001"))
-            items = custom.get("items") or [
-                {"pos": 1, "desc": "Archon OS Enterprise Lizenz & KI-Agenten Setup", "qty": 1, "unit": "Pauschal", "price": 4500.00},
-                {"pos": 2, "desc": "Architektur-Consulting & Anbindung Primärsysteme", "qty": 16, "unit": "Std.", "price": 180.00},
-            ]
-        elif norm_type == "order_confirmation":
-            doc_number = _esc(custom.get("order_num", f"AB-{datetime.now().strftime('%Y%m')}-001"))
-            items = custom.get("items") or [
-                {"pos": 1, "desc": "Archon OS Enterprise Subscription (Q4-2026)", "qty": 1, "unit": "Monat", "price": 490.00},
-                {"pos": 2, "desc": "Autonome Agenten-Workflows & Tool-Integration", "qty": 40, "unit": "Std.", "price": 180.00},
-            ]
-        elif norm_type == "dunning":
-            doc_number = _esc(custom.get("dunning_num") or custom.get("invoice_num") or f"MAHN-{datetime.now().strftime('%Y%m')}-001")
-            orig_amt = float(custom.get("open_amount") or custom.get("amount_gross") or 1740.00)
-            fee = float(layout["dunning_fee"]) if layout["dunning_level"] >= 2 else 0.0
-            items = custom.get("items") or [
-                {"pos": 1, "desc": f"Offene Forderung aus Rechnung {custom.get('invoice_num') or doc_number}", "qty": 1, "unit": "Beleg", "price": round(orig_amt, 2), "tax_rate_pct": 0.0},
-                *([{"pos": 2, "desc": f"Mahngebühr (Mahnstufe {layout['dunning_level']})", "qty": 1, "unit": "Pauschal", "price": fee, "tax_rate_pct": 0.0}] if fee > 0 else []),
-            ]
-
-        if items:
-            net_total = round(sum(_line_net(i) for i in items), 2)
-            tax_buckets = _tax_buckets(items)
-            tax_amount = round(sum(tax_buckets.values()), 2)
-            gross_total = round(net_total + tax_amount, 2)
-
-        placeholder_map: Dict[str, str] = {
-            "company.name": _esc(c_name),
-            "company.street": _esc(c_street),
-            "company.city": f"{_esc(c_zip)} {_esc(c_city)}".strip(),
-            "company.vat_id": _esc(c_vatid),
-            "company.tax_number": _esc(c_taxnum),
-            "company.iban": _esc(c_iban),
-            "company.bic": _esc(c_bic),
-            "company.managing_directors": _esc(c_directors),
-            "customer.name": recipient_name,
-            "customer.contact": recipient_contact,
-            "customer.street": recipient_street,
-            "customer.city": recipient_city,
-            "doc.number": doc_number,
-            "doc.date": _esc(custom.get("issue_date") or today_de),
-            "doc.due_date": _esc(due_date_de),
-            "doc.net_total": f"{net_total:,.2f} €",
-            "doc.gross_total": f"{gross_total:,.2f} €",
-            "doc.subject": _esc(raw_subject),
-        }
-
-        def _subst(raw_text: str, extra_table: str = "") -> str:
-            escaped = _esc(raw_text)
-            def _repl(m: re.Match) -> str:
-                key = m.group(1)
-                if key == "invoice.items_table":
-                    return extra_table
-                return placeholder_map.get(key, m.group(0))
-            return _PLACEHOLDER_TOKEN_RE.sub(_repl, escaped)
-
-        def _render_logo_html() -> str:
-            if not layout["show_logo"] or not c_logo or not _SAFE_LOGO_URL_RE.match(c_logo):
-                return ""
-            safe_src = _esc(c_logo)
-            return f'<img src="{safe_src}" alt="{_esc(c_name)} Logo" style="max-height: 44px; max-width: 140px; object-fit: contain; margin-bottom: 6px; display: block;">'
-
-        def _render_fold_marks_html() -> str:
-            if not layout["show_fold_marks"]:
-                return ""
-            return (
-                '<div aria-hidden="true" style="position:absolute; left:0; top:105mm; width:5mm; border-top:1px solid #cbd5e1;"></div>'
-                '<div aria-hidden="true" style="position:absolute; left:0; top:148.5mm; width:7mm; border-top:1px solid #94a3b8;"></div>'
-                '<div aria-hidden="true" style="position:absolute; left:0; top:210mm; width:5mm; border-top:1px solid #cbd5e1;"></div>'
-            )
-
-        def _render_header_html(right_lines: List[str]) -> str:
-            border_css = f"2px solid {_esc(c_primary)}" if layout["header_style"] == "bar" else "1px solid #cbd5e1"
-            logo_block = _render_logo_html()
-            right_html = "".join(f"<div>{ln}</div>" for ln in right_lines)
-            return f"""
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: {border_css}; padding-bottom: 18px; margin-bottom: 24px;">
-                  <div>
-                    {logo_block}
-                    <h1 style="margin: 0; font-size: 22px; font-weight: 800; color: {_esc(c_primary)}; letter-spacing: -0.02em;">{_esc(c_name)}</h1>
-                    <div style="font-size: 11px; color: #64748b; font-weight: 500; margin-top: 3px;">{_esc(c_slogan)}</div>
-                  </div>
-                  <div style="text-align: right; font-size: 11px; color: #475569; line-height: 1.5;">
-                    {right_html}
-                  </div>
-                </div>"""
-
-        def _render_footer_html(hgb_style: bool = False) -> str:
-            cols = layout["footer_columns"]
-            grid_cols = "1fr 1fr" if cols == 2 else "1fr 1fr 1fr"
-            col1 = (
-                f"""<div>
-                  <div style="font-weight: 700; color: #334155;">Geschäftsführung:</div>
-                  <div>{_esc(c_directors)}</div>
-                  <div style="margin-top: 2px;">Registergericht: {_esc(c_court)}</div>
-                  <div>Reg.-Nr.: {_esc(c_hrb)}</div>
-                </div>"""
-                if hgb_style
-                else f"""<div>
-                  <div style="font-weight: 700; color: #334155;">{_esc(c_name)}</div>
-                  <div>{_esc(c_street)}, {_esc(c_zip)} {_esc(c_city)}</div>
-                  <div>Geschäftsführung: {_esc(c_directors)}</div>
-                  <div>{_esc(c_court)}, {_esc(c_hrb)}</div>
-                </div>"""
-            )
-            col2 = f"""<div>
-                  <div style="font-weight: 700; color: #334155;">Steuer-Identifikation:</div>
-                  <div>USt-IdNr.: {_esc(c_vatid)}</div>
-                  <div>Steuernummer: {_esc(c_taxnum)}</div>
-                  <div>E-Mail: {_esc(c_email)}</div>
-                </div>"""
-            col3 = (
-                f"""<div>
-                  <div style="font-weight: 700; color: #334155;">Bankverbindung:</div>
-                  <div>{_esc(c_bankname)}</div>
-                  <div>IBAN: <strong>{_esc(c_iban)}</strong></div>
-                  <div>BIC: <strong>{_esc(c_bic)}</strong></div>
-                </div>"""
-                if layout["show_bank_footer"] and cols == 3
-                else ""
-            )
-            if cols == 2 or not layout["show_bank_footer"]:
-                grid_cols = "1fr 1fr"
-            return f"""
-              <div style="border-top: 1px solid #e2e8f0; padding-top: 14px; margin-top: 30px; display: grid; grid-template-columns: {grid_cols}; gap: 15px; font-size: 9.5px; color: #64748b; line-height: 1.4;">
-                {col1}{col2}{col3}
-              </div>"""
-
-        def _render_items_table_html(header_col_label: str = "Bezeichnung / Leistung") -> str:
-            rows = "".join([
-                f"""
-                <tr style="border-bottom: 1px solid #f1f5f9;">
-                  <td style="padding: 10px 8px; font-size: 12px; color: #64748b;">{_esc(item.get('pos', ''))}</td>
-                  <td style="padding: 10px 8px; font-size: 12px; font-weight: 600; color: #0f172a;">{_esc(item.get('desc', ''))}</td>
-                  <td style="padding: 10px 8px; font-size: 12px; text-align: center; color: #334155;">{_esc(item.get('qty', 1))} {_esc(item.get('unit', 'Stk'))}</td>
-                  <td style="padding: 10px 8px; font-size: 12px; text-align: right; color: #334155;">{float(item.get('price') or 0.0):,.2f} €</td>
-                  <td style="padding: 10px 8px; font-size: 12px; text-align: right; font-weight: 700; color: #0f172a;">{_line_net(item):,.2f} €</td>
-                </tr>"""
-                for item in items
-            ])
-            return f"""
-                <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px;">
-                  <thead>
-                    <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1; font-size: 11px; text-transform: uppercase; color: #475569; letter-spacing: 0.03em;">
-                      <th style="padding: 10px 8px; text-align: left; width: 40px;">Pos</th>
-                      <th style="padding: 10px 8px; text-align: left;">{header_col_label}</th>
-                      <th style="padding: 10px 8px; text-align: center; width: 100px;">Menge</th>
-                      <th style="padding: 10px 8px; text-align: right; width: 110px;">Einzelpreis</th>
-                      <th style="padding: 10px 8px; text-align: right; width: 110px;">Gesamt</th>
-                    </tr>
-                  </thead>
-                  <tbody>{rows}</tbody>
-                </table>"""
-
-        epc_qr_payload = ""
-        girocode_html = ""
-        clean_iban = re.sub(r"\s+", "", str(c_iban or ""))
-        if norm_type in ("invoice", "dunning") and layout["show_girocode"] and len(clean_iban) >= 15 and gross_total > 0:
-            try:
-                from backend.qr_girocode import build_epc_qr_payload, render_qr_svg
-                epc_qr_payload = build_epc_qr_payload(
-                    recipient_name=c_name,
-                    iban=clean_iban,
-                    amount_eur=gross_total,
-                    currency=str(custom.get("currency") or "EUR"),
-                    bic=c_bic,
-                    reference=html.unescape(doc_number),
-                )
-                qr_svg = render_qr_svg(epc_qr_payload, size_px=88, title=f"GiroCode {html.unescape(doc_number)}")
-                girocode_html = (
-                    '<div style="display:flex; flex-direction:column; align-items:center; shrink:0; padding:8px; border:1px solid #cbd5e1; border-radius:6px; background:#ffffff;">'
-                    f'{qr_svg}'
-                    '<span style="font-size:8.5px; font-weight:700; color:#475569; margin-top:4px; letter-spacing:0.04em;">GIROCODE EPC-QR</span>'
-                    '</div>'
-                )
-            except Exception:
-                epc_qr_payload = ""
-                girocode_html = ""
-
-        page_wrap_open = f'<div style="position: relative; font-family: {_esc(c_font)}; color: #1e293b; max-width: 800px; margin: 0 auto; background: #ffffff; padding: {pad_px}px; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); min-height: 1050px; display: flex; flex-direction: column; justify-content: space-between;">{_render_fold_marks_html()}'
-        subject = _subst(raw_subject)
-        body_text = _subst(raw_body_text)
-        intro_html = f'<div style="font-size: 12.5px; color: #334155; line-height: 1.6; margin-bottom: 18px; white-space: pre-line;">{_subst(layout["intro_text"])}</div>' if layout["intro_text"].strip() else ""
-        outro_html = f'<div style="font-size: 12px; color: #334155; line-height: 1.6; margin-top: 14px; white-space: pre-line;">{_subst(layout["outro_text"])}</div>' if layout["outro_text"].strip() else ""
-
-        rendered_html = ""
-        doc_title_label = "BELEG"
-        meta_pairs: List[Tuple[str, str]] = []
-
-        if norm_type == "letterhead":
-            doc_title_label = "DIN 5008 Geschäftsbrief"
-            rendered_html = f"""
-            {page_wrap_open}
-              <div>
-                {_render_header_html([_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"Tel: {_esc(c_phone)} | {_esc(c_email)}", f'<span style="color:{_esc(c_primary)}; font-weight:600;">{_esc(c_web)}</span>'])}
-                <div style="margin-bottom: 35px;">
-                  <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 8px; letter-spacing: 0.02em;">
-                    {_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}
-                  </div>
-                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a; font-weight: 500;">
-                    <div>{recipient_name}</div>
-                    <div>{recipient_contact}</div>
-                    <div>{recipient_street}</div>
-                    <div>{recipient_city}</div>
-                  </div>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 24px; border-top: 1px solid #f1f5f9; padding-top: 10px;">
-                  <div>Ihre Nachricht vom: {_esc(custom.get('ref_date', '-'))}</div>
-                  <div>Unser Zeichen: {doc_number}</div>
-                  <div style="font-weight: 600; color: #0f172a;">{_esc(c_city)}, den {_esc(today_de)}</div>
-                </div>
-                <div style="margin-bottom: 20px;">
-                  <h2 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">{subject}</h2>
-                  {intro_html}
-                  <div style="font-size: 13px; line-height: 1.7; color: #334155; white-space: pre-line;">{body_text}</div>
-                  {outro_html}
-                </div>
-                <div style="margin-top: 35px; font-size: 13px; color: #334155;">
-                  <div>Mit freundlichen Grüßen,</div>
-                  <div style="font-weight: 700; color: {_esc(c_primary)}; margin-top: 24px;">{_esc(c_name)}</div>
-                  <div style="font-size: 11px; color: #64748b;">{_esc(c_directors)}</div>
-                </div>
-              </div>
-              {_render_footer_html(hgb_style=True)}
-            </div>"""
-            meta_pairs = [("Datum:", today_de), ("Zeichen:", html.unescape(doc_number))]
-
-        elif norm_type == "invoice":
-            doc_title_label = "RECHNUNG"
-            tax_row_html = _tax_rows_html(
-                tax_buckets,
-                '<div style="font-size: 10px; color: #64748b; font-style: italic; margin-top: 4px;">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerstatus).</div>',
-            )
-            table_html = _render_items_table_html("Bezeichnung / Leistung")
-            rendered_html = f"""
-            {page_wrap_open}
-              <div>
-                {_render_header_html([_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"USt-IdNr.: <strong>{_esc(c_vatid)}</strong>", f"Steuernummer: <strong>{_esc(c_taxnum)}</strong>"])}
-                <div style="display: flex; justify-content: space-between; margin-bottom: 26px;">
-                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a;">
-                    <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 6px;">{_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}</div>
-                    <div style="font-weight: 700;">{recipient_name}</div>
-                    <div>{recipient_contact}</div>
-                    <div>{recipient_street}</div>
-                    <div>{recipient_city}</div>
-                  </div>
-                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px; min-width: 220px; font-size: 11.5px; line-height: 1.6;">
-                    <div style="font-weight: 800; color: {_esc(c_primary)}; font-size: 13px; margin-bottom: 4px;">RECHNUNG</div>
-                    <div>Rechnungs-Nr.: <strong>{doc_number}</strong></div>
-                    <div>Rechnungsdatum: <strong>{_esc(today_de)}</strong></div>
-                    <div>Leistungsdatum: <strong>{_esc(custom.get('supply_date') or today_de)}</strong></div>
-                    <div>Zahlungsziel: <strong>{_esc(due_date_de)}</strong></div>
-                  </div>
-                </div>
-                {intro_html}
-                {table_html}
-                <div style="display: flex; justify-content: flex-end; margin-bottom: 24px;">
-                  <div style="width: 280px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px;">
-                    <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; color: #475569;">
-                      <span>Nettobetrag:</span>
-                      <span style="font-weight: 600;">{net_total:,.2f} €</span>
-                    </div>
-                    {tax_row_html}
-                    <div style="display: flex; justify-content: space-between; padding: 8px 0 0 0; margin-top: 6px; border-top: 2px solid {_esc(c_primary)}; font-size: 14px; font-weight: 800; color: #0f172a;">
-                      <span>Gesamtbetrag:</span>
-                      <span style="color: {_esc(c_primary)};">{gross_total:,.2f} €</span>
-                    </div>
-                  </div>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom: 20px;">
-                  <div style="flex:1; font-size: 12px; color: #334155; line-height: 1.6; background: #eff6ff; border-left: 4px solid {_esc(c_primary)}; padding: 12px 16px; border-radius: 0 4px 4px 0;">
-                    Bitte überweisen Sie den Rechnungsbetrag von <strong>{gross_total:,.2f} €</strong> bis zum <strong>{_esc(due_date_de)}</strong> auf das unten genannte Geschäftskonto unter Angabe der Rechnungsnummer <strong>{doc_number}</strong>.
-                  </div>
-                  {girocode_html}
-                </div>
-                {outro_html}
-              </div>
-              {_render_footer_html()}
-            </div>"""
-            meta_pairs = [("Rechnungs-Nr.:", html.unescape(doc_number)), ("Rechnungsdatum:", today_de), ("Fällig bis:", str(due_date_de))]
-
-        elif norm_type == "offer":
-            doc_title_label = "ANGEBOT"
-            valid_until_de = _esc(custom.get("valid_until_de", (datetime.now() + timedelta(days=30)).strftime("%d.%m.%Y")))
-            tax_row_html = _tax_rows_html(
-                tax_buckets,
-                '<div style="font-size: 10px; color: #64748b; font-style: italic; margin-top: 4px;">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</div>',
-            )
-            default_intro = intro_html or '<div style="font-size: 12.5px; color: #334155; line-height: 1.6; margin-bottom: 20px;">Sehr geehrte Damen und Herren,<br>vielen Dank für Ihr Interesse und die freundlichen Vorgespräche. Gerne unterbreiten wir Ihnen auf Basis Ihrer Anforderungen folgendes freibleibendes Angebot:</div>'
-            rendered_html = f"""
-            {page_wrap_open}
-              <div>
-                {_render_header_html([_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"USt-IdNr.: <strong>{_esc(c_vatid)}</strong>", f"Steuernummer: <strong>{_esc(c_taxnum)}</strong>"])}
-                <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
-                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a;">
-                    <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 6px;">{_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}</div>
-                    <div style="font-weight: 700;">{recipient_name}</div>
-                    <div>{recipient_contact}</div>
-                    <div>{recipient_street}</div>
-                    <div>{recipient_city}</div>
-                  </div>
-                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px; min-width: 220px; font-size: 11.5px; line-height: 1.6;">
-                    <div style="font-weight: 800; color: {_esc(c_primary)}; font-size: 13px; margin-bottom: 4px;">ANGEBOT</div>
-                    <div>Angebots-Nr.: <strong>{doc_number}</strong></div>
-                    <div>Angebotsdatum: <strong>{_esc(today_de)}</strong></div>
-                    <div>Gültig bis: <strong>{valid_until_de}</strong></div>
-                    <div>Kunden-Nr.: <strong>{_esc(custom.get('debtor_no', '10001'))}</strong></div>
-                  </div>
-                </div>
-                {default_intro}
-                {_render_items_table_html("Bezeichnung / Leistungsumfang")}
-                <div style="display: flex; justify-content: flex-end; margin-bottom: 24px;">
-                  <div style="width: 280px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px;">
-                    <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; color: #475569;">
-                      <span>Nettobetrag:</span>
-                      <span style="font-weight: 600;">{net_total:,.2f} €</span>
-                    </div>
-                    {tax_row_html}
-                    <div style="display: flex; justify-content: space-between; padding: 8px 0 0 0; margin-top: 6px; border-top: 2px solid {_esc(c_primary)}; font-size: 14px; font-weight: 800; color: #0f172a;">
-                      <span>Gesamtangebot:</span>
-                      <span style="color: {_esc(c_primary)};">{gross_total:,.2f} €</span>
-                    </div>
-                  </div>
-                </div>
-                <div style="font-size: 11.5px; color: #334155; line-height: 1.6; background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 6px; margin-bottom: 20px;">
-                  <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">Konditionen &amp; Zahlungsbedingungen:</div>
-                  <div>• Zahlungsziel: 14 Tage netto nach Rechnungserhalt ohne Abzug.</div>
-                  <div>• Projektstart / Leistungsbereitstellung erfolgt unmittelbar nach Auftragsbestätigung.</div>
-                  <div>• Es gelten unsere Allgemeinen Geschäftsbedingungen (AGB).</div>
-                </div>
-                <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 14px; margin-bottom: 18px;">
-                  <div style="font-size: 11px; font-weight: 700; color: #0f172a; margin-bottom: 8px;">Auftragserteilung / Angebotsannahme:</div>
-                  <div style="font-size: 10.5px; color: #64748b; margin-bottom: 25px;">Hiermit nehmen wir das vorstehende Angebot mit der Angebots-Nr. <strong>{doc_number}</strong> verbindlich an.</div>
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; font-size: 11px;">
-                    <div style="border-top: 1px solid #94a3b8; padding-top: 4px; color: #64748b;">Ort, Datum</div>
-                    <div style="border-top: 1px solid #94a3b8; padding-top: 4px; color: #64748b;">Rechtsverbindliche Unterschrift Auftraggeber</div>
-                  </div>
-                </div>
-                {outro_html}
-              </div>
-              {_render_footer_html()}
-            </div>"""
-            meta_pairs = [("Angebots-Nr.:", html.unescape(doc_number)), ("Datum:", today_de), ("Gültig bis:", html.unescape(valid_until_de))]
-
-        elif norm_type == "order_confirmation":
-            doc_title_label = "AUFTRAGSBESTÄTIGUNG"
-            tax_row_html = _tax_rows_html(
-                tax_buckets,
-                '<div style="font-size: 10px; color: #64748b; font-style: italic; margin-top: 4px;">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</div>',
-            )
-            default_intro = intro_html or '<div style="font-size: 12.5px; color: #334155; line-height: 1.6; margin-bottom: 20px;">Sehr geehrte Damen und Herren,<br>vielen Dank für Ihren Auftrag. Wir bestätigen die Durchführung der nachfolgend aufgeführten Leistungen und Lieferungen zu den vereinbarten Konditionen:</div>'
-            rendered_html = f"""
-            {page_wrap_open}
-              <div>
-                {_render_header_html([_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"USt-IdNr.: <strong>{_esc(c_vatid)}</strong>", f"Steuernummer: <strong>{_esc(c_taxnum)}</strong>"])}
-                <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
-                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a;">
-                    <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 6px;">{_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}</div>
-                    <div style="font-weight: 700;">{recipient_name}</div>
-                    <div>{recipient_contact}</div>
-                    <div>{recipient_street}</div>
-                    <div>{recipient_city}</div>
-                  </div>
-                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px; min-width: 220px; font-size: 11.5px; line-height: 1.6;">
-                    <div style="font-weight: 800; color: {_esc(c_primary)}; font-size: 13px; margin-bottom: 4px;">AUFTRAGSBESTÄTIGUNG</div>
-                    <div>Auftrags-Nr.: <strong>{doc_number}</strong></div>
-                    <div>Auftragsdatum: <strong>{_esc(today_de)}</strong></div>
-                    <div>Ausführung: <strong>Nach Vereinbarung</strong></div>
-                    <div>Kunden-Nr.: <strong>{_esc(custom.get('debtor_no', '10001'))}</strong></div>
-                  </div>
-                </div>
-                {default_intro}
-                {_render_items_table_html("Bezeichnung / Leistungsumfang")}
-                <div style="display: flex; justify-content: flex-end; margin-bottom: 24px;">
-                  <div style="width: 280px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px;">
-                    <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; color: #475569;">
-                      <span>Nettobetrag:</span>
-                      <span style="font-weight: 600;">{net_total:,.2f} €</span>
-                    </div>
-                    {tax_row_html}
-                    <div style="display: flex; justify-content: space-between; padding: 8px 0 0 0; margin-top: 6px; border-top: 2px solid {_esc(c_primary)}; font-size: 14px; font-weight: 800; color: #0f172a;">
-                      <span>Auftragsvolumen:</span>
-                      <span style="color: {_esc(c_primary)};">{gross_total:,.2f} €</span>
-                    </div>
-                  </div>
-                </div>
-                <div style="font-size: 12px; color: #334155; line-height: 1.6; background: #f0fdf4; border-left: 4px solid #16a34a; padding: 12px 16px; border-radius: 0 4px 4px 0; margin-bottom: 20px;">
-                  Wir sichern Ihnen eine fachgerechte und termingetreue Ausführung zu. Bei Fragen zur Auftragsabwicklung steht Ihnen unser Projektteam jederzeit zur Verfügung.
-                </div>
-                {outro_html}
-              </div>
-              {_render_footer_html()}
-            </div>"""
-            meta_pairs = [("Auftrags-Nr.:", html.unescape(doc_number)), ("Datum:", today_de)]
-
-        elif norm_type == "dunning":
-            lvl = layout["dunning_level"]
-            level_titles = {
-                1: "ZAHLUNGSERINNERUNG (STUFE 1)",
-                2: "ZWEITE MAHNUNG (§ 286 / § 288 BGB)",
-                3: "LETZTE AUSSERGERICHTLICHE MAHNUNG (STUFE 3)",
-            }
-            doc_title_label = level_titles.get(lvl, level_titles[1])
-            accent_warn = "#d97706" if lvl == 1 else ("#ea580c" if lvl == 2 else "#dc2626")
-            default_dunning_intro = intro_html or (
-                f'<div style="font-size: 12.5px; color: #334155; line-height: 1.6; margin-bottom: 18px;">'
-                f'Sehr geehrte Damen und Herren,<br>bei der Prüfung unserer offenen Posten (OPOS) mussten wir feststellen, '
-                f'dass nachfolgende Forderung aus Beleg <strong>{doc_number}</strong> bislang noch nicht beglichen wurde:</div>'
-            )
-            rendered_html = f"""
-            {page_wrap_open}
-              <div>
-                {_render_header_html([_esc(c_street), f"{_esc(c_zip)} {_esc(c_city)}", f"USt-IdNr.: <strong>{_esc(c_vatid)}</strong>", f"E-Mail: {_esc(c_email)}"])}
-                <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
-                  <div style="font-size: 13px; line-height: 1.5; color: #0f172a;">
-                    <div style="font-size: 9px; text-decoration: underline; color: #94a3b8; margin-bottom: 6px;">{_esc(c_name)} • {_esc(c_street)} • {_esc(c_zip)} {_esc(c_city)}</div>
-                    <div style="font-weight: 700;">{recipient_name}</div>
-                    <div>{recipient_contact}</div>
-                    <div>{recipient_street}</div>
-                    <div>{recipient_city}</div>
-                  </div>
-                  <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 14px; min-width: 230px; font-size: 11.5px; line-height: 1.6;">
-                    <div style="font-weight: 800; color: {accent_warn}; font-size: 12.5px; margin-bottom: 4px;">{doc_title_label}</div>
-                    <div>Beleg / Referenz: <strong>{doc_number}</strong></div>
-                    <div>Mahn-Datum: <strong>{_esc(today_de)}</strong></div>
-                    <div>Neue Frist bis: <strong>{_esc(due_date_de)}</strong></div>
-                  </div>
-                </div>
-                {default_dunning_intro}
-                {_render_items_table_html("Offene Posten / Verzugspositionen")}
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom: 22px;">
-                  <div style="flex:1; font-size: 12px; color: #334155; line-height: 1.6; background: #fff7ed; border-left: 4px solid {accent_warn}; padding: 12px 16px; border-radius: 0 4px 4px 0;">
-                    Bitte überweisen Sie den offenen Gesamtbetrag von <strong>{gross_total:,.2f} €</strong> innerhalb von 7 Tagen bis spätestens <strong>{_esc(due_date_de)}</strong> unter Angabe von <strong>{doc_number}</strong>. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie diese Nachricht bitte als gegenstandslos.
-                  </div>
-                  {girocode_html}
-                </div>
-                {outro_html}
-              </div>
-              {_render_footer_html()}
-            </div>"""
-            meta_pairs = [("Mahnstufe:", str(lvl)), ("Referenz:", html.unescape(doc_number)), ("Frist bis:", str(due_date_de))]
-
-        elif norm_type == "nda":
-            doc_title_label = "VERTRAULICHKEITSVEREINBARUNG (NDA)"
-            rendered_html = f"""
-            {page_wrap_open}
-              <div>
-                <div style="text-align: center; border-bottom: 2px solid {_esc(c_primary)}; padding-bottom: 16px; margin-bottom: 30px;">
-                  <h1 style="margin: 0; font-size: 20px; font-weight: 800; color: {_esc(c_primary)}; text-transform: uppercase; letter-spacing: 0.05em;">Vertraulichkeitsvereinbarung (NDA)</h1>
-                  <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Non-Disclosure Agreement zur Wahrung von Geschäfts- und Betriebsgeheimnissen</div>
-                </div>
-                {intro_html}
-                <div style="font-size: 12.5px; line-height: 1.7; color: #334155; margin-bottom: 24px;">
-                  <p>Zwischen</p>
-                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 12px;">
-                    <strong>{_esc(c_name)}</strong>, {_esc(c_street)}, {_esc(c_zip)} {_esc(c_city)}, gesetzlich vertreten durch die Geschäftsführung (nachfolgend <em>Partei 1</em>)
-                  </div>
-                  <p>und</p>
-                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 20px;">
-                    <strong>{recipient_name}</strong>, {recipient_street}, {recipient_city}, vertreten durch {recipient_contact} (nachfolgend <em>Partei 2</em>)
-                  </div>
-                  <h3 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 6px 0;">§ 1 Gegenstand &amp; Definition Vertraulicher Informationen</h3>
-                  <p>Die Parteien beabsichtigen Gespräche über eine strategische Kooperation und Softwareentwicklung im Bereich künstlicher Intelligenz. Vertrauliche Informationen im Sinne dieser Vereinbarung umfassen alle technischen Daten, Quellcodes, Schnittstellendesigns, Geschäftsmodelle und Prozessabläufe.</p>
-                  <h3 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 6px 0;">§ 2 Geheimhaltungspflichten &amp; Datensicherheit</h3>
-                  <p>Die empfangende Partei verpflichtet sich, sämtliche überlassenen Informationen streng vertraulich zu behandeln, sie vor unbefugtem Zugriff Dritter durch dem Stand der Technik entsprechende Sicherheitsmaßnahmen zu schützen und ausschließlich zum vertraglich vereinbarten Zweck zu nutzen.</p>
-                  <h3 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 6px 0;">§ 3 Laufzeit &amp; Rückgabepflicht</h3>
-                  <p>Diese Vereinbarung tritt mit Unterzeichnung in Kraft. Die Geheimhaltungspflicht besteht für einen Zeitraum von 5 Jahren über die Beendigung der Gespräche hinaus fort. Auf schriftliche Anforderung sind sämtliche Unterlagen und Datenträger vollständig zu vernichten oder herauszugeben.</p>
-                </div>
-                {outro_html}
-                <div style="margin-top: 50px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; font-size: 12px;">
-                  <div>
-                    <div style="color: #64748b; margin-bottom: 40px;">{_esc(c_city)}, den {_esc(today_de)}</div>
-                    <div style="border-top: 1px solid #0f172a; padding-top: 8px;">
-                      <div style="font-weight: 700; color: #0f172a;">{_esc(c_name)}</div>
-                      <div style="color: #64748b; font-size: 10px;">(Unterschrift / Geschäftsführung)</div>
-                    </div>
-                  </div>
-                  <div>
-                    <div style="color: #64748b; margin-bottom: 40px;">Ort, Datum: _____________________</div>
-                    <div style="border-top: 1px solid #0f172a; padding-top: 8px;">
-                      <div style="font-weight: 700; color: #0f172a;">{recipient_name}</div>
-                      <div style="color: #64748b; font-size: 10px;">(Unterschrift / Bevollmächtigter)</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div style="border-top: 1px solid #e2e8f0; padding-top: 10px; margin-top: 30px; text-align: center; font-size: 9.5px; color: #94a3b8;">
-                {_esc(c_name)} • {_esc(c_court)} {_esc(c_hrb)} • USt-IdNr.: {_esc(c_vatid)} • Vertraulichkeitsstufe: DSGVO / Geschäftsgeheimnisgesetz
-              </div>
-            </div>"""
-            meta_pairs = [("Datum:", today_de), ("Typ:", "NDA / Vertraulichkeit")]
-
-        else:
-            rendered_html = f"<div style='font-family: sans-serif; padding: 20px;'>Unbekannter Vorlagentyp: {_esc(template_type)}</div>"
+        rendered_html, doc_title_label, meta_pairs = _render_template_html(state)
+        state.doc_title_label = doc_title_label
+        state.meta_pairs = meta_pairs
 
         compliance = self.validate_ustg_compliance(
             company=company,
             template_type=norm_type,
-            custom={**custom, "issue_date": custom.get("issue_date") or today_de},
-            net_total=net_total,
-            gross_total=gross_total,
-            items=items,
+            custom={**custom, "issue_date": custom.get("issue_date") or state.today_de},
+            net_total=state.net_total,
+            gross_total=state.gross_total,
+            items=state.items,
         )
 
-        pdf_items = [
-            {
-                "pos": item.get("pos", idx + 1),
-                "desc": item.get("desc", ""),
-                "qty": item.get("qty", 1),
-                "unit": item.get("unit", "Stk"),
-                "price": float(item.get("price") or 0.0),
-                "line_net": _line_net(item),
-            }
-            for idx, item in enumerate(items)
-        ]
-
-        if insufficient_banner and page_wrap_open in rendered_html:
+        if state.insufficient_banner and state.page_wrap_open in rendered_html:
             rendered_html = rendered_html.replace(
-                page_wrap_open, page_wrap_open + insufficient_banner, 1
+                state.page_wrap_open, state.page_wrap_open + state.insufficient_banner, 1
             )
 
         return {
             "template_type": template_type,
             "normalized_type": norm_type,
             "company_id": company.get("id"),
-            "company_name": c_name,
+            "company_name": state.c_name,
             "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "status": "ok" if data_sufficient else "degraded",
             "data_sufficient": data_sufficient,
             "error_code": "" if data_sufficient else "INSUFFICIENT_CORPORATE_DATA",
-            "layout": layout,
+            "layout": state.layout,
             "compliance": compliance,
-            "placeholders": sorted(list(placeholder_map.keys()) + ["invoice.items_table"]),
+            "placeholders": sorted(list(state.placeholder_map.keys()) + ["invoice.items_table"]),
             "html": rendered_html,
-            "pdf_meta": {
-                "doc_title": doc_title_label,
-                "doc_number": html.unescape(doc_number),
-                "company_name": c_name,
-                "company_address": f"{c_street} | {c_zip} {c_city}".strip(" |"),
-                "company_tax": f"USt-IdNr.: {c_vatid} | Steuernr.: {c_taxnum} | {c_court} {c_hrb}",
-                "company_bank": f"{c_bankname} | IBAN: {c_iban} | BIC: {c_bic}",
-                "recipient_lines": [
-                    html.unescape(recipient_name),
-                    html.unescape(recipient_contact),
-                    html.unescape(recipient_street),
-                    html.unescape(recipient_city),
-                ],
-                "meta_pairs": meta_pairs,
-                "subject": html.unescape(subject) if norm_type == "letterhead" else "",
-                "intro_text": (
-                    html.unescape(_subst(layout["intro_text"] or (raw_body_text if norm_type == "letterhead" else "")))
-                ),
-                "outro_text": html.unescape(_subst(layout["outro_text"])),
-                "items": pdf_items,
-                "net_total": net_total,
-                "tax_amount": tax_amount,
-                "gross_total": gross_total,
-                "currency": str(custom.get("currency") or "EUR"),
-                "epc_qr_payload": epc_qr_payload,
-            },
+            "pdf_meta": _build_pdf_meta(state, meta_pairs, state.epc_qr_payload),
         }
+
 
 
 # Singleton instance

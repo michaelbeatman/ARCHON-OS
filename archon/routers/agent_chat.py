@@ -15,6 +15,7 @@ from fastapi import Depends as _ArchonDepends
 from pydantic import BaseModel
 
 import core_dispatcher
+from archon.core.profile_sources import load_first_json
 from archon.core.runtime import MEMORY_DIR, WORKSPACE_DIR, add_ticker
 from archon.routers._profile_lock import ensure_unlocked
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
@@ -177,8 +178,9 @@ def load_profiles_list() -> List[Dict]:
     """Profile-Liste mit mtime-basierter Invalidierung (Audit D08).
 
     Vorher wurde die ~1 MB große agent_profiles.json bei jeder Chat-Anfrage
-    neu geparst. Die Signatur aus Pfad/mtime/size erkennt Änderungen ohne
-    Neustart, bleibt aber bei unveränderter Datei ein Cache-Hit.
+    neu geparst. Die gemeinsame Datei-Cache-Schicht (profile_sources) erkennt
+    Änderungen über Pfad/mtime_ns/size ohne Neustart und bleibt bei
+    unveränderter Datei ein Cache-Hit.
     """
     from archon.core.provider_registry import get_provider
     app_main = get_provider("app_main")
@@ -191,7 +193,7 @@ def load_profiles_list() -> List[Dict]:
     from archon.core.profiles_ssot import get_agent_profiles_ssot_path
 
     primary_ssot = get_agent_profiles_ssot_path(app_root=_app_root, memory_dir=MEMORY_DIR)
-    for path in list(dict.fromkeys([
+    candidates = list(dict.fromkeys([
         primary_ssot,
         os.path.join(MEMORY_DIR, "agent_profiles.json"),
         os.path.join(_app_root, "agent_profiles.json"),
@@ -199,27 +201,20 @@ def load_profiles_list() -> List[Dict]:
         "/app/agent_profiles.json",
         "/app/data/agent_profiles.json",
         os.path.join(WORKSPACE_DIR, "agent_profiles.json"),
-    ])):
-        if os.path.exists(path):
-            try:
-                stat = os.stat(path)
-                signature = (path, stat.st_mtime_ns, stat.st_size)
-                if _PROFILES_LIST_CACHE["sig"] == signature:
-                    return _PROFILES_LIST_CACHE["data"]
-                with open(path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                if isinstance(data, list):
-                    result = data
-                elif isinstance(data, dict) and "profiles" in data:
-                    result = data["profiles"]
-                else:
-                    result = []
-                _PROFILES_LIST_CACHE["sig"] = signature
-                _PROFILES_LIST_CACHE["data"] = result
-                return result
-            except Exception as _exc:
-                logger.debug("[agent_chat] Ignorierte Ausnahme (Z.158): %s", _exc)
-    return []
+    ]))
+
+    def _on_error(_cand: str, _exc: Exception) -> None:
+        logger.debug("[agent_chat] Ignorierte Ausnahme (Z.158): %s", _exc)
+
+    data = load_first_json(candidates, on_error=_on_error)
+    if isinstance(data, list):
+        result: List[Dict] = data
+    elif isinstance(data, dict) and "profiles" in data:
+        result = data["profiles"]
+    else:
+        result = []
+    _PROFILES_LIST_CACHE["data"] = result
+    return result
 
 
 @router.post("/api/v1/agent/chat")

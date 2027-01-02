@@ -213,3 +213,96 @@ def test_aufraeumen_nur_nach_gepruefter_sicherung(
     with pytest.raises(_Ende):
         asyncio.run(getattr(bl._db_maintenance_loop, "__wrapped__")())
     assert ablauf == erwartet
+
+
+def test_start_laedt_loop_module_ausserhalb_des_event_loops(monkeypatch: pytest.MonkeyPatch) -> None:
+    import threading
+
+    import archon.services.background_loops as bl
+
+    gestartet: List[str] = []
+    geladen_in: List[int] = []
+
+    def _laden() -> None:
+        assert gestartet == [], "Loops duerfen erst nach dem Vorladen starten"
+        geladen_in.append(threading.get_ident())
+
+    def _spawn(coro: Any, **_kw: Any) -> None:
+        coro.close()
+        gestartet.append("task")
+
+    monkeypatch.setattr(bl, "_LOOPS_STARTED", False)
+    monkeypatch.setattr(bl, "_preload_loop_modules", _laden)
+    monkeypatch.setattr(bl, "_resolve_deps", lambda: types.SimpleNamespace(get_service_token=lambda: "x"))
+    monkeypatch.setattr(bl, "_spawn_supervised_loop", lambda _f, name: gestartet.append(name))
+    monkeypatch.setattr(bl, "_spawn_background", _spawn)
+
+    asyncio.run(bl._start_gateway_idle_loop())
+    assert geladen_in and geladen_in[0] != threading.get_ident()
+    assert "db_maintenance_6h" in gestartet
+
+
+def test_vorladen_uebersteht_ein_defektes_modul(monkeypatch: pytest.MonkeyPatch) -> None:
+    import archon.services.background_loops as bl
+
+    monkeypatch.setattr(bl, "_LOOP_MODULES", ("gibt.es.nicht", "json"))
+    bl._preload_loop_modules()
+
+
+def test_blockierter_event_loop_nennt_die_stelle(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import backend.loop_liveness as ll
+
+    monkeypatch.setattr(ll, "STALL_LOG_S", 0.1)
+
+    async def _lauf() -> None:
+        mon = ll.LoopLivenessMonitor(interval_s=0.05)
+        mon.start()
+        await asyncio.sleep(0.15)
+        time.sleep(0.5)  # Absicht: blockiert den Event-Loop
+        await asyncio.sleep(0.1)
+        await mon.stop()
+
+    with caplog.at_level("WARNING", logger="archon.loop_liveness"):
+        asyncio.run(_lauf())
+    meldungen = [r.getMessage() for r in caplog.records if "Event-Loop steht" in r.getMessage()]
+    assert len(meldungen) == 1
+    assert "time.sleep(0.5)" in meldungen[0]
+
+
+def test_warten_auf_loop_sperre_haelt_den_event_loop_nicht_an(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import backend.process_lock as pl
+
+    monkeypatch.setattr(pl, "_LOCK_DIR", str(tmp_path))
+
+    async def _still(_name: str) -> None:
+        return None
+
+    monkeypatch.setattr(pl, "_escalate_loop_lock_failure", _still)
+    gelaufen: List[int] = []
+
+    @pl.exclusive_loop("probe")
+    async def _arbeit() -> None:
+        gelaufen.append(1)
+
+    async def _lauf() -> float:
+        ticks = [time.monotonic()]
+        aufgabe = asyncio.create_task(_arbeit())
+        while not aufgabe.done():
+            await asyncio.sleep(0.01)
+            ticks.append(time.monotonic())
+        return max(b - a for a, b in zip(ticks, ticks[1:]))
+
+    sperre = pl.try_acquire_loop_lock("probe")
+    assert sperre is not None
+    assert asyncio.run(_lauf()) < 0.2
+    assert gelaufen == []
+    sperre.release()
+    asyncio.run(_lauf())
+    assert gelaufen == [1]
+    frei = pl.try_acquire_loop_lock("probe")
+    assert frei is not None, "Sperre muss nach dem Lauf frei sein"
+    frei.release()

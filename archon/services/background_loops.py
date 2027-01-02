@@ -12,6 +12,7 @@ Reine Extraktion nach dem S3-Muster (Call-Time-Dependency-Injection ueber
 from __future__ import annotations
 
 import asyncio
+import importlib
 import logging
 import os
 import threading
@@ -601,6 +602,34 @@ async def _fleet_self_healing_loop() -> None:
         await asyncio.sleep(120)
 
 
+_LOOP_MODULES = (
+    "backend.metrics_collector",
+    "archon.core.delegation",
+    "backend.inbox_watcher",
+    "backend.internet_watchdog",
+    "backend.radar_autoscan",
+    "backend.workflow_scheduler",
+    "backend.auth_service",
+    "backend.trace_retention",
+    "backend.db_backup_manager",
+    "backend.db_optimizer",
+)
+
+
+def _preload_loop_modules() -> None:
+    """Laedt die Module der Hintergrund-Loops ausserhalb des Event-Loops.
+
+    Manche oeffnen beim Laden ihre Datenbank und legen Indizes an. Bei einer
+    grossen Datenbank stand der Event-Loop dadurch beim Start sekundenlang.
+    """
+    for name in _LOOP_MODULES:
+        try:
+            importlib.import_module(name)
+        except Exception as exc:
+            # Der jeweilige Loop meldet den Fehler beim eigenen Import.
+            logger.warning("[Startup] Modul %s nicht vorab ladbar: %s", name, exc)
+
+
 async def _start_gateway_idle_loop() -> None:
     """Alle Hintergrund-Loops genau einmal starten."""
     global _LOOPS_STARTED
@@ -608,6 +637,7 @@ async def _start_gateway_idle_loop() -> None:
         logger.warning("[Startup] Hintergrund-Loops laufen bereits — kein zweiter Start.")
         return
     _LOOPS_STARTED = True
+    await asyncio.to_thread(_preload_loop_modules)
     deps = _resolve_deps()
     _spawn_supervised_loop(lambda: deps.gateway_idle_stop_loop(), "gateway_idle_stop")
     _spawn_supervised_loop(_email_imap_background_loop, "email_imap_background")

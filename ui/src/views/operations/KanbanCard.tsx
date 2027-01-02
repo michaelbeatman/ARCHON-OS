@@ -81,7 +81,7 @@ export function KanbanCard({
   const subtasksDone = Number(task.subtask_done_count ?? 0);
   const stalled = column === "in_progress" ? stalledMinutes(task) : null;
 
-  // Wartet die Karte auf den Menschen, führt sie in dasselbe Werkzeug wie „Human Interaction“.
+  // Wartet die Karte auf den Menschen, führt sie in dasselbe Werkzeug wie „Freigaben“.
   const { items, open } = useForYou();
   const forYou = items?.find((entry) => entry.id === task.id);
   const openTask = () => (forYou ? open(forYou) : onOpen());

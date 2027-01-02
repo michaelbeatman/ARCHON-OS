@@ -1,0 +1,159 @@
+"""Grosse Tabellen und die Bibliothek duerfen im Alltag nicht komplett gelesen werden."""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import sqlite3
+import time
+from pathlib import Path
+from typing import Any, List
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def bib(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+    vault = tmp_path / "vault"
+    ordner = vault / "02_Wissensbibliothek" / "Garten"
+    ordner.mkdir(parents=True)
+    for name, text in (("a", "Kräutertee aus Salbei"), ("b", "Kompost und Regenwurm")):
+        (ordner / f"{name}.md").write_text(f"# {name}\n" + f"{text} im Garten. " * 15, encoding="utf-8")
+    monkeypatch.setenv("ARCHON_DATA_DIR", str(tmp_path / "data"))
+    spec = importlib.util.spec_from_file_location(
+        "library_rag_test", ROOT / "plugins/arcx/ceo-cadre-governance/library_rag.py"
+    )
+    assert spec and spec.loader
+    mod: Any = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "_resolve_vault_root", lambda: str(vault))
+    monkeypatch.setattr(mod, "_embed_query_openrouter", lambda _q: None)
+    mod.ordner = ordner
+    return mod
+
+
+def _treffer(bib: Any, wort: str) -> List[str]:
+    with sqlite3.connect(bib._resolve_db_path()) as conn:
+        conn.execute("INSERT INTO library_fts(library_fts, rank) VALUES('integrity-check', 1)")
+        rows = conn.execute(
+            "SELECT DISTINCT c.rel_path FROM library_fts f JOIN library_chunks c ON c.chunk_id = f.rowid "
+            "WHERE library_fts MATCH ? ORDER BY 1", (wort,),
+        ).fetchall()
+    return [os.path.basename(r[0]) for r in rows]
+
+
+def _aendern(pfad: Path, text: str) -> None:
+    pfad.write_text("# neu\n" + f"{text} im Garten. " * 15, encoding="utf-8")
+    os.utime(pfad, (time.time() + 60, time.time() + 60))
+
+
+@pytest.mark.parametrize("grenze", [500, 0])  # einzeln nachgefuehrt / kompletter Neuaufbau
+def test_index_folgt_aenderungen(bib: Any, monkeypatch: pytest.MonkeyPatch, grenze: int) -> None:
+    monkeypatch.setattr(bib, "_FTS_REBUILD_FILES", grenze)
+    assert bib.sync_library_fts(force=True)["indexed"] == 2
+    assert _treffer(bib, "salbei") == ["a.md"]
+    with sqlite3.connect(bib._resolve_db_path()) as conn:
+        conn.execute("INSERT INTO chunk_vectors SELECT chunk_id, 'm', 1, 1.0, x'00' FROM library_chunks")
+        vorher = conn.execute("SELECT COUNT(*) FROM chunk_vectors").fetchone()[0]
+
+    _aendern(bib.ordner / "a.md", "Lavendel")
+    (bib.ordner / "b.md").unlink()
+    _aendern(bib.ordner / "c.md", "Thymian")
+    ergebnis = bib.sync_library_fts(force=True)
+
+    assert (ergebnis["indexed"], ergebnis["removed"]) == (2, 1)
+    assert _treffer(bib, "salbei") == [] and _treffer(bib, "regenwurm") == []
+    assert _treffer(bib, "lavendel") == ["a.md"] and _treffer(bib, "thymian") == ["c.md"]
+    assert vorher > 0 and ergebnis["total_vectors"] == 0  # alte Vektoren gehoeren zu altem Text
+
+
+def test_wenige_aenderungen_bauen_nicht_alles_neu(bib: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    bib.sync_library_fts(force=True)
+    _aendern(bib.ordner / "a.md", "Lavendel")
+    befehle: List[str] = []
+    original = bib._connect
+
+    def connect() -> sqlite3.Connection:
+        conn = original()
+        conn.set_trace_callback(befehle.append)
+        return conn
+
+    monkeypatch.setattr(bib, "_connect", connect)
+    bib.sync_library_fts(force=True)
+    assert any("'delete'" in b for b in befehle)
+    assert not any("'rebuild'" in b for b in befehle)
+
+
+def test_fehlender_vault_loescht_den_index_nicht(bib: Any) -> None:
+    bib.sync_library_fts(force=True)
+    bib.ordner.rename(bib.ordner.parents[1] / "ausgehaengt")
+    assert bib.sync_library_fts(force=True) == {"error": "vault_empty"}
+    assert _treffer(bib, "salbei") == ["a.md"]
+
+
+def test_suche_wartet_nicht_auf_den_abgleich(bib: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    import threading
+
+    bib.sync_library_fts(force=True)
+    monkeypatch.setattr(os.path, "getsize", lambda _p: 10**6)
+    monkeypatch.setattr(bib, "_LAST_SYNC_TS", time.monotonic() - bib._SYNC_TTL_S - 1)
+    gestartet, weiter = threading.Event(), threading.Event()
+
+    def langsam(force: bool = False) -> None:
+        gestartet.set()
+        weiter.wait(5)
+
+    monkeypatch.setattr(bib, "sync_library_fts", langsam)
+    ergebnis = bib.search_library_hybrid("Salbei Kräutertee")
+    assert gestartet.wait(5)
+    weiter.set()
+    assert [os.path.basename(h["path"]) for h in ergebnis["hits"]] == ["a.md"]
+    assert ergebnis["total_chunks"] > 0
+
+
+def _plan(conn: sqlite3.Connection, sql: str) -> str:
+    return " ".join(str(r[3]) for r in conn.execute("EXPLAIN QUERY PLAN " + sql))
+
+
+def test_haeufige_abfragen_nutzen_indizes(bib: Any, tmp_path: Path) -> None:
+    from backend.event_ledger import EventLedger
+    from backend.otel_tracer import OpenTelemetryTracer
+
+    otel = str(tmp_path / "otel.db")
+    OpenTelemetryTracer(db_path=otel)
+    ledger = str(tmp_path / "ledger.db")
+    EventLedger(ledger)
+    bib._connect().close()
+    for db, sql, index in (
+        (otel, "SELECT * FROM otel_traces ORDER BY start_time DESC LIMIT 25", "idx_otel_traces_start"),
+        (otel, "SELECT name FROM otel_traces WHERE LOWER(COALESCE(agent_id,'')) = LOWER('x') "
+               "ORDER BY start_time DESC LIMIT 5", "idx_otel_traces_agent"),
+        (otel, "SELECT COUNT(*) FROM otel_spans WHERE LOWER(COALESCE(span_type, '')) IN ('llm', 'agent')",
+         "idx_otel_spans_type"),
+        (ledger, "SELECT MAX(last_event_id) FROM ledger_anchors", "idx_ledger_anchors_last"),
+        (bib._resolve_db_path(), "SELECT COUNT(*) FROM chunk_vectors", "idx_vectors_dim"),
+    ):
+        with sqlite3.connect(db) as conn:
+            assert index in _plan(conn, sql), sql
+
+
+def test_alte_kanban_tabellen_werden_trotz_neuer_indizes_migriert(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from backend import operations_api
+
+    db = str(tmp_path / "kanban_alt.db")
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE task_comments (id INTEGER PRIMARY KEY, task_id TEXT, body TEXT)")
+        conn.execute("CREATE TABLE task_links (parent_id TEXT, child_id TEXT)")
+    monkeypatch.setattr(operations_api, "_get_active_kanban_db_path", lambda _c=None: db)
+    conn = operations_api._get_kanban_connection()
+    try:
+        assert "kind" in {r[1] for r in conn.execute("PRAGMA table_info(task_links)")}
+        plan = _plan(conn, "SELECT COUNT(*) FROM task_comments WHERE task_id = 'x'")
+        assert "idx_task_comments_task" in plan
+        assert "idx_task_links_child" in _plan(conn, "SELECT parent_id FROM task_links WHERE child_id = 'x'")
+    finally:
+        conn.close()

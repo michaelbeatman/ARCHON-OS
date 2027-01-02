@@ -125,6 +125,17 @@ class OpenTelemetryTracer:
             self._migrate_spans_pk(conn)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_trace_task ON otel_traces(task_id);")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_spans_trace ON otel_spans(trace_id, parent_span_id);")
+            # Ablaufliste, Agenten-Verlauf und Kennzahlen (alle 15 s) lasen sonst
+            # jedes Mal die ganze Tabelle. Ausdruecke wie in den Abfragen.
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_traces_start ON otel_traces(start_time);")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_otel_traces_agent "
+                "ON otel_traces(LOWER(COALESCE(agent_id,'')), start_time);"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_otel_spans_type "
+                "ON otel_spans(LOWER(COALESCE(span_type,'')));"
+            )
             conn.commit()
 
     @staticmethod
@@ -720,6 +731,7 @@ class OpenTelemetryTracer:
                     otlp_url = otlp_ep if otlp_ep.rstrip("/").endswith("/v1/traces") else f"{otlp_ep.rstrip('/')}/v1/traces"
                     # Core-Hardening P0-3: Kein externer Telemetrie-Abfluss bei aktivem Zero-Egress
                     from urllib.parse import urlparse as _up
+
                     from backend.privacy_router import get_privacy_config as _gpc
                     _otlp_host = (_up(otlp_url).hostname or "").strip().lower()
                     if bool(_gpc().get("zero_egress_strict")) and _otlp_host not in ("127.0.0.1", "localhost", "::1", "host.docker.internal"):
@@ -780,6 +792,7 @@ class OpenTelemetryTracer:
                     batch[0]["body"]["metadata"]["traceparent"] = hop["traceparent"]
                     lf_url = f"{lf_host.rstrip('/')}/api/public/ingestion"
                     from urllib.parse import urlparse as _up_lf
+
                     from backend.privacy_router import get_privacy_config as _gpc_lf
                     _lf_hostname = (_up_lf(lf_url).hostname or "").strip().lower()
                     if bool(_gpc_lf().get("zero_egress_strict")) and _lf_hostname not in ("127.0.0.1", "localhost", "::1", "host.docker.internal"):

@@ -556,6 +556,11 @@ class EventLedger:
                         external_ref TEXT NOT NULL
                     )
                 """)
+                # Jeder Pruefeintrag fragt nach dem letzten verankerten Block.
+                conn.execute(
+                    f"CREATE INDEX IF NOT EXISTS idx_ledger_anchors_last "
+                    f"ON {_ANCHORS_TABLE}(last_event_id)"
+                )
                 conn.execute(f"""
                     CREATE TABLE IF NOT EXISTS {_FAILURES_TABLE} (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,

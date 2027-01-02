@@ -96,7 +96,7 @@ function useBus(refreshToken: number) {
         payload = { type: raw.slice(0, 120) };
       }
       setConnected(true);
-      if (payload.type === "connected") return;
+      if (payload.type === "connected" || payload.type === "data_changed") return;
       seq.current += 1;
       const entry = fromRecord(payload, `live-${seq.current}`, "live");
       setLive((prev) => [entry, ...prev].slice(0, MAX_LIVE_EVENTS));

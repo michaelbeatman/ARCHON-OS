@@ -22,6 +22,7 @@ import {
   TASKS_API,
   type ColumnId,
 } from "@/views/operations/shared";
+import { useLiveReload } from "@/lib/live";
 import { readWipLimits } from "@/views/operations/format";
 import { describeError, type KanbanError } from "@/views/operations/errors";
 import { useKanbanActions } from "@/views/operations/useKanbanActions";
@@ -215,23 +216,17 @@ export function useKanban(): KanbanController {
 
   useEffect(() => {
     void reload();
-    const iv = window.setInterval(() => {
-      if (!document.hidden) void reload({ silent: true });
-    }, 15000);
     const onRefresh = () => void reload({ silent: true });
     const onSync = () => void reload();
-    const onFocus = () => void reload({ silent: true });
     window.addEventListener("archon:kanban-refresh", onRefresh);
-    window.addEventListener("focus", onFocus);
-    // Der Sync-Knopf im Kopf ist das einzige Aktualisieren.
+    // Der Sync-Knopf im Kopf lädt auch Profile und Archiv neu.
     window.addEventListener("archon:sync", onSync);
     return () => {
-      window.clearInterval(iv);
       window.removeEventListener("archon:kanban-refresh", onRefresh);
-      window.removeEventListener("focus", onFocus);
       window.removeEventListener("archon:sync", onSync);
     };
   }, [reload]);
+  useLiveReload(() => reload({ silent: true }), ["kanban"]);
 
   // Gantt/Graph erst beim Umschalten laden (der Board-Pfad bleibt schlank).
   useEffect(() => {

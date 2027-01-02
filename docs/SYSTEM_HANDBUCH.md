@@ -1771,7 +1771,7 @@ Es gibt bewusst kein Werkzeug, das Freigaben erteilt, Schlüssel oder Benutzer v
 | `archon__list_workflow_templates`, `archon__list_workflow_runs`, `archon__get_workflow_run` | Vorlagen und Läufe | `read_only` | nein |
 | `archon__list_topics` | Themenvorschläge | `read_only` | nein |
 | `archon__list_task_outputs`, `archon__get_task_output` | Textdateien aus dem Projektordner einer Aufgabe, lange Dateien in Teilen | `read_only` | nein |
-| `archon__run_program` | Claude Code, OpenCode oder Codex an einer Ordnerkopie arbeiten lassen | `agent_execute` | im Lauf, vor dem Programmstart |
+| `archon__run_program` | Claude Code, OpenCode oder Codex an einer Ordnerkopie arbeiten lassen | `agent_execute` | im Lauf, vor dem Programmstart. Steht dann in `archon__list_my_approvals` |
 | `archon__get_program_changes` | Änderungen eines solchen Laufs, übernommen wird nur in Archon | `read_only` | nein |
 | `archon__list_my_approvals`, `archon__get_job` | Eigene Anträge, Ergebnis langer Aufrufe | `read_only` | nein |
 | `archon__create_task` | Aufgabe anlegen, ohne sie zu starten | `kanban_rw` | nein |

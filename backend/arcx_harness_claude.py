@@ -24,6 +24,8 @@ from backend.arcx_harness import (
 )
 
 _PLAN_LOGINS = ("claude.ai", "oauth_token")
+# So meldet Claude Code eine Anmeldung, die nur noch der Mensch erneuern kann.
+_LOGIN_LOST_RE = re.compile(r"OAuth (session|token)[^.]{0,40}(expired|revoked)|run /login|not logged in", re.IGNORECASE)
 _MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\[\]-]{0,79}")
 
 
@@ -32,6 +34,35 @@ def config_dir() -> Path:
     from backend.db_paths import APP_DATA_DIR
 
     return Path(os.environ.get("CLAUDE_CONFIG_DIR", "").strip() or Path(APP_DATA_DIR) / "claude-code")
+
+
+def _login_stamp() -> str:
+    """Aenderungszeit der Anmeldung. Der Inhalt wird nicht gelesen."""
+    try:
+        return str((config_dir() / ".credentials.json").stat().st_mtime_ns)
+    except OSError:
+        return ""
+
+
+def _lost_login_file() -> Path:
+    return config_dir() / "archon-anmeldung-abgelaufen"
+
+
+def _login_known_lost() -> bool:
+    """``claude auth status`` meldet auch eine abgelaufene Anmeldung als gueltig. Gilt bis zur neuen Anmeldung."""
+    try:
+        noted = _lost_login_file().read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return bool(noted) and noted == _login_stamp()
+
+
+def _login_error(state: str) -> HarnessError:
+    return HarnessError(
+        "HARNESS_NOT_LOGGED_IN",
+        f"{state} Einmal im Terminal ausführen: docker exec -it ARCHON-OS claude auth login "
+        f"(ohne Docker: claude auth login mit CLAUDE_CONFIG_DIR={config_dir()}).",
+    )
 
 
 def _environment(home: str) -> Dict[str, str]:
@@ -75,13 +106,17 @@ class ClaudeCodeDriver(HarnessDriver):
             except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
                 raise HarnessError("HARNESS_FAILED", f"Die Anmeldung von Claude Code war nicht lesbar: {exc}") from exc
         if not isinstance(status, dict) or not status.get("loggedIn"):
-            raise HarnessError(
-                "HARNESS_NOT_LOGGED_IN",
-                "Claude Code ist nicht angemeldet. Einmal im Terminal ausführen: "
-                "docker exec -it ARCHON-OS claude auth login "
-                f"(ohne Docker: claude auth login mit CLAUDE_CONFIG_DIR={config_dir()}).",
-            )
+            raise _login_error("Claude Code ist nicht angemeldet.")
+        if _login_known_lost():
+            raise _login_error("Die Anmeldung von Claude Code ist abgelaufen.")
         return status.get("authMethod") in _PLAN_LOGINS
+
+    def explain_failure(self, detail: str) -> None:
+        if not _LOGIN_LOST_RE.search(detail):
+            return
+        if stamp := _login_stamp():
+            _lost_login_file().write_text(stamp, encoding="utf-8")
+        raise _login_error("Die Anmeldung von Claude Code ist abgelaufen.")
 
     def read_line(self, line: str, usage: HarnessUsage) -> None:
         try:

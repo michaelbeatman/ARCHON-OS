@@ -7,7 +7,7 @@ Sichert vor und nach der Cluster-Extraktion (archon/core/dispatcher_frameworks.p
    — ohne Split-Brain und ohne Mutation von DEFAULT_CATEGORIZED_FRAMEWORKS.
 3. Monkeypatch auf core_dispatcher.get_framework_info wirkt weiterhin in
    build_final_system_prompt().
-4. AST-Vertrag fuer backend/workflow_dag_runner.py (import core_dispatcher vor
+4. AST-Vertrag fuer backend/dag_execution.py (import core_dispatcher vor
    core_dispatcher.dispatch_to_omniroute_or_container) inkl. echter Negativprobe.
 """
 from __future__ import annotations
@@ -117,9 +117,9 @@ def test_d5_monkeypatch_on_get_framework_info_still_reaches_build_final_system_p
 
 def test_d5_workflow_dag_runner_keeps_import_core_dispatcher_before_dispatch():
     """AST-Vertrag fuer INVARIANTS §3: import core_dispatcher vor Dispatch-Aufruf (+ Negativprobe)."""
-    dag_src = (REPO_ROOT / "backend" / "workflow_dag_runner.py").read_text(encoding="utf-8")
+    dag_src = (REPO_ROOT / "backend" / "dag_execution.py").read_text(encoding="utf-8")
     assert _has_import_before_dispatch_call(dag_src), (
-        "backend/workflow_dag_runner.py muss `import core_dispatcher` vor "
+        "backend/dag_execution.py muss `import core_dispatcher` vor "
         "`core_dispatcher.dispatch_to_omniroute_or_container` behalten."
     )
     # Echte Negativprobe gegen den AST-Pruefer selbst: ohne Import muss er False liefern

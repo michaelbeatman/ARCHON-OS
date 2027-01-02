@@ -15,8 +15,6 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -214,30 +212,103 @@ def test_check_geo_citations_aged_and_missing(tmp_path):
 # 5. SOURCE ASSERTIONS (MIGRATIONS / COLUMNS / ENDPOINTS)
 # ---------------------------------------------------------------------------
 
-def test_batch_d_source_declarations_present():
-    cm_src = (REPO_ROOT / "backend" / "content_machine.py").read_text(encoding="utf-8")
-    for token in (
-        "dossier_path TEXT DEFAULT ''",
-        "author TEXT DEFAULT ''",
-        "reviewer TEXT DEFAULT ''",
-        "publisher TEXT DEFAULT ''",
-        "citation_check_json TEXT DEFAULT '{}'",
-        "CREATE TABLE IF NOT EXISTS content_asset_approvals",
-        "def approval_history(",
-        "def check_geo_citations(",
-        "def _skill_rules_for_channel(",
-        '"n_li_human_review"',
-    ):
-        assert token in cm_src, token
+def test_batch_d_source_declarations_present(tmp_path, monkeypatch):
+    import asyncio
 
-    rev_src = (REPO_ROOT / "research_engine_v2.py").read_text(encoding="utf-8")
-    assert "def save_dossier_for_result(" in rev_src
-    assert "base.build_and_save_dossier(" in rev_src
+    import research_engine_v2 as rev2
+    from archon.routers import content_machine as cm_router
+    from backend import content_machine as cm
+    from backend.dag_execution import _execute_research_dag_node
 
-    dag_src = (REPO_ROOT / "backend" / "workflow_dag_runner.py").read_text(encoding="utf-8")
-    assert "save_dossier_for_result(result, query)" in dag_src
-    assert '"dossier_path": dossier_path' in dag_src
+    # Schema + Funktionen der Content-Maschine sind real vorhanden.
+    db = str(tmp_path / "content.db")
+    cm.init_content_machine_db(db)
+    with sqlite3.connect(db) as conn:
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(content_assets)").fetchall()}
+        tables = {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+    assert {"dossier_path", "author", "reviewer", "publisher", "citation_check_json"} <= cols
+    assert "content_asset_approvals" in tables
+    assert callable(cm.approval_history)
+    assert callable(cm.check_geo_citations)
+    assert callable(cm._skill_rules_for_channel)
 
-    router_src = (REPO_ROOT / "archon" / "routers" / "content_machine.py").read_text(encoding="utf-8")
-    assert '"/api/v2/content-machine/assets/{asset_id}/approvals"' in router_src
-    assert '"/api/v2/content-machine/geo/citation-check"' in router_src
+    asset = cm.create_asset(
+        {"channel": "linkedin", "title": "Batch D", "body": "Inhalt"}, db_path=db
+    )
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "INSERT INTO content_asset_approvals "
+            "(id, asset_id, decision_id, action, actor, role, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("apr-bd-1", asset["id"], "dec-bd-1", "approved", "tester", "reviewer",
+             "2027-01-01T00:00:00+00:00"),
+        )
+        conn.commit()
+    history = cm.approval_history(asset["id"], db_path=db)
+    assert len(history) == 1
+    assert history[0]["action"] == "approved"
+
+    geo_report = cm.check_geo_citations(hours=48, db_path=db)
+    assert geo_report["assets_checked"] == 0
+
+    dag = cm.build_content_repurposing_dag(
+        {"id": "camp-batchd", "title": "Batch D", "channels": ["linkedin"]}
+    )
+    assert any(node.get("id") == "n_li_human_review" for node in dag["nodes"])
+    assert isinstance(cm._skill_rules_for_channel("linkedin"), str)
+
+    # Research-Dossier: save_dossier_for_result nutzt den Base-Writer.
+    captured: dict = {}
+
+    def fake_writer(**kwargs):
+        captured.update(kwargs)
+        return {"local_path": str(tmp_path / "dossier.md"), "obsidian_path": ""}
+
+    monkeypatch.setattr(rev2.base, "build_and_save_dossier", fake_writer)
+    monkeypatch.setattr(
+        rev2.base, "validate_ai_output", lambda *a, **k: {"score": 9, "recommendation": "TRUST"}
+    )
+    result = {
+        "status": "success",
+        "synthesis": "Synthese",
+        "sources": [{"title": "Quelle", "domain": "x.test", "url": "https://x.test/a"}],
+        "triangulation_verdict": "HOCH",
+        "triangulation_score": 9,
+        "blocked_snippets": 0,
+    }
+    path = rev2.save_dossier_for_result(result, "Testfrage", workspace_dir=str(tmp_path))
+    assert path.endswith("dossier.md")
+    assert captured["query"] == "Testfrage"
+    assert "DAG-Research-Knoten" in captured["extra_meta"]
+
+    # Research-DAG-Knoten propagiert den Dossier-Pfad in Ergebnis und Content.
+    fake_res = {
+        "status": "success",
+        "synthesis": "Faktenbasierte Synthese",
+        "sources": [{"title": "Quelle A", "url": "https://example.org/a", "domain": "example.org"}],
+        "triangulation_verdict": "HOCH",
+        "triangulation_score": 9,
+    }
+    saved: list[tuple] = []
+
+    def fake_save(res, query):
+        saved.append((res, query))
+        return "/tmp/dossier-batchd.md"
+
+    monkeypatch.setattr(rev2, "run_research_mission_v2", lambda *a, **k: fake_res)
+    monkeypatch.setattr(rev2, "save_dossier_for_result", fake_save)
+    node_res = asyncio.run(_execute_research_dag_node(
+        {"id": "n_research", "type": "research", "query": "Testthema"}, {}
+    ))
+    assert node_res["status"] == "success"
+    assert node_res["dossier_path"] == "/tmp/dossier-batchd.md"
+    assert "/tmp/dossier-batchd.md" in node_res["content"]
+    assert saved and saved[0][1] == "Testthema"
+
+    # Batch-D-Routen sind im Router registriert.
+    paths = {getattr(route, "path", "") for route in cm_router.router.routes}
+    assert "/api/v2/content-machine/assets/{asset_id}/approvals" in paths
+    assert "/api/v2/content-machine/geo/citation-check" in paths

@@ -8,7 +8,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from quelltext import bereich_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -73,12 +72,104 @@ def test_p1_scheduler_runs_publish_sweep():
     assert "_run_content_publish_sweep(cur_now)" in src
 
 
-def test_p1_resume_finalizes_hitl_assets():
-    src = (REPO_ROOT / "backend/workflow_dag_runner.py").read_text(encoding="utf-8")
-    assert "finalize_assets_for_workflow_run(run_id" in src
-    #Die Finalisierung darf nicht nur im decisions.py-Router haengen.
-    router = bereich_text("archon/routers/decisions.py")
-    assert "finalize_assets_for_workflow_run" in router
+def test_p1_resume_finalizes_hitl_assets(tmp_path, monkeypatch):
+    import asyncio
+    import uuid
+
+    from backend import content_machine as cm
+    from backend import trajectory_budget as tb
+    from backend.content_machine import finalize_assets_for_workflow_run as real_finalize
+    from backend.dag_resume import resume_workflow_run
+    from backend.dag_run import run_workflow_dag
+
+    monkeypatch.setattr(tb, "resolve_trajectory_db_path", lambda db_path=None: str(tmp_path / "traj.db"))
+    monkeypatch.setattr(tb, "_audit", lambda *a, **k: None)
+
+    content_db = str(tmp_path / "content.db")
+    cm.init_content_machine_db(content_db)
+    finalize_calls: list[tuple[str, bool]] = []
+
+    def _finalize_with_db(run_id, *, approved, db_path=None):
+        finalize_calls.append((run_id, approved))
+        return real_finalize(run_id, approved=approved, db_path=content_db)
+
+    monkeypatch.setattr(cm, "finalize_assets_for_workflow_run", _finalize_with_db)
+
+    async def _executor(node, upstream):
+        return {"status": "success", "content": "ok"}
+
+    def _make_asset(run_id: str) -> str:
+        campaign = cm.create_campaign({"title": f"Kampagne {run_id}"}, db_path=content_db)
+        asset = cm.create_asset(
+            {
+                "campaign_id": campaign["id"],
+                "channel": "linkedin",
+                "title": "Asset",
+                "body": "Text",
+                "status": "review",
+            },
+            db_path=content_db,
+        )
+        with sqlite3.connect(content_db) as conn:
+            conn.execute(
+                "INSERT INTO content_repurpose_runs "
+                "(id, campaign_id, workflow_run_id, status, node_summary_json, created_at, updated_at) "
+                "VALUES (?, ?, ?, 'running', '{}', ?, ?)",
+                (
+                    f"run-{uuid.uuid4().hex[:8]}",
+                    campaign["id"],
+                    run_id,
+                    "2027-01-01T00:00:00+00:00",
+                    "2027-01-01T00:00:00+00:00",
+                ),
+            )
+            conn.commit()
+        return str(asset["id"])
+
+    # Freigabe: Resume finalisiert die wartenden Assets auf 'scheduled'.
+    rid = f"p1-asset-{uuid.uuid4().hex[:8]}"
+    asset_id = _make_asset(rid)
+    dag = {
+        "id": "wf-content",
+        "root_ticket_id": rid,
+        "max_budget_eur": 1.0,
+        "nodes": [{"id": "g", "type": "gate"}],
+        "edges": [],
+    }
+    db = str(tmp_path / "dag.db")
+    first = asyncio.run(run_workflow_dag(dag, executor_fn=_executor, run_id=rid, db_path=db))
+    assert first["status"] == "paused", first
+    resumed = asyncio.run(resume_workflow_run(
+        rid, gate_approvals={"g": True}, executor_fn=_executor, db_path=db
+    ))
+    assert resumed["status"] == "completed", resumed
+    assert (rid, True) in finalize_calls
+    with sqlite3.connect(content_db) as conn:
+        status, scheduled_at = conn.execute(
+            "SELECT status, scheduled_at FROM content_assets WHERE id = ?", (asset_id,)
+        ).fetchone()
+    assert status == "scheduled"
+    assert scheduled_at
+
+    # Ohne echte Freigabe (leere Approvals) darf kein HITL-Bypass entstehen.
+    rid2 = f"p1-asset-empty-{uuid.uuid4().hex[:8]}"
+    asset2 = _make_asset(rid2)
+    db2 = str(tmp_path / "dag2.db")
+    first2 = asyncio.run(run_workflow_dag(
+        {**dag, "root_ticket_id": rid2}, executor_fn=_executor, run_id=rid2, db_path=db2
+    ))
+    assert first2["status"] == "paused", first2
+    finalize_calls.clear()
+    resumed2 = asyncio.run(resume_workflow_run(
+        rid2, gate_approvals={}, executor_fn=_executor, db_path=db2
+    ))
+    assert resumed2["status"] == "paused", resumed2
+    assert (rid2, False) in finalize_calls
+    with sqlite3.connect(content_db) as conn:
+        status2 = conn.execute(
+            "SELECT status FROM content_assets WHERE id = ?", (asset2,)
+        ).fetchone()[0]
+    assert status2 == "rejected"
 
 
 # ---------------------------------------------------------------- Auth-Default

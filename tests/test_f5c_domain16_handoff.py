@@ -7,8 +7,10 @@ Schreibrechte dieser Welle und wird mit Datei:Zeile übergeben.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -52,11 +54,76 @@ def test_handoff_pocketbase_boundary_injects_traceparent():
     assert "inject_headers(" in gdpr
 
 
-def test_handoff_dag_node_and_tool_spans_have_explicit_parent():
-    runner = _src("backend/workflow_dag_runner.py")
-    tool = _src("backend/tool_runtime.py")
-    assert "parent_span_id=" in runner[runner.index("async def _otel_span("):][:900]
-    assert "current_trace_id()" not in tool[tool.index("def _record_tool_span("):][:700]
+def test_handoff_dag_node_and_tool_spans_have_explicit_parent(tmp_path, monkeypatch):
+    import backend.otel_tracer as otel
+    import backend.tool_runtime as tr
+    from backend import trace_context as tc
+    from backend import trajectory_budget as tb
+    from backend.dag_run import run_workflow_dag
+
+    monkeypatch.setattr(tb, "resolve_trajectory_db_path", lambda db_path=None: str(tmp_path / "traj.db"))
+    monkeypatch.setattr(tb, "_audit", lambda *a, **k: None)
+
+    root_span_id = "b" * 16
+    node_spans: list[dict] = []
+
+    class _DagTracer:
+        def start_trace(self, name, run_id=None, agent_id=None):
+            return "a" * 32
+
+        def record_root_span(self, trace_id, span_id, name, attrs=None):
+            return root_span_id
+
+        def record_span(self, trace_id, name, span_type, **kwargs):
+            node_spans.append(
+                {"trace_id": trace_id, "name": name, "span_type": span_type, **kwargs}
+            )
+
+        def end_trace(self, trace_id, status):
+            return None
+
+    monkeypatch.setattr(otel, "tracer", _DagTracer())
+    rid = f"f5c-parent-{uuid.uuid4().hex[:8]}"
+
+    async def _executor(node, upstream):
+        return {"status": "success", "content": "ok"}
+
+    result = asyncio.run(run_workflow_dag(
+        {
+            "id": f"wf-{rid}",
+            "root_ticket_id": rid,
+            "max_budget_eur": 1.0,
+            "nodes": [{"id": "n1", "type": "agent"}],
+            "edges": [],
+        },
+        executor_fn=_executor,
+        run_id=rid,
+        db_path=str(tmp_path / "dag.db"),
+    ))
+    assert result["status"] == "completed"
+    node_span = next(s for s in node_spans if s["name"] == "dag.node.n1")
+    assert node_span["parent_span_id"] == root_span_id
+
+    # Tool-Span: expliziter Handoff (trace_id/span_id) schlaegt den aktiven
+    # Kontext; parent ist die uebergebene Span-ID, nie die Trace-ID.
+    _ctx_trace, ctx_span = tc.start_trace()
+    tool_spans: list[dict] = []
+
+    class _ToolTracer:
+        def record_span(self, **kwargs):
+            tool_spans.append(kwargs)
+
+    monkeypatch.setattr(otel, "tracer", _ToolTracer())
+    explicit_trace = "c" * 32
+    explicit_span = "d" * 16
+    tr._record_tool_span(
+        "pay", trace_id=explicit_trace, span_id=explicit_span, status="OK"
+    )
+    assert tool_spans, "Tool-Span wurde nicht geschrieben"
+    tool_span = tool_spans[-1]
+    assert tool_span["trace_id"] == explicit_trace
+    assert tool_span["parent_span_id"] == explicit_span
+    assert tool_span["parent_span_id"] != ctx_span
 
 
 def test_handoff_audit_append_event_forces_sampling():

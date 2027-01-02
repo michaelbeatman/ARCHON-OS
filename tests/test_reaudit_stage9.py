@@ -22,8 +22,10 @@ def test_d12_receipt_no_invented_financial_facts():
     import backend.receipt_ocr_engine as roe
 
     engine = roe.ReceiptOCREngine.__new__(roe.ReceiptOCREngine)
-    engine.extract_metadata_from_vision = lambda *a, **kw: (_ for _ in ()).throw(
-        RuntimeError("VISION_EXTRACTION_FAILED")
+    setattr(
+        engine,
+        "extract_metadata_from_vision",
+        lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("VISION_EXTRACTION_FAILED")),
     )
     result = engine.process_receipt(b"fake-image-bytes", filename="r.jpg")
     assert result["status"] == "needs_manual_review"
@@ -53,8 +55,64 @@ def test_d12_flightlog_trace_fallback():
     assert "current_trace_id" in block
 
 
-def test_d12_dag_cost_not_zero_on_error():
-    src = (ROOT / "backend" / "workflow_dag_runner.py").read_text(encoding="utf-8")
-    assert "_cost_usd = None" in src
-    assert '"cost_unverified": _cost_unverified' in src
-    assert "Kostenberechnung fehlgeschlagen" in src
+def test_d12_dag_cost_not_zero_on_error(monkeypatch, caplog):
+    import logging
+
+    import backend.llm_kernel as llm_kernel
+    from backend.dag_execution import _compute_node_cost
+    from backend.dag_node_results import _build_node_output
+
+    def _pricing_boom(*args, **kwargs):
+        raise RuntimeError("pricing down")
+
+    monkeypatch.setattr(llm_kernel, "estimate_model_cost_usd", _pricing_boom)
+    with caplog.at_level(logging.ERROR, logger="archon.workflow_dag"):
+        cost_usd, cost_unverified = _compute_node_cost(
+            res={"input_tokens": 10, "output_tokens": 5},
+            model="deepseek/deepseek-chat",
+            _esc_model="",
+            _repair_in=0,
+            _repair_out=0,
+            _esc_in=0,
+            _esc_out=0,
+            _repair_model_used="",
+        )
+    assert cost_usd is None
+    assert cost_unverified is True
+    assert "Kostenberechnung fehlgeschlagen" in caplog.text
+
+    out = _build_node_output(
+        node={"id": "n1"},
+        agent_id="a",
+        model="m",
+        res={"status": "success"},
+        content="ok",
+        is_error=False,
+        kanban_task_id=None,
+        _cost_usd=cost_usd,
+        _cost_unverified=cost_unverified,
+        quality_report=None,
+        revisions_used=0,
+        deliverable_path="",
+        tool_trace=[],
+        parsed_output=None,
+    )
+    assert out["cost_usd"] is None
+    assert out["cost_unverified"] is True
+
+    # Erfolgsfall bleibt eine echte, verifizierte Kostenberechnung.
+    monkeypatch.setattr(
+        llm_kernel, "estimate_model_cost_usd", lambda model, i, o: 0.012345
+    )
+    ok_cost, ok_unverified = _compute_node_cost(
+        res={"input_tokens": 10, "output_tokens": 5},
+        model="m",
+        _esc_model="",
+        _repair_in=0,
+        _repair_out=0,
+        _esc_in=0,
+        _esc_out=0,
+        _repair_model_used="",
+    )
+    assert ok_cost == 0.012345
+    assert ok_unverified is False

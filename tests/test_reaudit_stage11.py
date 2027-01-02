@@ -40,11 +40,59 @@ def test_d13_no_budget_minting():
     assert "kein Budget-Minting" in src
 
 
-def test_d13_max_hops_from_ticket_metadata():
-    src = (ROOT / "backend" / "workflow_dag_runner.py").read_text(encoding="utf-8")
-    assert 'dag_def.get("max_hops")' in src
-    assert "max_hops=(_max_hops_cfg or None)" in src
-    assert "min(50" in src
+def test_d13_max_hops_from_ticket_metadata(tmp_path, monkeypatch):
+    import asyncio
+    import uuid
+
+    import backend.trajectory_budget as tb
+    from backend.dag_run import run_workflow_dag
+    from backend.dag_run_state import _requested_max_hops
+
+    traj_db = str(tmp_path / "traj.db")
+    monkeypatch.setattr(tb, "resolve_trajectory_db_path", lambda db_path=None: traj_db)
+    monkeypatch.setattr(tb, "_audit", lambda *a, **k: None)
+
+    # max_hops / trajectory_max_hops aus den Ticket-Metadaten werden auf die
+    # SSOT geklemmt; ein zu hoher Wert wird nie durchgereicht.
+    assert _requested_max_hops({"max_hops": 2}) == 2
+    assert _requested_max_hops({"trajectory_max_hops": 2}) == 2
+    assert _requested_max_hops({"max_hops": 50}) == tb.MAX_DELEGATION_DEPTH
+    assert _requested_max_hops({}) == 0
+
+    async def _executor(node, upstream):
+        return {"status": "success", "content": "ok"}
+
+    rid = f"d13-hops-{uuid.uuid4().hex[:8]}"
+    dag = {
+        "id": "wf-hops",
+        "root_ticket_id": rid,
+        "max_budget_eur": 1.0,
+        "max_hops": 2,
+        "nodes": [{"id": "n1", "type": "agent"}],
+        "edges": [],
+    }
+    result = asyncio.run(run_workflow_dag(
+        dag, executor_fn=_executor, run_id=rid, db_path=str(tmp_path / "dag.db")
+    ))
+    assert result["status"] == "completed", result
+    row = tb.get_trajectory(result["trajectory_id"], db_path=traj_db)
+    assert row is not None
+    assert row["max_hops"] == 2
+    assert row["max_hops"] <= tb.MAX_DELEGATION_DEPTH
+
+    # Ein Wert oberhalb der SSOT ist ein harter Planfehler.
+    rid2 = f"d13-hops-bad-{uuid.uuid4().hex[:8]}"
+    bad = asyncio.run(run_workflow_dag(
+        {**dag, "root_ticket_id": rid2, "max_hops": 50},
+        executor_fn=_executor,
+        run_id=rid2,
+        db_path=str(tmp_path / "dag2.db"),
+    ))
+    assert bad["status"] == "failed"
+    assert any(
+        "max_hops" in error and "3" in error
+        for error in bad.get("validation_errors", [])
+    )
 
 
 def test_d13_replan_endpoint_wired():

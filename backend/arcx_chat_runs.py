@@ -137,7 +137,7 @@ def start(order: Dict[str, Any], agent_id: str) -> str:
     node = launch(order, agent_id)["nodes"][0]
     params = node["plugin_params"]
     return (
-        f"🧩 **{node['title']}** wartet auf deine Freigabe unter „Human Interaction“. Grenze: {params['max_cost_eur']} €, Ordner: `{params['workspace_dir']}`{' (wird dann neu angelegt)' if node['new_folder'] else ''}. "
+        f"🧩 **{node['title']}** wartet auf deine Freigabe unter „Freigaben“. Grenze: {params['max_cost_eur']} €, Ordner: `{params['workspace_dir']}`{' (wird dann neu angelegt)' if node['new_folder'] else ''}. "
         "Danach siehst du das Ergebnis unter Workflows › Läufe und kannst es dort übernehmen."
     )
 

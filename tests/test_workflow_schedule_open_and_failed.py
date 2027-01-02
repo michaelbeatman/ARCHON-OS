@@ -30,7 +30,12 @@ def test_open_run_counts_waiting_approval(tmp_path, monkeypatch, status, block_k
 def test_failed_start_is_reported_once_per_series(monkeypatch):
     sent: list[str] = []
     monkeypatch.setattr(runtime, "add_ticker", lambda *_a: None)
-    monkeypatch.setattr(telegram_notify, "send_telegram_message", lambda text, *_a, **_k: sent.append(text) or True)
+
+    def _send(text: str, *_a: object, **_k: object) -> bool:
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(telegram_notify, "send_telegram_message", _send)
     sched = {"id": "s1", "template_id": "tpl", "last_status": "triggered"}
 
     ws._report_failed_start(sched, RuntimeError("kaputt"), False)

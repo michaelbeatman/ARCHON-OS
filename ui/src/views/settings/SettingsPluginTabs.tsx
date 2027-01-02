@@ -22,7 +22,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, noPasswordManager } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, CheckRow, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
@@ -256,7 +256,7 @@ export function SettingsJevTab() {
                   <input
                     id="setting-jev-key"
                     type="password"
-                    autoComplete="off"
+                    autoComplete="new-password" {...noPasswordManager}
                     className={`${inputCls} min-w-0 flex-1`}
                     placeholder="sk-or-v1-... oder typesafe-key"
                     value={apiKey}

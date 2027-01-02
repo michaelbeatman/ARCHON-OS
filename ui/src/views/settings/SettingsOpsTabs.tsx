@@ -21,7 +21,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button, noPasswordManager } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -1032,7 +1032,7 @@ export function SettingsCredentialsTab() {
                           <td className="px-4 py-2 text-right whitespace-nowrap">
                             <input
                               type="password"
-                              autoComplete="new-password"
+                              autoComplete="new-password" {...noPasswordManager}
                               placeholder={t("settings.credentials.new_key_ph", "Neuer Key")}
                               aria-label={`${t("settings.credentials.new_key_ph", "Neuer Key")} ${p.provider}`}
                               className="w-32 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs"

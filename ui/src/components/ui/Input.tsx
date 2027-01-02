@@ -3,10 +3,31 @@ import { cn } from "@/lib/cn";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   leadingIcon?: React.ReactNode;
+  /** Nur für das eigene Anmeldekennwort: der Passwortmanager darf das neue Passwort speichern. */
+  savable?: boolean;
+}
+
+/** Hält Passwortmanager aus Feldern heraus, die keine Anmeldung sind (API-Keys, Tokens, Suche). */
+export const noPasswordManager = {
+  "data-1p-ignore": true,
+  "data-bwignore": true,
+  "data-lpignore": "true",
+  "data-form-type": "other",
+} as const;
+
+/* Chrome ignoriert autocomplete="off" bei Passwortfeldern und trägt dann die gespeicherten
+   Zugangsdaten ein, samt E-Mail ins nächste Textfeld davor. "new-password" verhindert das.
+   Nur `current-password` (echte Anmeldung) und `savable` bleiben für den Manager offen. */
+function managerProps({ type, autoComplete }: React.InputHTMLAttributes<HTMLInputElement>, savable?: boolean) {
+  if (savable || autoComplete === "current-password" || autoComplete === "username") return {};
+  if (type === "password") return { ...noPasswordManager, autoComplete: "new-password" };
+  if (type === "search") return { ...noPasswordManager, autoComplete: "off" };
+  return {};
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, leadingIcon, ...props }, ref) => {
+  ({ className, leadingIcon, savable, ...props }, ref) => {
+    const guard = managerProps(props, savable);
     if (!leadingIcon) {
       return (
         <input
@@ -17,6 +38,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className,
           )}
           {...props}
+          {...guard}
         />
       );
     }
@@ -34,6 +56,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className,
           )}
           {...props}
+          {...guard}
         />
       </div>
     );

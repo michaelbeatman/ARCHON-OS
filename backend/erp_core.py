@@ -419,6 +419,11 @@ class ERPCoreMixin:
                     FOREIGN KEY (item_id) REFERENCES erp_items(id) ON DELETE SET NULL
                 )
             """)
+            # WB-1: Belegpositionen werden je Dokument in Positionsreihenfolge gelesen.
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_document_lines_doc_pos "
+                "ON erp_document_lines(document_id, pos_no);"
+            )
 
             # 9. Banktransaktionen & OPOS-Zahlungsabgleich (M28: CAMT.053 / MT940 / Bank-CSV)
             conn.execute("""

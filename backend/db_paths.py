@@ -52,6 +52,12 @@ def register_consolidation_resolver(fn: Optional[Callable[[str], Optional[str]]]
 DB_BUSY_TIMEOUT_MS = 5000
 DB_BUSY_TIMEOUT_S = DB_BUSY_TIMEOUT_MS / 1000.0
 
+# WB-1: Memory-Mapped-I/O fuer WAL-Datenbanken (256 MB). mmap ist eine
+# verbindungsbezogene Einstellung wie synchronous und muss daher an JEDER
+# Verbindung gesetzt werden; bei Fehlern (z. B. eingeschraenktes Dateisystem)
+# bleibt SQLite beim normalen I/O, ohne den Aufbau der Verbindung zu kippen.
+DB_MMAP_SIZE_BYTES = 268435456
+
 # F0/D03-MED (DEFERRED): busy_timeout-Ratchet ist bewusst datiert.
 # 133 abweichende Setzer in 73 Dateien (Stichtag 28.11.2026) sind bis
 # 2026-12-31 geduldet; `audit_log.py` / `api_key_manager.py` sind bekannte
@@ -332,6 +338,10 @@ def get_db_connection(db_name_or_path: str, timeout: Optional[float] = None) -> 
             conn.execute("PRAGMA synchronous = NORMAL;")
         except sqlite3.Error as exc:
             logger.warning(f"[db_paths] synchronous-PRAGMA fuer {db_path} fehlgeschlagen: {exc}")
+        try:
+            conn.execute(f"PRAGMA mmap_size = {DB_MMAP_SIZE_BYTES};")
+        except sqlite3.Error as exc:
+            logger.warning(f"[db_paths] mmap_size-PRAGMA fuer {db_path} fehlgeschlagen: {exc}")
     return conn
 
 
@@ -424,8 +434,8 @@ def audit_busy_timeout_cli(argv: Optional[list[str]] = None) -> int:
     ]
     print(_json.dumps({
         "ssot_ms": DB_BUSY_TIMEOUT_MS,
-        "offenders": [{"file": p, "line": l, "value": v} for p, l, v in offenders],
-        "unexpected": [{"file": p, "line": l, "value": v} for p, l, v in unexpected],
+        "offenders": [{"file": p, "line": line_no, "value": v} for p, line_no, v in offenders],
+        "unexpected": [{"file": p, "line": line_no, "value": v} for p, line_no, v in unexpected],
     }, ensure_ascii=False))
     return 1 if unexpected else 0
 

@@ -609,6 +609,18 @@ CREATE TABLE workflow_node_states (
 )
 """
 
+# WB-1: Sekundaerindizes fuer mandantenscharfe Run-Listen und Node-Abfragen.
+_DAG_INDEX_NAMES: Tuple[str, ...] = (
+    "idx_workflow_runs_tenant_updated",
+    "idx_workflow_node_states_tenant_run",
+)
+_DAG_INDEX_DDL: Tuple[str, ...] = (
+    "CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_updated "
+    "ON workflow_runs(tenant_id, updated_at)",
+    "CREATE INDEX IF NOT EXISTS idx_workflow_node_states_tenant_run "
+    "ON workflow_node_states(tenant_id, run_id)",
+)
+
 # ALTER TABLE ADD COLUMN verlangt bei NOT NULL-Spalten einen DEFAULT. Die
 # finalen DDLs oben behalten die ursprünglichen NOT NULL-Garantien.
 _ADD_COLUMN_DEFS: Dict[str, Dict[str, str]] = {
@@ -743,6 +755,8 @@ def _migrate_dag_schema(conn: sqlite3.Connection, primary_tenant_id: str) -> Non
         now_info = conn.execute(f"PRAGMA table_info({table})").fetchall()
         if not _schema_has_tenant_pk(now_info, pk_cols):
             _rebuild_tenant_table(conn, table, ddl, columns)
+    for index_ddl in _DAG_INDEX_DDL:
+        conn.execute(index_ddl)
 
 
 def _ensure_dag_schema(conn: sqlite3.Connection, primary_tenant_provider: Callable[[], str]) -> None:
@@ -753,8 +767,16 @@ def _ensure_dag_schema(conn: sqlite3.Connection, primary_tenant_provider: Callab
     """
     runs = conn.execute("PRAGMA table_info(workflow_runs)").fetchall()
     nodes = conn.execute("PRAGMA table_info(workflow_node_states)").fetchall()
+    index_names = {
+        str(r[0])
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='index' AND name IN (?, ?)",
+            _DAG_INDEX_NAMES,
+        ).fetchall()
+    }
     if (runs and _schema_has_tenant_pk(runs, ("tenant_id", "run_id"))
-            and nodes and _schema_has_tenant_pk(nodes, ("tenant_id", "run_id", "node_id"))):
+            and nodes and _schema_has_tenant_pk(nodes, ("tenant_id", "run_id", "node_id"))
+            and index_names.issuperset(_DAG_INDEX_NAMES)):
         return
     with _DAG_SCHEMA_LOCK:
         conn.execute("BEGIN IMMEDIATE")

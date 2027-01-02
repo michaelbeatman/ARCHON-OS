@@ -374,6 +374,15 @@ class AuthService:
                 conn.execute("ALTER TABLE users ADD COLUMN telegram_chat_id TEXT DEFAULT ''")
             if "telegram_bot_token" not in user_cols:
                 conn.execute("ALTER TABLE users ADD COLUMN telegram_bot_token TEXT DEFAULT ''")
+            # WB-1: Session-Lookups je Benutzer und Ablaufbereinigung.
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_user_sessions_user "
+                "ON user_sessions(user_id)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_user_sessions_expires "
+                "ON user_sessions(expires_at)"
+            )
             conn.commit()
 
     def _seed_default_admin(self):

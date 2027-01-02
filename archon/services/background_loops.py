@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import inspect
 import logging
 import os
 import threading
@@ -478,6 +479,28 @@ def _run_restore_check() -> None:
         raise RuntimeError(f"nicht bestanden: {', '.join(failed)[:300]}")
 
 
+def _run_optimizer_with_maintenance_lock(optimize_fn: Callable[..., Any]) -> Any:
+    """Ruft den DB-Optimizer auf, waehrend der Loop ``db_maintenance`` haelt.
+
+    Der Dekorator ``@_exclusive_loop("db_maintenance")`` haelt den
+    prozessweiten Lock bereits. Ein zweiter Erwerb desselben Locks im
+    Optimizer scheiterte bisher an der eigenen EXCLUSIVE-Transaktion, sodass
+    VACUUM in jedem Wartungslauf still uebersprungen wurde. Test-Doubles ohne
+    ``lock_held``-Parameter bleiben weiterhin aufrufbar.
+    """
+    try:
+        params = inspect.signature(optimize_fn).parameters.values()
+    except (TypeError, ValueError):
+        return optimize_fn(lock_held=True)
+    accepts_kw = any(
+        p.kind is inspect.Parameter.VAR_KEYWORD or p.name == "lock_held"
+        for p in params
+    )
+    if accepts_kw:
+        return optimize_fn(lock_held=True)
+    return optimize_fn()
+
+
 @_exclusive_loop("db_maintenance")
 async def _db_maintenance_loop() -> None:
     """Periodische Wartung (Vorgabe: taeglich): sichern, Protokolle begrenzen, optimieren.
@@ -542,7 +565,9 @@ async def _db_maintenance_loop() -> None:
                         logger.error("[DBMaintenance] Protokoll-Begrenzung fehlgeschlagen: %s", e)
 
             try:
-                result = await asyncio.to_thread(optimize_all_databases)
+                result = await asyncio.to_thread(
+                    _run_optimizer_with_maintenance_lock, optimize_all_databases
+                )
                 if isinstance(result, dict) and result.get("status") == "error":
                     opt_error = str(result.get("error") or "Optimierung fehlgeschlagen")
             except Exception as e:

@@ -4,16 +4,14 @@ Autonomer SQLite Vacuum & Fragmentierungs-Optimizer (Pillar 4 / Storage Hygiene)
 Prüft Datenbanken, führt VACUUM und PRAGMA optimize durch und gibt ungenutzten
 Speicherplatz auf der Festplatte wieder frei.
 """
-import logging
-
-_archon_exc_logger = logging.getLogger("db_optimizer")
-
 import glob
+import logging
 import os
 import sqlite3
-import sys
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+
+_archon_exc_logger = logging.getLogger("db_optimizer")
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -42,24 +40,32 @@ DB_TARGETS = [
     _resolve_target("memory.db", "~/.hermes/memory.db"),
 ]
 
-def optimize_all_databases() -> Dict[str, Any]:
-    """WAL-Checkpoint, VACUUM und optimize unter cross-prozess Wartungslock."""
+def optimize_all_databases(lock_held: bool = False) -> Dict[str, Any]:
+    """WAL-Checkpoint, VACUUM und optimize unter cross-prozess Wartungslock.
+
+    ``lock_held=True`` ist nur fuer den Wartungsloop bestimmt, der den Lock
+    ``db_maintenance`` bereits ueber ``@_exclusive_loop`` haelt. Ein direkter
+    Aufruf (Default) erwirbt den Lock weiterhin selbst und bleibt damit gegen
+    parallele Prozesse geschuetzt.
+    """
     # D03/MED: Wartung darf nicht in laufende Writer hineingreifen. Ohne
     # cross-prozess Lock erzeugte VACUUM/SQLITE_BUSY still verlorene Arbeit.
-    try:
-        from backend.process_lock import try_acquire_loop_lock
-        lock = try_acquire_loop_lock("db_maintenance", timeout=1.0)
-    except Exception as exc:
-        return {
-            "status": "error", "error": f"Wartungslock nicht verfuegbar: {exc}",
-            "optimized_databases_count": 0, "total_freed_bytes": 0, "details": [],
-        }
-    if lock is None:
-        return {
-            "status": "skipped",
-            "error": "Wartungslock gehalten — Optimierung uebersprungen",
-            "optimized_databases_count": 0, "total_freed_bytes": 0, "details": [],
-        }
+    lock: Optional[Any] = None
+    if not lock_held:
+        try:
+            from backend.process_lock import try_acquire_loop_lock
+            lock = try_acquire_loop_lock("db_maintenance", timeout=1.0)
+        except Exception as exc:
+            return {
+                "status": "error", "error": f"Wartungslock nicht verfuegbar: {exc}",
+                "optimized_databases_count": 0, "total_freed_bytes": 0, "details": [],
+            }
+        if lock is None:
+            return {
+                "status": "skipped",
+                "error": "Wartungslock gehalten — Optimierung uebersprungen",
+                "optimized_databases_count": 0, "total_freed_bytes": 0, "details": [],
+            }
 
     results: List[Dict[str, Any]] = []
     total_freed_bytes = 0
@@ -139,7 +145,8 @@ def optimize_all_databases() -> Dict[str, Any]:
                             "[db_optimizer] Ignorierte Ausnahme beim Close: %s", _exc
                         )
     finally:
-        lock.release()
+        if lock is not None:
+            lock.release()
 
     error_count = sum(1 for r in results if r.get("status") == "error")
     return {

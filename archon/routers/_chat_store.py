@@ -221,6 +221,8 @@ _CHAT_SCHEMA_DDL: tuple[str, ...] = (
         compacted INTEGER DEFAULT 0
     )""",
     "CREATE INDEX IF NOT EXISTS idx_messages_session_id ON messages(session_id, id)",
+    "CREATE INDEX IF NOT EXISTS idx_sessions_last_activity ON sessions(last_activity_at DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_sessions_profile ON sessions(profile_name)",
 )
 
 

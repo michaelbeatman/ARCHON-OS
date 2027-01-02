@@ -21,6 +21,7 @@ import re
 import sqlite3
 import time
 import uuid
+from contextlib import closing
 from typing import Any, Dict, List, Optional
 
 from backend.db_paths import DB_BUSY_TIMEOUT_S
@@ -104,7 +105,7 @@ def _resolve_eval_db(db_path: Optional[str] = None) -> str:
 def init_eval_db(db_path: Optional[str] = None) -> None:
     p = _resolve_eval_db(db_path)
     os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True)
-    with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+    with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA busy_timeout=5000")
         conn.execute("""
@@ -174,7 +175,7 @@ def approve_gold_dataset(
     init_eval_db(db_path)
     p = _resolve_eval_db(db_path)
     approval_id = f"gda-{uuid.uuid4().hex[:12]}"
-    with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+    with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
         conn.execute(
             "INSERT INTO approved_gold_datasets (approval_id, dataset_hash, approved_by, created_at) "
             "VALUES (?, ?, ?, ?)",
@@ -194,7 +195,7 @@ def is_gold_dataset_approved(
     init_eval_db(db_path)
     p = _resolve_eval_db(db_path)
     try:
-        with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+        with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
             row = conn.execute(
                 "SELECT dataset_hash FROM approved_gold_datasets WHERE approval_id = ?",
                 (token,),
@@ -322,7 +323,7 @@ def _persist_eval_run(
     now: float,
 ) -> None:
     """D08/MED: SQLite-Schreibtransaktion aus dem Event-Loop auslagern."""
-    with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+    with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
         conn.execute(
             """
             INSERT INTO eval_runs (
@@ -567,7 +568,7 @@ async def run_evaluation(
 def list_eval_runs(target_id: Optional[str] = None, limit: int = 50, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
     init_eval_db(db_path)
     p = _resolve_eval_db(db_path)
-    with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+    with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
         conn.row_factory = sqlite3.Row
         if target_id:
             rows = conn.execute(
@@ -594,7 +595,7 @@ def list_eval_runs(target_id: Optional[str] = None, limit: int = 50, db_path: Op
 def get_eval_run(eval_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
     init_eval_db(db_path)
     p = _resolve_eval_db(db_path)
-    with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+    with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute("SELECT * FROM eval_runs WHERE id = ?", (eval_id,)).fetchone()
     if not row:
@@ -671,7 +672,7 @@ def build_fixture_from_trace(trace_id: str, db_path: Optional[str] = None) -> Op
         "created_at": time.time(),
     }
     p = _resolve_eval_db(db_path)
-    with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+    with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
         conn.execute(
             "INSERT OR REPLACE INTO replay_fixtures (fixture_id, trace_id, fixture_json, created_at) "
             "VALUES (?, ?, ?, ?)",
@@ -685,7 +686,7 @@ def build_fixture_from_trace(trace_id: str, db_path: Optional[str] = None) -> Op
 def get_replay_fixture(trace_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
     init_eval_db(db_path)
     p = _resolve_eval_db(db_path)
-    with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+    with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
         row = conn.execute(
             "SELECT fixture_json FROM replay_fixtures WHERE trace_id = ?", (trace_id,)
         ).fetchone()
@@ -738,7 +739,7 @@ def replay_and_evaluate(
     passed = passed_items == len(results)
     eval_id = f"replay-{uuid.uuid4().hex[:12]}"
     p = _resolve_eval_db(db_path)
-    with sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S) as conn:
+    with closing(sqlite3.connect(p, timeout=DB_BUSY_TIMEOUT_S)) as conn:
         conn.execute(
             "INSERT INTO eval_runs (id, target_type, target_id, overall_score, passed, anti_slop_score, "
             "schema_fidelity, total_cost_usd, avg_latency_ms, items_count, passed_items, results_json, created_at) "

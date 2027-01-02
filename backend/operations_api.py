@@ -509,6 +509,16 @@ def _get_kanban_connection(company_id: Optional[str] = None, maintenance: bool =
             # der Migration: aeltere Tabellen duerfen sie nicht aufhalten.
             conn.execute("CREATE INDEX IF NOT EXISTS idx_task_comments_task ON task_comments(task_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_task_links_child ON task_links(child_id)")
+            # WB-1: Sekundaerindizes fuer Board-/Detailabfragen. Der
+            # Zusammengesetzte Kommentar-Index braucht created_at; sehr alte
+            # task_comments-Tabellen ohne diese Spalte werden uebersprungen.
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_task_links_parent ON task_links(parent_id)")
+            tc_cols = {r[1] for r in conn.execute("PRAGMA table_info(task_comments)").fetchall()}
+            if "created_at" in tc_cols:
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_task_comments_task_created "
+                    "ON task_comments(task_id, created_at)"
+                )
             conn.commit()
         except Exception as exc:
             print(f"[OperationsAPI] WARNUNG (MEDIUM) _get_kanban_connection: Exception im Fehler-/Fallback-Pfad: {exc}", file=sys.stderr)

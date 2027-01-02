@@ -1691,6 +1691,7 @@ def launch_workflow_run(
     cron_schedule: Optional[str] = None,
     n8n_webhook_url: Optional[str] = None,
     execute: bool = True,
+    started_by: str = "",
 ) -> Dict[str, Any]:
     """Materialisiert ein Template nach Kanban UND startet die echte DAG-Ausfuehrung.
     Rueckgabewert: Resultat der Materialisierung + Ausfuehrungs-Status."""
@@ -1716,6 +1717,8 @@ def launch_workflow_run(
     run_id = str(res.get("run_id") or "")
     if run_id and not dag_def.get("root_ticket_id"):
         dag_def["root_ticket_id"] = run_id
+    if started_by:
+        dag_def["started_by"] = started_by
 
     # Budget fuer Agent-, Research- und Parallel-Schritte verbindlich registrieren (sonst TASK_BUDGET_NOT_REGISTERED).
     budget_subtasks = [

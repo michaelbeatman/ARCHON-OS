@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import struct
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -48,6 +49,15 @@ _HARNESS_DRIVERS: Dict[str, HarnessDriver] = {
     "codex_exec": CodexDriver(),
     "opencode_run": OpenCodeDriver(),
 }
+
+
+def check_harness_login(protocol: str) -> None:
+    """Vor der Freigabe pruefen, ob das Programm angemeldet ist. Sonst ``HarnessError``."""
+    driver = _HARNESS_DRIVERS.get(protocol)
+    binary = shutil.which(driver.program) if driver else None
+    if driver and binary:
+        driver.prepaid(binary)
+
 
 _PLACEHOLDER_RE = re.compile(r"\{\{\s*(inputs|outputs|settings)\.([a-zA-Z0-9_-]+)\s*\}\}")
 _SAFE_SLUG_RE = re.compile(r"[^a-zA-Z0-9._-]+")

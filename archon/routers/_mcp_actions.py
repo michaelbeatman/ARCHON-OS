@@ -119,7 +119,7 @@ def _get_task(args: Args, _key: Args) -> Result:
                            "completed_at", "block_kind")),
             "body": _short(task.get("body") or "", 4000),
             "result": _short(task.get("result") or "", 8000),
-            "waits_for_human": bool(task.get("decision")),
+            "waits_for_human": str((task.get("decision") or {}).get("status") or "").strip().lower() == "offen",
         },
         "comments": [_pick(c, ("author", "body", "created_at")) for c in data["comments"][-10:]],
         "events": [_pick(e, ("kind", "payload", "created_at")) for e in data["events"][-10:]],
@@ -236,6 +236,20 @@ def _list_topics(_args: Args, _key: Args) -> Result:
             "open": data["open"], "parked": data["parked"]}
 
 
+def _waiting_runs(owner: str) -> List[Result]:
+    """Laeufe dieses Zugangs, die an einem Haltepunkt auf den Menschen warten."""
+    from backend.for_you import list_for_you
+    from backend.workflow_dag_runner import get_workflow_run
+
+    waiting = []
+    for item in list_for_you():
+        run = get_workflow_run(item["run_id"]) if item.get("run_id") else None
+        if run and run["dag"].get("started_by") == owner:
+            waiting.append({"id": item["id"], "title": _short(item["topic"] or item["title"]), "domain": "workflow",
+                            "status": "pending", "run_id": item["run_id"], "created_at": item["created_at"]})
+    return waiting
+
+
 def _my_approvals(args: Args, key_info: Args) -> Result:
     from backend.approval_policy_engine import approval_engine
 
@@ -248,6 +262,7 @@ def _my_approvals(args: Args, key_info: Args) -> Result:
         rows = approval_engine.get_requests()
     keys = ("id", "title", "domain", "status", "rejected_reason", "created_at", "expires_at")
     mine = [_pick(r, keys) for r in rows if r.get("reference_id") == own]
+    mine = [w for w in _waiting_runs(_actor(key_info)) if wanted in ("", w["id"], w["run_id"])] + mine
     if wanted and not mine:
         return _error("APPROVAL_NOT_FOUND", "Diesen Antrag gibt es für diesen Zugang nicht.")
     return {"status": "success", "approvals": mine[: int(args.get("limit") or 20)]}
@@ -406,7 +421,14 @@ def _boardroom(args: Args, key_info: Args) -> Result:
     )
 
 
-def _run_program(args: Args, _key: Args) -> Result:
+def _run_template(args: Args, key_info: Args) -> Result:
+    from backend.workflow_templates import launch_workflow_run
+
+    inputs = args.get("inputs") or {}
+    return {"status": "success", **launch_workflow_run(args["template_id"], inputs=inputs, started_by=_actor(key_info))}
+
+
+def _run_program(args: Args, key_info: Args) -> Result:
     from backend.arcx_chat_runs import launch
     from backend.arcx_harness import HarnessError
 
@@ -414,12 +436,14 @@ def _run_program(args: Args, _key: Args) -> Result:
     if args.get("max_cost_eur") is not None:
         order["max_cost_eur"] = args["max_cost_eur"]
     try:
-        dag = launch(order, "default")
+        dag = launch(order, "default", _actor(key_info))
     except HarnessError as exc:
         return _error("PROGRAM_NOT_STARTED", str(exc))
     params = dag["nodes"][0]["plugin_params"]
     return {"status": "success", "run_id": dag["root_ticket_id"], "workspace_dir": params["workspace_dir"],
-            "max_cost_eur": params["max_cost_eur"], "message": "Wartet auf die Freigabe in Archon."}
+            "max_cost_eur": params["max_cost_eur"], "waits_for_human": True,
+            "message": "Der Lauf wartet auf die Freigabe des Menschen in Archon unter „Freigaben“. Danach Stand und"
+                       " Ergebnis mit archon__get_workflow_run und dieser run_id holen."}
 
 
 def _program_changes(args: Args, _key: Args) -> Result:
@@ -487,6 +511,7 @@ configure_actions(
         "archon__cancel_task": _cancel_task,
         "archon__chat_with_agent": _chat,
         "archon__trigger_boardroom_debate": _boardroom,
+        "archon__run_workflow_template": _run_template,
         "archon__run_program": _run_program,
         "archon__get_program_changes": _program_changes,
         "archon__resume_workflow_run": _resume_run,

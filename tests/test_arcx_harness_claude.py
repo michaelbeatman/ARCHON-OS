@@ -12,7 +12,7 @@ import backend.arcx_harness as harness
 from backend import role_budget_engine as budget
 from backend.arcx_harness import HarnessUsage
 from backend.arcx_harness_claude import ClaudeCodeDriver
-from backend.arcx_runtime import execute_aex_plugin
+from backend.arcx_runtime import check_harness_login, execute_aex_plugin
 from backend.node_plugin_params import node_plugin_requires_hitl
 
 # Spielt Claude Code nach: Anmeldestatus und die Zeilen von --output-format stream-json.
@@ -65,8 +65,8 @@ def run(tmp_path, monkeypatch):
         assert (folder / "a.txt").read_text(encoding="utf-8") == "alt\n"
         return res
 
-    go.log = tmp_path / "log.json"
-    go.bank = bank
+    setattr(go, "log", tmp_path / "log.json")
+    setattr(go, "bank", bank)
     return go
 
 
@@ -102,6 +102,21 @@ async def test_ohne_anmeldung_startet_nichts(run):
     res = await run(login="")
     assert res["error_code"] == "HARNESS_NOT_LOGGED_IN" and "claude auth login" in res["error"]
     assert not run.log.exists()
+
+
+async def test_abgelaufene_anmeldung_sperrt_bis_zur_neuen(run, tmp_path):
+    login = tmp_path / "claude" / ".credentials.json"
+    login.parent.mkdir()
+    login.write_text("{}", encoding="utf-8")
+    first = await run(is_error=True, result="OAuth session expired and could not be refreshed")
+    assert first["error_code"] == "HARNESS_NOT_LOGGED_IN" and "abgelaufen" in first["error"]
+    # Der zweite Auftrag startet das Programm nicht mehr, auch wenn es sich angemeldet meldet.
+    run.log.unlink()
+    assert (await run())["error_code"] == "HARNESS_NOT_LOGGED_IN" and not run.log.exists()
+    with pytest.raises(harness.HarnessError, match="abgelaufen"):
+        check_harness_login("claude_print")
+    os.utime(login, ns=(1, 1))  # neue Anmeldung
+    assert (await run())["status"] == "ok"
 
 
 async def test_startbefehl_und_umgebung(run):

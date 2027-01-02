@@ -5,6 +5,7 @@ import { appHref, DASHBOARD, NAV_PILLARS, type NavItem, type NavPillar } from ".
 import { setModuleEnabled, useModuleStates } from "../lib/modules";
 import { applySavedStudioOverrides } from "@/lib/applyStudioOverrides";
 import { openDialog } from "@/lib/navigate";
+import { startVisiblePolling } from "@/lib/polling";
 import { syncLook } from "@/lib/lookSync";
 import { useTheme } from "@/lib/theme";
 import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
@@ -75,11 +76,12 @@ const dotStyle = (color: string): React.CSSProperties => ({
   display: "inline-block",
 });
 
+/** Kleine Footer-Icons: mindestens 24px Zielgröße (WCAG 2.2 AA, 2.5.8) statt 23px. */
 const iconBtn: React.CSSProperties = {
-  width: 23,
-  height: 23,
+  width: 30,
+  height: 30,
   padding: 0,
-  borderRadius: 4,
+  borderRadius: 6,
   background: "transparent",
   border: 0,
   cursor: "pointer",
@@ -87,6 +89,7 @@ const iconBtn: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
+  flexShrink: 0,
 };
 
 const OK = "#16a34a";
@@ -205,13 +208,11 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
 
   useEffect(() => {
     void refreshActiveAgents();
-    const iv = window.setInterval(() => {
-      if (!document.hidden) void refreshActiveAgents();
-    }, 60000);
+    const stop = startVisiblePolling(() => void refreshActiveAgents(), 60_000);
     const onGatewayUpdated = () => void refreshActiveAgents();
     window.addEventListener("archon:gateway-updated", onGatewayUpdated);
     return () => {
-      window.clearInterval(iv);
+      stop();
       window.removeEventListener("archon:gateway-updated", onGatewayUpdated);
     };
   }, [refreshActiveAgents]);
@@ -722,11 +723,13 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             id="btn-sidebar-active-agents"
             onClick={() => openDialog("openGatewayManagerModal")}
             title={`Gateway-Manager öffnen (${activeAgents.length} aktive Agenten)`}
+            aria-label={`Gateway-Manager öffnen (${activeAgents.length} aktive Agenten)`}
             style={{ ...iconBtn, position: "relative" }}
           >
-            <Activity size={14} />
+            <Activity size={14} aria-hidden />
             {activeAgents.length > 0 && (
               <span
+                aria-hidden="true"
                 style={{
                   position: "absolute",
                   top: 1,
@@ -752,21 +755,30 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
             type="button"
             onClick={() => window.open(`http://${window.location.hostname || "localhost"}:20128`, "_blank", "noopener,noreferrer")}
             title="LLM Gateway (OmniRoute - Port 20128)"
+            aria-label="LLM Gateway (OmniRoute, Port 20128) öffnen"
             style={iconBtn}
           >
-            <Cpu size={14} />
+            <Cpu size={14} aria-hidden />
           </button>
-          <button type="button" id="btn-sidebar-settings" onClick={() => goTo("/app/settings")} title="Systemsteuerung & Einstellungen" style={iconBtn}>
-            <Settings size={14} />
+          <button
+            type="button"
+            id="btn-sidebar-settings"
+            onClick={() => goTo("/app/settings")}
+            title="Systemsteuerung & Einstellungen"
+            aria-label="Systemsteuerung & Einstellungen öffnen"
+            style={iconBtn}
+          >
+            <Settings size={14} aria-hidden />
           </button>
           <button
             type="button"
             id="btn-sidebar-css-studio"
             onClick={() => void studioOeffnen()}
             title="CSS-Live-Studio (Alt+S)"
+            aria-label="CSS-Live-Studio öffnen (Alt+S)"
             style={iconBtn}
           >
-            <Palette size={14} />
+            <Palette size={14} aria-hidden />
           </button>
           <button
             type="button"
@@ -775,12 +787,20 @@ export function Sidebar({ activePath, onNavigate }: SidebarProps) {
               window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "openBrainThemeStudioModal" } }))
             }
             title="Visual Studio (Galaxy & Quartz)"
+            aria-label="Visual Studio (Galaxy & Quartz) öffnen"
             style={iconBtn}
           >
-            <SlidersHorizontal size={14} />
+            <SlidersHorizontal size={14} aria-hidden />
           </button>
-          <button type="button" id="btn-sidebar-theme" onClick={toggleTheme} title="Theme wechseln" style={iconBtn}>
-            {dark ? <Moon size={14} /> : <Sun size={14} />}
+          <button
+            type="button"
+            id="btn-sidebar-theme"
+            onClick={toggleTheme}
+            title="Theme wechseln"
+            aria-label={dark ? "Zum hellen Theme wechseln" : "Zum dunklen Theme wechseln"}
+            style={iconBtn}
+          >
+            {dark ? <Moon size={14} aria-hidden /> : <Sun size={14} aria-hidden />}
           </button>
         </div>
 

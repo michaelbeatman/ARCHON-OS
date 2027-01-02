@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import { describeError, isAbort } from "@/views/profiles/errors";
 
 export interface AgentLogEntry {
@@ -56,10 +57,10 @@ export function useAgentLog(profileId: string | null, hours: number) {
     setError(null);
     const abort = new AbortController();
     void load(abort.signal);
-    const timer = window.setInterval(() => void load(abort.signal), POLL_MS);
+    const stopPolling = startVisiblePolling(() => void load(abort.signal), POLL_MS);
     return () => {
       abort.abort();
-      window.clearInterval(timer);
+      stopPolling();
     };
   }, [load]);
 

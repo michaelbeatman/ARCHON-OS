@@ -22,6 +22,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Trash2 } from "lucide-react";
 import { Button, noPasswordManager } from "@/components/ui";
+import { confirmAction } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -165,7 +166,12 @@ export function SettingsServicesTab() {
   };
 
   const clearGuardianCache = async () => {
-    if (!window.confirm(t("settings.services.clear_cache_confirm", "Möchtest du den Delegations- und Prompt-Cache wirklich leeren?"))) return;
+    const ok = await confirmAction({
+      title: t("settings.services.clear_cache_title", "Cache leeren?"),
+      description: t("settings.services.clear_cache_confirm", "Möchtest du den Delegations- und Prompt-Cache wirklich leeren?"),
+      confirmLabel: t("settings.services.clear_cache_action", "Cache leeren"),
+    });
+    if (!ok) return;
     setActionBusy(true);
     setNotice(null);
     try {
@@ -179,15 +185,16 @@ export function SettingsServicesTab() {
   };
 
   const resetSystemData = async () => {
-    if (
-      !window.confirm(
-        t(
-          "settings.services.reset_confirm",
-          "Möchtest du wirklich alle Caches und konfigurierten Agenten zurücksetzen? Dies setzt das System in den Werkszustand zurück.",
-        ),
-      )
-    )
-      return;
+    const ok = await confirmAction({
+      title: t("settings.services.reset_title", "System zurücksetzen?"),
+      description: t(
+        "settings.services.reset_confirm",
+        "Möchtest du wirklich alle Caches und konfigurierten Agenten zurücksetzen? Dies setzt das System in den Werkszustand zurück.",
+      ),
+      confirmLabel: t("settings.services.reset_action", "Alles zurücksetzen"),
+      tone: "danger",
+    });
+    if (!ok) return;
     setActionBusy(true);
     try {
       const t1 = await fetch("/api/ticker/clear", { method: "POST" });
@@ -565,7 +572,13 @@ export function SettingsFrameworksTab() {
   };
 
   const resetAll = async () => {
-    if (!window.confirm(t("settings.frameworks.reset_confirm", "Möchtest du alle Methodik-Frameworks auf die Werkseinstellungen zurücksetzen?"))) return;
+    const ok = await confirmAction({
+      title: t("settings.frameworks.reset_title", "Frameworks zurücksetzen?"),
+      description: t("settings.frameworks.reset_confirm", "Möchtest du alle Methodik-Frameworks auf die Werkseinstellungen zurücksetzen?"),
+      confirmLabel: t("settings.frameworks.reset_action", "Zurücksetzen"),
+      tone: "danger",
+    });
+    if (!ok) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -972,8 +985,14 @@ export function SettingsCredentialsTab() {
                               variant="secondary"
                               disabled={busy}
                               className="border-[var(--ds-border)] text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
-                              onClick={() => {
-                                if (window.confirm(t("settings.credentials.revoke_confirm", "Diesen Token wirklich widerrufen?"))) void revokeKey(k.key_id);
+                              onClick={async () => {
+                                const ok = await confirmAction({
+                                  title: t("settings.credentials.revoke_title", "Token widerrufen?"),
+                                  description: t("settings.credentials.revoke_confirm", "Diesen Token wirklich widerrufen?"),
+                                  confirmLabel: t("settings.credentials.revoke_action", "Widerrufen"),
+                                  tone: "danger",
+                                });
+                                if (ok) void revokeKey(k.key_id);
                               }}
                             >
                               {t("settings.credentials.revoke", "Widerrufen")}
@@ -1048,8 +1067,14 @@ export function SettingsCredentialsTab() {
                               variant="secondary"
                               disabled={busy || !p.has_key}
                               className="border-[var(--ds-border)] text-[var(--ds-danger)] dark:text-[var(--ds-danger)]"
-                              onClick={() => {
-                                if (window.confirm(t("settings.credentials.revoke_provider_confirm", "Provider-Key für {provider} wirklich widerrufen?", { provider: p.provider }))) void revokeProviderKey(p.provider);
+                              onClick={async () => {
+                                const ok = await confirmAction({
+                                  title: t("settings.credentials.revoke_provider_title", "Provider-Key widerrufen?"),
+                                  description: t("settings.credentials.revoke_provider_confirm", "Provider-Key für {provider} wirklich widerrufen?", { provider: p.provider }),
+                                  confirmLabel: t("settings.credentials.revoke_action", "Widerrufen"),
+                                  tone: "danger",
+                                });
+                                if (ok) void revokeProviderKey(p.provider);
                               }}
                             >
                               <Trash2 className="h-3.5 w-3.5" />

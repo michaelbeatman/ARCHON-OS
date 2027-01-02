@@ -34,7 +34,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           className={cn(
             "os-input h-8 w-full border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] px-3 text-xs text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] transition-colors rounded-[10px]! shadow-[var(--ds-shadow-inset)]",
-            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none",
+            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--ring-offset)]",
             className,
           )}
           {...props}
@@ -52,7 +52,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           className={cn(
             "os-input h-8 w-full border border-[var(--ds-input-border,var(--ds-border))] bg-[var(--ds-input-bg,var(--ds-bg-page))] pl-8 pr-3 text-xs text-[var(--ds-text-primary)] placeholder:text-[var(--ds-text-muted)] transition-colors rounded-[10px]! shadow-[var(--ds-shadow-inset)]",
-            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none",
+            "hover:border-[var(--ds-border-strong)] focus:border-[var(--ds-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--ring-offset)]",
             className,
           )}
           {...props}

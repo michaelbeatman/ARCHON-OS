@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import { describeError, isAbort, type ProfileError } from "@/views/profiles/errors";
 
 const BASE = "/api/operations/bot-screen/pbd";
@@ -87,8 +88,7 @@ export function usePbD() {
 
   useEffect(() => {
     void loadStatus();
-    const iv = window.setInterval(() => void loadStatus(), 5000);
-    return () => window.clearInterval(iv);
+    return startVisiblePolling(() => void loadStatus(), 5000);
   }, [loadStatus]);
 
   const post = useCallback(

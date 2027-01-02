@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, type CeoInboxMessage, type InboxItem, type InboxItemsResponse } from "@/lib/api";
 import { useLiveReload } from "@/lib/live";
+import { startVisiblePolling } from "@/lib/polling";
 import type { OpenRequest } from "@/views/approvals/RequestPane";
 import type { ChatProfile } from "@/views/chatProfiles";
 import { timeOf, type ChannelId, type EmailDraft, type Message } from "./model";
@@ -105,13 +106,11 @@ export function useMessages() {
     void apiFetch<ChatProfile[] | { profiles?: ChatProfile[] }>("/api/hermes/profiles/lean")
       .then((data) => setPeople(Object.fromEntries((Array.isArray(data) ? data : (data.profiles ?? [])).map((p) => [p.id, p]))))
       .catch(() => undefined);
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void Promise.all([loadItems(), loadDrafts()]);
-    }, POLL_MS);
+    const stopPolling = startVisiblePolling(() => void Promise.all([loadItems(), loadDrafts()]), POLL_MS);
     const onChange = () => void loadRequests();
     window.addEventListener("archon:approvals-changed", onChange);
     return () => {
-      window.clearInterval(timer);
+      stopPolling();
       window.removeEventListener("archon:approvals-changed", onChange);
     };
   }, [reload, loadTrusted, loadItems, loadDrafts, loadRequests]);
@@ -121,8 +120,7 @@ export function useMessages() {
   const writing = drafts.some((d) => d.status === "generating");
   useEffect(() => {
     if (!writing) return;
-    const timer = window.setInterval(() => void loadDrafts(), WRITING_POLL_MS);
-    return () => window.clearInterval(timer);
+    return startVisiblePolling(() => void loadDrafts(), WRITING_POLL_MS);
   }, [writing, loadDrafts]);
 
   const toggleTrust = useCallback(

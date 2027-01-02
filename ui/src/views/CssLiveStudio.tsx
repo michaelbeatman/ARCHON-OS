@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, ChevronDown, ChevronUp, LayoutGrid, MousePointerClick, Redo2, RotateCcw, Save, Type, Undo2, X } from "lucide-react";
 import { Button, FormField, Input, Select, Tabs, Textarea, type TabItem } from "@/components/ui";
+import { confirmAction, promptAction } from "@/components/ui/confirm";
 import {
   DS_TOKEN_DEFS,
   applyTokenOverrides,
@@ -460,12 +461,16 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
           return next;
         });
       };
-      const onClick = (e: Event) => {
+      const onClick = async (e: Event) => {
         e.preventDefault();
         e.stopPropagation();
         if (isInteractive) {
           const cur = readDirectText(el) || el.dataset.archonOrigText || "";
-          const edited = window.prompt("Text ändern:", cur);
+          const edited = await promptAction({
+            title: "Text ändern",
+            defaultValue: cur,
+            confirmLabel: "Übernehmen",
+          });
           if (edited !== null) commitText(el, edited.trim());
         } else {
           el.focus();
@@ -1008,21 +1013,22 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
     setStatus(`Regeln für ${activeRuleKey} zurückgesetzt`);
   };
 
-  const resetAllRules = () => {
-    if (
-      !window.confirm(
+  const resetAllRules = async () => {
+    const first = await confirmAction({
+      title: "Alle Regeln zurücksetzen?",
+      description:
         "Alle CSS-Live-Studio-Regeln auf Server und Browser wirklich zurücksetzen? Ungesicherte Design-Änderungen gehen verloren.",
-      )
-    ) {
-      return;
-    }
-    if (
-      !window.confirm(
-        "Letzte Sicherheitsabfrage: Sollen wirklich ALLE gespeicherten Element-Regeln unwiderruflich gelöscht werden?",
-      )
-    ) {
-      return;
-    }
+      confirmLabel: "Weiter",
+      tone: "danger",
+    });
+    if (!first) return;
+    const second = await confirmAction({
+      title: "Letzte Sicherheitsabfrage",
+      description: "Sollen wirklich ALLE gespeicherten Element-Regeln unwiderruflich gelöscht werden?",
+      confirmLabel: "Ja, alles löschen",
+      tone: "danger",
+    });
+    if (!second) return;
     commitRules(() => ({}));
     saveElementRules({});
     applyElementRules({});
@@ -1038,15 +1044,14 @@ export function CssLiveStudio({ onClose }: { onClose: () => void }) {
   };
 
   const bakeIntoMainDesign = async (grunddesign = false) => {
-    if (
-      !window.confirm(
-        grunddesign
-          ? "Alle Studio-Regeln ins Grunddesign von Archon übernehmen? Sie stehen danach in config/grunddesign.css und gelten nach dem Hochladen auf GitHub für jede Installation."
-          : "Alle aktuellen Studio-Regeln in dieser Installation einbrennen? Andere Installationen bleiben unverändert.",
-      )
-    ) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: grunddesign ? "Ins Grunddesign übernehmen?" : "Regeln einbrennen?",
+      description: grunddesign
+        ? "Alle Studio-Regeln ins Grunddesign von Archon übernehmen? Sie stehen danach in config/grunddesign.css und gelten nach dem Hochladen auf GitHub für jede Installation."
+        : "Alle aktuellen Studio-Regeln in dieser Installation einbrennen? Andere Installationen bleiben unverändert.",
+      confirmLabel: grunddesign ? "Ins Grunddesign übernehmen" : "Einbrennen",
+    });
+    if (!ok) return;
     setStatus(grunddesign ? "Übernehme Regeln ins Grunddesign …" : "Brenne Regeln ein …");
     try {
       const r = await fetch("/api/theme/bake-into-main-design", {

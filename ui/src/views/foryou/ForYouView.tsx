@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api";
 import type { ChatProfile } from "@/views/chatProfiles";
 import { refreshTopics } from "@/lib/api/forYou";
 import { longWhen, shortWhen, toMillis } from "@/lib/messageTime";
+import { startVisiblePolling } from "@/lib/polling";
 import { RequestPane, useOwnApprovalList } from "@/views/approvals/RequestPane";
 import { DraftPane } from "@/views/inbox/DraftPane";
 import type { EmailDraft } from "@/views/inbox/model";
@@ -56,10 +57,7 @@ function useDraftsAndNames(active: boolean) {
     void apiFetch<ChatProfile[] | { profiles?: ChatProfile[] }>("/api/hermes/profiles/lean")
       .then((data) => setPeople(Object.fromEntries((Array.isArray(data) ? data : (data.profiles ?? [])).map((p) => [p.id, p]))))
       .catch(() => undefined);
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void loadDrafts();
-    }, DRAFT_POLL_MS);
-    return () => window.clearInterval(timer);
+    return startVisiblePolling(() => void loadDrafts(), DRAFT_POLL_MS);
   }, [active, loadDrafts]);
   const nameOf = useCallback((id: string) => people[id]?.person_name || people[id]?.name || id, [people]);
   return { drafts, loadDrafts, nameOf };

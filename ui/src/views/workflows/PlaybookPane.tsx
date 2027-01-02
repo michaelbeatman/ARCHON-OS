@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { Button, Chip, Fold, Hint, Input, Pane, type Tone } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import { TaskField } from "@/views/operations/NewTaskParts";
 import { toWfError } from "./errors";
 
@@ -77,12 +78,11 @@ export function PlaybookPane({ playbook }: { playbook: Playbook }) {
 
   useEffect(() => {
     if (!active || !runId) return;
-    const timer = window.setInterval(() => {
+    return startVisiblePolling(() => {
       apiFetch<{ run?: PlaybookRun }>(`${PLAYBOOKS_API}/runs/${encodeURIComponent(runId)}`)
         .then((res) => res.run && setRun(res.run))
         .catch(() => setError("Der Stand konnte gerade nicht gelesen werden."));
     }, POLL_MS);
-    return () => window.clearInterval(timer);
   }, [active, runId]);
 
   const start = async () => {

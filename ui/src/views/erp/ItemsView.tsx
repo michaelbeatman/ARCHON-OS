@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { Plus } from "lucide-react";
 import { Button, PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { confirmAction } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, ErrorBanner, Field, LoadingBlock } from "../settings/SettingsKit";
@@ -293,7 +294,13 @@ export function ItemsView() {
   const archiveSelected = async () => {
     if (!selectedId) return;
     const label = form.item_no || form.title || "aktuell";
-    if (!window.confirm(`${t("view.items.archive_confirm", "Artikel wirklich löschen (archivieren)?")} (${label})`)) return;
+    const ok = await confirmAction({
+      title: t("view.items.archive_title", "Artikel löschen?"),
+      description: `${t("view.items.archive_confirm", "Artikel wirklich löschen (archivieren)?")} (${label})`,
+      confirmLabel: t("view.items.archive_action", "Archivieren"),
+      tone: "danger",
+    });
+    if (!ok) return;
     setIsDeleting(true);
     setError(null);
     try {

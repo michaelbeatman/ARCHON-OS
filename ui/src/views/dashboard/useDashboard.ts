@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiveReload } from "@/lib/live";
+import { fetchOpenApprovals } from "@/lib/api/openApprovals";
 import { getChatProfiles } from "@/views/chatProfiles";
 import type { AuditLike } from "@/lib/auditText";
 import type { GuardianSessionUsage, GuardianTrendPoint, KanbanTask } from "@/lib/api";
 
-/** Neun Abrufe auf einmal, deshalb mit mehr Abstand als die Listen. */
+/** Acht Abrufe auf einmal, deshalb mit mehr Abstand als die Listen. */
 const GAP_MS = 15_000;
 const TIMEOUT_MS = 2500;
 /** Ohne Lebenszeichen länger als das gilt eine laufende Aufgabe als hängend. */
@@ -100,25 +101,42 @@ export function useDashboard() {
         window.clearTimeout(timer);
       }
     };
-    const [health, stats, config, profiles, approvals, board, audit, conc, people] = await Promise.all([
+    // Profile nur einmal holen (vorher zusätzlich getChatProfiles() parallel = doppelter
+    // Profilabruf). Offene Freigaben teilen sich einen laufenden Abruf mit dem Overlay.
+    const [health, stats, config, profilesRaw, approvals, board, audit, conc] = await Promise.all([
       get("/api/system/health"),
       get("/api/guardian/stats"),
       get("/api/guardian/config"),
       get("/api/hermes/profiles"),
-      get("/api/operations/approvals/requests"),
+      fetchOpenApprovals(),
       get("/api/operations/kanban/tasks"),
       get("/api/operations/governance/audit-log?limit=40"),
       get("/api/operations/governance/concurrency"),
-      Promise.race([getChatProfiles(), new Promise<[]>((r) => window.setTimeout(() => r([]), TIMEOUT_MS))]),
     ]);
     if (!alive.current) return;
 
+    let profs = list<Rec>(Array.isArray(profilesRaw) ? profilesRaw : rec(profilesRaw).profiles);
+    if (!profs.length) {
+      // Schwerer Profil-Endpunkt nicht erreichbar: schlanker, gecachter Bestand als
+      // Rückfall – nacheinander statt parallel, damit nichts doppelt geladen wird.
+      const people = await Promise.race([
+        getChatProfiles(),
+        new Promise<[]>((r) => window.setTimeout(() => r([]), TIMEOUT_MS)),
+      ]);
+      if (!alive.current) return;
+      profs = list<Rec>(people);
+    }
+
     const services = rec(rec(health).services);
     const names = Object.keys(services);
-    const profs = list<Rec>(Array.isArray(profiles) ? profiles : rec(profiles).profiles);
-    const active = profs.filter((p) => ["active", "running"].includes(String(p.runtime_status ?? ""))).length;
+    const active = profs.filter((p) => {
+      const runtime = String(p.runtime_status ?? "").toLowerCase();
+      const status = String(p.status ?? "").toLowerCase();
+      // runtime_status ist maßgeblich; fehlt es (z. B. Lean-Rückfall), zählt der Profilstatus.
+      return runtime ? ["active", "running"].includes(runtime) : ["active", "running"].includes(status);
+    }).length;
     const byId = new Map(
-      [...profs, ...(people as unknown as Rec[])].map((r) => {
+      profs.map((r) => {
         return [String(r.id), { name: String(r.person_name || r.name || ""), avatar: String(r.avatar_url || r.avatar || "") }] as const;
       }),
     );
@@ -142,7 +160,7 @@ export function useDashboard() {
           }
         : null,
       agentsActive: active,
-      agentsTotal: profs.length || people.length,
+      agentsTotal: profs.length,
       gates: list<Rec>(rec(approvals).requests)
         .filter((r) => ["pending", "first_approved", "escalated", "escalated_blocked"].includes(String(r.status)))
         .map((r) => ({

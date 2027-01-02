@@ -35,11 +35,11 @@
   --accent-soft: rgba(239, 35, 60, 0.1);
 
   /* Semantic Status */
-  --status-success: #059669;
+  --status-success: #047857;
   --status-success-bg: rgba(16, 185, 129, 0.12);
   --status-success-border: rgba(16, 185, 129, 0.3);
 
-  --status-warning: #d97706;
+  --status-warning: #b45309;
   --status-warning-bg: rgba(245, 158, 11, 0.12);
   --status-warning-border: rgba(245, 158, 11, 0.3);
 
@@ -51,8 +51,15 @@
   --status-info-bg: rgba(14, 165, 233, 0.12);
   --status-info-border: rgba(14, 165, 233, 0.3);
 
-  /* Focus Ring */
-  --ring-color: rgba(239, 35, 60, 0.35);
+  /* Feste Füllfarben für Buttons mit weißer Schrift (Kontrast >= 4,5:1) */
+  --status-success-solid: #047857;
+  --status-success-solid-hover: #065f46;
+  --status-danger-solid: #b91c1c;
+  --status-danger-solid-hover: #991b1b;
+  --on-status-solid: #ffffff;
+
+  /* Focus Ring (>= 3:1 gegen helle und dunkle Flächen) */
+  --ring-color: #ef233c;
   --ring-offset: #ffffff;
 
   /* Radii */
@@ -118,7 +125,7 @@
   --status-info-border: rgba(56, 189, 248, 0.35);
 
   /* Focus Ring */
-  --ring-color: rgba(244, 63, 94, 0.45);
+  --ring-color: #fb7185;
   --ring-offset: #09090b;
 
   /* Shadows */
@@ -173,6 +180,13 @@
   --ds-danger: var(--status-danger);
   --ds-danger-soft: var(--status-danger-bg);
   --ds-danger-border: var(--status-danger-border, var(--status-danger));
+  /* Feste Button-Füllungen (weiße Schrift bleibt in Hell & Dunkel lesbar) */
+  --ds-success-solid: var(--status-success-solid);
+  --ds-success-solid-hover: var(--status-success-solid-hover, var(--status-success-solid));
+  --ds-danger-solid: var(--status-danger-solid);
+  --ds-danger-solid-hover: var(--status-danger-solid-hover, var(--status-danger-solid));
+  --ds-on-success: var(--on-status-solid, #ffffff);
+  --ds-on-danger: var(--on-status-solid, #ffffff);
 
   /* Layout & Masse */
   --ds-header-height: 80px;

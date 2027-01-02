@@ -23,6 +23,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, noPasswordManager } from "@/components/ui";
+import { confirmAction } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, CheckRow, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
@@ -425,7 +426,13 @@ export function SettingsMemoryTab() {
 
   const evict = async () => {
     const th = parseFloat(threshold) || 0.1;
-    if (!window.confirm(t("settings.memory.evict_confirm", "Sollen alle Notizen mit Relevanz-Score unter {threshold} endgültig bereinigt werden?", { threshold: th }))) return;
+    const ok = await confirmAction({
+      title: t("settings.memory.evict_title", "Notizen bereinigen?"),
+      description: t("settings.memory.evict_confirm", "Sollen alle Notizen mit Relevanz-Score unter {threshold} endgültig bereinigt werden?", { threshold: th }),
+      confirmLabel: t("settings.memory.evict_action", "Bereinigen"),
+      tone: "danger",
+    });
+    if (!ok) return;
     setActionBusy(true);
     setActionText(t("settings.memory.evicting", "Bereinige verblasste Einträge …"));
     try {

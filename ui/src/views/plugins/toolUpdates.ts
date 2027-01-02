@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import { requirePasskeyProof } from "@/views/settings/webauthn";
 
 /** Version eines schlanken Bausteins. `image`: steckt im Docker-Image und wird dort neu gebaut. */
@@ -89,8 +90,7 @@ export function useToolUpdates() {
 
   useEffect(() => {
     if (!waiting) return;
-    const timer = window.setInterval(() => void reload(), POLL_MS);
-    return () => window.clearInterval(timer);
+    return startVisiblePolling(() => void reload(), POLL_MS);
   }, [waiting, reload]);
 
   const checkAll = useCallback(async () => {

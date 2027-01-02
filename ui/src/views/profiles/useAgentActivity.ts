@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import { describeError, isAbort, type ProfileError } from "@/views/profiles/errors";
 import { activityApi } from "@/views/profiles/shared";
 
@@ -81,8 +82,7 @@ export function useAgentActivity(profileId: string | null) {
     void load(profileId).finally(() => {
       if (aliveRef.current) setLoading(false);
     });
-    const iv = window.setInterval(() => void load(profileId), POLL_MS);
-    return () => window.clearInterval(iv);
+    return startVisiblePolling(() => void load(profileId), POLL_MS);
   }, [profileId, load]);
 
   return { data, loading, error, reload: profileId ? () => void load(profileId) : undefined };

@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui";
+import { confirmAction, promptAction } from "@/components/ui/confirm";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, LoadingBlock } from "../settings/SettingsKit";
 
@@ -186,7 +187,13 @@ export function TreasuryStudio() {
 
   const deleteAccount = async (acc: Rec) => {
     const accIdVal = sStr(acc, "id");
-    if (!window.confirm(t("view.finance.treasury_account_delete_confirm", "Konto/Wallet wirklich entfernen?"))) return;
+    const ok = await confirmAction({
+      title: t("view.finance.treasury_account_delete_title", "Konto/Wallet entfernen?"),
+      description: t("view.finance.treasury_account_delete_confirm", "Konto/Wallet wirklich entfernen?"),
+      confirmLabel: t("common.delete", "Entfernen"),
+      tone: "danger",
+    });
+    if (!ok) return;
     setBusyId(`del-${accIdVal}`);
     setError(null);
     try {
@@ -260,7 +267,13 @@ export function TreasuryStudio() {
 
   const rejectPayment = async (tx: Rec) => {
     const txId = sStr(tx, "id");
-    const reason = window.prompt(t("view.finance.treasury_reject_reason", "Begründung für Ablehnung (optional):")) || "Abgelehnt";
+    const reason =
+      (await promptAction({
+        title: t("view.finance.treasury_reject_title", "Zahlung ablehnen"),
+        description: t("view.finance.treasury_reject_reason", "Begründung für Ablehnung (optional):"),
+        placeholder: t("view.finance.treasury_reject_placeholder", "Begründung (optional)"),
+        confirmLabel: t("view.finance.treasury_reject_action", "Ablehnen"),
+      })) || "Abgelehnt";
     setBusyId(`rej-${txId}`);
     setError(null);
     try {

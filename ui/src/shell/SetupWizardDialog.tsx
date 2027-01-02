@@ -15,14 +15,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { Badge, Button, Fold, FormField, Hint, Input, Modal, PillFilter, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { defaultWorkspaceName } from "@/lib/onboarding";
 import { SetupCompanionServicesCard } from "./SetupCompanionServicesCard";
 import { MobileAccessCard } from "@/views/settings/MobileAccessCard";
 
 const WIZARD_STRINGS = {
   "de": {
-    "err_company_required": "Bitte geben Sie einen Firmen- bzw. Organisationsnamen ein.",
-    "err_operator_required": "Bitte tragen Sie einen verantwortlichen Bediener ein und bestätigen Sie Art. 4 EU AI Act (schaltet HIGH_RISK-Agenten frei).",
-    "err_domain_required": "Bitte lassen Sie mindestens eine Spezialisten-Domäne aktiviert.",
+    "err_company_required": "Bitte gib einen Firmen- bzw. Organisationsnamen ein.",
+    "err_operator_required": "Bitte trag deinen Namen als verantwortliche Bedienung ein und bestätige Art. 4 EU AI Act (schaltet HIGH_RISK-Agenten frei).",
+    "err_domain_required": "Bitte lass mindestens eine Spezialisten-Domäne aktiviert.",
     "art4_section": "EU AI Act Art. 4 — Verantwortlicher Bediener (Pflicht für HIGH_RISK-Agenten)",
     "art4_desc": "Hochrisiko-Profile (z. B. CEO, Finanzen, Recht, HR) dürfen laut EU AI Act Art. 4 erst genutzt werden, wenn mindestens ein aktiver Bediener mit KI-Kompetenznachweis registriert ist.",
     "art4_ready_badge": "✓ Art.-4-Register aktiv ({count})",
@@ -33,22 +34,22 @@ const WIZARD_STRINGS = {
     "art4_operator_role_placeholder": "Geschäftsführung / Operator",
     "art4_confirm": "Ich bestätige meine KI-Kompetenz gemäß EU AI Act Art. 4 & HITL-Freigabeprotokoll (schaltet alle Risiko-Stufen inkl. HIGH_RISK frei).",
     "completed_toast": "Archon OS Einrichtung abgeschlossen!",
-    "brand_invalid_file": "Bitte wählen Sie ein PNG-, JPG-, WEBP- oder GIF-Bild unter 240 KB aus.",
+    "brand_invalid_file": "Bitte wähl ein PNG-, JPG-, WEBP- oder GIF-Bild unter 240 KB aus.",
     "brand_preset_standard": "Archon OS Standard",
     "brand_preset_compact": "Kompakt-Emblem",
     "brand_preset_badge": "Classic Badge",
     "apikey_keep_placeholder": "•••••••• (gespeichert — leer lassen zum Behalten)",
-    "step1_title": "Wie heißt deine Firma?",
-    "step1_desc": "Basis für Briefbögen, Angebote, Rechnungen, Verträge und Boardroom-Dossiers. Wird ausschließlich lokal gespeichert.",
+    "step1_title": "Wie soll dein Workspace heißen?",
+    "step1_desc": "Optional: Basis für Briefbögen, Angebote, Rechnungen, Verträge und Boardroom-Dossiers. Leer lassen für private Nutzung – dann heißt dein Workspace „Mein Archon“. Wird ausschließlich lokal gespeichert.",
     "brand_section": "CI-Brand & Ecken-Logo (Sidebar oben links)",
-    "brand_desc": "Wählen Sie das Logo für die Ecke oben links aus oder laden Sie Ihr eigenes Firmenlogo hoch.",
+    "brand_desc": "Wähl das Logo für die Ecke oben links aus oder lade dein eigenes Logo hoch.",
     "brand_custom_url": "Logo-Pfad / URL",
     "brand_custom_url_placeholder": "/static/archon_os_logo.png",
     "brand_upload_btn": "Eigenes Logo hochladen...",
     "brand_reset_btn": "Archon Standard",
     "brand_corner_preview": "Vorschau Sidebar-Ecke",
-    "company_name": "Firmenname / Organisation *",
-    "company_name_placeholder": "z. B. Muster Holding GmbH",
+    "company_name": "Firmenname / Organisation (optional)",
+    "company_name_placeholder": "z. B. Muster Holding GmbH – leer lassen für privat",
     "legal_form": "Rechtsform",
     "legal_form_placeholder": "z. B. GmbH, UG, AG, e.K., Einzelunternehmen",
     "address": "Geschäftsadresse",
@@ -68,7 +69,7 @@ const WIZARD_STRINGS = {
     "step2_title": "Womit sollen deine Agenten denken?",
     "step2_desc": "Ein Anbieter reicht. Weitere gehen später in den Einstellungen. Schlüssel bleiben auf diesem Rechner.",
     "zero_egress_title": "Zero-Egress Datenschutz-Routing erzwingen (DSGVO / Lokal)",
-    "zero_egress_desc": "Sensible Finanz-, Vertrags-, Personal- und CRM-Daten verbleiben strikt auf lokalen LLMs (Ollama / LM Studio) und verlassen Ihr System nie.",
+    "zero_egress_desc": "Sensible Finanz-, Vertrags-, Personal- und CRM-Daten verbleiben strikt auf lokalen LLMs (Ollama / LM Studio) und verlassen dein System nie.",
     "local_badge": "Lokal / Self-Hosted",
     "cloud_badge": "HTTPS Cloud",
     "models_unit": "Modelle",
@@ -111,7 +112,7 @@ const WIZARD_STRINGS = {
     "dms_enable": "Lebenszeichen senden",
     "dms_url": "Adresse des Empfängers",
     "step4_title": "Welche Agenten brauchst du?",
-    "step4_desc": "Wählen Sie die aktiven Fachbereiche für Mission Control und den AI Boardroom. Die kompakten SOUL-Direktiven werden automatisch synchronisiert.",
+    "step4_desc": "Wähl die aktiven Fachbereiche für Mission Control und den AI Boardroom. Die kompakten SOUL-Direktiven werden automatisch synchronisiert.",
     "select_all": "Alle auswählen (8)",
     "select_core": "Nur Kern-Domänen",
     "specialists_count": "{count} Spezialisten",
@@ -160,8 +161,8 @@ const WIZARD_STRINGS = {
     "step3": "Channels and notes",
     "step4int": "Automation",
     "step5": "Team",
-    "step1_title": "What is your company called?",
-    "step1_desc": "Used for corporate letterheads, invoices, contracts, and executive syntheses. Stored locally on your instance.",
+    "step1_title": "What should your workspace be called?",
+    "step1_desc": "Optional: used for letterheads, invoices, contracts, and executive syntheses. Leave blank for personal use — your workspace is then called “My Archon”. Stored locally on your instance.",
     "brand_section": "CI Brand & Corner Logo (Top-Left Sidebar)",
     "brand_desc": "Choose which logo appears in the top-left corner of your workspace or upload a custom company mark.",
     "brand_corner_preview": "Top-Left Corner Preview",
@@ -173,8 +174,8 @@ const WIZARD_STRINGS = {
     "brand_preset_compact": "Compact Emblem",
     "brand_preset_badge": "Classic Badge",
     "brand_invalid_file": "Please select a PNG, JPG, WEBP, or GIF image under 240 KB.",
-    "company_name": "Company / Organization Name *",
-    "company_name_placeholder": "e.g. Horizon Ventures LLC",
+    "company_name": "Company / Organization Name (optional)",
+    "company_name_placeholder": "e.g. Horizon Ventures LLC — leave blank for personal use",
     "legal_form": "Legal Form",
     "legal_form_placeholder": "e.g. LLC, Inc., Ltd., GmbH",
     "address": "Business Address",
@@ -191,7 +192,7 @@ const WIZARD_STRINGS = {
     "language": "Workspace & Guardrail Language",
     "lang_en": "English (Global)",
     "lang_de": "Deutsch (DACH)",
-    "err_company_required": "Please enter a Company / Organization Name to continue.",
+    "err_company_required": "Please enter a company or organization name.",
     "err_operator_required": "Please enter a responsible operator name and confirm EU AI Act Art. 4 (unlocks HIGH_RISK agents).",
     "art4_section": "EU AI Act Art. 4 — Responsible Operator (Required for HIGH_RISK Agents)",
     "art4_desc": "High-risk profiles (e.g. CEO, Finance, Legal, HR) require at least one registered operator with Art. 4 AI literacy attestation before activation.",
@@ -613,22 +614,21 @@ export function SetupWizardDialog() {
 
   const validateStep = useCallback(
     (idx: number): boolean => {
-      if (idx === 0 && !form.company_name.trim()) {
-        setErrorMsg(wt("err_company_required"));
-        return false;
-      }
+      // Firmenname ist optional: Privatanwender starten ohne Pflicht-Firma
+      // (beim Abschluss wird ein Standard-Workspace-Name gesetzt).
       if (idx === 0 && literacyCount === 0 && (!form.operator_name.trim() || !form.art4_confirmed)) {
         setErrorMsg(wt("err_operator_required"));
         return false;
       }
-      if (idx === 4 && form.active_domains.length === 0) {
+      // Ohne geladene Domänen entscheidet der Server über die Standardauswahl.
+      if (idx === 4 && domains.length > 0 && form.active_domains.length === 0) {
         setErrorMsg(wt("err_domain_required"));
         return false;
       }
       setErrorMsg("");
       return true;
     },
-    [form.company_name, form.operator_name, form.art4_confirmed, form.active_domains.length, literacyCount, wt],
+    [form.company_name, form.operator_name, form.art4_confirmed, form.active_domains.length, literacyCount, domains.length, wt],
   );
 
   const gotoStep = (target: number) => {
@@ -744,7 +744,7 @@ export function SetupWizardDialog() {
     const f = form;
     const payload = {
       company_profile: {
-        company_name: f.company_name,
+        company_name: f.company_name.trim() || defaultWorkspaceName(f.language),
         legal_form: f.legal_form,
         address: f.address,
         tax_id: f.tax_id,
@@ -884,7 +884,10 @@ export function SetupWizardDialog() {
         </p>
       </div>
       <div className="grid gap-2.5 sm:grid-cols-2">
-        <FormField label={wt("company_name")}>
+        <FormField
+          label={wt("company_name")}
+          hint={wizardLang === "de" ? "Leer lassen für private Nutzung – dein Workspace heißt dann „Mein Archon“." : "Leave blank for personal use — your workspace is then called “My Archon”."}
+        >
           <Input
             value={form.company_name}
             placeholder={wt("company_name_placeholder")}

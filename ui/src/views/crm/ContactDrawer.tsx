@@ -23,6 +23,7 @@
 import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui";
+import { confirmAction, promptAction } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy } from "../settings/SettingsKit";
@@ -531,11 +532,13 @@ export function ContactDrawer({
     }
   };
 
-  const scheduleFollowUp = () => {
-    const dateStr = window.prompt(
-      t("view.crm.prompt_followup", "Follow-Up Termin planen (JJJJ-MM-TT):"),
-      new Date().toISOString().slice(0, 10),
-    );
+  const scheduleFollowUp = async () => {
+    const dateStr = await promptAction({
+      title: t("view.crm.prompt_followup", "Follow-Up Termin planen (JJJJ-MM-TT):"),
+      defaultValue: new Date().toISOString().slice(0, 10),
+      inputType: "date",
+      confirmLabel: t("common.save", "Speichern"),
+    });
     if (dateStr) void saveContact({ naechster_termin: dateStr });
   };
 
@@ -547,7 +550,13 @@ export function ContactDrawer({
 
   const deleteContact = async () => {
     const name = contact ? sStr(contact, "name") || t("view.crm.this_contact", "diesen Kontakt") : "";
-    if (!window.confirm(t("view.crm.confirm_delete", "Möchten Sie {name} wirklich unwiderruflich aus dem CRM löschen?", { name }))) return;
+    const ok = await confirmAction({
+      title: t("view.crm.delete_title", "Kontakt löschen?"),
+      description: t("view.crm.confirm_delete", "Möchten Sie {name} wirklich unwiderruflich aus dem CRM löschen?", { name }),
+      confirmLabel: t("common.delete", "Löschen"),
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       const r = await fetch(`/api/crm/contacts/${encodeURIComponent(contactId)}`, { method: "DELETE" });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -580,16 +589,17 @@ export function ContactDrawer({
 
   const anonymizeGdpr = async () => {
     const name = contact ? sStr(contact, "name") : "";
-    if (
-      !window.confirm(
-        t(
-          "view.crm.confirm_anonymize",
-          "Sind Sie sicher, dass Sie alle personenbezogenen Daten von \"{name}\" gemäß Art. 17 DSGVO unwiderruflich anonymisieren möchten?\n\nDiese Aktion kann nicht rückgängig gemacht werden.",
-          { name },
-        ),
-      )
-    )
-      return;
+    const ok = await confirmAction({
+      title: t("view.crm.anonymize_title", "Kontakt anonymisieren?"),
+      description: t(
+        "view.crm.confirm_anonymize",
+        "Sind Sie sicher, dass Sie alle personenbezogenen Daten von \"{name}\" gemäß Art. 17 DSGVO unwiderruflich anonymisieren möchten?\n\nDiese Aktion kann nicht rückgängig gemacht werden.",
+        { name },
+      ),
+      confirmLabel: t("view.crm.anonymize_action", "Anonymisieren"),
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       const r = await fetch(`/api/crm/contacts/${encodeURIComponent(contactId)}/gdpr-anonymize`, { method: "POST" });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);

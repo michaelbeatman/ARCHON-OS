@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import { cn } from "@/lib/cn";
 import { describeError, isAbort } from "@/views/profiles/errors";
 import { parseScorecard, scorecardKpis, type KpiId, type ScorecardData } from "@/views/profiles/scorecard";
@@ -37,10 +38,10 @@ export function ProfileScorecardStrip({ profileId, t }: { profileId: string | nu
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), POLL_MS);
+    const stopPolling = startVisiblePolling(() => void load(), POLL_MS);
     return () => {
       abort.abort();
-      window.clearInterval(timer);
+      stopPolling();
     };
   }, [profileId]);
 

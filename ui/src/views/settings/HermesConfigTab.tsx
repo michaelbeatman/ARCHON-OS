@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RotateCcw, Save } from "lucide-react";
 import { Button, Fold, Switch, Tabs } from "@/components/ui";
+import { confirmAction } from "@/components/ui/confirm";
 import { cn } from "@/lib/cn";
 import { apiFetch } from "@/lib/api";
 import { SUPPORTED_LOCALES, useI18n, type LocaleCode } from "@/lib/i18n";
@@ -684,9 +685,12 @@ export function HermesConfigTab() {
       }
       const detail = d?.detail;
       if (r.status === 403 && detail?.code === "SOUL_PIN_REFRESH_REQUIRED" && !refreshPin) {
-        const ok = window.confirm(
-          `SOUL-Tier-Wechsel global für ALLE Agenten auf '${mode}' ändert den SOUL-Hash und erfordert eine PIN-Aktualisierung nach Guardrail-Review.\n\nWirklich mit PIN-Refresh umschalten?`,
-        );
+        const ok = await confirmAction({
+          title: t("settings.kernel.soul_pin_title", "SOUL-Tier global umschalten?"),
+          description: `SOUL-Tier-Wechsel global für ALLE Agenten auf '${mode}' ändert den SOUL-Hash und erfordert eine PIN-Aktualisierung nach Guardrail-Review.\n\nWirklich mit PIN-Refresh umschalten?`,
+          confirmLabel: t("settings.kernel.soul_pin_action", "Mit PIN-Refresh umschalten"),
+          tone: "danger",
+        });
         if (!ok) {
           setSoulMsg(t("settings.kernel.soul_aborted", "SOUL-Modus nicht geändert (PIN-Refresh abgelehnt)."));
           return;
@@ -735,9 +739,13 @@ export function HermesConfigTab() {
   };
 
   const createBreakGlass = async () => {
-    if (!window.confirm(t("settings.kernel.bg_confirm", "Neuen verschlüsselten Vault + Notfallschlüssel generieren? Ein eventuell vorhandener alter Schlüssel wird ungültig."))) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: t("settings.kernel.bg_title", "Neuen Vault + Notfallschlüssel erzeugen?"),
+      description: t("settings.kernel.bg_confirm", "Neuen verschlüsselten Vault + Notfallschlüssel generieren? Ein eventuell vorhandener alter Schlüssel wird ungültig."),
+      confirmLabel: t("settings.kernel.bg_action", "Vault erzeugen"),
+      tone: "danger",
+    });
+    if (!ok) return;
     setBgBusy(true);
     setBgError(null);
     try {

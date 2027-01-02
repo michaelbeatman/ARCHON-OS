@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button, ConfirmDialog } from "@/components/ui";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { apiFetch, type AgentProfile } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { TASKS_API, type TFn } from "@/views/operations/shared";
@@ -82,24 +83,6 @@ function useExistingTasks(): ExistingTaskRef[] {
   return tasks;
 }
 
-/** Esc fragt nach, außer ein Menü oder ein anderer Dialog liegt darüber. */
-function useEscape(cardRef: React.RefObject<HTMLDivElement | null>, onEscape: () => void) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const card = cardRef.current;
-      if (event.key !== "Escape" || !card) return;
-      const box = card.getBoundingClientRect();
-      const top = document.elementFromPoint(box.left + box.width / 2, box.top + 20);
-      if (!card.contains(top) || card.querySelector('[data-popup-open="true"], .os-input[aria-expanded="true"]')) return;
-      // Erst nach diesem Tastendruck, sonst schließt er die Rückfrage gleich wieder.
-      window.setTimeout(onEscape, 0);
-    };
-    // Vor den Handlern der Menüs, sonst sind diese schon zu, wenn wir nachsehen.
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [cardRef, onEscape]);
-}
-
 function NewTaskForm({
   initialTitle = "",
   initialBody = "",
@@ -136,7 +119,17 @@ function NewTaskForm({
     if (dirty) setConfirmDiscard(true);
     else onClose();
   }, [dirty, onClose, working]);
-  useEscape(cardRef, requestClose);
+  // Focus-Trap: Escape fragt nach, außer ein Menü im Dialog ist noch offen.
+  // Liegt ein anderer Dialog darüber (z. B. „Eingaben verwerfen?“), gehört Escape dem obersten.
+  useFocusTrap<HTMLDivElement>({
+    active: true,
+    containerRef: cardRef,
+    onEscape: () => {
+      const card = cardRef.current;
+      if (card?.querySelector('[data-popup-open="true"], .os-input[aria-expanded="true"]')) return;
+      requestClose();
+    },
+  });
 
   const teamProfiles = useMemo(() => filterProfilesByTeam(profiles, draft.team_id), [profiles, draft.team_id]);
 

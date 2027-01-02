@@ -26,6 +26,7 @@ from typing import Any, Dict, List, Optional
 
 from archon.core.paths import OPT_DATA_DIR
 from archon.core.runtime import MEMORY_DIR, WORKSPACE_DIR, logger
+from backend.kanban_row_order import fetch_ordered, ordered_tasks_cte
 
 MISSION_CONTROL_FILE = os.path.join(MEMORY_DIR, "mission_control_data.json")
 _DEFAULT_MISSION_CONTROL_FILE = MISSION_CONTROL_FILE
@@ -593,18 +594,17 @@ def _load_sqlite_state_from_conn(conn: sqlite3.Connection) -> Dict[str, Any]:
         children_map.setdefault(p_id, []).append(c_id)
         parent_map.setdefault(c_id, p_id)
 
-    rows = conn.execute(
-        """
-        SELECT t.id, t.title, t.body, t.assignee, t.status, t.priority, t.created_by,
+    cursor = conn.execute(
+        ordered_tasks_cte("created_at DESC", "LOWER(COALESCE(status, '')) != 'archived'", limit=5000)
+        + """
+        SELECT o.sort_pos, t.id, t.title, t.body, t.assignee, t.status, t.priority, t.created_by,
                t.created_at, t.started_at, t.completed_at, t.project_id, t.result,
                t.model_override, m.meta_json
-        FROM tasks t
+        FROM sorted_tasks o CROSS JOIN tasks t ON t.rowid = o.rid
         LEFT JOIN mc_task_meta m ON m.task_id = t.id
-        WHERE LOWER(COALESCE(t.status, '')) != 'archived'
-        ORDER BY t.created_at DESC
-        LIMIT 5000
         """
-    ).fetchall()
+    )
+    rows = fetch_ordered(cursor)
 
     tasks: List[Dict[str, Any]] = []
     for r in rows:

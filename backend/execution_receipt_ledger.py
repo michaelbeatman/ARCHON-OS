@@ -13,6 +13,8 @@ import os
 import sqlite3
 import threading
 import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +28,7 @@ class _ArchonClosingConn(sqlite3.Connection):
             super().__exit__(exc_type, exc_val, exc_tb)
         finally:
             self.close()
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _LEDGER_LOCK = threading.RLock()
@@ -148,7 +149,8 @@ def _receipt_key_for_block(block_id) -> bytes:
     except (TypeError, ValueError):
         return epochs[-1][1]
     usable = [key for start, key in epochs if start <= block_num]
-    return usable[-1] if usable else b""
+    # Wie audit_crypto._key_for_block: vor der ersten Epoche gilt der aelteste Key.
+    return usable[-1] if usable else epochs[0][1]
 
 
 def _receipt_key() -> bytes:

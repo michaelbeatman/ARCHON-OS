@@ -9,16 +9,20 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import os
 import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from backend.runtime_hooks import resolve_hook
 from backend.workflow_gate_context import (
     check_workflow_gate_waiting,
     load_workflow_gate_context,
 )
+
+logger = logging.getLogger("archon.for_you")
 
 GATE_TYP = "workflow_hitl_gate"
 CLIP_EXTENSIONS = (".mp4", ".mov", ".webm")
@@ -435,7 +439,39 @@ def list_for_you() -> List[Dict[str, Any]]:
                 **details,
             }
         )
+    try:
+        items.extend(resolve_hook("backend.harness_pending", "pending_items")())
+    except Exception:
+        # Die uebrigen Freigaben duerfen daran nicht scheitern.
+        logger.exception("[ForYou] Offene Programm-Ergebnisse nicht lesbar")
     return items
+
+
+def dismiss_failed_order(task_id: str) -> None:
+    """Nimmt die Karte eines fehlgeschlagenen Auftrags vom Brett. Andere Karten bleiben unberuehrt."""
+    from backend import operations_api as api
+
+    conn = api._get_kanban_connection()
+    try:
+        changed = conn.execute("UPDATE tasks SET status = 'archived' WHERE id = ? AND block_kind = 'order_failed' AND status != 'archived'", (task_id,)).rowcount
+        conn.commit()
+    finally:
+        conn.close()
+    if not changed:
+        raise ForYouError("Diese Meldung gibt es nicht mehr.")
+
+
+def _superseded(task_id: str) -> bool:
+    """Derselbe Auftrag hat danach geklappt, die alte Fehlermeldung ist dann ueberholt."""
+    from backend.kanban_sidecar import load_kanban_meta
+
+    decision = (((load_kanban_meta() or {}).get("tasks") or {}).get(task_id) or {}).get("decision") or {}
+    run_id = str(decision.get("ref_id") or "").partition(":")[0]
+    try:
+        return bool(run_id) and resolve_hook("backend.harness_pending", "succeeded_later")(run_id)
+    except Exception:
+        logger.exception("[ForYou] Nachfolger von '%s' nicht lesbar", run_id)
+        return False
 
 
 def list_decided(limit: int = 30) -> List[Dict[str, Any]]:
@@ -601,6 +637,9 @@ def human_inbox(actor: str, open_requests: List[Dict[str, Any]], tenant: str = "
         # Schrittkarte eines Haltepunkts, der schon als Freigabe in der Liste steht.
         if info.get("block_kind") == "hitl_gate" and any(run == item.domain for run, _node in waiting_nodes):
             continue
+        failed_order = info.get("block_kind") == "order_failed"
+        if failed_order and _superseded(item.task_id or item.id):
+            continue
         attention.append(
             {
                 "id": item.id,
@@ -614,6 +653,7 @@ def human_inbox(actor: str, open_requests: List[Dict[str, Any]], tenant: str = "
                 "detail": (item.detail if item.detail != item.title else "") or info.get("result", "")[:1000],
                 "agent": item.assigned_to,
                 "created_at": item.created_at,
+                "dismissable": failed_order,
             }
         )
     return {"decisions": decisions, "attention": attention}

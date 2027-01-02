@@ -2,7 +2,8 @@ import { plainOutput } from "@/lib/plainOutput";
 import { useState, type ReactNode } from "react";
 import { Check, SquareKanban } from "lucide-react";
 import { Button, Chip, Hint, Pane } from "@/components/ui";
-import { decideForYou, type AttentionItem, type ForYouItem } from "@/lib/api/forYou";
+import { decideForYou, dismissForYou, type AttentionItem, type ForYouItem } from "@/lib/api/forYou";
+import { HarnessChanges } from "@/views/workflows/HarnessChanges";
 import { decisionProof } from "@/lib/api/decisionProof";
 import { longWhen, toMillis } from "@/lib/messageTime";
 import { errorText } from "./errorText";
@@ -100,14 +101,58 @@ export function CardPane({ item, nameOf, onOpen, onDone }: { item: ForYouItem; n
 }
 
 /** Aufgabe, die hängt oder geprüft werden will. Entschieden wird auf der Karte im Kanban. */
-export function AttentionPane({ entry, nameOf, onOpen }: { entry: AttentionItem; nameOf: (id: string) => string; onOpen: (id: string) => void }) {
+/** Wegräumen mit ehrlicher Fehlermeldung, falls es nicht klappt. */
+function DismissButton({ id, label, done, onDone }: { id: string; label: string; done: string; onDone: (text: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dismiss = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await dismissForYou(id);
+      onDone(done);
+    } catch (err) {
+      setError(errorText(err));
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      {error ? <Hint tone="bad">{error}</Hint> : null}
+      <Button variant="secondary" disabled={busy} onClick={() => void dismiss()}>
+        {label}
+      </Button>
+    </>
+  );
+}
+
+/** Fertiges Ergebnis eines Agenten-Programms: erst ansehen, dann übernehmen. */
+export function ChangesPane({ item, onDone }: { item: ForYouItem; onDone: (text: string) => void }) {
+  return (
+    <Frame
+      chip="Ergebnis"
+      title={item.topic || item.title}
+      lead={item.instruction}
+      footer={
+        <span className="ml-auto">
+          <DismissButton id={item.id} label="Nicht übernehmen" done="Aus den Freigaben genommen. Du findest das Ergebnis weiter unter Workflows, Läufe." onDone={onDone} />
+        </span>
+      }
+    >
+      <HarnessChanges runId={item.run_id} nodeId={item.node_id} onApplied={() => onDone("Änderungen übernommen.")} />
+    </Frame>
+  );
+}
+
+export function AttentionPane({ entry, nameOf, onOpen, onDone }: { entry: AttentionItem; nameOf: (id: string) => string; onOpen: (id: string) => void; onDone: (text: string) => void }) {
   return (
     <Frame
       chip={entry.kind === "agent_question" ? "Rückfrage" : "Aufgabe"}
       title={entry.title}
       lead={entry.reason}
       footer={
-        <span className="ml-auto">
+        <span className="ml-auto flex items-center gap-2">
+          {entry.dismissable ? <DismissButton id={entry.task_id || entry.id} label="Erledigt" done="Meldung weggeräumt." onDone={onDone} /> : null}
           <Button variant="primary" onClick={() => onOpen(entry.task_id || entry.id)}>
             <SquareKanban className="h-4 w-4" />
             Im Kanban öffnen

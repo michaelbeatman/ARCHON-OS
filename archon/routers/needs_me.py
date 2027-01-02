@@ -24,7 +24,14 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
-from backend import for_you, short_video_cut, short_video_upload, topic_suggestions
+from backend import (
+    arcx_harness_apply,
+    for_you,
+    harness_pending,
+    short_video_cut,
+    short_video_upload,
+    topic_suggestions,
+)
 from backend.auto_review import AutoReviewRequest, run_auto_review
 from backend.needs_me_panel import (
     NEEDS_ME_SSE_EVENT,
@@ -280,6 +287,21 @@ def api_for_you(request: Request) -> dict[str, Any]:
     return {"status": "success", "items": items, "total": len(items), "attention": attention, "approvals": approvals,
             "decided": for_you.list_decided(), "uploads": short_video_upload.list_uploads(),
             "topics": topic_suggestions.overview()}
+
+
+@router.post("/for-you/{task_id}/dismiss")
+def api_for_you_dismiss(request: Request, task_id: str) -> dict[str, Any]:
+    """Raeumt eine Fehlermeldung oder ein nicht gewolltes Programm-Ergebnis weg. Geloescht wird nichts."""
+    actor = require_approver(request)
+    try:
+        if task_id.startswith("changes:"):
+            _, run_id, node_id = task_id.split(":", 2)
+            harness_pending.dismiss_changes(run_id, node_id, actor)
+        else:
+            for_you.dismiss_failed_order(task_id)
+    except (ValueError, OSError, arcx_harness_apply.ApplyError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "success"}
 
 
 @router.get("/for-you/{task_id}")

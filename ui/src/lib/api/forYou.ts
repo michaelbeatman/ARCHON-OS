@@ -14,7 +14,7 @@ export interface ForYouPart {
 
 export interface ForYouItem {
   id: string;
-  source: "workflow" | "card";
+  source: "workflow" | "card" | "changes";
   title: string;
   topic: string;
   run_id: string;
@@ -124,6 +124,8 @@ const gateUrl = (taskId: string) => `${BASE}/${encodeURIComponent(taskId)}`;
 
 /** Haengende oder zu pruefende Aufgabe ohne Freigabe-Knopf (dieselbe Liste nennt auch Jarvis). */
 export interface AttentionItem {
+  /** Fehlgeschlagener Auftrag: lässt sich hier wegräumen. */
+  dismissable?: boolean;
   id: string;
   /** Karte im Kanban, zu der der Eintrag gehört. */
   task_id?: string;
@@ -227,3 +229,5 @@ export const decideForYou = (
     },
     timeoutMs: DECIDE_TIMEOUT_MS,
   });
+
+export const dismissForYou = (id: string) => apiFetch(`/api/needs-me/for-you/${encodeURIComponent(id)}/dismiss`, { method: "POST" });

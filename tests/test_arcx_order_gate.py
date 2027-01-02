@@ -185,3 +185,57 @@ def test_approval_lists_carry_a_time_zone() -> None:
 
     (row,) = _enrich_approval_items([{"id": "kanban:t", "content_hash": "x", "created_at": "2027-01-01T16:10:01.439577"}])
     assert datetime.datetime.fromisoformat(row["created_at"]).tzinfo is not None
+
+
+def test_finished_order_waits_under_approvals_until_applied_or_dismissed(folder: Any, env: Dict[str, Any]) -> None:
+    with TestClient(env["app"]) as client:
+        run_id = _start(env, "Räum auf")
+        (gate,) = _items(client)
+        body = {"task_id": gate["id"], "decision": "approve", "content_hash": gate["content_hash"]}
+        assert client.post("/api/decisions/decide", json=body, headers=HEAD).status_code == 200
+        _wait_for_status(env["dres"], run_id, {"completed"}, env["wf_db"], timeout=20.0)
+        _card(env, gate["id"], "done")
+
+        (item,) = _items(client)
+        assert (item["source"], item["run_id"], item["node_id"]) == ("changes", run_id, "auftrag")
+        assert client.post(f"/api/needs-me/for-you/{item['id']}/dismiss", headers=HEAD).status_code == 200
+        assert _items(client) == []
+        result = apply_mod.result_dir_of(run_id, "auftrag")
+        assert apply_mod.preview(result)["files"] and not apply_mod.preview(result)["applied_at"]
+
+
+def test_failed_order_can_be_cleared_and_vanishes_after_a_successful_retry(folder: Any, env: Dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    real = harness.copy_workspace
+
+    def too_big(*_a: Any) -> None:
+        raise harness.HarnessError("WORKSPACE_TOO_LARGE", "Der Ordner ist zu groß.")
+
+    def run(client: TestClient, wanted: str) -> str:
+        chat_runs.start({"id": "claude-code", "workspace_dir": "app", "prompt": "x", "max_cost_eur": 0.5}, "default")
+        for _ in range(100):
+            if gates := [i for i in _items(client) if i["source"] == "workflow"]:
+                break
+            time.sleep(0.05)
+        gate = gates[0]
+        body = {"task_id": gate["id"], "decision": "approve", "content_hash": gate["content_hash"]}
+        assert client.post("/api/decisions/decide", json=body, headers=HEAD).status_code == 200
+        _card(env, gate["id"], wanted)
+        return str(gate["id"])
+
+    def hanging(client: TestClient) -> list[str]:
+        rows = client.get("/api/needs-me/for-you", headers=HEAD).json()["attention"]
+        return [row["task_id"] for row in rows if row["dismissable"]]
+
+    with sqlite3.connect(env["kanban_db"]) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS mc_task_meta (task_id TEXT PRIMARY KEY, meta_json TEXT)")
+    real_path = needs_me_panel._db_path
+    monkeypatch.setattr(needs_me_panel, "_db_path", lambda name: str(env["kanban_db"]) if name == "kanban.db" else real_path(name))
+    with TestClient(env["app"]) as client:
+        monkeypatch.setattr(harness, "copy_workspace", too_big)
+        failed = run(client, "blocked")
+        assert hanging(client) == [failed]
+        monkeypatch.setattr(harness, "copy_workspace", real)
+        run(client, "done")
+        assert hanging(client) == []
+        assert client.post(f"/api/needs-me/for-you/{failed}/dismiss", headers=HEAD).status_code == 200
+        assert client.post(f"/api/needs-me/for-you/{failed}/dismiss", headers=HEAD).status_code == 409

@@ -8,7 +8,7 @@ import { longWhen, shortWhen, toMillis } from "@/lib/messageTime";
 import { RequestPane, useOwnApprovalList } from "@/views/approvals/RequestPane";
 import { DraftPane } from "@/views/inbox/DraftPane";
 import type { EmailDraft } from "@/views/inbox/model";
-import { CardPane, AttentionPane } from "./CardPane";
+import { CardPane, AttentionPane, ChangesPane } from "./CardPane";
 import { errorText } from "./errorText";
 import { ForYouGateView } from "./ForYouGateView";
 import { useForYou } from "./ForYouContext";
@@ -142,7 +142,8 @@ export function ForYouView({ active = true }: { active?: boolean }) {
       const writer = draft.agent_id ? nameOf(draft.agent_id) : draft.agent_name || "Archon";
       return <DraftPane key={`${current.key}-${draft.updated_at}-${draft.status}`} draft={draft} writer={writer} onChanged={after} />;
     }
-    if (current?.attention) return <AttentionPane key={current.key} entry={current.attention} nameOf={nameOf} onOpen={showCard} />;
+    if (current?.attention) return <AttentionPane key={current.key} entry={current.attention} nameOf={nameOf} onOpen={showCard} onDone={(text) => void after(text)} />;
+    if (current?.item?.source === "changes") return <ChangesPane key={current.key} item={current.item} onDone={(text) => void after(text)} />;
     if (current?.item?.source === "card") return <CardPane key={current.key} item={current.item} nameOf={nameOf} onOpen={showCard} onDone={(text) => void after(text)} />;
     if (current?.item) return <ForYouGateView key={current.key} taskId={current.item.id} onDone={(text) => void after(text)} />;
     if (items === null) return <Pane className="h-full min-h-[280px]" />;

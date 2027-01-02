@@ -23,7 +23,7 @@ from backend.arcx_harness import (
     source_folder,
 )
 
-_DONE_NAME = "uebernommen.json"
+DONE_NAME = "uebernommen.json"
 _BACKUP_NAME = "vorher"
 _DIFF_LIMIT = 200_000
 _KINDS = ("neu", "geändert", "gelöscht")
@@ -40,11 +40,15 @@ class ApplyError(Exception):
 
 def result_dir_of(run_id: str, node_id: str) -> Path:
     """Ergebnisordner eines Schritts. Der Pfad stammt aus dem gespeicherten Lauf, nie aus der Anfrage."""
-    from backend.arcx_loader import WORKSPACE_DIR
     from backend.workflow_dag_runner import get_workflow_run
 
     state = ((get_workflow_run(run_id) or {}).get("nodes") or {}).get(node_id) or {}
-    patch = str((state.get("output") or {}).get("patch_path") or "")
+    return result_dir_from_patch(str((state.get("output") or {}).get("patch_path") or ""))
+
+
+def result_dir_from_patch(patch: str) -> Path:
+    from backend.arcx_loader import WORKSPACE_DIR
+
     if not patch:
         raise ApplyError(404, "Zu diesem Schritt gibt es keine Änderungen.")
     folder = Path(patch).resolve().parent
@@ -102,7 +106,7 @@ def _token(source: Path, files: List[Dict[str, str]]) -> str:
 
 
 def preview(result_dir: Path) -> Dict[str, Any]:
-    done = _read(result_dir / _DONE_NAME)
+    done = _read(result_dir / DONE_NAME)
     source, files = _load(result_dir)
     shown: List[Dict[str, Any]] = []
     budget = _DIFF_LIMIT
@@ -160,7 +164,7 @@ def _audit(actor: str, source: Path, files: List[str]) -> None:
 def apply(result_dir: Path, token: str, actor: str) -> Dict[str, Any]:
     """Alles oder nichts. Bei einem Schreibfehler stellt Archon den alten Stand wieder her."""
     with _lock:
-        if (result_dir / _DONE_NAME).exists():
+        if (result_dir / DONE_NAME).exists():
             raise ApplyError(409, "Diese Änderungen sind schon übernommen.")
         source, files = _load(result_dir)
         if token != _token(source, files):
@@ -186,7 +190,7 @@ def apply(result_dir: Path, token: str, actor: str) -> Dict[str, Any]:
                     _write(target, new)
             _audit(actor, source, names)
             stamp = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "by": actor, "files": names}
-            _write(result_dir / _DONE_NAME, json.dumps(stamp, ensure_ascii=False).encode("utf-8"))
+            _write(result_dir / DONE_NAME, json.dumps(stamp, ensure_ascii=False).encode("utf-8"))
         except Exception as exc:
             failed = _restore(written)
             if failed:

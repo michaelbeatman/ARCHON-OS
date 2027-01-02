@@ -24,7 +24,7 @@ function DiffText({ text }: { text: string }) {
   );
 }
 
-export function HarnessChanges({ runId, nodeId }: { runId: string; nodeId: string }) {
+export function HarnessChanges({ runId, nodeId, onApplied }: { runId: string; nodeId: string; onApplied?: () => void }) {
   const [data, setData] = useState<HarnessChangesResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -46,6 +46,7 @@ export function HarnessChanges({ runId, nodeId }: { runId: string; nodeId: strin
     void act(async () => {
       await apiFetch(harnessApplyApi(runId, nodeId), { method: "POST", body: { token: data?.token } });
       await load();
+      onApplied?.();
     }, "Die Änderungen konnten nicht übernommen werden.");
 
   if (!data) {

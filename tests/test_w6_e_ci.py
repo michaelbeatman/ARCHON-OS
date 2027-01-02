@@ -317,7 +317,7 @@ def _undo_deps(db_path: Path) -> BulkActionDeps:
     return BulkActionDeps(
         get_kanban_connection=_connect,
         load_kanban_meta=lambda: {"tasks": {}},
-        sync_to_memory_bridge=lambda *_args: None,
+        sync_many_to_memory_bridge=lambda *_args: None,
         valid_kanban_statuses={"todo", "done"},
     )
 

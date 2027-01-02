@@ -82,27 +82,29 @@ def _sync_to_memory_bridge(
     result: Optional[str] = None,
 ) -> None:
     """Synchronisiert Kanban-Aufgaben mit der zentralen agentic_memory.db (tasks-Tabelle)."""
+    _sync_many_to_memory_bridge([(task_id, title, assignee, status, result)])
+
+
+def _sync_many_to_memory_bridge(
+    items: List[tuple[str, Optional[str], Optional[str], str, Optional[str]]],
+) -> None:
+    """Uebertraegt viele Aufgaben auf einmal: Sidecar einmal lesen, Datenbank einmal oeffnen und schreiben."""
     d = _deps()
     try:
         from local_memory_bridge import memory_bridge
 
-        obsidian_rel = None
+        meta_tasks: Dict[str, Any] = {}
         try:
-            meta = d.load_kanban_meta()
-            obsidian_rel = ((meta.get("tasks") or {}).get(task_id) or {}).get("obsidian")
+            meta_tasks = d.load_kanban_meta().get("tasks") or {}
         except Exception as exc:
             print(
                 f"[OperationsAPI] WARNUNG (MEDIUM) _sync_to_memory_bridge: Exception im Fehler-/Fallback-Pfad: {exc}",
                 file=sys.stderr,
             )
-        memory_bridge.sync_task(
-            task_id=task_id,
-            title=title or task_id,
-            role=assignee or "unassigned",
-            status=status,
-            result=result,
-            obsidian_note=obsidian_rel,
-        )
+        memory_bridge.sync_tasks([
+            (tid, title or tid, assignee or "unassigned", status, result, (meta_tasks.get(tid) or {}).get("obsidian"))
+            for tid, title, assignee, status, result in items
+        ])
     except Exception as e:
         print(f"[OperationsAPI] MemoryBridge task sync notice: {e}", file=sys.stderr)
 

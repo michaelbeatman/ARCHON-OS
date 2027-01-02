@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -132,6 +133,49 @@ def test_projektordner_index_merkt_dateien_und_sieht_neue_projekte(
     vault_project_index.artifact_names(tmp_path, names)
     assert listed == []
 
+    # Abgelaufen: alter Stand sofort, der neue folgt aus dem Hintergrund.
+    (tmp_path / "01_PROJEKTE" / "alpha" / "03_Endprodukte" / "t-3.md").write_text("x", encoding="utf-8")
+    monkeypatch.setattr(vault_project_index, "_TTL_S", 0.0)
+    assert vault_project_index.artifact_names(tmp_path, names) == {"alpha": ["t-1.md"]}
+    for thread in threading.enumerate():
+        if thread.name == "vault-index":
+            thread.join(5)
+    monkeypatch.setattr(vault_project_index, "_TTL_S", 30.0)
+    assert sorted(vault_project_index.artifact_names(tmp_path, names)["alpha"]) == ["t-1.md", "t-3.md"]
+
     project("beta", "t-2.md")
     names = vault_project_index.project_dir_names(tmp_path)
     assert vault_project_index.artifact_names(tmp_path, names)["beta"] == ["t-2.md"]
+
+
+def test_sammelaktion_schreibt_die_kopie_in_einem_zug(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend import operations_api, operations_enrichment
+    from local_memory_bridge import LocalMemoryBridge
+
+    bridge = LocalMemoryBridge(db_path=str(tmp_path / "memory.db"))
+    monkeypatch.setattr("local_memory_bridge.memory_bridge", bridge)
+    meta_reads: List[int] = []
+
+    def meta() -> Dict[str, Any]:
+        meta_reads.append(1)
+        return {"tasks": {"t-1": {"obsidian": "01_PROJEKTE/alpha"}}}
+
+    monkeypatch.setattr(operations_api, "_load_kanban_meta", meta)
+    opened: List[int] = []
+    real = bridge._get_conn
+
+    def counting() -> Any:
+        opened.append(1)
+        return real()
+
+    monkeypatch.setattr(bridge, "_get_conn", counting)
+    operations_enrichment._sync_many_to_memory_bridge(
+        [(f"t-{i}", f"Aufgabe {i}", None, "done", None) for i in range(30)]
+    )
+    assert (len(opened), len(meta_reads)) == (1, 1)
+    with real() as conn:
+        rows = {r["id"]: dict(r) for r in conn.execute("SELECT * FROM tasks")}
+    assert len(rows) == 30
+    assert rows["t-1"]["obsidian_note"] == "01_PROJEKTE/alpha"
+    assert rows["t-2"]["role"] == "unassigned"
+    assert rows["t-2"]["finished_at"]

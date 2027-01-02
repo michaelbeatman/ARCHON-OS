@@ -20,7 +20,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, noPasswordManager } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, CheckRow, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
@@ -282,7 +282,7 @@ export function SettingsCommTab() {
                   <input id="setting-smtp-user" type="text" placeholder="deine-mail@domain.de" className={inputCls} value={smtpUser} disabled={smtpBusy} onChange={(e) => setSmtpUser(e.target.value)} />
                 </Field>
                 <Field label={t("settings.comm.smtp_pass_label", "Passwort / App-Token")} htmlFor="setting-smtp-pass">
-                  <input id="setting-smtp-pass" type="password" autoComplete="new-password" placeholder="••••••••••••••••" className={inputCls} value={smtpPass} disabled={smtpBusy} onChange={(e) => setSmtpPass(e.target.value)} />
+                  <input id="setting-smtp-pass" type="password" autoComplete="new-password" {...noPasswordManager} placeholder="••••••••••••••••" className={inputCls} value={smtpPass} disabled={smtpBusy} onChange={(e) => setSmtpPass(e.target.value)} />
                 </Field>
                 <Field label={t("settings.comm.smtp_from_label", "Absender E-Mail (From)")} htmlFor="setting-smtp-from">
                   <input id="setting-smtp-from" type="email" placeholder="archon@domain.de" className={inputCls} value={smtpFrom} disabled={smtpBusy} onChange={(e) => setSmtpFrom(e.target.value)} />
@@ -355,7 +355,7 @@ export function SettingsCommTab() {
                   <input
                     id="setting-telegram-token"
                     type="password"
-                    autoComplete="new-password"
+                    autoComplete="new-password" {...noPasswordManager}
                     placeholder={tgTokenSet ? "••••••••:••••••••••••••••" : t("settings.comm.token_placeholder", "Bot-Token eingeben")}
                     className={inputCls}
                     value={tgNewToken}
@@ -413,7 +413,7 @@ export function SettingsCommTab() {
                   <input id="setting-n8n-url" type="text" className={inputCls} value={n8nUrl} disabled={n8nPingBusy} onChange={(e) => setN8nUrl(e.target.value)} />
                 </Field>
                 <Field label={t("settings.comm.webhook_key_label", "MCP Webhook API-Key")} hint={t("settings.comm.n8n_key_hint", "Wird nur für diese Sitzung gehalten, nicht gespeichert (Anbindung über Umgebung/MCP).")} htmlFor="setting-n8n-key">
-                  <input id="setting-n8n-key" type="password" autoComplete="new-password" placeholder="••••••••••••••••" className={inputCls} value={n8nKey} disabled={n8nPingBusy} onChange={(e) => setN8nKey(e.target.value)} />
+                  <input id="setting-n8n-key" type="password" autoComplete="new-password" {...noPasswordManager} placeholder="••••••••••••••••" className={inputCls} value={n8nKey} disabled={n8nPingBusy} onChange={(e) => setN8nKey(e.target.value)} />
                 </Field>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">

@@ -112,6 +112,8 @@ export function SettingsView() {
               <span className="w-[300px]">
                 <Input
                   id="settings-global-search-input"
+                  type="search"
+                  name="settings-search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -120,7 +122,6 @@ export function SettingsView() {
                   }}
                   placeholder="Einstellung suchen ( / )"
                   aria-label="Einstellung suchen"
-                  autoComplete="off"
                   leadingIcon={<Search className="h-3.5 w-3.5" />}
                 />
               </span>

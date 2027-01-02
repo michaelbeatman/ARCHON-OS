@@ -17,7 +17,7 @@ export {
 export { DataTable, type DataColumn, type DataTableProps } from "./DataTable";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { FilterBar, FilterPill, type FilterBarProps, type FilterPillProps } from "./FilterBar";
-export { Input, type InputProps } from "./Input";
+export { Input, noPasswordManager, type InputProps } from "./Input";
 export { KpiTile, type KpiTileProps } from "./KpiTile";
 export { Modal, type ModalProps } from "./Modal";
 export { Select, type SelectProps } from "./Select";

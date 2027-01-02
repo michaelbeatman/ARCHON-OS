@@ -51,3 +51,15 @@ async def test_run_pauses_before_a_custom_block(tmp_path: Path, monkeypatch: pyt
 
     assert ran == []
     assert res["node_statuses"]["n1"] == "awaiting_gate"
+
+
+def test_approval_card_shows_what_the_custom_block_will_do(monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.workflow_gate_context import _add_custom_block
+
+    spec = {"plugin_id": "x", "label": "Mein Dienst", "third_party": True, "custom": True, "http_endpoint": "https://example.com/hook"}
+    monkeypatch.setattr(wnp, "get_workflow_node_plugin", lambda _pid: spec)
+    base: dict = {"node_id": "n1"}
+
+    _add_custom_block(base, {"nodes": [{"id": "n1", "type": "x"}]}, {})
+
+    assert "https://example.com/hook" in base["custom_block"]

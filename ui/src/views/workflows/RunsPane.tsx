@@ -154,7 +154,7 @@ function RunPane({
                     key={c.checkpoint_id}
                     item={c}
                     busy={busy || state.busyKey === `cp:${c.checkpoint_id}`}
-                    onResume={group === "done" ? undefined : () => void state.resumeCheckpoint(c.checkpoint_id).then(resume)}
+                    onResume={group === "done" || group === "waiting" ? undefined : () => void state.resumeCheckpoint(c.checkpoint_id).then(resume)}
                   />
                 ))}
               </ul>

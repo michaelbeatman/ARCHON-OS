@@ -21,6 +21,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from archon.core.provider_registry import get_provider
+from backend.runtime_hooks import resolve_hook
 
 # N14-F04: Quittungsfelder des Decide-Endpoints duerfen NIE aus einem
 # clientgesteuerten Sidecar-POST kommen. Der einzige legale Produzent ist
@@ -470,6 +471,11 @@ def fetch_task_details(task_id: str, deps: KanbanMetaDeps) -> Dict[str, Any]:
             ).fetchone()
             if parent:
                 task["parent_id"] = parent["parent_id"]
+
+        # Zeiten ohne Zone stammen von der Uhr des Servers, der Browser braucht die Zone.
+        with_zone = resolve_hook("backend.for_you", "with_zone")
+        for row in (task, *comments, *events):
+            row["created_at"] = with_zone(row.get("created_at"))
 
         res_payload: Dict[str, Any] = {
             "status": "success",

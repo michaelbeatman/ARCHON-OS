@@ -118,6 +118,7 @@ async def report_on_gate_card(
             update_card, task_id, "blocked" if failed else "done",
             result=f"Fehlgeschlagen: {text or 'kein Grund genannt'}" if failed else text,
             block_kind="order_failed" if failed else None,
+            event_kind="failed" if failed else "completed",
         )
     except Exception as exc:
         logger.warning("[WorkflowDAG] Freigabekarte zu '%s' nicht nachgezogen: %s", run_id, exc)

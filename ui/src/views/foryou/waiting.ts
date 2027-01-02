@@ -32,7 +32,7 @@ function itemTitle(item: ForYouItem): string {
 }
 
 function itemSub(item: ForYouItem): string {
-  const name = isVideo(item) ? "Video" : item.source === "card" ? "Aufgabe" : "Ablauf";
+  const name = isVideo(item) ? "Video" : item.source === "card" ? "Aufgabe" : item.source === "changes" ? "Ergebnis" : "Ablauf";
   if (item.parts.length) {
     const done = item.parts.reduce((sum, p) => sum + p.done, 0);
     return `${name}, ${done} von ${item.parts.reduce((sum, p) => sum + p.total, 0)} fertig`;

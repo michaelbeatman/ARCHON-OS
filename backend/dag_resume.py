@@ -120,9 +120,12 @@ def list_workflow_runs(
         ).fetchall()
         done: Dict[str, int] = {}
         problem: Dict[str, str] = {}
+        # Nur die Schritte der gezeigten Läufe lesen, nicht die aller je gespeicherten.
+        run_ids = [row["run_id"] for row in rows]
         for state in conn.execute(
-            "SELECT run_id, node_id, status FROM workflow_node_states WHERE tenant_id = ? ORDER BY updated_at",
-            (_ledger_tenant(),),
+            "SELECT run_id, node_id, status FROM workflow_node_states "
+            f"WHERE tenant_id = ? AND run_id IN ({','.join('?' * len(run_ids))}) ORDER BY updated_at",
+            (_ledger_tenant(), *run_ids),
         ):
             if state["status"] in ("completed", "skipped_cached"):
                 done[state["run_id"]] = done.get(state["run_id"], 0) + 1

@@ -13,8 +13,12 @@ from archon.routers._decision_api import _PK_REG_HINT, _decision_session_actor_u
 PASSKEY_DOMAIN = "system"
 
 
+def _is_passkey_domain(record: Optional[Mapping[str, Any]]) -> bool:
+    return str((record or {}).get("domain") or "").strip().lower() == PASSKEY_DOMAIN
+
+
 def _needs_passkey(record: Optional[Mapping[str, Any]]) -> bool:
-    if str((record or {}).get("domain") or "").strip().lower() == PASSKEY_DOMAIN:
+    if _is_passkey_domain(record):
         return True
     if not record:
         return False

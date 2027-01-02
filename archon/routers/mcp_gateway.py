@@ -469,10 +469,11 @@ def api_a2a_get_task(task_id: str):
 @router.post("/api/a2a/tasks/{task_id}/decision")
 def api_a2a_decide_task(task_id: str, body: A2ATaskDecisionBody, request: Request):
     """M120 Phase 2: HITL-Freigabe oder Ablehnung fuer einen A2A-Task."""
+    from archon.routers._rbac import require_admin_or_503, require_session_actor
     from backend.a2a_task_ingress import decide_a2a_task
 
-    user = getattr(request.state, "user", None)
-    actor = str(getattr(user, "username", "") or "admin")
+    require_admin_or_503(request)
+    actor = require_session_actor(request)
     try:
         task = decide_a2a_task(task_id, decision=body.decision, decision_by=actor, note=body.note)
     except ValueError as exc:

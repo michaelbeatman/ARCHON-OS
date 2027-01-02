@@ -130,7 +130,7 @@ def test_sparse_payload_never_leaks_commands_customers_amounts_or_approve(isolat
     wp.upsert_subscription(
         user_id=uid,
         session_token_hash=tok_hash,
-        endpoint="https://push.example.invalid/sub/1",
+        endpoint="https://fcm.googleapis.com/fcm/send/1",
         p256dh="B" * 40,
         auth="A" * 16,
         device_label="Pixel 9",
@@ -194,7 +194,7 @@ def test_quiet_hours_block_non_critical_but_allow_critical(isolated_env, monkeyp
     wp.upsert_subscription(
         user_id=uid,
         session_token_hash=tok_hash,
-        endpoint="https://push.example.invalid/sub/quiet",
+        endpoint="https://fcm.googleapis.com/fcm/send/quiet",
         p256dh="B" * 40,
         auth="A" * 16,
         device_label="Test-Handy",
@@ -239,7 +239,7 @@ def test_expired_session_gets_no_push_and_delete_device_revokes_session(isolated
     active_dev = wp.upsert_subscription(
         user_id=uid,
         session_token_hash=active_hash,
-        endpoint="https://push.example.invalid/sub/active",
+        endpoint="https://fcm.googleapis.com/fcm/send/active",
         p256dh="B" * 40,
         auth="A" * 16,
         device_label="Aktives Handy",
@@ -247,7 +247,7 @@ def test_expired_session_gets_no_push_and_delete_device_revokes_session(isolated
     wp.upsert_subscription(
         user_id=uid,
         session_token_hash=exp_hash,
-        endpoint="https://push.example.invalid/sub/expired",
+        endpoint="https://fcm.googleapis.com/fcm/send/expired",
         p256dh="C" * 40,
         auth="D" * 16,
         device_label="Altes Handy",
@@ -263,7 +263,7 @@ def test_expired_session_gets_no_push_and_delete_device_revokes_session(isolated
     )
     assert res["sent"] == 1
     assert res["skipped_expired"] == 1
-    assert sent_endpoints == ["https://push.example.invalid/sub/active"]
+    assert sent_endpoints == ["https://fcm.googleapis.com/fcm/send/active"]
 
     # Geraet abmelden ueber HTTP-Endpunkt: loescht Subscription UND beendet Session
     from archon.routers import auth as auth_router
@@ -290,7 +290,7 @@ def test_gone_410_prunes_subscription(isolated_env, monkeypatch):
     wp.upsert_subscription(
         user_id=uid,
         session_token_hash=tok_hash,
-        endpoint="https://push.example.invalid/sub/gone",
+        endpoint="https://fcm.googleapis.com/fcm/send/gone",
         p256dh="B" * 40,
         auth="A" * 16,
         device_label="Alt",
@@ -331,7 +331,7 @@ def test_zero_egress_strict_blocks_push_subscribe_and_reports_status(isolated_en
         "/api/mobil/push/subscribe",
         headers={"Authorization": f"Bearer {token}"},
         json={
-            "endpoint": "https://push.example.invalid/sub/blocked",
+            "endpoint": "https://fcm.googleapis.com/fcm/send/blocked",
             "keys": {"p256dh": "B" * 40, "auth": "A" * 16},
             "device_label": "Pixel",
         },

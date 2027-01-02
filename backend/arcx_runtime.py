@@ -294,11 +294,34 @@ def _ws_build_client_text_frame(message: str) -> bytes:
     return bytes(header) + masked
 
 
-async def _rosbridge_ws_send(ws_url: str, message_obj: Dict[str, Any], *, timeout: float = 10.0) -> Dict[str, Any]:
-    parsed = urlparse(ws_url)
-    host = parsed.hostname or "127.0.0.1"
-    port = parsed.port or (443 if parsed.scheme == "wss" else 9090)
+def _validate_egress_endpoint(endpoint: str, *, allowed_schemes: tuple[str, ...]) -> tuple[str, int, str]:
+    """WP-3 H-02: Prueft Schema, Steuerzeichen (CR/LF-Smuggling) und Egress-Guard."""
+    from utils.egress_guard import check_target_url
+
+    raw = str(endpoint or "").strip()
+    if not raw or any(ch in raw for ch in ("\r", "\n", "\x00", " ", "\t")):
+        raise ValueError("Ungueltige Zieladresse (Steuer- oder Leerzeichen).")
+    parsed = urlparse(raw)
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in allowed_schemes:
+        raise ValueError(f"Nicht erlaubtes Schema '{scheme}' (erlaubt: {', '.join(allowed_schemes)}).")
+    host = (parsed.hostname or "").strip()
+    if not host or any(ch in host for ch in ("\r", "\n", "\x00", " ", "\t", "@")):
+        raise ValueError("Ungueltiger Zielhost.")
+    default_port = 1883 if scheme.startswith("mqtt") else (443 if scheme == "wss" else 9090)
+    port = int(parsed.port or default_port)
     path = parsed.path or "/"
+    if any(ch in path for ch in ("\r", "\n", "\x00", " ", "\t")):
+        raise ValueError("Ungueltiger Pfad im Endpunkt.")
+    # Lokale Dienste (localhost/127.0.0.1/::1) bleiben fuer lokale MQTT/ROS2-Broker
+    # nutzbar; alle anderen Ziele muessen den Egress-Guard passieren (blockt IMDS/LAN-SSRF).
+    if host.lower() not in ("127.0.0.1", "localhost", "::1"):
+        check_target_url(f"http://{host}:{port}{path}")
+    return host, port, path
+
+
+async def _rosbridge_ws_send(ws_url: str, message_obj: Dict[str, Any], *, timeout: float = 10.0) -> Dict[str, Any]:
+    host, port, path = _validate_egress_endpoint(ws_url, allowed_schemes=("ws", "wss"))
     ws_key = base64.b64encode(os.urandom(16)).decode("ascii")
     handshake = (
         f"GET {path} HTTP/1.1\r\n"
@@ -308,7 +331,7 @@ async def _rosbridge_ws_send(ws_url: str, message_obj: Dict[str, Any], *, timeou
         f"Sec-WebSocket-Key: {ws_key}\r\n"
         f"Sec-WebSocket-Version: 13\r\n\r\n"
     ).encode("ascii")
-    ssl_ctx = True if parsed.scheme == "wss" else None
+    ssl_ctx = True if urlparse(ws_url).scheme.lower() == "wss" else None
     reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port, ssl=ssl_ctx), timeout=timeout)
     try:
         writer.write(handshake)
@@ -630,7 +653,10 @@ async def execute_aex_plugin(
                 "content": _dry_run_text(f"WASM-Datei: {wasm_file or 'keine'}"),
                 "aex_id": manifest.id,
             }
-        w_path = (WORKSPACE_DIR / wasm_file).resolve() if wasm_file else None
+        workspace_root = WORKSPACE_DIR.resolve()
+        w_path = (workspace_root / wasm_file).resolve() if wasm_file else None
+        if w_path is not None and not w_path.is_relative_to(workspace_root):
+            return {"status": "blocked", "error": "Path-Traversal im WASM-Modulpfad blockiert.", "content": ""}
         if not w_path or not w_path.is_file():
             return {"status": "error", "error": f"WASM-Modul nicht gefunden: {wasm_file}", "content": ""}
         cfg = WasmSandboxConfig(
@@ -729,10 +755,14 @@ async def execute_aex_plugin(
         endpoint = str(manifest.adapter.endpoint or "mqtt://127.0.0.1:1883").strip()
         if _zero_egress_blocked(endpoint):
             return {"status": "blocked", "error": "ZERO_EGRESS_BLOCKED: Externer MQTT-Broker gesperrt.", "content": ""}
-        parsed = urlparse(endpoint if "://" in endpoint else f"mqtt://{endpoint}")
-        host = parsed.hostname or "127.0.0.1"
-        mqtt_port: int = int(parsed.port or 1883)
+        normalized_ep = endpoint if "://" in endpoint else f"mqtt://{endpoint}"
+        try:
+            host, mqtt_port, _ = _validate_egress_endpoint(normalized_ep, allowed_schemes=("mqtt", "mqtts"))
+        except ValueError as exc:
+            return {"status": "blocked", "error": f"MQTT-Ziel blockiert: {exc}", "content": ""}
         topic = str(merged_inputs.get("topic") or manifest.adapter.topic or manifest.settings.get("default_topic") or "archon/events")
+        if any(ch in topic for ch in ("\r", "\n", "\x00")):
+            return {"status": "blocked", "error": "Ungueltiges MQTT-Topic (Steuerzeichen).", "content": ""}
         msg_obj = merged_inputs.get("payload") if merged_inputs.get("payload") is not None else merged_inputs
         raw_payload = json.dumps(msg_obj, ensure_ascii=False).encode("utf-8") if not isinstance(msg_obj, str) else msg_obj.encode("utf-8")
         if effective_dry_run:
@@ -766,6 +796,10 @@ async def execute_aex_plugin(
         endpoint = str(manifest.adapter.endpoint or "ws://127.0.0.1:9090").strip()
         if _zero_egress_blocked(endpoint):
             return {"status": "blocked", "error": "ZERO_EGRESS_BLOCKED: Externer ROS2-Bridge-Host gesperrt.", "content": ""}
+        try:
+            _validate_egress_endpoint(endpoint, allowed_schemes=("ws", "wss"))
+        except ValueError as exc:
+            return {"status": "blocked", "error": f"ROS2-Ziel blockiert: {exc}", "content": ""}
         op = str(merged_inputs.get("op") or manifest.settings.get("default_op") or "publish")
         target_name = str(merged_inputs.get("topic") or manifest.adapter.ros_action or manifest.adapter.topic or "/archon/cmd")
         ros_msg: Dict[str, Any] = {
@@ -773,7 +807,10 @@ async def execute_aex_plugin(
             "topic" if op == "publish" else "action": target_name,
             "msg" if op == "publish" else "args": merged_inputs.get("msg") if isinstance(merged_inputs.get("msg"), dict) else merged_inputs,
         }
-        if effective_dry_run or manifest.safety.simulate_first and not bool(params.get("_simulation_passed")):
+        # WP-3 M-01: _simulation_passed ausschliesslich aus vertrauenswuerdigem
+        # Workflow-Node lesen, niemals aus aufrufergesteuerten params.
+        simulation_passed = bool(node.get("_simulation_passed"))
+        if effective_dry_run or (manifest.safety.simulate_first and not simulation_passed):
             return {
                 "status": "ok",
                 "dry_run": True,

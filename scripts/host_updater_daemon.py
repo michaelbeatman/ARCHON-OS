@@ -53,6 +53,11 @@ def _load_secret() -> str:
 SECRET = _load_secret()
 _JOB_LOCK = threading.Lock()
 _RELEASE_LOCK = threading.Lock()
+_NONCE_LOCK = threading.Lock()
+_SEEN_NONCES: Dict[str, float] = {}
+_NONCE_TTL_SECONDS = 120.0
+_MAX_SEEN_NONCES = 4096
+_NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
 _JOB_STATE: Dict[str, Any] = {
     "status": "idle",
     "action": None,
@@ -63,14 +68,52 @@ _JOB_STATE: Dict[str, Any] = {
 }
 
 
-def _verify_hmac(ts_header: str, sig_header: str, body: bytes) -> bool:
+def _consume_nonce(nonce: str, now: float) -> bool:
+    """Einmal-Nonce gegen Replay innerhalb des Zeitfensters (WP-3 K-02)."""
+    if not _NONCE_RE.fullmatch(nonce):
+        return False
+    with _NONCE_LOCK:
+        cutoff = now - _NONCE_TTL_SECONDS
+        expired = [k for k, seen_at in _SEEN_NONCES.items() if seen_at < cutoff]
+        for k in expired:
+            _SEEN_NONCES.pop(k, None)
+        if nonce in _SEEN_NONCES:
+            return False
+        if len(_SEEN_NONCES) >= _MAX_SEEN_NONCES:
+            oldest = sorted(_SEEN_NONCES.items(), key=lambda kv: kv[1])[: max(1, _MAX_SEEN_NONCES // 4)]
+            for k, _ in oldest:
+                _SEEN_NONCES.pop(k, None)
+        _SEEN_NONCES[nonce] = now
+        return True
+
+
+def _verify_hmac(
+    ts_header: str,
+    sig_header: str,
+    body: bytes,
+    *,
+    nonce_header: str = "",
+    method: str = "POST",
+    path: str = "",
+    require_nonce: bool = False,
+) -> bool:
     if not SECRET or not ts_header or not sig_header:
         return False
     try:
         ts = int(ts_header)
     except ValueError:
         return False
-    if abs(int(time.time()) - ts) > 60:
+    now = time.time()
+    if abs(int(now) - ts) > 60:
+        return False
+    nonce = (nonce_header or "").strip()
+    if nonce:
+        msg = f"{ts}.{nonce}.{method.upper()}.{path}.".encode("utf-8") + body
+        expected = hmac.new(SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, sig_header.strip().lower()):
+            return False
+        return _consume_nonce(nonce, now)
+    if require_nonce:
         return False
     msg = f"{ts}.".encode("utf-8") + body
     expected = hmac.new(SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
@@ -211,6 +254,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"status": "ok", "configured": bool(SECRET)})
             return
         if self.path == "/status":
+            ts = self.headers.get("X-Archon-Timestamp", "")
+            sig = self.headers.get("X-Archon-Signature", "")
+            nonce = self.headers.get("X-Archon-Nonce", "")
+            if not _verify_hmac(ts, sig, b"", nonce_header=nonce, method="GET", path="/status", require_nonce=True):
+                self._send(403, {"error": "invalid_signature"})
+                return
             with _JOB_LOCK:
                 self._send(200, dict(_JOB_STATE))
             return
@@ -221,7 +270,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(min(length, 1_048_576))
         ts = self.headers.get("X-Archon-Timestamp", "")
         sig = self.headers.get("X-Archon-Signature", "")
-        if not _verify_hmac(ts, sig, body):
+        nonce = self.headers.get("X-Archon-Nonce", "")
+        if not _verify_hmac(ts, sig, body, nonce_header=nonce, method="POST", path=self.path):
             self._send(403, {"error": "invalid_signature"})
             return
         if self.path in ("/push-preview", "/push"):

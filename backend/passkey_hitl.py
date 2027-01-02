@@ -541,14 +541,25 @@ def is_additional_passkey_registration_protected(user_id: str) -> bool:
     return bool(cfg["enabled"] and cfg["has_credentials"])
 
 
+_MAX_PENDING_ENTRIES = 1024
+
+
 def _cleanup_challenges() -> None:
     now = time.time()
     expired = [k for k, v in _CHALLENGES.items() if now - v.get("created_ts", 0) > _CHALLENGE_TTL_SECONDS]
     for k in expired:
         _CHALLENGES.pop(k, None)
+    if len(_CHALLENGES) >= _MAX_PENDING_ENTRIES:
+        oldest = sorted(_CHALLENGES.items(), key=lambda kv: float(kv[1].get("created_ts", 0)))
+        for k, _ in oldest[: max(1, len(_CHALLENGES) - _MAX_PENDING_ENTRIES + 1)]:
+            _CHALLENGES.pop(k, None)
     expired_proofs = [k for k, v in _PROOF_TOKENS.items() if now - v.get("created_ts", 0) > _PROOF_TTL_SECONDS]
     for k in expired_proofs:
         _PROOF_TOKENS.pop(k, None)
+    if len(_PROOF_TOKENS) >= _MAX_PENDING_ENTRIES:
+        oldest_p = sorted(_PROOF_TOKENS.items(), key=lambda kv: float(kv[1].get("created_ts", 0)))
+        for k, _ in oldest_p[: max(1, len(_PROOF_TOKENS) - _MAX_PENDING_ENTRIES + 1)]:
+            _PROOF_TOKENS.pop(k, None)
 
 
 def _content_hash_matches(bound: str, expected: str) -> bool:
@@ -735,14 +746,12 @@ def _attestation_format(attestation_object_b64: str) -> str:
     return ""
 
 
-def _cbor_loads(raw: bytes) -> Any:
-    """Minimaler, abgesicherter CBOR-Reader fuer attestationObject (ohne cbor2-Pflicht).
+_FIDO_AAGUID_OID = "1.3.6.1.4.1.45724.1.1.4"
 
-    Unterstuetzt Integers, Byte-/Textstrings, Arrays, Maps und die Boolean-
-    Konstanten — genau der Teil, den WebAuthn fuer attStmt benoetigt. Jede
-    ungueltige Laengenangabe oder jeder Rest byte fuehrt zum Abbruch.
-    """
-    pos = 0
+
+def _cbor_loads_prefix(raw: bytes, start: int = 0) -> Tuple[Any, int]:
+    """Minimaler, abgesicherter CBOR-Reader fuer WebAuthn-Objekte und COSE-Keys."""
+    pos = start
 
     def _take(size: int) -> bytes:
         nonlocal pos
@@ -798,9 +807,210 @@ def _cbor_loads(raw: bytes) -> Any:
         raise ValueError("Attestation-CBOR ungueltig (unbekannter Typ).")
 
     parsed = _value()
+    return parsed, pos
+
+
+def _cbor_loads(raw: bytes) -> Any:
+    """Minimaler, abgesicherter CBOR-Reader fuer attestationObject (ohne cbor2-Pflicht).
+
+    Unterstuetzt Integers, Byte-/Textstrings, Arrays, Maps und die Boolean-
+    Konstanten — genau der Teil, den WebAuthn fuer attStmt benoetigt. Jede
+    ungueltige Laengenangabe oder jeder Rest byte fuehrt zum Abbruch.
+    """
+    parsed, pos = _cbor_loads_prefix(raw, 0)
     if pos != len(raw):
         raise ValueError("Attestation-CBOR ungueltig (nachgelagerte Bytes).")
     return parsed
+
+
+def _cose_key_to_spki(cose_key: Any) -> Tuple[bytes, int]:
+    """Konvertiert einen WebAuthn-COSE-Key (EC2 P-256 oder RSA) in DER-SPKI."""
+    if not isinstance(cose_key, dict):
+        raise ValueError("COSE-Public-Key in authenticatorData ist keine CBOR-Map.")
+    kty = cose_key.get(1)
+    alg = cose_key.get(3)
+    if kty == 2 and alg == -7:
+        if cose_key.get(-1) != 1:
+            raise ValueError("Nicht unterstuetzte EC2-Kurve im COSE-Key (nur P-256).")
+        x_raw = cose_key.get(-2)
+        y_raw = cose_key.get(-3)
+        if not isinstance(x_raw, (bytes, bytearray)) or not isinstance(y_raw, (bytes, bytearray)):
+            raise ValueError("EC2-Koordinaten im COSE-Key fehlen.")
+        if len(x_raw) != 32 or len(y_raw) != 32:
+            raise ValueError("EC2-Koordinaten im COSE-Key haben ungueltige Laenge.")
+        pub_ec = ec.EllipticCurvePublicNumbers(
+            int.from_bytes(x_raw, "big"),
+            int.from_bytes(y_raw, "big"),
+            ec.SECP256R1(),
+        ).public_key()
+        return (
+            pub_ec.public_bytes(
+                serialization.Encoding.DER,
+                serialization.PublicFormat.SubjectPublicKeyInfo,
+            ),
+            -7,
+        )
+    if kty == 3 and alg in (-257, -65535):
+        n_raw = cose_key.get(-1)
+        e_raw = cose_key.get(-2)
+        if not isinstance(n_raw, (bytes, bytearray)) or not isinstance(e_raw, (bytes, bytearray)):
+            raise ValueError("RSA-Parameter im COSE-Key fehlen.")
+        n_int = int.from_bytes(n_raw, "big")
+        e_int = int.from_bytes(e_raw, "big")
+        if n_int.bit_length() < 2048 or e_int < 3:
+            raise ValueError("RSA-COSE-Key ist zu schwach oder ungueltig.")
+        pub_rsa = rsa.RSAPublicNumbers(e_int, n_int).public_key()
+        return (
+            pub_rsa.public_bytes(
+                serialization.Encoding.DER,
+                serialization.PublicFormat.SubjectPublicKeyInfo,
+            ),
+            int(alg),
+        )
+    raise ValueError("Nicht unterstuetzter COSE-Schluesseltyp in authenticatorData.")
+
+
+def _parse_attested_credential_data(auth_data: bytes) -> Dict[str, Any]:
+    """Extrahiert und validiert attestedCredentialData aus authenticatorData (WebAuthn §6.5.1)."""
+    if len(auth_data) < 55:
+        raise ValueError(
+            "authenticatorData bei Registrierung zwingend erforderlich "
+            "(attestedCredentialData unvollstaendig)."
+        )
+    flags = auth_data[32]
+    if not (flags & 0x40):  # AT
+        raise ValueError("Attested-Credential-Data-Flag (AT) fehlt in authenticatorData.")
+    aaguid = auth_data[37:53]
+    cred_id_len = int.from_bytes(auth_data[53:55], "big")
+    if cred_id_len <= 0 or 55 + cred_id_len >= len(auth_data):
+        raise ValueError("credentialIdLength in authenticatorData ungueltig.")
+    cred_id_bytes = auth_data[55 : 55 + cred_id_len]
+    cose_offset = 55 + cred_id_len
+    cose_key, next_pos = _cbor_loads_prefix(auth_data, cose_offset)
+    if not (flags & 0x80) and next_pos != len(auth_data):
+        raise ValueError("Nachgelagerte Bytes in authenticatorData ohne Extension-Flag.")
+    spki_der, cose_alg = _cose_key_to_spki(cose_key)
+    return {
+        "aaguid": aaguid,
+        "credential_id_bytes": cred_id_bytes,
+        "spki_der": spki_der,
+        "alg": cose_alg,
+    }
+
+
+def _credential_id_matches(client_credential_id: str, attested_cred_bytes: bytes) -> bool:
+    """Vergleicht die uebermittelte credential_id mit den Bytes aus authenticatorData."""
+    if not client_credential_id:
+        return False
+    try:
+        decoded = _b64u_decode(client_credential_id)
+        if decoded and hmac.compare_digest(decoded, attested_cred_bytes):
+            return True
+    except Exception:
+        pass
+    return hmac.compare_digest(client_credential_id.encode("utf-8"), attested_cred_bytes)
+
+
+def _load_trusted_attestation_cas() -> List[Any]:
+    """Laedt vertrauenswuerdige Root-/MDS-CA-Zertifikate (PEM) fuer x5c-Verifikation."""
+    from cryptography import x509
+
+    pem_chunks: List[bytes] = []
+    ca_file = (os.environ.get("ARCHON_PASSKEY_ATTESTATION_CA_FILE") or "").strip()
+    if ca_file:
+        with open(ca_file, "rb") as handle:
+            pem_chunks.append(handle.read())
+    ca_pem = (os.environ.get("ARCHON_PASSKEY_ATTESTATION_CA_PEM") or "").strip()
+    if ca_pem:
+        pem_chunks.append(ca_pem.encode("utf-8"))
+    certs: List[Any] = []
+    for chunk in pem_chunks:
+        if not chunk.strip():
+            continue
+        if hasattr(x509, "load_pem_x509_certificates"):
+            certs.extend(x509.load_pem_x509_certificates(chunk))
+        else:
+            certs.append(x509.load_pem_x509_certificate(chunk))
+    return certs
+
+
+def _cert_time_bounds(cert: Any) -> Tuple[datetime.datetime, datetime.datetime]:
+    nb = getattr(cert, "not_valid_before_utc", None) or cert.not_valid_before.replace(tzinfo=datetime.timezone.utc)
+    na = getattr(cert, "not_valid_after_utc", None) or cert.not_valid_after.replace(tzinfo=datetime.timezone.utc)
+    return nb, na
+
+
+def _verify_leaf_aaguid_extension(leaf: Any, aaguid_bytes: bytes) -> None:
+    from cryptography import x509
+    from cryptography.x509.oid import ObjectIdentifier
+
+    try:
+        ext = leaf.extensions.get_extension_for_oid(ObjectIdentifier(_FIDO_AAGUID_OID))
+    except x509.ExtensionNotFound:
+        return
+    raw_val = bytes(getattr(ext.value, "value", b""))
+    if len(raw_val) == 18 and raw_val[0] == 0x04 and raw_val[1] == 0x10:
+        cert_aaguid = raw_val[2:18]
+    elif len(raw_val) == 16:
+        cert_aaguid = raw_val
+    else:
+        raise ValueError("Attestation-AAGUID-Extension (OID) hat ungueltiges Format.")
+    if not hmac.compare_digest(cert_aaguid, aaguid_bytes):
+        raise ValueError("Attestation-Zertifikat-AAGUID stimmt nicht mit authenticatorData ueberein.")
+
+
+def _verify_chain_against_trusted_cas(top: Any, trusted_cas: List[Any], now: datetime.datetime) -> None:
+    for ca in trusted_cas:
+        ca_nb, ca_na = _cert_time_bounds(ca)
+        if now < ca_nb or now > ca_na:
+            continue
+        try:
+            if top.fingerprint(hashes.SHA256()) == ca.fingerprint(hashes.SHA256()):
+                return
+            top.verify_directly_issued_by(ca)
+            return
+        except Exception:
+            continue
+    raise ValueError("Attestation-Zertifikatskette stammt von keiner vertrauenswuerdigen CA.")
+
+
+def _verify_x5c_chain(chain: List[Any], aaguid_bytes: bytes) -> Tuple[Any, bool]:
+    """Prueft x5c-Leaf-Zertifikat, Zeitfenster, AAGUID-OID, Kette und CA-Anker (K-01)."""
+    from cryptography import x509
+
+    certs = [x509.load_der_x509_certificate(bytes(raw)) for raw in chain if isinstance(raw, (bytes, bytearray))]
+    if not certs or len(certs) != len(chain):
+        raise ValueError("Attestation-Zertifikatskette (x5c) enthaelt ungueltige Eintraege.")
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for idx, cert in enumerate(certs):
+        if cert.version != x509.Version.v3:
+            raise ValueError("Attestation-Zertifikat muss X.509 v3 sein.")
+        nb, na = _cert_time_bounds(cert)
+        if now < nb or now > na:
+            raise ValueError("Attestation-Zertifikat ist abgelaufen oder noch nicht gueltig.")
+        try:
+            bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
+        except x509.ExtensionNotFound:
+            bc = None
+        if idx == 0 and bc is not None and bc.ca:
+            raise ValueError("Attestation-Leaf-Zertifikat darf kein CA-Zertifikat sein.")
+        if idx > 0 and (bc is None or not bc.ca):
+            raise ValueError("Zwischenzertifikat in x5c hat kein BasicConstraints CA=True.")
+
+    leaf = certs[0]
+    _verify_leaf_aaguid_extension(leaf, aaguid_bytes)
+    for idx in range(len(certs) - 1):
+        try:
+            certs[idx].verify_directly_issued_by(certs[idx + 1])
+        except Exception as exc:
+            raise ValueError("Attestation-Zertifikatskette (x5c) ist ungueltig.") from exc
+
+    trusted_cas = _load_trusted_attestation_cas()
+    if not trusted_cas:
+        return leaf, False
+    _verify_chain_against_trusted_cas(certs[-1], trusted_cas, now)
+    return leaf, True
 
 
 def _verify_attestation_statement(
@@ -810,13 +1020,12 @@ def _verify_attestation_statement(
     auth_data: bytes,
     spki_bytes: bytes,
 ) -> Dict[str, Any]:
-    """Prueft das Attestation-Statement kryptografisch (Welle F1c / F04-06).
+    """Prueft das Attestation-Statement kryptografisch (Welle F1c / F04-06 / WP-3 K-01).
 
-    Der fruehere Code verglich nur den ``fmt``-String; ein manipuliertes
-    attestationObject wurde trotzdem als Nachweis gespeichert. Jetzt werden
-    eingebettetes authData, Statement und Signatur gegen Challenge/Client-Data
-    und den registrierten Public Key geprueft. Nicht verifizierbare Formate
-    fuehren zum Abbruch (fail-closed).
+    Self-Attestation (packed ohne x5c) prueft den Schluesselbesitz kryptografisch,
+    gilt aber NICHT als Herkunftsnachweis fuer hardware_key_only (verified=False).
+    Hardware-Attestation (verified=True) erfordert eine gueltige x5c-Kette bis zu
+    einer konfigurierten vertrauenswuerdigen CA.
     """
     raw = _b64u_decode(attestation_object_b64)
     if not raw:
@@ -857,14 +1066,16 @@ def _verify_attestation_statement(
 
     if fmt == "packed":
         chain = statement.get("x5c")
-        if isinstance(chain, list) and chain and isinstance(chain[0], (bytes, bytearray)):
-            from cryptography import x509
-
-            cert = x509.load_der_x509_certificate(bytes(chain[0]))
-            _verify_with(cert.public_key())
-            return {"fmt": fmt, "verified": True, "mode": "attestation_certificate"}
+        if isinstance(chain, list) and chain:
+            leaf, ca_anchored = _verify_x5c_chain(chain, auth_data[37:53])
+            _verify_with(leaf.public_key())
+            return {
+                "fmt": fmt,
+                "verified": ca_anchored,
+                "mode": "attestation_certificate" if ca_anchored else "attestation_certificate_unanchored",
+            }
         _verify_with(serialization.load_der_public_key(spki_bytes))
-        return {"fmt": fmt, "verified": True, "mode": "self_attestation"}
+        return {"fmt": fmt, "verified": False, "mode": "self_attestation"}
 
     raise ValueError(
         f"Attestation-Format '{fmt or 'unbekannt'}' ist nicht kryptografisch verifizierbar."
@@ -874,6 +1085,40 @@ def _verify_attestation_statement(
 def _registration_origin(expected_origin: Optional[str], client_data: Dict[str, Any]) -> str:
     raw = expected_origin if expected_origin else client_data.get("origin")
     return str(raw or "").strip().rstrip("/")
+
+
+def _bind_registration_spki(
+    public_key_spki_b64: str, alg: int, attested: Dict[str, Any]
+) -> Tuple[bytes, str]:
+    attested_spki = bytes(attested["spki_der"])
+    if public_key_spki_b64:
+        spki_bytes = _b64u_decode(public_key_spki_b64)
+        serialization.load_der_public_key(spki_bytes)
+        if not hmac.compare_digest(spki_bytes, attested_spki):
+            raise ValueError("Attestation: public_key_spki_b64 weicht vom COSE-Schluessel in authenticatorData ab.")
+    else:
+        spki_bytes = attested_spki
+        public_key_spki_b64 = _b64u_encode(attested_spki)
+    if int(alg) != int(attested["alg"]):
+        raise ValueError("Attestation: Algorithmus weicht vom COSE-Schluessel in authenticatorData ab.")
+    return spki_bytes, public_key_spki_b64
+
+
+def _verify_registration_auth_data(auth_data: bytes, expected_rp_id: str) -> Tuple[Dict[str, Any], str]:
+    if len(auth_data) < 53:
+        raise ValueError(
+            "authenticatorData bei Registrierung zwingend erforderlich "
+            "(mind. 53 Byte inkl. AAGUID)."
+        )
+    if auth_data[:32] != hashlib.sha256(expected_rp_id.encode("utf-8")).digest():
+        raise ValueError("rpIdHash stimmt bei Registrierung nicht ueberein.")
+    flags = auth_data[32]
+    if not (flags & 0x01):  # UP
+        raise ValueError("User-Presence-Flag fehlt bei Registrierung.")
+    if not (flags & 0x04):  # UV
+        raise ValueError("User-Verification-Flag fehlt bei Registrierung (Attestation).")
+    attested = _parse_attested_credential_data(auth_data)
+    return attested, bytes(attested["aaguid"]).hex()
 
 
 def verify_and_store_registration(
@@ -903,31 +1148,12 @@ def verify_and_store_registration(
     if expected_origin and client_data.get("origin") != expected_origin:
         raise ValueError("Origin stimmt nicht ueberein.")
 
-    # Audit D04/MED: authenticatorData ist NICHT optional (frueher konnte die
-    # komplette UP/RP-Pruefung per Weglassen umgangen werden).
     auth_data = _b64u_decode(authenticator_data_b64)
-    if len(auth_data) < 53:
-        raise ValueError(
-            "authenticatorData bei Registrierung zwingend erforderlich "
-            "(mind. 53 Byte inkl. AAGUID)."
-        )
-    rp_id_hash = auth_data[:32]
-    expected_rp_hash = hashlib.sha256(ch["rp_id"].encode("utf-8")).digest()
-    if rp_id_hash != expected_rp_hash:
-        raise ValueError("rpIdHash stimmt bei Registrierung nicht ueberein.")
-    flags = auth_data[32]
-    if not (flags & 0x01):  # UP
-        raise ValueError("User-Presence-Flag fehlt bei Registrierung.")
-    if not (flags & 0x04):  # UV
-        raise ValueError("User-Verification-Flag fehlt bei Registrierung (Attestation).")
-    aaguid = auth_data[37:53].hex()
+    attested, aaguid = _verify_registration_auth_data(auth_data, str(ch["rp_id"]))
     allowlist = _hardware_allowlist()
     if allowlist and aaguid not in allowlist:
         raise ValueError("AAGUID des Authenticators ist nicht auf der Allowlist.")
 
-    # Im strengen Betrieb ist das Statement zwingend, ``none`` nur mit documented
-    # break-glass. Ohne Liste ist ausdruecklich ``none`` erlaubt; ein fehlendes
-    # oder unlesbares attestationObject bleibt auch dann ein Fehler.
     att_fmt = _attestation_format(attestation_object_b64)
     legacy_none = os.environ.get("ARCHON_PASSKEY_ALLOW_ATTESTATION_NONE", "").strip().lower() in ("1", "true", "yes")
     if not att_fmt or (att_fmt == "none" and allowlist):
@@ -943,21 +1169,14 @@ def verify_and_store_registration(
                 agent_id=uid, payload={"user_id": uid, "aaguid": aaguid, "reason": "legacy_break_glass"},
             )
         except Exception as exc:
-            # D05/MED: Break-Glass ohne signierten Nachweis darf nicht als
-            # durchgeführt gelten. ERROR immer, Strict => harter Abbruch.
             _archon_exc_logger.error("[passkey_hitl] Break-Glass-Audit nicht schreibbar: %s", exc)
             if _audit_strict():
                 raise RuntimeError("audit_write_failed") from exc
 
-    spki_bytes = _b64u_decode(public_key_spki_b64)
-    # Validieren, dass es ein gueltiger oeffentlicher Schluessel ist
-    serialization.load_der_public_key(spki_bytes)
+    spki_bytes, public_key_spki_b64 = _bind_registration_spki(public_key_spki_b64, alg, attested)
 
-    # Welle F1c / F04-06: der fmt-String allein ist kein Nachweis. Nur ein
-    # kryptografisch verifiziertes Statement (Signatur ueber authData ||
-    # clientDataHash, gegen Challenge/RpId und den registrierten Key) wird
-    # als Attestation gespeichert. Alles andere bricht fail-closed ab.
     att_verified = False
+    att_mode = "none"
     if att_fmt and att_fmt != "none":
         proof = _verify_attestation_statement(
             attestation_object_b64=attestation_object_b64,
@@ -966,6 +1185,9 @@ def verify_and_store_registration(
             spki_bytes=spki_bytes,
         )
         att_verified = bool(proof["verified"])
+        att_mode = str(proof.get("mode") or "unknown")
+    if not _credential_id_matches(credential_id, bytes(attested["credential_id_bytes"])):
+        raise ValueError("Attestation: credential_id weicht von authenticatorData.attestedCredentialData ab.")
 
     now_iso = datetime.datetime.now().isoformat()
     with _LOCK:
@@ -982,7 +1204,8 @@ def verify_and_store_registration(
             # Audit D04/MED: Attestation-Nachweis mitfuehren.
             "aaguid": aaguid,
             "attestation_fmt": att_fmt or "none_break_glass",
-            # F1c/F04-06: Nur verifizierte Statements gelten als Nachweis.
+            "attestation_mode": att_mode,
+            # F1c/F04-06 + WP-3 K-01: Nur CA-verifizierte Hardware-Statements.
             "attestation_verified": att_verified,
             "sign_count": 0,
             "created_at": now_iso,

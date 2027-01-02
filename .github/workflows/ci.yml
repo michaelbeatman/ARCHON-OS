@@ -7,6 +7,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   validate-and-audit:
     name: 1. Pre-Flight Config & Secrets Audit

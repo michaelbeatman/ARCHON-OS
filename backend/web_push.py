@@ -288,6 +288,47 @@ def build_sparse_payload(
     }
 
 
+_ALLOWED_PUSH_HOST_SUFFIXES: tuple[str, ...] = (
+    "fcm.googleapis.com",
+    "android.googleapis.com",
+    "updates.push.services.mozilla.com",
+    "push.services.mozilla.com",
+    "web.push.apple.com",
+    "push.apple.com",
+    "notify.windows.com",
+    "wns.windows.com",
+    "ntfy.sh",
+)
+
+
+def _allowed_push_hosts() -> tuple[str, ...]:
+    extra = [
+        h.strip().lower().lstrip(".")
+        for h in (os.environ.get("ARCHON_WEBPUSH_ALLOWED_HOSTS") or "").split(",")
+        if h.strip()
+    ]
+    return _ALLOWED_PUSH_HOST_SUFFIXES + tuple(extra)
+
+
+def _is_allowed_push_host(host: str) -> bool:
+    import ipaddress
+
+    clean = (host or "").strip().lower().rstrip(".")
+    if not clean or "." not in clean:
+        return False
+    try:
+        ipaddress.ip_address(clean)
+        return False
+    except ValueError:
+        pass
+    if clean in ("localhost",) or clean.endswith((".local", ".internal", ".localhost", ".lan", ".home.arpa")):
+        return False
+    for allowed in _allowed_push_hosts():
+        if clean == allowed or clean.endswith("." + allowed):
+            return True
+    return False
+
+
 def validate_subscription(endpoint: str, p256dh: str, auth: str) -> tuple[str, str, str]:
     ep = str(endpoint or "").strip()
     key = str(p256dh or "").strip()
@@ -295,6 +336,10 @@ def validate_subscription(endpoint: str, p256dh: str, auth: str) -> tuple[str, s
     parsed = urlparse(ep)
     if parsed.scheme != "https" or not parsed.netloc or any(c.isspace() for c in ep):
         raise ValueError("Push-Endpunkt muss eine gültige HTTPS-URL sein.")
+    if parsed.username or parsed.password or (parsed.port not in (None, 443)):
+        raise ValueError("Push-Endpunkt darf keine Zugangsdaten oder Sonderports enthalten.")
+    if not _is_allowed_push_host(parsed.hostname or ""):
+        raise ValueError("Push-Endpunkt-Host ist kein freigegebener Web-Push-Dienst.")
     if len(key) < 16 or len(auth_tok) < 8:
         raise ValueError("Push-Schlüssel (p256dh/auth) sind unvollständig.")
     return ep, key, auth_tok
@@ -509,10 +554,18 @@ def _default_sender(
 ) -> None:
     from pywebpush import webpush
 
+    from utils.egress_guard import check_public_url_with_ip
+
     endpoint = str(subscription_info.get("endpoint") or "")
+    parsed = urlparse(endpoint)
+    if parsed.scheme != "https" or not _is_allowed_push_host(parsed.hostname or ""):
+        logger.warning("[WebPush] SSRF-Schutz: Push-Endpunkt-Host nicht freigegeben.")
+        return
 
     def _run() -> None:
         try:
+            # WP-3 H-02: DNS-Aufloesung gegen private/Loopback/IMDS-IPs pruefen (SSRF-Schutz).
+            check_public_url_with_ip(endpoint)
             webpush(
                 subscription_info=subscription_info,
                 data=data,

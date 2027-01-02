@@ -72,6 +72,7 @@ def resolve_task_obsidian_rel(
 ) -> Optional[str]:
     """Ermittelt den relativen Obsidian-Projektordner fuer eine Task mit automatischer Reparatur/Fallback."""
     from backend.post_task_pipeline import get_vault_dir
+    from backend.vault_project_index import artifact_names, project_dir_names
 
     if meta is None:
         meta = deps.load_kanban_meta()
@@ -85,6 +86,13 @@ def resolve_task_obsidian_rel(
         # F13: Ungueltiger oder ausserhalb des Vaults liegender Pfad darf nicht
         # als Rueckgabewert ueberleben.
         rel = None
+
+    listed: List[List[str]] = []
+
+    def projects() -> List[str]:
+        if not listed:
+            listed.append(project_dir_names(vault))
+        return listed[0]
 
     # Fallback 1: Pruefe ob in decision ein dossier liegt
     dossier = (t_entry.get("decision") or {}).get("dossier") or ""
@@ -131,11 +139,8 @@ def resolve_task_obsidian_rel(
                 pid = r[0] if r else None
             finally:
                 conn.close()
-            if pid and (vault / "01_PROJEKTE").is_dir():
-                for d in (vault / "01_PROJEKTE").iterdir():
-                    if d.is_dir() and pid in d.name:
-                        rel = f"01_PROJEKTE/{d.name}"
-                        break
+            if pid:
+                rel = next((f"01_PROJEKTE/{name}" for name in projects() if pid in name), None)
         except Exception as exc:
             print(
                 f"[OperationsAPI] Fallback _resolve_task_obsidian_rel: Exception im Fehler-/Fallback-Pfad: {exc}",
@@ -143,35 +148,14 @@ def resolve_task_obsidian_rel(
             )
 
     # Fallback 3: Pruefe ob Ordner mit task_id in 01_PROJEKTE existiert
-    if not rel and (vault / "01_PROJEKTE").is_dir():
-        try:
-            for d in (vault / "01_PROJEKTE").iterdir():
-                if d.is_dir() and task_id in d.name:
-                    rel = f"01_PROJEKTE/{d.name}"
-                    break
-        except Exception as exc:
-            print(
-                f"[OperationsAPI] Fallback _resolve_task_obsidian_rel: Exception im Fehler-/Fallback-Pfad: {exc}",
-                file=sys.stderr,
-            )
-
     # Fallback 4: Durchsuche 01_PROJEKTE nach Dateien mit task_id (in 03_Endprodukte oder 01_Zwischenberichte)
-    if not rel and (vault / "01_PROJEKTE").is_dir():
+    if not rel:
         try:
-            for p_dir in (vault / "01_PROJEKTE").iterdir():
-                if not p_dir.is_dir():
-                    continue
-                for sub in ("03_Endprodukte", "01_Zwischenberichte"):
-                    s_dir = p_dir / sub
-                    if s_dir.is_dir():
-                        for f in s_dir.iterdir():
-                            if task_id in f.name:
-                                rel = f"01_PROJEKTE/{p_dir.name}"
-                                break
-                    if rel:
-                        break
-                if rel:
-                    break
+            hit = next((name for name in projects() if task_id in name), None)
+            if hit is None:
+                files = artifact_names(vault, projects())
+                hit = next((name for name in projects() if any(task_id in f for f in files[name])), None)
+            rel = f"01_PROJEKTE/{hit}" if hit else None
         except Exception as exc:
             print(
                 f"[OperationsAPI] Fallback _resolve_task_obsidian_rel: Exception im Fehler-/Fallback-Pfad: {exc}",
@@ -179,7 +163,7 @@ def resolve_task_obsidian_rel(
             )
 
     # Fallback 5: Titel/Body Keyword-Match gegen Ordnernamen in 01_PROJEKTE
-    if not rel and (vault / "01_PROJEKTE").is_dir():
+    if not rel and projects():
         try:
             conn = deps.get_kanban_connection()
             try:
@@ -189,13 +173,11 @@ def resolve_task_obsidian_rel(
             finally:
                 conn.close()
             combined = (t_title + " " + t_body).lower()
-            for p_dir in (vault / "01_PROJEKTE").iterdir():
-                if not p_dir.is_dir():
-                    continue
-                p_slug = p_dir.name.lower()
+            for name in projects():
+                p_slug = name.lower()
                 for part in p_slug.split("-"):
                     if len(part) >= 4 and part in combined and part not in ("projekt", "delegationsprojekt", "2026"):
-                        rel = f"01_PROJEKTE/{p_dir.name}"
+                        rel = f"01_PROJEKTE/{name}"
                         break
                 if rel:
                     break

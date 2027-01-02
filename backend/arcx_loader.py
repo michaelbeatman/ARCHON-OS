@@ -13,13 +13,14 @@ Einheitlicher, rein technischer Extension-Standard für Archon OS:
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
 import re
 import threading
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Tuple
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -285,9 +286,11 @@ def get_aex_credential_status(
     manifest: AexManifest,
     *,
     env_path: Optional[Path] = None,
+    env_map: Optional[Dict[str, str]] = None,
 ) -> List[Dict[str, Any]]:
     """Liefert NUR den Boolean-Status (konfiguriert ja/nein) fuer deklarierte Secrets — NIE Werte."""
-    env_map = _read_env_map(env_path)
+    if env_map is None:
+        env_map = _read_env_map(env_path)
     items: List[Dict[str, Any]] = []
     for cred in manifest.credentials:
         raw_val = os.environ.get(cred.env_key) or env_map.get(cred.env_key) or ""
@@ -500,12 +503,37 @@ def _find_manifest_file(entry_dir: Path) -> Optional[Path]:
     return None
 
 
+_ParsedManifest = Tuple[AexManifest, Dict[str, Any], str]
+_PARSED_LOCK = threading.Lock()
+_PARSED: Dict[str, Tuple[Tuple[int, ...], _ParsedManifest]] = {}
+
+
+def _load_manifest_file(mf: Path) -> _ParsedManifest:
+    """Geprueftes Manifest; eine unveraenderte Datei wird nicht erneut gelesen und validiert.
+
+    Jede Aenderung an der Datei (Zeit, Groesse oder Inode, auch ctime) fuehrt zu neuer Pruefung.
+    """
+    st = mf.stat()
+    stamp = (st.st_mtime_ns, st.st_ctime_ns, st.st_size, st.st_ino)
+    key = str(mf)
+    with _PARSED_LOCK:
+        known = _PARSED.get(key)
+    if known and known[0] == stamp:
+        return known[1]
+    parsed = AexManifest.model_validate(json.loads(mf.read_text(encoding="utf-8")))
+    loaded = (parsed, parsed.model_dump(mode="json"), compute_manifest_sha256(parsed))
+    with _PARSED_LOCK:
+        _PARSED[key] = (stamp, loaded)
+    return loaded
+
+
 def discover_aex_manifests(root_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
     """Lädt und validiert alle `plugins/arcx/*/{arcx,aex}.json`-Manifeste fehlertolerant."""
     base = Path(root_dir) if root_dir else AEX_ROOT_DIR
     if not base.exists():
         return []
     loaded: List[Dict[str, Any]] = []
+    env_map = _read_env_map()
     for entry in sorted(base.iterdir()):
         if not entry.is_dir():
             continue
@@ -513,9 +541,8 @@ def discover_aex_manifests(root_dir: Optional[Path] = None) -> List[Dict[str, An
         if mf is None:
             continue
         try:
-            raw = json.loads(mf.read_text(encoding="utf-8"))
-            parsed = AexManifest.model_validate(raw)
-            mf_dict = parsed.model_dump(mode="json")
+            parsed, dumped, digest = _load_manifest_file(mf)
+            mf_dict = copy.deepcopy(dumped)
             core_info = _read_core_hook_runtime_info(parsed) if root_dir is None else {}
             if core_info:
                 mf_dict["enabled"] = bool(core_info.get("runtime_enabled", mf_dict["enabled"]))
@@ -523,10 +550,10 @@ def discover_aex_manifests(root_dir: Optional[Path] = None) -> List[Dict[str, An
                     mf_dict["settings"] = {**mf_dict.get("settings", {}), **core_info["runtime_config"]}
             loaded.append({
                 "manifest": mf_dict,
-                "sha256": compute_manifest_sha256(parsed),
+                "sha256": digest,
                 "path": str(mf),
                 "readme_available": (entry / "README.md").is_file(),
-                "credential_status": get_aex_credential_status(parsed),
+                "credential_status": get_aex_credential_status(parsed, env_map=env_map),
                 "core_hook_info": core_info or None,
                 "valid": True,
             })

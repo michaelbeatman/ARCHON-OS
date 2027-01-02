@@ -250,7 +250,17 @@ CORE_NODE_PLUGINS: Dict[str, Dict[str, Any]] = {
 }
 
 
-def _load_third_party_node_plugins() -> Dict[str, Dict[str, Any]]:
+def _aex_entries() -> List[Dict[str, Any]]:
+    """AEX-Manifeste fuer einen Durchlauf: einmal einlesen, fuer Liste und Sperren gemeinsam nutzen."""
+    try:
+        from backend.arcx_loader import discover_aex_manifests
+        return discover_aex_manifests()
+    except Exception as exc:
+        logger.warning(f"[NodePlugins] Fehler beim Laden von AEX-Manifesten: {exc}")
+        return []
+
+
+def _load_third_party_node_plugins(entries: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Dict[str, Any]]:
     """Liest deklarative 3rd-Party-Node-Plugins aus plugins/workflow_nodes/*.json und plugins/arcx/*/aex.json."""
     discovered: Dict[str, Dict[str, Any]] = {}
     if os.path.isdir(PLUGINS_NODES_DIR):
@@ -278,8 +288,8 @@ def _load_third_party_node_plugins() -> Dict[str, Dict[str, Any]]:
 
     # AEX v1 (Archon Extension Standard) Manifeste einbinden
     try:
-        from backend.arcx_loader import AexManifest, discover_aex_manifests, to_workflow_node_spec
-        for entry in discover_aex_manifests():
+        from backend.arcx_loader import AexManifest, to_workflow_node_spec
+        for entry in _aex_entries() if entries is None else entries:
             if not entry.get("valid"):
                 continue
             mf = AexManifest.model_validate(entry["manifest"])
@@ -312,12 +322,12 @@ def _load_third_party_node_plugins() -> Dict[str, Dict[str, Any]]:
     return discovered
 
 
-def _disabled_aex_workflow_ids() -> set:
+def _disabled_aex_workflow_ids(entries: Optional[List[Dict[str, Any]]] = None) -> set:
     """Liefert alle plugin_ids, die via AEX-Manifest explizit deaktiviert (`enabled: false`) sind."""
     disabled = set()
     try:
-        from backend.arcx_loader import AexManifest, discover_aex_manifests
-        for entry in discover_aex_manifests():
+        from backend.arcx_loader import AexManifest
+        for entry in _aex_entries() if entries is None else entries:
             if not entry.get("valid"):
                 continue
             mf = AexManifest.model_validate(entry["manifest"])
@@ -333,16 +343,20 @@ def _disabled_aex_workflow_ids() -> set:
 def list_workflow_node_plugins() -> List[Dict[str, Any]]:
     """Liefert alle aktiven Workflow-Node-Plugins (Core + 3rd-Party + AEX)."""
     merged = dict(CORE_NODE_PLUGINS)
-    merged.update(_load_third_party_node_plugins())
-    disabled = _disabled_aex_workflow_ids()
+    entries = _aex_entries()
+    merged.update(_load_third_party_node_plugins(entries))
+    disabled = _disabled_aex_workflow_ids(entries)
     return [spec for pid, spec in merged.items() if pid.lower() not in disabled]
 
 
 def get_workflow_node_plugin(plugin_id: str) -> Optional[Dict[str, Any]]:
     pid = str(plugin_id or "").strip().lower()
-    if not pid or pid in _disabled_aex_workflow_ids():
+    if not pid:
         return None
-    third_party = _load_third_party_node_plugins().get(pid)
+    entries = _aex_entries()
+    if pid in _disabled_aex_workflow_ids(entries):
+        return None
+    third_party = _load_third_party_node_plugins(entries).get(pid)
     if third_party:
         return _resolve_n8n_spec(third_party)
     if pid in CORE_NODE_PLUGINS:
@@ -1002,13 +1016,16 @@ async def execute_workflow_node_plugin(
     if handler:
         # F10: auch Core-Node-Handler liefern externe/untrusted Daten.
         res = await handler(resolved_params, node, upstream or {})
-        return _guarded_core_result(f"node_plugin:{spec['plugin_id']}", res, _showroom_media_dir(node))
+        # Die Firewall fragt je Text ein Sprachmodell: im Thread, sonst steht ganz Archon.
+        return await asyncio.to_thread(
+            _guarded_core_result, f"node_plugin:{spec['plugin_id']}", res, _showroom_media_dir(node)
+        )
 
     # AEX v1 (Archon Extension Standard) Runtime-Executor
     if spec.get("aex") and spec.get("aex_id"):
         from backend.arcx_runtime import execute_aex_plugin
         res = await execute_aex_plugin(str(spec["aex_id"]), resolved_params, node)
-        return _guarded_aex_result(f"node_plugin:{spec['plugin_id']}", res)
+        return await asyncio.to_thread(_guarded_aex_result, f"node_plugin:{spec['plugin_id']}", res)
 
     # Generischer 3rd-Party HTTP/MCP-Adapter fuer JSON-Plugins in plugins/workflow_nodes/
     adapter = str(spec.get("adapter") or "http").lower()

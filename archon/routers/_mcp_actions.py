@@ -16,6 +16,7 @@ from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 
 from backend.mcp_control_tools import configure_actions, job_store
+from backend.tool_output_firewall import unwrap_tool_output
 
 Args = Dict[str, Any]
 Result = Dict[str, Any]
@@ -118,7 +119,7 @@ def _get_task(args: Args, _key: Args) -> Result:
             **_pick(task, ("id", "title", "assignee", "status", "priority", "created_at", "started_at",
                            "completed_at", "block_kind")),
             "body": _short(task.get("body") or "", 4000),
-            "result": _short(task.get("result") or "", 8000),
+            "result": _short(unwrap_tool_output(task.get("result") or ""), 8000),
             "waits_for_human": str((task.get("decision") or {}).get("status") or "").strip().lower() == "offen",
         },
         "comments": [_pick(c, ("author", "body", "created_at")) for c in data["comments"][-10:]],
@@ -217,11 +218,12 @@ def _get_run(args: Args, _key: Args) -> Result:
     if only and only not in run["nodes"]:
         return _error("NODE_NOT_FOUND", f"Schritt '{only}' gibt es in diesem Lauf nicht.")
     limit = _NODE_TEXT_LIMIT if only else _TEXT_LIMIT
+    outputs = unwrap_tool_output({nid: node["output"] for nid, node in run["nodes"].items()})
     return {
         "status": "success",
         "run": _pick(run, ("run_id", "workflow_id", "status", "total_cost_usd", "created_at", "updated_at")),
         "nodes": {
-            nid: {"status": node["status"], "output": _short(node["output"], limit)}
+            nid: {"status": node["status"], "output": _short(outputs[nid], limit)}
             for nid, node in run["nodes"].items() if not only or nid == only
         },
     }

@@ -148,11 +148,11 @@ export interface ThemeBucket {
 
 export const PLUGIN_THEME_BUCKETS: readonly ThemeBucket[] = [
   { id: "all", label: "Alle", categories: [], accent: "#334155" },
-  { id: "security", label: "Sicherheit & Core", categories: ["security", "core", "tool"], accent: "#b91c1c" },
+  { id: "security", label: "Sicherheit & Core", categories: ["security", "core", "tool", "governance", "operations"], accent: "#b91c1c" },
   { id: "erp", label: "Konnektivität & ERP", categories: ["erp", "crm", "business", "publishing", "calendar"], accent: "#7c3aed" },
   { id: "media", label: "Media & Audio", categories: ["media", "audio", "video", "image", "design"], accent: "#db2777" },
-  { id: "knowledge", label: "Wissen & OCR", categories: ["knowledge", "ocr", "documents"], accent: "#0d9488" },
-  { id: "coding", label: "Coding & Automation", categories: ["coding", "automation", "mcp", "community", "general"], accent: "#2563eb" },
+  { id: "knowledge", label: "Wissen & OCR", categories: ["knowledge", "ocr", "documents", "data"], accent: "#0d9488" },
+  { id: "coding", label: "Coding & Automation", categories: ["coding", "automation", "mcp", "community", "general", "development"], accent: "#2563eb" },
   { id: "research", label: "Research & Finanzen", categories: ["research", "finance", "analytics"], accent: "#059669" },
   { id: "robotics", label: "Robotik & IoT", categories: ["robotics", "iot", "hardware"], accent: "#ea580c" },
 ];

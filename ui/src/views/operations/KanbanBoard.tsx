@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Archive, Lock, Plus } from "lucide-react";
 import { Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -59,7 +59,37 @@ export function KanbanBoard({
 }: KanbanBoardProps) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<ColumnId | null>(null);
-  const grouped = groupByColumn(sortTasks(filterTasks(tasks, filters), filters.sort));
+  // Filtern/Sortieren/Gruppieren nur neu berechnen, wenn sich Aufgaben oder Filter ändern
+  // (nicht bei jedem Drag-/Drop-Render).
+  const grouped = useMemo(() => groupByColumn(sortTasks(filterTasks(tasks, filters), filters.sort)), [tasks, filters]);
+  const columns = useMemo(
+    () =>
+      VISIBLE_COLUMNS.map((column) => {
+        // Vorrat verlustfrei in „Zu erledigen“ zeigen
+        const items = column.id === "todo" ? [...grouped.backlog, ...grouped.todo] : grouped[column.id];
+        return {
+          column,
+          items,
+          limit: wipFor(wip, column.id),
+          exceeded: isWipExceeded(wip, column.id, items.length),
+          label: t(column.labelKey, column.labelFallback),
+        };
+      }),
+    [grouped, wip, t],
+  );
+
+  // Stabile Callbacks, damit React.memo auf KanbanCard beim Drag-State-Render greift.
+  const handleCardOpen = useCallback((taskId: string) => onOpen(taskId), [onOpen]);
+  const handleToggleSelect = useCallback((taskId: string) => onToggleSelect(taskId), [onToggleSelect]);
+  const handleQuickApprove = useMemo(
+    () => (onApprove ? (taskId: string) => onApprove(taskId) : undefined),
+    [onApprove],
+  );
+  const handleQuickAccept = useCallback((taskId: string) => onMove(taskId, "done", "done"), [onMove]);
+  const handleDragEnd = useCallback(() => {
+    setDragId(null);
+    setDropTarget(null);
+  }, []);
 
   if (loading) {
     return (
@@ -91,13 +121,7 @@ export function KanbanBoard({
 
   return (
     <div className="grid min-h-[calc(100vh-190px)] grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      {VISIBLE_COLUMNS.map((column) => {
-        // Vorrat verlustfrei in „Zu erledigen“ zeigen
-        const items = column.id === "todo" ? [...grouped.backlog, ...grouped.todo] : grouped[column.id];
-        const limit = wipFor(wip, column.id);
-        const exceeded = isWipExceeded(wip, column.id, items.length);
-        const label = t(column.labelKey, column.labelFallback);
-
+      {columns.map(({ column, items, limit, exceeded, label }) => {
         return (
           <section
             key={column.id}
@@ -161,15 +185,12 @@ export function KanbanBoard({
                   selected={selection.has(task.id)}
                   busy={busy || pending.has(task.id)}
                   t={t}
-                  onOpen={() => onOpen(task.id)}
-                  onToggleSelect={() => onToggleSelect(task.id)}
-                  onQuickApprove={onApprove ? () => onApprove(task.id) : undefined}
-                  onQuickAccept={column.id === "review" ? () => onMove(task.id, "done", "done") : undefined}
+                  onOpen={handleCardOpen}
+                  onToggleSelect={handleToggleSelect}
+                  onQuickApprove={handleQuickApprove}
+                  onQuickAccept={column.id === "review" ? handleQuickAccept : undefined}
                   onDragStart={setDragId}
-                  onDragEnd={() => {
-                    setDragId(null);
-                    setDropTarget(null);
-                  }}
+                  onDragEnd={handleDragEnd}
                 />
               ))}
             </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Check, Workflow } from "lucide-react";
 import { Button, Chip, Meter } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -40,15 +40,15 @@ export interface KanbanCardProps {
   selected: boolean;
   busy: boolean;
   t: TFn;
-  onOpen: () => void;
-  onToggleSelect: () => void;
-  onQuickApprove?: () => void;
-  onQuickAccept?: () => void;
+  onOpen: (taskId: string) => void;
+  onToggleSelect: (taskId: string) => void;
+  onQuickApprove?: (taskId: string) => void;
+  onQuickAccept?: (taskId: string) => void;
   onDragStart: (taskId: string) => void;
   onDragEnd: () => void;
 }
 
-export function KanbanCard({
+function KanbanCardView({
   task,
   column,
   selected,
@@ -84,7 +84,7 @@ export function KanbanCard({
   // Wartet die Karte auf den Menschen, führt sie in dasselbe Werkzeug wie „Freigaben“.
   const { items, open } = useForYou();
   const forYou = items?.find((entry) => entry.id === task.id);
-  const openTask = () => (forYou ? open(forYou) : onOpen());
+  const openTask = () => (forYou ? open(forYou) : onOpen(task.id));
 
   const handleOpen = () => {
     if (window.getSelection()?.toString().trim()) return;
@@ -92,10 +92,9 @@ export function KanbanCard({
   };
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
+    // Klickfläche für Maus/Touch; die primäre Aktion ist der echte Button um den Titel
+    // (kein role="button" mehr um verschachtelte Buttons — gültiges ARIA, Tastatur inklusive).
+    <article
       draggable={!busy && !hasDecision}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", task.id);
@@ -104,27 +103,29 @@ export function KanbanCard({
       }}
       onDragEnd={onDragEnd}
       onClick={handleOpen}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onOpen();
-        }
-      }}
       title={task.id}
       className={cn(
         "os-card group relative flex cursor-pointer flex-col gap-2 rounded-[10px] border bg-[var(--ds-bg-surface)] p-3 transition",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-text-primary)]",
         selected ? "border-[var(--ds-text-primary)]" : "border-[var(--ds-border)] hover:border-[var(--ds-border-strong)]",
         busy && "opacity-50",
       )}
     >
       <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-[var(--ds-text-primary)] line-clamp-3">{taskTitle(task)}</p>
         <button
           type="button"
           onClick={(event) => {
             event.stopPropagation();
-            onToggleSelect();
+            handleOpen();
+          }}
+          className="min-w-0 flex-1 cursor-pointer rounded-[4px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-text-primary)]"
+        >
+          <span className="block text-[13px] font-semibold leading-snug text-[var(--ds-text-primary)] line-clamp-3">{taskTitle(task)}</span>
+        </button>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleSelect(task.id);
           }}
           aria-pressed={selected}
           aria-label={t("view.operations.action_select", "Auswählen")}
@@ -135,7 +136,7 @@ export function KanbanCard({
               : "border-[var(--ds-border-strong)] text-transparent opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
           )}
         >
-          <Check className="h-3 w-3" />
+          <Check className="h-3 w-3" aria-hidden />
         </button>
       </div>
 
@@ -169,8 +170,8 @@ export function KanbanCard({
           className="self-start"
           onClick={(event) => {
             event.stopPropagation();
-            if (onQuickApprove) onQuickApprove();
-            else onOpen();
+            if (onQuickApprove) onQuickApprove(task.id);
+            else openTask();
           }}
         >
           Freigeben und starten
@@ -204,7 +205,7 @@ export function KanbanCard({
                 setImportingWf(false);
               }
             }
-            onQuickAccept();
+            onQuickAccept(task.id);
           }}
         >
           {extractedWf ? <Workflow className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
@@ -219,6 +220,10 @@ export function KanbanCard({
         {due.text ? <Chip tone={due.overdue ? "bad" : "neutral"}>{due.text}</Chip> : null}
         {priority > 0 ? <Chip tone={priority > 1 ? "bad" : "warn"}>{priorityShort(priority)}</Chip> : null}
       </div>
-    </div>
+    </article>
   );
 }
+
+/** Karten sind teuer genug für memo: bei Drag-/Drop-Rendern des Boards bleiben sie stehen. */
+export const KanbanCard = memo(KanbanCardView);
+KanbanCard.displayName = "KanbanCard";

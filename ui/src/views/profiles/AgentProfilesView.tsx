@@ -374,7 +374,7 @@ export function AgentProfilesView() {
                     <ScrollText className="h-4 w-4" />
                     Protokoll
                     {errorCount ? (
-                      <span className="rounded-full bg-[var(--ds-danger)] px-2 text-xs leading-5 font-semibold text-white">{errorCount} Fehler</span>
+                      <span className="rounded-full bg-[var(--ds-danger-solid,var(--ds-danger))] px-2 text-xs leading-5 font-semibold text-[var(--ds-on-danger,var(--ds-on-accent))]">{errorCount} Fehler</span>
                     ) : null}
                   </Button>
                   <Button onClick={() => openDialog("openNewTaskModal", { args: [], assignee: selected.id })}>

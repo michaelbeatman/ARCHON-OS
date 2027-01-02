@@ -24,6 +24,7 @@ import { LineIcon } from "@/components/ui/LineIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openContextHelp } from "@/shell/ContextHelpDialog";
 import { PageHeader, PageShell, Tabs, type TabItem } from "@/components/ui";
+import { confirmAction } from "@/components/ui/confirm";
 import { Send, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -319,15 +320,15 @@ export function FinanceView() {
       return;
     }
     const total = sNum(draft, "total_claim");
-    if (
-      !window.confirm(
-        t("view.finance.dunning_approve_confirm", "Mahnung '{id}' über {total} EUR verbindlich freigeben und versenden?", {
-          id: sStr(draft, "dunning_id"),
-          total: total.toFixed(2),
-        }),
-      )
-    )
-      return;
+    const ok = await confirmAction({
+      title: t("view.finance.dunning_approve_title", "Mahnung freigeben?"),
+      description: t("view.finance.dunning_approve_confirm", "Mahnung '{id}' über {total} EUR verbindlich freigeben und versenden?", {
+        id: sStr(draft, "dunning_id"),
+        total: total.toFixed(2),
+      }),
+      confirmLabel: t("view.finance.dunning_approve_action", "Freigeben und versenden"),
+    });
+    if (!ok) return;
     setDunningBusy(true);
     setActionError(null);
     try {
@@ -355,7 +356,12 @@ export function FinanceView() {
 
   const markPaid = async () => {
     if (!selectedInvoice) return;
-    if (!window.confirm(t("view.finance.mark_paid_confirm", "Rechnung {id} als vollständig bezahlt markieren?", { id: sStr(selectedInvoice, "invoice_id") }))) return;
+    const ok = await confirmAction({
+      title: t("view.finance.mark_paid_title", "Rechnung als bezahlt markieren?"),
+      description: t("view.finance.mark_paid_confirm", "Rechnung {id} als vollständig bezahlt markieren?", { id: sStr(selectedInvoice, "invoice_id") }),
+      confirmLabel: t("view.finance.mark_paid_action", "Als bezahlt markieren"),
+    });
+    if (!ok) return;
     setDunningBusy(true);
     setActionError(null);
     try {

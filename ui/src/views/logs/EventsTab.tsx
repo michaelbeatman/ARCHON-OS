@@ -13,6 +13,7 @@ import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { shortWhen, toMillis } from "@/lib/messageTime";
 import { goTo } from "@/lib/navigate";
+import { startVisiblePolling } from "@/lib/polling";
 import { groupEvents, type BusEvent, type EventGroup, type EventOutcome } from "./telemetry";
 
 const SSE_URL = "/api/v1/events/stream";
@@ -75,9 +76,9 @@ function useBus(refreshToken: number) {
   }, []);
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), POLL_MS);
-    return () => window.clearInterval(timer);
   }, [load, refreshToken]);
+  // Alle 15 s nachladen, aber nur bei sichtbarem Tab; beim Zurückkehren sofort.
+  useEffect(() => startVisiblePolling(() => void load(), POLL_MS), [load]);
 
   useEffect(() => {
     const source = new EventSource(SSE_URL, { withCredentials: true });

@@ -1,6 +1,11 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { appHref, BASE_PATH, DASHBOARD, NAV_ITEMS, NAV_PILLARS } from "@/nav/navigation";
 import { useModuleStates } from "@/lib/modules";
+import {
+  markOnboardingAutoOpened,
+  readOnboardingAutoOpened,
+  shouldAutoOpenOnboarding,
+} from "@/lib/onboarding";
 import { Sidebar } from "@/shell/Sidebar";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { ROUTE_VIEWS } from "@/views/routes";
@@ -8,6 +13,7 @@ import { DialogHost } from "@/shell/DialogHost";
 import { CalendarReminders } from "@/shell/CalendarReminders";
 import { GlobalApprovalOverlay } from "@/shell/GlobalApprovalOverlay";
 import { LoginDialog } from "@/shell/LoginDialog";
+import { ConfirmHost } from "@/components/ui/confirm";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -68,6 +74,25 @@ function AppShell() {
       controller.abort();
     };
   }, []);
+
+  // Erststart: nach erfolgreicher Authentifizierung einmalig prüfen, ob der
+  // Setup-Wizard automatisch aufgehen soll (nicht abgeschlossen, nicht übersprungen,
+  // in dieser Browser-Sitzung noch nicht gezeigt).
+  const onboardingChecked = useRef(false);
+  useEffect(() => {
+    if (authState !== "authenticated" || onboardingChecked.current) return;
+    onboardingChecked.current = true;
+    fetch("/api/onboarding/status", { credentials: "include", headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((status: unknown) => {
+        if (!shouldAutoOpenOnboarding(status, readOnboardingAutoOpened(window.sessionStorage))) return;
+        markOnboardingAutoOpened(window.sessionStorage);
+        window.dispatchEvent(new CustomEvent("archon:open-dialog", { detail: { name: "setupwizard" } }));
+      })
+      .catch(() => {
+        /* Status nicht erreichbar: Wizard bleibt geschlossen, manuell weiterhin öffnbar */
+      });
+  }, [authState]);
 
   // Master Chat, Workflow-Engine und Automation sind Tabs der Operations-
   // Shell (Paket 4a), keine eigenen Menüpunkte. Alte Links mit ?tab= dorthin.
@@ -244,7 +269,6 @@ function AppShell() {
                 extensionId={extSurfaceId}
                 onOpenPlugins={() => navigate("/plugins")}
               />
-              <DialogHost />
             </Suspense>
           </ErrorBoundary>
         ) : moduleOff ? (
@@ -257,7 +281,6 @@ function AppShell() {
           <ErrorBoundary resetKey={`${key}:${authEpoch}`}>
             <Suspense fallback={<div style={{ padding: 24, fontSize: 13, color: "#94a3b8" }}>Ansicht wird geladen …</div>}>
               <View key={authEpoch} />
-              <DialogHost />
             </Suspense>
           </ErrorBoundary>
         ) : (
@@ -267,6 +290,8 @@ function AppShell() {
         )}
       </main>
 
+      {/* Einmal für die ganze Shell: Dialoge öffnen auch auf Routen ohne eigene View. */}
+      <DialogHost />
       <GlobalApprovalOverlay
         enabled={authState === "authenticated"}
         onOpenApprovals={() => navigate("/autonomie")}
@@ -282,6 +307,8 @@ export function App() {
     <ThemeProvider>
       <I18nProvider>
         <AppShell />
+        {/* Zentraler Bestätigungs-/Eingabe-Dialog für confirmAction()/promptAction(). */}
+        <ConfirmHost />
       </I18nProvider>
     </ThemeProvider>
   );

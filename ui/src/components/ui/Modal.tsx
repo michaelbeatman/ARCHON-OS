@@ -1,6 +1,7 @@
-import React, { useEffect, useId } from "react";
+import React, { useId } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFocusTrap } from "./useFocusTrap";
 
 export interface ModalProps {
   open: boolean;
@@ -33,15 +34,8 @@ export function Modal({
   className,
 }: ModalProps) {
   const headingId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  // Fokus bleibt im Dialog, Escape schließt, Fokus kehrt danach zum Auslöser zurück.
+  const dialogRef = useFocusTrap<HTMLDivElement>({ active: open, onEscape: onClose });
 
   if (!open) return null;
 
@@ -56,6 +50,7 @@ export function Modal({
       className="archon-modal-layer archon-modal-shade fixed inset-0 flex items-center justify-center p-4"
     >
       <div
+        ref={dialogRef}
         data-testid="ui.modal"
         onClick={(e) => e.stopPropagation()}
         className={cn(

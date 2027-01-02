@@ -50,7 +50,6 @@ export function ConfirmDialog({
       onClose={effectiveLoading ? () => undefined : onClose}
       size="sm"
       title={title}
-      subtitle={description}
       className="os-confirm-dialog"
       footer={
         <>

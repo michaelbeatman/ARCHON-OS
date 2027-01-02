@@ -8,10 +8,12 @@
  * Bleibt als kompaktes ~164x52px Badge dauerhaft am rechten Bildschirmrand
  * sichtbar, bis der Operator draufklickt und die Freigabe entscheidet.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, ShieldAlert, X } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
-import { apiFetch, type ApprovalRequestItem, type ApprovalRequestsResponse } from "@/lib/api";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
+import { apiFetch, type ApprovalRequestItem } from "@/lib/api";
+import { fetchOpenApprovals } from "@/lib/api/openApprovals";
 import { useLiveReload } from "@/lib/live";
 import { approveRequest } from "@/views/approvals/approveRequest";
 
@@ -27,17 +29,32 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
   const [expanded, setExpanded] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const badgeRef = useRef<HTMLButtonElement | null>(null);
+  const wasExpanded = useRef(false);
 
   const loadPending = useCallback(async () => {
     if (!enabled) return;
-    try {
-      const data = await apiFetch<ApprovalRequestsResponse>(`${APPROVALS_API}/requests?status=open`);
-      const list = Array.isArray(data?.requests) ? data.requests : [];
-      setItems(list);
-    } catch {
-      /* leise ignorieren bei temporärem Verbindungsabbruch */
-    }
+    const data = await fetchOpenApprovals();
+    if (!data) return;
+    const list = Array.isArray(data.requests) ? data.requests : [];
+    setItems(list);
   }, [enabled]);
+
+  // Fokus im aufgeklappten Panel halten (Tab/Shift+Tab), Escape klappt wieder zu.
+  // Nur aktiv, solange das Panel auch gerendert ist (nicht im Toast-Zwischenzustand).
+  const panelRef = useFocusTrap<HTMLElement>({
+    active: enabled && expanded && items.length > 0,
+    onEscape: () => setExpanded(false),
+  });
+  useEffect(() => {
+    if (expanded) {
+      wasExpanded.current = true;
+      return;
+    }
+    if (!wasExpanded.current) return;
+    wasExpanded.current = false;
+    badgeRef.current?.focus({ preventScroll: true });
+  }, [expanded]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -90,6 +107,7 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
   if (!expanded) {
     return (
       <button
+        ref={badgeRef}
         type="button"
         onClick={() => setExpanded(true)}
         className="archon-approval-hint fixed bottom-20 right-4 z-50 flex cursor-pointer items-center gap-2 rounded-full border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] py-1.5 pl-3 pr-1.5 text-[13px] font-semibold text-[var(--ds-text-primary)] shadow-lg"
@@ -107,6 +125,9 @@ export function GlobalApprovalOverlay({ enabled, onOpenApprovals }: GlobalApprov
 
   return (
     <aside
+      ref={panelRef}
+      role="dialog"
+      aria-modal="true"
       aria-label="Offene Freigaben"
       className="fixed bottom-20 right-0 z-50 w-[370px] max-w-[calc(100vw-1rem)] rounded-l-xl border border-r-0 border-[var(--ds-border)] bg-[var(--ds-bg-surface)] p-3.5 shadow-2xl"
     >

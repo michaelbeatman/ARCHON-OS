@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, KeyRound, Plus, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui";
+import { confirmAction } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { Banner, Busy, ErrorBanner, Field, LoadingBlock, Panel } from "./SettingsKit";
@@ -188,9 +189,13 @@ export function ApiKeysTab() {
   };
 
   const revokeKey = async (key: ApiKeyEntry) => {
-    if (!window.confirm(t("settings.keys.revoke_confirm", `Möchtest du den API-Key „${key.name}“ wirklich unwiderruflich sperren? Bereits angebundene Dienste (n8n, Telegram) haben danach keinen Zugriff mehr.`))) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: t("settings.keys.revoke_title", "API-Key sperren?"),
+      description: t("settings.keys.revoke_confirm", `Möchtest du den API-Key „${key.name}“ wirklich unwiderruflich sperren? Bereits angebundene Dienste (n8n, Telegram) haben danach keinen Zugriff mehr.`),
+      confirmLabel: t("settings.keys.revoke_action", "Sperren"),
+      tone: "danger",
+    });
+    if (!ok) return;
     setBusyId(key.key_id);
     setError(null);
     try {
@@ -208,9 +213,13 @@ export function ApiKeysTab() {
   };
 
   const deleteKey = async (key: ApiKeyEntry) => {
-    if (!window.confirm(t("settings.keys.delete_confirm", `Soll der inaktive Key „${key.name}“ endgültig aus der Übersicht entfernt werden? (Das SHA-256 Audit-Log bleibt rechtssicher erhalten)`))) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: t("settings.keys.delete_title", "API-Key entfernen?"),
+      description: t("settings.keys.delete_confirm", `Soll der inaktive Key „${key.name}“ endgültig aus der Übersicht entfernt werden? (Das SHA-256 Audit-Log bleibt rechtssicher erhalten)`),
+      confirmLabel: t("common.delete", "Entfernen"),
+      tone: "danger",
+    });
+    if (!ok) return;
     setBusyId(key.key_id);
     setError(null);
     try {

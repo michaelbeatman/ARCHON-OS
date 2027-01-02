@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { CalendarEvent } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import { cn } from "@/lib/cn";
 import { cleanEventTitle, eventTime, isSameDay, isWeekend, originOf, toIsoDate } from "./format";
 import { clock, placeEvents, SNAP, spanOf } from "./layout";
@@ -40,9 +41,10 @@ export function TimeGrid({ days, eventsByDay, onOpen, onCreate, onMove }: GridPr
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    // Uhrzeit nur bei sichtbarem Tab nachführen; beim Zurückkehren sofort aktualisieren.
+    const stop = startVisiblePolling(() => setNow(new Date()), 60_000);
     if (scroller.current) scroller.current.scrollTop = 7 * HOUR - 8;
-    return () => window.clearInterval(timer);
+    return stop;
   }, []);
 
   const columns = `${GUTTER}px repeat(${days.length}, minmax(0, 1fr))`;

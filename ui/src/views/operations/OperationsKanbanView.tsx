@@ -18,6 +18,7 @@ import {
   EMPTY_FILTERS,
   isWorkflowStep,
   taskProject,
+  type ColumnId,
   type KanbanFilters,
 } from "@/views/operations/shared";
 import {
@@ -178,6 +179,20 @@ export default function OperationsKanbanView() {
     [controller, t],
   );
 
+  // Stabile Board-Callbacks: React.memo auf KanbanCard greift auch bei Parent-Rerenders.
+  const { toggleSelect, moveTask, approveTask, bulkAction } = controller;
+  const handleBoardOpen = useCallback((taskId: string) => void openDetail(taskId), [openDetail]);
+  const handleBoardMove = useCallback(
+    (taskId: string, column: ColumnId, status: string) => void moveTask(taskId, column, status),
+    [moveTask],
+  );
+  const handleBoardApprove = useCallback((taskId: string) => void approveTask(taskId), [approveTask]);
+  const handleBoardArchiveDone = useCallback(
+    (ids: string[]) =>
+      void bulkAction("delete", {}, `${ids.length} erledigte Aufgaben archiviert.`, ids),
+    [bulkAction],
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 px-5 pb-1">
 
@@ -253,19 +268,12 @@ export default function OperationsKanbanView() {
               selection={controller.selection}
               pending={controller.pending}
               t={t}
-              onOpen={(taskId) => void controller.openDetail(taskId)}
-              onToggleSelect={controller.toggleSelect}
-              onMove={(taskId, column, status) => void controller.moveTask(taskId, column, status)}
+              onOpen={handleBoardOpen}
+              onToggleSelect={toggleSelect}
+              onMove={handleBoardMove}
               onAddTask={openCreate}
-              onApprove={(taskId) => void controller.approveTask(taskId)}
-              onArchiveDone={(ids) =>
-                void controller.bulkAction(
-                  "delete",
-                  {},
-                  `${ids.length} erledigte Aufgaben archiviert.`,
-                  ids,
-                )
-              }
+              onApprove={handleBoardApprove}
+              onArchiveDone={handleBoardArchiveDone}
             />
           )
         )}

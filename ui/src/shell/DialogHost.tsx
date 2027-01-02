@@ -1,9 +1,9 @@
 // DialogHost — registriert alle nativen Dialoge direkt (Paket 6a: die
 // generierte Dialog-Registry ist gelöscht). Öffnung per
 // `archon:open-dialog`-Event (Bus-Handler und native onClick-Dispatches),
-// Schließen per Backdrop, ✕ oder Escape.
+// Schließen per Backdrop, ✕ oder Escape (Focus-Trap der Dialoge selbst).
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { createPortal } from "react-dom";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,6 +65,7 @@ function AvatarLibraryContent({ seq }: { seq: number }) {
     };
     if (find()) return;
     const iv = window.setInterval(() => {
+      if (document.hidden) return;
       if (find()) window.clearInterval(iv);
     }, 50);
     const to = window.setTimeout(() => window.clearInterval(iv), 3000);
@@ -179,7 +180,6 @@ export function DialogHost() {
   const [key, setKey] = useState<string | null>(null);
   const [dialogDetail, setDialogDetail] = useState<{ args?: unknown[]; assignee?: string } | null>(null);
   const [seq, setSeq] = useState(0);
-  const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onOpen = (ev: Event) => {
@@ -214,34 +214,6 @@ export function DialogHost() {
       window.removeEventListener("archon:close-dialog", onClose);
     };
   }, []);
-
-  useEffect(() => {
-    if (!key) return;
-    const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setKey(null);
-    };
-    window.addEventListener("keydown", close);
-    // Capture-Marup trägt überall `hidden`; der Host steuert die Sichtbarkeit.
-    // Capture-Markup trägt überall `hidden`; der Lazy-Import braucht Zeit.
-    // Deshalb pollen statt einmalig nach 30 ms.
-    const iv = window.setInterval(() => {
-      const root = hostRef.current;
-      if (!root) return;
-      let any = false;
-      root.querySelectorAll<HTMLElement>(".hidden, [aria-hidden='true']").forEach((el) => {
-        el.classList.remove("hidden");
-        el.removeAttribute("aria-hidden");
-        if (getComputedStyle(el).display === "none") el.style.display = "block";
-        any = true;
-      });
-      if (any) window.clearInterval(iv);
-    }, 80);
-    window.setTimeout(() => window.clearInterval(iv), 4000);
-    return () => {
-      window.removeEventListener("keydown", close);
-      window.clearInterval(iv);
-    };
-  }, [key, seq]);
 
   if (!key) return null;
   const Comp = DIALOG_COMPONENTS[key];
@@ -282,7 +254,7 @@ export function DialogHost() {
         onClick={(e) => e.stopPropagation()}
         style={{ position: "fixed", inset: 0, zIndex: 110, overflow: "auto", pointerEvents: "none" }}
       >
-        <div style={{ pointerEvents: "auto" }} key={seq} ref={hostRef}>
+        <div style={{ pointerEvents: "auto" }} key={seq}>
           <Suspense fallback={null}>
             <Comp />
           </Suspense>

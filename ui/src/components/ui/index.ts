@@ -57,6 +57,8 @@ export { Banner, type BannerProps, type BannerTone } from "./Banner";
 
 // Gruppe 5 — Overlays & Inhalt
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export { ConfirmHost, confirmAction, promptAction, type ConfirmOptions, type PromptOptions } from "./confirm";
+export { useFocusTrap, type FocusTrapOptions } from "./useFocusTrap";
 export { Drawer, type DrawerProps } from "./Drawer";
 export { MarkdownView, renderInline, type MarkdownViewProps } from "./MarkdownView";
 export { KeyValueList, type KeyValueItem, type KeyValueListProps } from "./KeyValueList";

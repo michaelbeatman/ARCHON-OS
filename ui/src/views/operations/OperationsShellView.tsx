@@ -2,9 +2,10 @@
  * OperationsShellView — native Operations-Shell mit 9 Tabs (Paket 4a).
  *
  * Ersetzt die drei Capture-Shells (Operations/Automation/MasterChat) und
- * ihre 24 Substates. Alle Panels sind gemountet und werden nur ein-/
- * ausgeblendet (Chat-Stream und Kanban-Zustand überleben Tab-Wechsel —
- * Muster wie Boardroom-Desk). Das alte `opsTabs.ts` (6 Tabs, Platzhalter)
+ * ihre 24 Substates. Tabs werden erst beim ersten Besuch gemountet und
+ * danach nur ein-/ausgeblendet (Chat-Stream und Kanban-Zustand überleben
+ * Tab-Wechsel — Muster wie Boardroom-Desk), damit beim Öffnen nicht alle
+ * Poller gleichzeitig starten. Das alte `opsTabs.ts` (6 Tabs, Platzhalter)
  * wird hier nicht mehr verwendet.
  *
  * Erster Tab ist „Freigaben“ (foryou): alles, was gerade auf den Menschen wartet.
@@ -29,6 +30,7 @@ import { useTabInUrl } from "@/lib/tabUrl";
 import type { ArcxSurfaceItem } from "@/views/plugins/arcxTypes";
 import { ForYouProvider, useForYou } from "@/views/foryou/ForYouContext";
 import { ForYouView } from "@/views/foryou/ForYouView";
+import { initialMountedTabs, isTabMounted, withMountedTab } from "./operationsTabs";
 import { ProjectsPanel } from "./ProjectsPanel";
 
 const MasterChatView = lazy(() => import("@/views/chat/MasterChatView").then((m) => ({ default: m.MasterChatView })));
@@ -85,20 +87,32 @@ export function OperationsShellView() {
 function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsShellTab) => void }) {
   const { t } = useI18n();
   const { items: forYouItems, close: closeForYou } = useForYou();
+  // Lazy-Mount: nur der Starttab ist sofort da, weitere Tabs erst beim ersten Besuch.
+  const [mountedTabs, setMountedTabs] = useState<ReadonlySet<OpsShellTab>>(() => initialMountedTabs(tab));
+  const selectTab = useCallback(
+    (next: OpsShellTab) => {
+      setMountedTabs((prev) => withMountedTab(prev, next));
+      setTab(next);
+    },
+    [setTab],
+  );
+  useEffect(() => {
+    setMountedTabs((prev) => withMountedTab(prev, tab));
+  }, [tab]);
 
   // Wartet beim Öffnen etwas auf den Menschen, startet die Seite direkt dort (einmalig).
   const startDecided = useRef(tabFromUrl() !== null || hasInboxPending());
   useEffect(() => {
     if (startDecided.current || forYouItems === null) return;
     startDecided.current = true;
-    if (forYouItems.length > 0) setTab("foryou");
-  }, [forYouItems, setTab]);
+    if (forYouItems.length > 0) selectTab("foryou");
+  }, [forYouItems, selectTab]);
 
   const [projectSummary, setProjectSummary] = useState("Lade …");
   const [orgSummary, setOrgSummary] = useState("Lade …");
   const [flowSummary, setFlowSummary] = useState("Lade …");
   const [calendarSummary, setCalendarSummary] = useState("Lade …");
-  const openChat = useCallback(() => setTab("chat"), [setTab]);
+  const openChat = useCallback(() => selectTab("chat"), [selectTab]);
 
   const [arcxSurfaces, setArcxSurfaces] = useState<ArcxSurfaceItem[]>([]);
 
@@ -127,26 +141,26 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
 
   useEffect(() => {
     if (!n8nVisible && tab === "automation") {
-      setTab("projects");
+      selectTab("projects");
     }
-  }, [n8nVisible, tab]);
+  }, [n8nVisible, tab, selectTab]);
 
   // Deep-Link per ?tab= auch nachträglich übernehmen (popstate nach Redirects).
   useEffect(() => {
     const onPop = () => {
       const next = tabFromUrl();
-      if (next) setTab(next);
+      if (next) selectTab(next);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [selectTab]);
 
   // Inbox→Chat-Brücke (P5b/4a): Event schaltet sichtbar auf den Chat-Tab.
   useEffect(() => {
-    const onInbox = () => setTab("chat");
+    const onInbox = () => selectTab("chat");
     window.addEventListener("archon:inbox-to-chat", onInbox as EventListener);
     return () => window.removeEventListener("archon:inbox-to-chat", onInbox as EventListener);
-  }, []);
+  }, [selectTab]);
 
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(() => {
     const base: Array<TabItem<OpsShellTab>> = [
@@ -217,7 +231,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
               onChange={(next) => {
                 startDecided.current = true;
                 if (next === "foryou") closeForYou();
-                setTab(next);
+                selectTab(next);
               }}
               aria-label={t("nav.operations", "Operations")}
               className="pb-2.5"
@@ -228,61 +242,81 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
     >
 
       <div className="relative mt-3 min-h-0 flex-1">
-        <section className={paneClass("foryou")} aria-label={t("ui.ops.tab_human", "Freigaben")}>
-          <ForYouView active={tab === "foryou"} />
-        </section>
+        {isTabMounted(mountedTabs, tab, "foryou") && (
+          <section className={paneClass("foryou")} aria-label={t("ui.ops.tab_human", "Freigaben")}>
+            <ForYouView active={tab === "foryou"} />
+          </section>
+        )}
 
-        <section className={paneClass("projects")} aria-label={t("ui.ops.tab_operations", "Projekte")}>
-          <ProjectsPanel onOpenChat={openChat} onSummary={setProjectSummary} />
-        </section>
+        {isTabMounted(mountedTabs, tab, "projects") && (
+          <section className={paneClass("projects")} aria-label={t("ui.ops.tab_operations", "Projekte")}>
+            <ProjectsPanel onOpenChat={openChat} onSummary={setProjectSummary} />
+          </section>
+        )}
 
-        <section className={tab === "chat" ? "absolute inset-0 flex flex-col min-h-0" : "hidden"} aria-label={t("ui.ops.tab_chat", "Master-Chat")}>
-          <Suspense fallback={<PanelFallback />}>
-            <MasterChatView />
-          </Suspense>
-        </section>
-
-        <section className={paneClass("kanban")} aria-label={t("ui.ops.tab_kanban", "Kanban")}>
-          <Suspense fallback={<PanelFallback />}>
-            <OperationsKanbanView />
-          </Suspense>
-        </section>
-
-        <section className={paneClass("org")} aria-label={t("ui.ops.tab_organisation", "Organisation")}>
-          <Suspense fallback={<PanelFallback />}>
-            <OrgOperationsView onSummary={setOrgSummary} />
-          </Suspense>
-        </section>
-
-        <section className={paneClass("workflows")} aria-label={t("ui.ops.tab_workflows", "Workflows")}>
-          <Suspense fallback={<PanelFallback />}>
-            <WorkflowsView onSummary={setFlowSummary} visible={tab === "workflows"} />
-          </Suspense>
-        </section>
-
-        <section className={paneClass("automation")} aria-label={t("ui.ops.tab_n8n", "n8n-Automation")}>
-          <Suspense fallback={<PanelFallback />}>
-            <N8nAutomationView />
-          </Suspense>
-        </section>
-
-        <section className={paneClass("calendar")} aria-label={t("ui.ops.tab_calendar", "Kalender")}>
-          <Suspense fallback={<PanelFallback />}>
-            <CalendarView onSummary={setCalendarSummary} />
-          </Suspense>
-        </section>
-
-        {customOpsSurfaces.map((s) => (
-          <section
-            key={s.id}
-            className={tab === `ext:${s.id}` ? "absolute inset-0 flex flex-col min-h-0" : "hidden"}
-            aria-label={s.label || s.name}
-          >
+        {isTabMounted(mountedTabs, tab, "chat") && (
+          <section className={tab === "chat" ? "absolute inset-0 flex flex-col min-h-0" : "hidden"} aria-label={t("ui.ops.tab_chat", "Master-Chat")}>
             <Suspense fallback={<PanelFallback />}>
-              <ExtensionSurfaceView extensionId={s.id} />
+              <MasterChatView />
             </Suspense>
           </section>
-        ))}
+        )}
+
+        {isTabMounted(mountedTabs, tab, "kanban") && (
+          <section className={paneClass("kanban")} aria-label={t("ui.ops.tab_kanban", "Kanban")}>
+            <Suspense fallback={<PanelFallback />}>
+              <OperationsKanbanView />
+            </Suspense>
+          </section>
+        )}
+
+        {isTabMounted(mountedTabs, tab, "org") && (
+          <section className={paneClass("org")} aria-label={t("ui.ops.tab_organisation", "Organisation")}>
+            <Suspense fallback={<PanelFallback />}>
+              <OrgOperationsView onSummary={setOrgSummary} />
+            </Suspense>
+          </section>
+        )}
+
+        {isTabMounted(mountedTabs, tab, "workflows") && (
+          <section className={paneClass("workflows")} aria-label={t("ui.ops.tab_workflows", "Workflows")}>
+            <Suspense fallback={<PanelFallback />}>
+              <WorkflowsView onSummary={setFlowSummary} visible={tab === "workflows"} />
+            </Suspense>
+          </section>
+        )}
+
+        {isTabMounted(mountedTabs, tab, "automation") && (
+          <section className={paneClass("automation")} aria-label={t("ui.ops.tab_n8n", "n8n-Automation")}>
+            <Suspense fallback={<PanelFallback />}>
+              <N8nAutomationView />
+            </Suspense>
+          </section>
+        )}
+
+        {isTabMounted(mountedTabs, tab, "calendar") && (
+          <section className={paneClass("calendar")} aria-label={t("ui.ops.tab_calendar", "Kalender")}>
+            <Suspense fallback={<PanelFallback />}>
+              <CalendarView onSummary={setCalendarSummary} />
+            </Suspense>
+          </section>
+        )}
+
+        {customOpsSurfaces.map((s) => {
+          const extTab = `ext:${s.id}` as OpsShellTab;
+          if (!isTabMounted(mountedTabs, tab, extTab)) return null;
+          return (
+            <section
+              key={s.id}
+              className={tab === extTab ? "absolute inset-0 flex flex-col min-h-0" : "hidden"}
+              aria-label={s.label || s.name}
+            >
+              <Suspense fallback={<PanelFallback />}>
+                <ExtensionSurfaceView extensionId={s.id} />
+              </Suspense>
+            </section>
+          );
+        })}
       </div>
     </PageShell>
   );

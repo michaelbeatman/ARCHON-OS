@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import {
   isAbort,
   toChatError,
@@ -282,13 +283,8 @@ export function useMasterChat(initialMode: ChatMode = "direct"): MasterChatContr
   }, [loadSessions, loadProfiles, loadModels, loadProviders, loadPrices, loadQuarantine]);
 
   // Sessions-Tick (20 s, wie Live-Kern): Liste + Kontext nachladen, ohne den
-  // offenen Verlauf anzufassen.
-  useEffect(() => {
-    const iv = window.setInterval(() => {
-      void loadSessions(false);
-    }, 20_000);
-    return () => window.clearInterval(iv);
-  }, [loadSessions]);
+  // offenen Verlauf anzufassen. Im Hintergrund pausiert, beim Zurückkehren sofort frisch.
+  useEffect(() => startVisiblePolling(() => void loadSessions(false), 20_000), [loadSessions]);
 
   useEffect(() => {
     void loadContext(activeSessionId);

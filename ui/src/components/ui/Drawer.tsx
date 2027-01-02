@@ -1,6 +1,7 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFocusTrap } from "./useFocusTrap";
 
 export interface DrawerProps {
   open: boolean;
@@ -19,14 +20,7 @@ export interface DrawerProps {
 
 /** Drawer — einheitlicher rechter Slide-Over (Detail-Ansichten). */
 export function Drawer({ open, onClose, title, subtitle, headerActions, footer, children, widthClassName = "w-[420px]", className }: DrawerProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const panelRef = useFocusTrap<HTMLElement>({ active: open, onEscape: onClose });
 
   if (!open) return null;
 
@@ -41,6 +35,7 @@ export function Drawer({ open, onClose, title, subtitle, headerActions, footer, 
       onClick={onClose}
     >
       <aside
+        ref={panelRef}
         data-testid="ui.drawer"
         onClick={(e) => e.stopPropagation()}
         className={cn(

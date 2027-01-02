@@ -3,9 +3,10 @@
  * rechts die Eigenschaften, unten immer ein Feld zum Schreiben.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, Circle, Copy, ExternalLink, Pencil, ThumbsDown, ThumbsUp, Workflow, X } from "lucide-react";
 import { Button, ConfirmDialog, Skeleton } from "@/components/ui";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { plainOutput } from "@/lib/plainOutput";
 import { Facts } from "@/views/foryou/CardPane";
@@ -70,17 +71,9 @@ function TaskWindow(props: TaskDetailDrawerProps & { taskId: string }) {
   const task = detail?.task;
   const parentId = task?.parent_id?.trim();
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const card = cardRef.current;
-      if (event.key !== "Escape" || !card) return;
-      const box = card.getBoundingClientRect();
-      const top = document.elementFromPoint(box.left + box.width / 2, box.top + 20);
-      if (card.contains(top)) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // Focus-Trap: Fokus bleibt im Aufgabenfenster, Escape schließt es.
+  // Untergeordnete Dialoge (Bestätigung, VoiceOver) liegen oben im Trap-Stapel.
+  useFocusTrap<HTMLDivElement>({ active: true, containerRef: cardRef, onEscape: onClose });
 
   const rec = (task ?? {}) as Record<string, unknown>;
   const status = String(task?.status ?? "todo").trim().toLowerCase();

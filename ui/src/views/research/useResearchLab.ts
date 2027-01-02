@@ -13,6 +13,7 @@ import {
   type ResearchSourcesResponse,
   type ResearchTrustTier,
 } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/polling";
 import { classifyError, type ResearchError } from "@/views/research/errors";
 import type { RunProgress } from "@/views/research/RunPanel";
 import { RESEARCH_API, RUN_TIMEOUT_MS } from "@/views/research/shared";
@@ -96,13 +97,12 @@ export function useResearchLab(): UseResearchLabResult {
 
   useEffect(() => {
     if (!running || !runId) return;
-    const timer = window.setInterval(() => {
+    return startVisiblePolling(() => {
       apiFetch<{ run?: RunProgress | null }>(`${RESEARCH_API}/progress/${runId}`)
         .then((res) => res?.run && setProgress(res.run))
         // Ein verpasster Zwischenstand ist harmlos, der nächste folgt gleich.
         .catch(() => undefined);
     }, 1500);
-    return () => window.clearInterval(timer);
   }, [running, runId]);
 
   const cancel = useCallback(async () => {

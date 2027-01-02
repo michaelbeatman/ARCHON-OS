@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Settings, SquareKanban } from "lucide-react";
 import { Avatar } from "@/components/ui";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { cn } from "@/lib/cn";
 import { goTo } from "@/lib/navigate";
 import { appHref, DASHBOARD, NAV_PILLARS } from "@/nav/navigation";
@@ -43,6 +44,8 @@ export function QuickSearch({ onClose, onOpenSettings }: { onClose: () => void; 
   const [agents, setAgents] = useState<ChatProfile[]>([]);
   const [tasks, setTasks] = useState<TaskLite[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
+  // Focus-Trap im Suchpanel: Tab bleibt im Dialog, Escape schließt, Fokus kehrt zurück.
+  const panelRef = useFocusTrap<HTMLDivElement>({ active: true, onEscape: onClose });
 
   useEffect(() => {
     let alive = true;
@@ -120,10 +123,7 @@ export function QuickSearch({ onClose, onOpenSettings }: { onClose: () => void; 
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      onClose();
-    } else if (e.key === "Enter") {
+    if (e.key === "Enter") {
       e.preventDefault();
       choose(hits[current]);
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -144,10 +144,11 @@ export function QuickSearch({ onClose, onOpenSettings }: { onClose: () => void; 
       className="fixed inset-0 z-[90] flex items-start justify-center bg-black/30 px-4 pt-[12vh]"
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[64vh] w-full max-w-[560px] flex-col overflow-hidden rounded-[12px] border border-[var(--ds-border)] bg-[var(--ds-bg-surface)] text-[var(--ds-text-primary)] shadow-xl"
       >
-        <label className="flex items-center gap-2.5 border-b border-[var(--ds-border)] px-4">
+        <label className="flex items-center gap-2.5 border-b border-[var(--ds-border)] px-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[var(--ds-ring)]">
           <Search size={16} className="shrink-0 text-[var(--ds-text-muted)]" />
           <input
             autoFocus
@@ -158,8 +159,7 @@ export function QuickSearch({ onClose, onOpenSettings }: { onClose: () => void; 
             }}
             placeholder="Ansicht, Agent oder Aufgabe suchen"
             aria-label="Suchen"
-            style={{ outline: "none", boxShadow: "none" }}
-            className="h-12 w-full bg-transparent text-[14px]"
+            className="h-12 w-full bg-transparent text-[14px] outline-none"
           />
         </label>
         <div ref={listRef} className="min-h-0 overflow-y-auto p-2">

@@ -20,6 +20,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { Badge, Button, Card, Input } from "@/components/ui";
+import { confirmAction } from "@/components/ui/confirm";
 import { cn } from "@/lib/cn";
 import { AexConfigDialog } from "./ArcxConfigDialog";
 import { VERIFICATION_LABELS, type AexVerificationSpec } from "./arcxTypes";
@@ -160,9 +161,13 @@ export function AexExtensionsSection() {
   };
 
   const handleDelete = async (mf: AexManifestData) => {
-    const confirmed = window.confirm(
-      `Plugin „${mf.name || mf.id}“ (${mf.id}) wirklich dauerhaft entfernen?\nTipp: Über den Schalter oben rechts kannst du es alternativ nur deaktivieren.`,
-    );
+    const confirmed = await confirmAction({
+      title: `Plugin „${mf.name || mf.id}“ entfernen?`,
+      description:
+        `Plugin „${mf.name || mf.id}“ (${mf.id}) wirklich dauerhaft entfernen?\nTipp: Über den Schalter oben rechts kannst du es alternativ nur deaktivieren.`,
+      confirmLabel: "Entfernen",
+      tone: "danger",
+    });
     if (!confirmed) return;
     setBusyId(mf.id);
     setActionError(null);

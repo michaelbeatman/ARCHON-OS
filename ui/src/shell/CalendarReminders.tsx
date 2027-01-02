@@ -5,6 +5,7 @@ import { Bell, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import { apiFetch, type CalendarEvent } from "@/lib/api";
 import { goTo } from "@/lib/navigate";
+import { startVisiblePolling } from "@/lib/polling";
 import { dueReminders } from "@/lib/reminders";
 
 const SEEN_KEY = "archon_calendar_reminded";
@@ -41,10 +42,10 @@ export function CalendarReminders({ enabled }: { enabled: boolean }) {
       }
     };
     void check();
-    const timer = window.setInterval(() => void check(), 60_000);
+    const stop = startVisiblePolling(() => void check(), 60_000);
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      stop();
     };
   }, [enabled]);
 

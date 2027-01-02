@@ -370,3 +370,101 @@ def test_abgelaufener_schluessel_wird_abgelehnt(tmp_path):
     ok, _info, error = manager.validate_and_consume(token)
     assert ok is False and "abgelaufen" in error
     assert manager.list_keys()[0]["expired"] is True
+
+
+# --- Aufträge (Tasks-Erweiterung) ------------------------------------------
+
+TASKS = "io.modelcontextprotocol/tasks"
+
+
+def _with_tasks(mcp, token, method, params):
+    meta = {wire.META_VERSION: MODERN, wire.META_CAPABILITIES: {"extensions": {TASKS: {}}}}
+    body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": {**params, "_meta": meta}}
+    headers = {"MCP-Protocol-Version": MODERN, "Mcp-Method": method,
+               "Mcp-Name": params.get("name") or params.get("taskId")}
+    return mcp.post(body, token, **headers).json()
+
+
+def _start_as_task(mcp, token, task_id="t1"):
+    params = {"name": "archon__start_task", "arguments": {"task_id": task_id}}
+    pending = _with_tasks(mcp, token, "tools/call", params)["result"]
+    assert pending.get("resultType") != "task"  # ohne Freigabe entsteht kein Auftrag
+    request_id = json.loads(pending["content"][0]["text"])["request_id"]
+    mcp.approvals.approve_request(request_id, approver_id="michael_admin")
+    params["arguments"]["hitl_approval_id"] = request_id
+    return _with_tasks(mcp, token, "tools/call", params)["result"]
+
+
+def test_discover_meldet_die_auftraege(mcp):
+    result = mcp.modern("server/discover", mcp.key("read_only")).json()["result"]
+    assert TASKS in result["capabilities"]["extensions"]
+
+
+def test_gestartete_aufgabe_liefert_status_und_ergebnis(mcp, started, monkeypatch):
+    import backend.operations_api as operations
+
+    state = {"status": "todo", "result": ""}
+    monkeypatch.setattr(operations, "get_task_details", lambda task_id: {
+        "task": {**TASK, **state, "id": task_id}, "comments": [], "events": [], "subtasks": [],
+    })
+    token = mcp.key("agent_execute")
+    created = _start_as_task(mcp, token)
+    assert created["resultType"] == "task" and created["status"] == "working"
+
+    state.update(status="in_progress")
+    running = _with_tasks(mcp, token, "tasks/get", {"taskId": created["taskId"]})["result"]
+    assert running["status"] == "working" and "result" not in running
+
+    state.update(status="done", result="Fertiger Bericht")
+    done = _with_tasks(mcp, token, "tasks/get", {"taskId": created["taskId"]})["result"]
+    assert done["status"] == "completed" and done["result"]["isError"] is False
+    assert "Fertiger Bericht" in done["result"]["content"][0]["text"]
+
+
+def test_auftrag_ist_an_den_schluessel_gebunden(mcp, started):
+    owner, stranger = mcp.key("agent_execute"), mcp.key("admin_full")
+    task_id = _start_as_task(mcp, owner)["taskId"]
+    assert _with_tasks(mcp, stranger, "tasks/get", {"taskId": task_id})["error"]["code"] == -32602
+    forged = task_id[:-1] + ("0" if task_id[-1] != "0" else "1")
+    assert _with_tasks(mcp, owner, "tasks/get", {"taskId": forged})["error"]["code"] == -32602
+    plain = mcp.modern("tasks/get", owner, {"taskId": task_id}, **{"Mcp-Name": task_id}).json()
+    assert plain["error"]["code"] == -32021
+
+
+def test_lauf_status_folgt_dem_workflow(mcp, monkeypatch):
+    from backend import mcp_tasks
+
+    runs = {"status": "paused"}
+
+    class Gateway:
+        def execute_tool(self, tool, args, key_info):
+            return 0, {"status": "success", "run": {"status": runs["status"]}}
+
+    paused = mcp_tasks._run_state(Gateway(), "r1", {}, 0)
+    assert paused[0] == "working" and paused[2] is None
+    runs["status"] = "failed"
+    assert mcp_tasks._run_state(Gateway(), "r1", {}, 0)[2]["isError"] is True
+
+
+def test_ergebnisdateien_kommen_in_teilen(mcp, monkeypatch):
+    import backend.operations_api as operations
+
+    text = "a" * 20_000
+    monkeypatch.setattr(operations, "get_kanban_project_files",
+                        lambda task_id: {"files": [{"path": "bericht.md", "size": len(text)}]})
+    monkeypatch.setattr(operations, "_read_kanban_project_file_text",
+                        lambda task_id, path, deps: {"content": text, "size": len(text)})
+    token = mcp.key("read_only")
+
+    def call(name, **args):
+        answer = mcp.modern("tools/call", token, {"name": name, "arguments": args}).json()
+        return json.loads(answer["result"]["content"][0]["text"])
+
+    assert call("archon__list_task_outputs", task_id="t1")["files"][0]["path"] == "bericht.md"
+    first = call("archon__get_task_output", task_id="t1", path="bericht.md")
+    rest = call("archon__get_task_output", task_id="t1", path="bericht.md", offset=first["next_offset"])
+    assert first["content"] + rest["content"] == text and "next_offset" not in rest
+
+    escape = mcp.modern("tools/call", token, {"name": "archon__get_task_output",
+                                              "arguments": {"task_id": "t1", "path": "../.env"}}).json()
+    assert "error" in escape

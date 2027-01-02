@@ -29,6 +29,7 @@ from archon.core.runtime import OBSIDIAN_VAULT_DIR, WORKSPACE_DIR
 # D04/MED: am Modulkopf gebunden — ein Importfehler fällt beim Start auf,
 # nicht erst bei einer schreibenden MCP-Operation zur Laufzeit.
 from backend import mcp_control_tools as control
+from backend import mcp_tasks
 from backend import mcp_wire as protocol
 from backend.demo_mode import is_demo_mode
 from backend.mcp_result_guard import guard_mcp_result
@@ -1090,14 +1091,18 @@ class ArchonMcpGateway:
         """
         method = str(payload.get("method") or "")
         response: Optional[Dict[str, Any]]
-        if method == "server/discover" and "id" in payload:
+        if method.startswith("tasks/"):
+            response = mcp_tasks.handle(self, payload, key_info)
+        elif method == "server/discover" and "id" in payload:
             response = {"jsonrpc": "2.0", "id": payload["id"], "result": {
                 "supportedVersions": list(protocol.SUPPORTED_PROTOCOL_VERSIONS),
-                "capabilities": SERVER_CAPABILITIES,
+                "capabilities": {**SERVER_CAPABILITIES, "extensions": {mcp_tasks.EXTENSION: {}}},
                 "instructions": SERVER_INSTRUCTIONS,
             }}
         else:
             response, _ = self.handle_jsonrpc(payload, key_info)
+            if method == "tools/call" and response is not None:
+                response = mcp_tasks.as_task(payload, key_info, response)
         if response is None:
             return 202, None
         return protocol.finish_modern_response(response, method, self.server_info())

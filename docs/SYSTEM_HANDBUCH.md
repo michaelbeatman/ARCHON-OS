@@ -1770,6 +1770,7 @@ Es gibt bewusst kein Werkzeug, das Freigaben erteilt, Schlüssel oder Benutzer v
 | `archon__list_agents` | Agenten mit Status und Modell | `read_only` | nein |
 | `archon__list_workflow_templates`, `archon__list_workflow_runs`, `archon__get_workflow_run` | Vorlagen und Läufe | `read_only` | nein |
 | `archon__list_topics` | Themenvorschläge | `read_only` | nein |
+| `archon__list_task_outputs`, `archon__get_task_output` | Textdateien aus dem Projektordner einer Aufgabe, lange Dateien in Teilen | `read_only` | nein |
 | `archon__list_my_approvals`, `archon__get_job` | Eigene Anträge, Ergebnis langer Aufrufe | `read_only` | nein |
 | `archon__create_task` | Aufgabe anlegen, ohne sie zu starten | `kanban_rw` | nein |
 | `archon__update_task_status`, `archon__add_task_comment` | Aufgabe verschieben, kommentieren | `kanban_rw` | nein |
@@ -1783,6 +1784,8 @@ Es gibt bewusst kein Werkzeug, das Freigaben erteilt, Schlüssel oder Benutzer v
 Dazu kommen die Werkzeuge für CRM, Posteingang, Metriken, Vault, Spezialisten und Workflow-Vorlagen. Die vollständige Liste liefert `tools/list`.
 
 Dauert ein Aufruf länger als 45 Sekunden (`ARCHON_MCP_JOB_WAIT_SECONDS`), kommt eine `job_id` zurück. `archon__get_job` holt das Ergebnis bis zu einer Stunde lang ab.
+
+**Aufträge (Tasks):** Meldet der Client die Erweiterung `io.modelcontextprotocol/tasks`, bekommt er für gestartete Aufgaben, Workflow-Läufe und lange Agentenantworten eine `taskId`. `tasks/get` liefert Status und am Ende das Ergebnis. Steht eine Freigabe aus, sagt das die Statusmeldung. Die `taskId` gilt nur für den Schlüssel, der den Aufruf gemacht hat, für Aufgaben und Läufe 7 Tage. `tasks/cancel` bricht Aufgaben nur mit `admin_full` ab. Archon schickt von sich aus keine Meldungen, der Client fragt nach.
 
 ---
 

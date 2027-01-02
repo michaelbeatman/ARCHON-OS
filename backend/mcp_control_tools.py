@@ -45,6 +45,8 @@ CONTROL_TOOL_POLICY: Dict[str, Dict[str, Any]] = {
     "archon__list_topics": _policy("read_only"),
     "archon__list_my_approvals": _policy("read_only"),
     "archon__get_job": _policy("read_only"),
+    "archon__list_task_outputs": _policy("read_only"),
+    "archon__get_task_output": _policy("read_only"),
     "archon__add_task_comment": _policy("kanban_rw"),
     "archon__start_task": _policy("agent_execute", "agent_dispatch"),
     "archon__chat_with_agent": _policy("agent_execute", "agent_dispatch"),
@@ -58,7 +60,7 @@ CONTROL_TOOL_POLICY: Dict[str, Dict[str, Any]] = {
 # Werkzeuge, deren Antwort gebuendelt geprueft wird, damit IDs und Status lesbar bleiben.
 READABLE_TOOLS = frozenset(CONTROL_TOOL_POLICY) | {
     "archon__create_task", "archon__list_tasks", "archon__update_task_status",
-    "archon__trigger_boardroom_debate",
+    "archon__trigger_boardroom_debate", "archon__run_workflow_template",
 }
 
 
@@ -114,6 +116,14 @@ def get_control_tool_definitions() -> List[Dict[str, Any]]:
               "Holt das Ergebnis eines länger laufenden Auftrags. Ergebnisse bleiben eine Stunde"
               " und gehen bei einem Neustart verloren.",
               {"job_id": _TEXT}, ["job_id"]),
+        _tool("archon__list_task_outputs", "Ergebnisdateien auflisten",
+              "Listet die Dateien im Projektordner einer Aufgabe.",
+              {"task_id": _TEXT}, ["task_id"]),
+        _tool("archon__get_task_output", "Ergebnisdatei lesen",
+              "Liest eine Textdatei aus dem Projektordner einer Aufgabe. Lange Dateien kommen in"
+              " Teilen; next_offset nennt den nächsten.",
+              {"task_id": _TEXT, "path": _TEXT, "offset": {"type": "integer", "minimum": 0}},
+              ["task_id", "path"]),
         _tool("archon__add_task_comment", "Aufgabe kommentieren",
               "Schreibt einen Kommentar an eine Aufgabe.",
               {"task_id": _TEXT, "body": {"type": "string", "minLength": 1, "maxLength": 8000}},

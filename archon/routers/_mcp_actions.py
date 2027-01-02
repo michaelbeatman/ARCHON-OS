@@ -25,6 +25,7 @@ Result = Dict[str, Any]
 JOB_WAIT_SECONDS = float(os.environ.get("ARCHON_MCP_JOB_WAIT_SECONDS", "45"))
 _TEXT_LIMIT = 600
 _NODE_TEXT_LIMIT = 20_000
+_FILE_CHUNK = 16_000  # passt in die Buendel der Ausgabe-Firewall
 
 _loop: Optional[asyncio.AbstractEventLoop] = None
 
@@ -137,6 +138,32 @@ def _list_tasks(args: Args, _key: Args) -> Result:
     limit = max(1, min(int(args.get("limit") or 20), 100))
     return {"status": "success", "total": len(rows), "count": len(rows[:limit]),
             "tasks": [_pick(t, keys) for t in rows[:limit]]}
+
+
+def _list_task_files(args: Args, _key: Args) -> Result:
+    from backend.operations_api import get_kanban_project_files
+
+    try:
+        files = get_kanban_project_files(args["task_id"])["files"]
+    except HTTPException as exc:
+        if exc.status_code != 404:
+            raise
+        return {"status": "success", "total": 0, "files": [], "note": str(exc.detail)}
+    return {"status": "success", "total": len(files),
+            "files": [{"path": f["path"], "size": f["size"]} for f in files[:100]]}
+
+
+def _get_task_file(args: Args, _key: Args) -> Result:
+    from backend.operations_api import _build_projects_deps, _read_kanban_project_file_text
+
+    data = _read_kanban_project_file_text(args["task_id"], args["path"], _build_projects_deps())
+    start = int(args.get("offset") or 0)
+    end = start + _FILE_CHUNK
+    result = {"status": "success", "path": args["path"], "size": data["size"],
+              "content": data["content"][start:end]}
+    if end < len(data["content"]):
+        result["next_offset"] = end
+    return result
 
 
 def _profiles() -> List[Result]:
@@ -426,6 +453,8 @@ configure_actions(
         "archon__list_topics": _list_topics,
         "archon__list_my_approvals": _my_approvals,
         "archon__get_job": _get_job,
+        "archon__list_task_outputs": _list_task_files,
+        "archon__get_task_output": _get_task_file,
         "archon__add_task_comment": _add_comment,
         "archon__start_task": _start_task,
         "archon__update_task_status": _update_task_status,

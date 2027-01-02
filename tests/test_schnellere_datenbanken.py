@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import os
 import sqlite3
 import time
+import types
 from pathlib import Path
 from typing import Any, List
 
@@ -157,3 +159,57 @@ def test_alte_kanban_tabellen_werden_trotz_neuer_indizes_migriert(
         assert "idx_task_links_child" in _plan(conn, "SELECT parent_id FROM task_links WHERE child_id = 'x'")
     finally:
         conn.close()
+
+
+class _Ende(Exception):
+    pass
+
+
+@pytest.mark.parametrize(
+    ("sicherung_ok", "probe_ok", "erwartet"),
+    [
+        (True, True, ["sichern", "pruefen", "aufraeumen"]),
+        (True, False, ["sichern", "pruefen"]),
+        (False, True, ["sichern"]),
+    ],
+)
+def test_aufraeumen_nur_nach_gepruefter_sicherung(
+    monkeypatch: pytest.MonkeyPatch, sicherung_ok: bool, probe_ok: bool, erwartet: List[str]
+) -> None:
+    import archon.services.background_loops as bl
+    import backend.db_backup_manager as bbm
+    import backend.db_optimizer as dbo
+    import backend.trace_retention as retention
+
+    ablauf: List[str] = []
+    pausen: List[float] = []
+
+    async def _sleep(seconds: float) -> None:
+        pausen.append(seconds)
+        if len(pausen) >= 2:
+            raise _Ende()
+
+    def _sichern() -> Any:
+        ablauf.append("sichern")
+        if not sicherung_ok:
+            return {"status": "error", "error": "Platte voll"}
+        return {"status": "success", "expected_targets": 1, "db_backed_up_count": 1}
+
+    def _pruefen() -> None:
+        ablauf.append("pruefen")
+        if not probe_ok:
+            raise RuntimeError("nicht bestanden")
+
+    monkeypatch.setattr(bl, "asyncio", types.SimpleNamespace(sleep=_sleep, to_thread=asyncio.to_thread))
+    monkeypatch.setattr(bbm.db_backup_manager, "seconds_until_due", lambda: 0.0)
+    monkeypatch.setattr(bbm.db_backup_manager, "checkpoint_and_backup", _sichern)
+    monkeypatch.setattr(bl, "_run_restore_check", _pruefen)
+    monkeypatch.setattr(bl, "_alert_db_backup_failure", lambda _msg: None)
+    monkeypatch.setattr(retention, "prune_traces", lambda: ablauf.append("aufraeumen"))
+    monkeypatch.setattr(dbo, "optimize_all_databases", lambda: {"status": "ok"})
+    monkeypatch.setitem(bl._DB_MAINTENANCE_STATUS, "status", "not_started")
+    monkeypatch.setitem(bl._DB_MAINTENANCE_STATUS, "error", None)
+
+    with pytest.raises(_Ende):
+        asyncio.run(getattr(bl._db_maintenance_loop, "__wrapped__")())
+    assert ablauf == erwartet

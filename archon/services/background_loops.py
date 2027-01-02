@@ -479,7 +479,7 @@ def _run_restore_check() -> None:
 
 @_exclusive_loop("db_maintenance")
 async def _db_maintenance_loop() -> None:
-    """Periodische Wartung (Vorgabe: taeglich): Protokolle begrenzen, sichern, optimieren.
+    """Periodische Wartung (Vorgabe: taeglich): sichern, Protokolle begrenzen, optimieren.
 
     Nach einem Neustart wird nur gesichert, wenn die letzte vollstaendige
     Sicherung alt genug ist. Sonst liefe nach jedem Neustart eine volle.
@@ -500,13 +500,6 @@ async def _db_maintenance_loop() -> None:
                 # Wartezeit still, die Uhr laeuft weiter.
                 await asyncio.sleep(min(wait_seconds, 3600.0))
                 continue
-
-            try:
-                pruned = await asyncio.to_thread(prune_traces)
-                logger.info("[DBMaintenance] Protokolle begrenzt: %s", pruned)
-            except Exception as e:
-                # Aufraeumen darf die Sicherung nie verhindern.
-                logger.error("[DBMaintenance] Protokoll-Begrenzung fehlgeschlagen: %s", e)
 
             try:
                 # D10-B4: vorher wurde das Result komplett verworfen — ein
@@ -538,6 +531,14 @@ async def _db_maintenance_loop() -> None:
                 except Exception as e:
                     logger.error("[DBMaintenance] Wiederherstellungstest: %s", e)
                     _alert_db_backup_failure(f"Wiederherstellungstest: {e}")
+                else:
+                    # Erst nach vollstaendiger und erprobter Sicherung: Was hier
+                    # geloescht wird, steht damit noch in der Sicherung.
+                    try:
+                        pruned = await asyncio.to_thread(prune_traces)
+                        logger.info("[DBMaintenance] Protokolle begrenzt: %s", pruned)
+                    except Exception as e:
+                        logger.error("[DBMaintenance] Protokoll-Begrenzung fehlgeschlagen: %s", e)
 
             try:
                 result = await asyncio.to_thread(optimize_all_databases)

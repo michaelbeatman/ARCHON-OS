@@ -13,12 +13,11 @@ Endpunkte:
 """
 
 from __future__ import annotations
-import logging
-_archon_exc_logger = logging.getLogger("mcp_gateway")
 
 import asyncio
 import contextlib
 import json
+import logging
 import os
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
@@ -33,6 +32,7 @@ from backend import mcp_wire as protocol
 from backend.api_key_manager import RateLimitError
 from backend.mcp_gateway import mcp_gateway
 
+_archon_exc_logger = logging.getLogger("mcp_gateway")
 router = APIRouter(tags=["MCP Gateway"])
 
 

@@ -639,10 +639,6 @@ class ApiKeyManager:
             if cur.rowcount == 0:
                 return False
 
-            tenant_row = conn.execute(
-                "SELECT tenant_id FROM api_keys WHERE key_id = ? AND tenant_id = ?",
-                (key_id, want_tenant),
-            ).fetchone()
             rev_details = {
                 "revoked_at": now_iso, "revoked_by": revoked_by,
                 "tenant_id": want_tenant,

@@ -50,6 +50,9 @@ CONTROL_TOOL_POLICY: Dict[str, Dict[str, Any]] = {
     "archon__add_task_comment": _policy("kanban_rw"),
     "archon__start_task": _policy("agent_execute", "agent_dispatch"),
     "archon__chat_with_agent": _policy("agent_execute", "agent_dispatch"),
+    # Ohne eigene Freigabe: Der Lauf haelt selbst vor dem Programmstart an.
+    "archon__run_program": _policy("agent_execute"),
+    "archon__get_program_changes": _policy("read_only"),
     "archon__resume_workflow_run": _policy("agent_execute", "agent_dispatch"),
     "archon__refresh_topics": _policy("agent_execute", "agent_dispatch"),
     "archon__cancel_task": _policy("admin_full", destructive=True),
@@ -136,6 +139,19 @@ def get_control_tool_definitions() -> List[Dict[str, Any]]:
               " eine job_id für archon__get_job zurück.",
               {"agent_id": _TEXT, "message": {"type": "string", "minLength": 1, "maxLength": 20000}},
               ["agent_id", "message"]),
+        _tool("archon__run_program", "Programmier-Agent beauftragen",
+              "Lässt Claude Code, OpenCode oder Codex an einer Kopie eines Ordners arbeiten. Der Lauf"
+              " wartet vor dem Start auf die Freigabe des Menschen in Archon. Ergebnis über"
+              " archon__get_workflow_run, Änderungen über archon__get_program_changes.",
+              {"program": {"type": "string", "enum": ["claude-code", "opencode-agent", "codex"]},
+               "workspace_dir": _TEXT, "prompt": {"type": "string", "minLength": 1, "maxLength": 20000},
+               "model": {"type": "string", "maxLength": 100},
+               "max_cost_eur": {"type": "number", "minimum": 0.01, "maximum": 5}},
+              ["program", "workspace_dir", "prompt"]),
+        _tool("archon__get_program_changes", "Änderungen eines Programm-Laufs ansehen",
+              "Zeigt, was ein mit archon__run_program gestarteter Lauf geändert hat. In den echten"
+              " Ordner übernimmt sie nur ein Mensch in Archon.",
+              {"run_id": _TEXT}, ["run_id"]),
         _tool("archon__resume_workflow_run", "Workflow-Lauf fortsetzen",
               "Setzt einen unterbrochenen Lauf fort. Wartet er auf eine Entscheidung des Menschen,"
               " bleibt er dort stehen.",

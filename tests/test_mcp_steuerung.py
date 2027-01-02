@@ -476,3 +476,24 @@ def test_ergebnisdateien_kommen_in_teilen(mcp, monkeypatch):
     escape = mcp.modern("tools/call", token, {"name": "archon__get_task_output",
                                               "arguments": {"task_id": "t1", "path": "../.env"}}).json()
     assert "error" in escape
+
+
+def test_programm_auftrag_wartet_im_lauf_auf_die_freigabe(mcp, monkeypatch):
+    from backend import arcx_chat_runs, workflow_templates
+
+    planned: list[dict] = []
+    folder = arcx_chat_runs.Path(arcx_chat_runs.workspace_roots()[0])
+    monkeypatch.setattr(arcx_chat_runs, "available", lambda: {"claude-code": "Claude Code"})
+    monkeypatch.setattr(arcx_chat_runs, "_folder", lambda raw: folder / "claude-test")
+    monkeypatch.setattr(workflow_templates, "_schedule_dag_execution", lambda dag, run_id: planned.append(dag))
+    order = {"program": "claude-code", "workspace_dir": "claude-test", "prompt": "Schreib eine Übersicht"}
+    call = {"name": "archon__run_program", "arguments": order}
+
+    denied = mcp.modern("tools/call", mcp.key("kanban_rw"), call).json()
+    assert "error" in denied and planned == []
+    created = _with_tasks(mcp, mcp.key("agent_execute"), "tools/call", call)["result"]
+    assert created["resultType"] == "task"
+    assert planned[0]["nodes"][0]["require_hitl"] is True
+    call["arguments"] = {**order, "program": "codex"}
+    missing = _with_tasks(mcp, mcp.key("agent_execute"), "tools/call", call)["result"]
+    assert missing["isError"] is True and len(planned) == 1

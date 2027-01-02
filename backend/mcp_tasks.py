@@ -144,7 +144,7 @@ def _target(tool: str, args: Mapping[str, Any], result: Mapping[str, Any]) -> Op
         return None
     if tool == "archon__start_task":
         return "kanban", str(args.get("task_id") or "")
-    if tool in ("archon__run_workflow_template", "archon__resume_workflow_run") and result.get("run_id"):
+    if tool in ("archon__run_workflow_template", "archon__resume_workflow_run", "archon__run_program") and result.get("run_id"):
         return "run", str(result["run_id"])
     return None
 

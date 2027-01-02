@@ -1739,6 +1739,10 @@ In diesem Anhang sind alle 21 technischen Betriebs-, Infrastruktur- und Integrat
 | `agent_execute` | dazu Agenten und Läufe starten, jeweils mit Freigabe |
 | `admin_full` | dazu Aufgaben abbrechen sowie Status und Modell von Agenten ändern |
 
+**Ablaufdatum:** Beim Anlegen lässt sich festlegen, wie viele Tage der Schlüssel gilt (`0` = ohne Ablauf). Danach wird er abgelehnt.
+
+**Ausschalter:** In den Einstellungen unter API-Keys schaltet ein Admin die ganze MCP-Schnittstelle ab. `/mcp` antwortet dann mit 503. Über MCP selbst lässt sie sich nicht wieder einschalten. `ARCHON_MCP_DISABLED=1` schaltet unabhängig davon fest ab.
+
 **Nur lokal:** `/mcp` nimmt nur Anfragen an, deren `Host` und `Origin` dieser Rechner sind. Weitere Namen erlaubt `ARCHON_MCP_ALLOWED_HOSTS` (kommagetrennt), zum Beispiel für einen Server hinter HTTPS.
 
 ---

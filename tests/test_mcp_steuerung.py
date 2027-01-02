@@ -330,3 +330,43 @@ def test_antrag_wird_ueber_telegram_gemeldet_ohne_tote_knoepfe(monkeypatch):
     _announce_approval({"request_id": "REQ-1", "title": "<b>Start</b>", "domain": "system", "status": "pending"})
     text, options = sent[0]
     assert "REQ-1" in text and "&lt;b&gt;Start" in text and "reply_markup" not in options
+
+
+# --- Ausschalter -----------------------------------------------------------
+
+
+def test_ausschalter_sperrt_den_zugang(mcp, monkeypatch, tmp_path):
+    from backend import mcp_switch
+
+    monkeypatch.setattr(mcp_switch, "_switch_file", lambda: tmp_path / "switch.json")
+    token = mcp.key("admin_full")
+    assert mcp.modern("tools/list", token).status_code == 200
+    mcp_switch.set_mcp_enabled(False, "admin")
+    assert mcp.modern("tools/list", token).status_code == 503
+    mcp_switch.set_mcp_enabled(True, "admin")
+    assert mcp.modern("tools/list", token).status_code == 200
+    monkeypatch.setenv("ARCHON_MCP_DISABLED", "1")
+    assert mcp.modern("tools/list", token).status_code == 503
+
+
+def test_unlesbarer_schalter_bleibt_aus(monkeypatch, tmp_path):
+    from backend import mcp_switch
+
+    broken = tmp_path / "switch.json"
+    broken.write_text("{", encoding="utf-8")
+    monkeypatch.setattr(mcp_switch, "_switch_file", lambda: broken)
+    assert mcp_switch.mcp_enabled() is False
+
+
+def test_abgelaufener_schluessel_wird_abgelehnt(tmp_path):
+    from backend.api_key_manager import ApiKeyManager
+
+    manager = ApiKeyManager(db_path=str(tmp_path / "keys.db"))
+    token = manager.create_key(name="kurz", scopes=["read_only"], expires_days=1)["raw_token"]
+    assert manager.validate_and_consume(token)[0] is True
+    with manager._get_conn() as conn:
+        conn.execute("UPDATE api_keys SET expires_at = '2020-01-01T00:00:00+00:00'")
+        conn.commit()
+    ok, _info, error = manager.validate_and_consume(token)
+    assert ok is False and "abgelaufen" in error
+    assert manager.list_keys()[0]["expired"] is True

@@ -28,6 +28,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from archon.routers import _mcp_actions
+from backend import mcp_switch
 from backend import mcp_wire as protocol
 from backend.api_key_manager import RateLimitError
 from backend.mcp_gateway import mcp_gateway
@@ -112,6 +113,8 @@ def _require_local_source(request: Request) -> None:
 
 def _authenticate_mcp_request(request: Request) -> Dict[str, Any]:
     _require_local_source(request)
+    if not mcp_switch.mcp_enabled():
+        raise HTTPException(status_code=503, detail="mcp_disabled")
     claims = _verified_service_token_claims(request)
     ok, key_info, err = mcp_gateway.authenticate_headers(
         dict(request.headers),

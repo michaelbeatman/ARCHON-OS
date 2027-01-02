@@ -11,6 +11,8 @@ import pytest
 
 _SPEC = importlib.util.spec_from_file_location(
     "archon_desktop", Path(__file__).resolve().parents[1] / "apps/desktop/server/archon_desktop.py")
+assert _SPEC is not None and _SPEC.loader is not None
+_DESKTOP_ORIGIN = str(_SPEC.origin)
 desktop = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(desktop)
 
@@ -220,7 +222,7 @@ def test_container_pfade_sind_fuer_die_app_unsichtbar(tmp_path):
     (root / "state.db").write_text("alt")
     probe = f"""
 import glob, importlib.util, os, pathlib, sqlite3
-spec = importlib.util.spec_from_file_location("d", {str(_SPEC.origin)!r})
+spec = importlib.util.spec_from_file_location("d", {_DESKTOP_ORIGIN!r})
 d = importlib.util.module_from_spec(spec); spec.loader.exec_module(d)
 root = {str(root)!r}
 d.CONTAINER_ROOTS = (root.lower(),)

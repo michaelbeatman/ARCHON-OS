@@ -124,7 +124,7 @@ def _emit_status(text: str) -> None:
 
 def _from_container(path: str, target: Path, env: dict[str, str]) -> bool:
     # Eine nicht laufende Docker-Installation darf den Start nicht aufhalten (kurzer 3-s-Timeout).
-    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    flags = int(getattr(subprocess, "CREATE_NO_WINDOW", 0)) if sys.platform == "win32" else 0
     try:
         return subprocess.run(["docker", "cp", f"{LOOK_CONTAINER}:{path}", str(target)], env=env, timeout=3,
                               stdin=subprocess.DEVNULL, capture_output=True, creationflags=flags).returncode == 0
@@ -272,7 +272,7 @@ def isolate_network() -> None:
             refuse(address)
             return connect(self, conn, address)
 
-        IocpProactor.connect = guarded
+        setattr(IocpProactor, "connect", guarded)
 
 
 def _norm_container_path(raw_text: str) -> str:
@@ -289,10 +289,9 @@ _DEFAULT_CONTAINER_NEEDLES = ("/app", "/opt", "/projects")
 
 
 def is_container_path(path: object) -> bool:
-    try:
-        raw = os.fspath(path)  # type: ignore[arg-type]
-    except TypeError:
+    if not isinstance(path, (str, bytes, os.PathLike)):
         return False
+    raw = os.fspath(path)
     raw_text = os.fsdecode(raw)
     if CONTAINER_ROOTS == _DEFAULT_CONTAINER_ROOTS:
         # Schnellpfad: vermeidet teures os.path.abspath() auf jedem Python-Dateizugriff.

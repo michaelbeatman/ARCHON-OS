@@ -818,7 +818,7 @@ async def execute_agent_tool(
                     focus_prompt=str(call_args.get("focus_prompt") or call_args.get("prompt") or ""),
                 )
             record_tool_read_side_effect(session_id, tool_name)
-            verdict = guard_result(tool_name, res, with_status=True)
+            verdict = await asyncio.to_thread(guard_result, tool_name, res, with_status=True)
             guarded = verdict.get("result")
             if str(verdict.get("status") or "").lower() == "error":
                 code = str(verdict.get("error_code") or "TOOL_OUTPUT_SANITIZATION_ERROR")
@@ -864,7 +864,7 @@ async def execute_agent_tool(
                     {"agent_id": agent_id, "session_id": session_id, "source": "plugin"},
                 )
             # D12/H-12-1: Firewall-Urteil unveraendert durchreichen und pruefen.
-            verdict = guard_result(tool_name, res, with_status=True)
+            verdict = await asyncio.to_thread(guard_result, tool_name, res, with_status=True)
             guarded = verdict.get("result")
             if str(verdict.get("status") or "").lower() == "error":
                 code = str(verdict.get("error_code") or "TOOL_OUTPUT_SANITIZATION_ERROR")
@@ -887,7 +887,7 @@ async def execute_agent_tool(
     # 2. Danach ArchonMcpServer
     try:
         from scripts.archon_mcp_server import ArchonMcpServer
-        res = ArchonMcpServer().execute_tool(tool_name, call_args)
+        res = await asyncio.to_thread(ArchonMcpServer().execute_tool, tool_name, call_args)
         if isinstance(res, dict) and str(res.get("status") or "").lower() in _ERROR_STATUSES:
             return _finalize("error", {
                 "status": "error",
@@ -910,7 +910,7 @@ async def execute_agent_tool(
         except Exception as hook_exc:
             logger.warning("[ToolRuntime] apply_after_tool_execute (mcp) fehlgeschlagen: %s", hook_exc)
         # D12/H-12-1: auch im MCP-Pfad das Firewall-Urteil pruefen.
-        verdict = guard_result(tool_name, res, with_status=True)
+        verdict = await asyncio.to_thread(guard_result, tool_name, res, with_status=True)
         guarded = verdict.get("result")
         if str(verdict.get("status") or "").lower() == "error":
             code = str(verdict.get("error_code") or "TOOL_OUTPUT_SANITIZATION_ERROR")

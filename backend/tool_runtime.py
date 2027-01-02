@@ -19,7 +19,7 @@ import json
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from backend.delegation_isolation import mark_session_tainted_on_tool_read
 
@@ -508,6 +508,14 @@ def _guard_result_verdict(
         # angewendet — begrenzt auf die primaeren Ergebnisfelder, damit
         # "keine Treffer" und leere Datensatz-Felder nicht zu Fake-Fehlern
         # werden (siehe `_is_empty_relevant_leaf`).
+        from backend.tool_result_bundles import check_short_texts
+
+        def _check(value: str) -> Tuple[str, Optional[str]]:
+            return _firewall_text(tool_name, value, actor=actor, client_ip=client_ip)
+
+        # Kurze Felder teilen sich eine Modellanfrage, lange werden einzeln geprueft.
+        checked = check_short_texts(guarded, _check)
+
         def _walk(v: Any, depth: int = 0, path: str = "result") -> Any:
             nonlocal seen
             if depth > 6 or seen > 200:
@@ -515,7 +523,7 @@ def _guard_result_verdict(
                 # anderen Strukturen werden ersetzt — nie ungefiltert in den
                 # LLM-Kontext.
                 if isinstance(v, str) and v:
-                    text, code = _firewall_text(tool_name, v, actor=actor, client_ip=client_ip)
+                    text, code = checked.get(v) or _check(v)
                     if code:
                         guard_errors.append(code)
                     return text
@@ -528,7 +536,7 @@ def _guard_result_verdict(
                         guard_errors.append("EMPTY_TOOL_RESULT_FIELD")
                     return v
                 seen += 1
-                text, code = _firewall_text(tool_name, v, actor=actor, client_ip=client_ip)
+                text, code = checked.get(v) or _check(v)
                 if code:
                     guard_errors.append(code)
                 return text

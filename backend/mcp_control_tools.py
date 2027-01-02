@@ -112,9 +112,9 @@ def get_control_tool_definitions() -> List[Dict[str, Any]]:
         _tool("archon__list_topics", "Themenvorschläge ansehen",
               "Liest die heutigen Video-Themen und das Wartegleis. Auswählen kann sie nur der Mensch."),
         _tool("archon__list_my_approvals", "Eigene Freigabe-Anträge ansehen",
-              "Zeigt die Anträge, die dieser Zugang gestellt hat, mit Status. Entscheiden kann sie nur"
+              "Zeigt die Anträge dieses Zugangs mit Status und seine Läufe, die auf den Menschen warten. Entscheiden kann sie nur"
               " der Mensch in Archon.",
-              {"request_id": {"type": "string", "description": "Nur dieser Antrag"}, "limit": _LIMIT}),
+              {"request_id": {"type": "string", "description": "Nur dieser Antrag oder diese run_id"}, "limit": _LIMIT}),
         _tool("archon__get_job", "Auftrag abholen",
               "Holt das Ergebnis eines länger laufenden Auftrags. Ergebnisse bleiben eine Stunde"
               " und gehen bei einem Neustart verloren.",

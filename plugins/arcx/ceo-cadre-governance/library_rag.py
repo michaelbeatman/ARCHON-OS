@@ -48,6 +48,8 @@ _STOPWORDS = frozenset({
 _SYNC_LOCK = threading.Lock()
 _LAST_SYNC_TS = 0.0
 _SYNC_TTL_S = 3600.0
+# Ab so vielen geaenderten Dateien ist ein kompletter Neuaufbau guenstiger.
+_FTS_REBUILD_FILES = 500
 _EMBED_MODEL = os.environ.get("ARCHON_EMBED_MODEL", "openai/text-embedding-3-small")
 
 
@@ -106,7 +108,46 @@ def _connect() -> sqlite3.Connection:
         );
         """
     )
+    try:
+        # Zaehlt Vektoren ueber einen kleinen Index statt ueber hunderte MB Vektordaten.
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_vectors_dim ON chunk_vectors(dim)")
+    except sqlite3.OperationalError as exc:
+        # Ein anderer Vorgang legt ihn gerade an oder schreibt: Suche geht auch ohne.
+        logger.info("[LibraryRAG] Vektor-Index spaeter: %s", exc)
     return conn
+
+
+def _drop_chunks(conn: sqlite3.Connection, rel_path: str, *, update_fts: bool) -> None:
+    """Entfernt die Abschnitte einer Datei samt Vektoren und Volltexteintraegen."""
+    rows = conn.execute(
+        "SELECT chunk_id, rel_path, heading, content FROM library_chunks WHERE rel_path=?", (rel_path,)
+    ).fetchall()
+    if not rows:
+        return
+    if update_fts:
+        # FTS5 mit externem Inhalt braucht zum Loeschen die exakten alten Werte.
+        conn.executemany(
+            "INSERT INTO library_fts(library_fts, rowid, rel_path, heading, content) "
+            "VALUES('delete', ?, ?, ?, ?)",
+            rows,
+        )
+    conn.execute("DELETE FROM library_chunks WHERE rel_path=?", (rel_path,))
+    conn.executemany("DELETE FROM chunk_vectors WHERE chunk_id=?", [(r[0],) for r in rows])
+
+
+def _add_chunks(
+    conn: sqlite3.Connection, rel_path: str, folder: str, chunks: List[Tuple[str, str]], *, update_fts: bool
+) -> None:
+    for heading, body in chunks:
+        cur = conn.execute(
+            "INSERT INTO library_chunks(rel_path, folder, heading, content) VALUES (?,?,?,?)",
+            (rel_path, folder, heading, body),
+        )
+        if update_fts:
+            conn.execute(
+                "INSERT INTO library_fts(rowid, rel_path, heading, content) VALUES (?,?,?,?)",
+                (cur.lastrowid, rel_path, heading, body),
+            )
 
 
 def _split_markdown_chunks(text: str, max_chars: int = 950) -> List[Tuple[str, str]]:
@@ -169,6 +210,7 @@ def sync_library_fts(force: bool = False) -> Dict[str, Any]:
             existing: Dict[str, float] = {
                 r[0]: float(r[1]) for r in conn.execute("SELECT rel_path, mtime FROM library_files")
             }
+            initial = not existing
             seen: set[str] = set()
             indexed = 0
             scan_roots: List[Tuple[str, str]] = []
@@ -207,33 +249,31 @@ def sync_library_fts(force: bool = False) -> Dict[str, Any]:
                         except OSError:
                             continue
                         chunks = _split_markdown_chunks(raw)
-                        # Alte Chunks entfernen
-                        old_ids = [row[0] for row in conn.execute("SELECT chunk_id FROM library_chunks WHERE rel_path=?", (rel,))]
-                        if old_ids:
-                            conn.execute("DELETE FROM library_chunks WHERE rel_path=?", (rel,))
-                            conn.executemany("DELETE FROM chunk_vectors WHERE chunk_id=?", [(i,) for i in old_ids])
-                        for heading, body in chunks:
-                            conn.execute(
-                                "INSERT INTO library_chunks(rel_path, folder, heading, content) VALUES (?,?,?,?)",
-                                (rel, folder, heading, body),
-                            )
+                        update_fts = not initial and indexed < _FTS_REBUILD_FILES
+                        _drop_chunks(conn, rel, update_fts=update_fts)
+                        _add_chunks(conn, rel, folder, chunks, update_fts=update_fts)
                         conn.execute(
                             "INSERT OR REPLACE INTO library_files(rel_path, folder, mtime, chunk_count) VALUES (?,?,?,?)",
                             (rel, folder, st.st_mtime, len(chunks)),
                         )
                         indexed += 1
 
-            # Gelöschte Dateien entfernen
-            removed = 0
-            for old_rel in set(existing.keys()) - seen:
-                old_ids = [row[0] for row in conn.execute("SELECT chunk_id FROM library_chunks WHERE rel_path=?", (old_rel,))]
-                conn.execute("DELETE FROM library_chunks WHERE rel_path=?", (old_rel,))
-                conn.execute("DELETE FROM library_files WHERE rel_path=?", (old_rel,))
-                if old_ids:
-                    conn.executemany("DELETE FROM chunk_vectors WHERE chunk_id=?", [(i,) for i in old_ids])
-                removed += 1
+            if existing and not seen:
+                # Vault gerade nicht eingebunden: sonst waere der ganze Index samt
+                # bezahlter Vektoren weg.
+                conn.rollback()
+                _LAST_SYNC_TS = time.monotonic()
+                return {"error": "vault_empty"}
 
-            if indexed > 0 or removed > 0:
+            # Gelöschte Dateien entfernen
+            gone = set(existing) - seen
+            rebuild = initial or indexed + len(gone) > _FTS_REBUILD_FILES
+            for old_rel in gone:
+                _drop_chunks(conn, old_rel, update_fts=not rebuild)
+                conn.execute("DELETE FROM library_files WHERE rel_path=?", (old_rel,))
+            removed = len(gone)
+
+            if rebuild and (indexed or removed):
                 conn.execute("INSERT INTO library_fts(library_fts) VALUES('rebuild')")
             conn.commit()
             total_files = conn.execute("SELECT COUNT(*) FROM library_files").fetchone()[0]
@@ -250,6 +290,27 @@ def sync_library_fts(force: bool = False) -> Dict[str, Any]:
             }
         finally:
             conn.close()
+
+
+def _sync_for_search() -> None:
+    """Haelt den Index aktuell, ohne dass eine Suche darauf wartet.
+
+    Nur wenn es noch keinen Index gibt, laeuft der erste Aufbau vor der Suche.
+    """
+    db_path = _resolve_db_path()
+    if not os.path.isfile(db_path) or os.path.getsize(db_path) <= 65536 or _LAST_SYNC_TS == 0.0:
+        sync_library_fts(force=False)
+        return
+    if time.monotonic() - _LAST_SYNC_TS < _SYNC_TTL_S or _SYNC_LOCK.locked():
+        return
+
+    def _run() -> None:
+        try:
+            sync_library_fts(force=False)
+        except Exception as exc:
+            logger.warning("[LibraryRAG] Abgleich im Hintergrund fehlgeschlagen: %s", exc)
+
+    threading.Thread(target=_run, name="library-rag-sync", daemon=True).start()
 
 
 def _extract_keywords(query_text: str) -> List[str]:
@@ -328,14 +389,16 @@ def _is_ocr_garbage(text: str) -> bool:
 
 def search_library_hybrid(query_text: str, top_k: int = 5) -> Dict[str, Any]:
     """Hybrid-Suche: SQLite FTS5 BM25 + optionale OpenRouter-Vektor-RRF."""
-    sync_library_fts(force=False)
+    _sync_for_search()
     conn = _connect()
     try:
         folders = conn.execute(
             "SELECT folder, COUNT(*) FROM library_files GROUP BY folder ORDER BY folder"
         ).fetchall()
         total_files = sum(int(r[1]) for r in folders)
-        total_chunks = int(conn.execute("SELECT COUNT(*) FROM library_chunks").fetchone()[0])
+        total_chunks = int(
+            conn.execute("SELECT COALESCE(SUM(chunk_count), 0) FROM library_files").fetchone()[0]
+        )
         total_vecs = int(conn.execute("SELECT COUNT(*) FROM chunk_vectors").fetchone()[0])
 
         keywords = _extract_keywords(query_text)

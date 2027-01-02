@@ -502,6 +502,11 @@ def _get_kanban_connection(company_id: Optional[str] = None, maintenance: bool =
             if "created_at" not in tl_cols:
                 conn.execute("ALTER TABLE task_links ADD COLUMN created_at TEXT")
             conn.commit()
+            # Das Board zaehlt je Karte Kommentare und uebergeordnete Karten. Erst nach
+            # der Migration: aeltere Tabellen duerfen sie nicht aufhalten.
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_task_comments_task ON task_comments(task_id)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_task_links_child ON task_links(child_id)")
+            conn.commit()
         except Exception as exc:
             print(f"[OperationsAPI] WARNUNG (MEDIUM) _get_kanban_connection: Exception im Fehler-/Fallback-Pfad: {exc}", file=sys.stderr)
         _KANBAN_JOURNAL_INIT = True

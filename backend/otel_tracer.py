@@ -128,6 +128,17 @@ class OpenTelemetryTracer:
             self._migrate_spans_pk(conn)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_trace_task ON otel_traces(task_id);")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_spans_trace ON otel_spans(trace_id, parent_span_id);")
+            # Ablaufliste, Agenten-Verlauf und Kennzahlen (alle 15 s) lasen sonst
+            # jedes Mal die ganze Tabelle. Ausdruecke wie in den Abfragen.
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_otel_traces_start ON otel_traces(start_time);")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_otel_traces_agent "
+                "ON otel_traces(LOWER(COALESCE(agent_id,'')), start_time);"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_otel_spans_type "
+                "ON otel_spans(LOWER(COALESCE(span_type,'')));"
+            )
             conn.commit()
 
     @staticmethod

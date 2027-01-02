@@ -28,6 +28,7 @@ POLL_MS = 5000
 _TTL_MS = {"job": 3_600_000, "kanban": 7 * 86_400_000, "run": 7 * 86_400_000}
 _METHODS = frozenset({"tasks/get", "tasks/update", "tasks/cancel"})
 _RUN_STARTUP_SECONDS = 60
+_LABELS = {"job": "Auftrag", "kanban": "Aufgabe", "run": "Lauf"}
 _FALLBACK_SECRET = secrets.token_bytes(32)
 
 State = Tuple[str, str, Optional[Dict[str, Any]]]  # (Status, Meldung, CallToolResult)
@@ -118,7 +119,7 @@ def _run_state(gateway: Any, ref: str, key_info: Dict[str, Any], created: int) -
     if status in ("completed", "failed"):
         return "completed", f"Lauf beendet: {status}.", _call_result(result, status == "failed")
     if status == "paused":
-        return "working", "Der Lauf wartet auf eine Entscheidung in Archon.", None
+        return "working", f"Der Lauf {ref} wartet auf eine Entscheidung in Archon.", None
     return "working", f"Status des Laufs: {status}.", None
 
 
@@ -144,7 +145,7 @@ def _target(tool: str, args: Mapping[str, Any], result: Mapping[str, Any]) -> Op
         return None
     if tool == "archon__start_task":
         return "kanban", str(args.get("task_id") or "")
-    if tool in ("archon__run_workflow_template", "archon__resume_workflow_run", "archon__run_program") and result.get("run_id"):
+    if tool in ("archon__run_workflow_template", "archon__resume_workflow_run") and result.get("run_id"):
         return "run", str(result["run_id"])
     return None
 
@@ -166,7 +167,7 @@ def as_task(payload: Mapping[str, Any], key_info: Mapping[str, Any], response: D
         return response
     kind, ref = target
     task_id = make_task_id(kind, ref, str(key_info.get("key_id") or ""))
-    task = _task(task_id, kind, int(time.time()), "working", "Gestartet.")
+    task = _task(task_id, kind, int(time.time()), "working", f"{_LABELS[kind]} {ref} gestartet.")
     return {**response, "result": {"resultType": "task", **task}}
 
 

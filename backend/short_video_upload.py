@@ -293,7 +293,7 @@ def send_test_video() -> str:
 async def execute_upload_node(
     node: Dict[str, Any], upstream: Dict[str, Any], kanban_task_id: Optional[str], kanban_update: Callable[..., None]
 ) -> Dict[str, Any]:
-    """Workflow-Schritt nach der Endabnahme. Ein Fehler beendet den Lauf nicht, er steht in Human Interaction."""
+    """Workflow-Schritt nach der Endabnahme. Ein Fehler beendet den Lauf nicht, er steht unter „Freigaben“."""
     await asyncio.to_thread(kanban_update, kanban_task_id, "in_progress")
     run_id = str(node.get("_dag_run_id") or "")
     out: Dict[str, Any] = {"status": "success", "node_id": node.get("id"), "kanban_task_id": kanban_task_id, "uploaded": False}
@@ -345,7 +345,7 @@ def _upload_after_approval(run_id: str, upstream: Dict[str, Any]) -> Dict[str, A
     if not session or not for_you.video_path(session).is_file():
         raise UploadError("Zu diesem Lauf gibt es kein fertiges Video.")
     if not _read(_meta_path(session)):
-        # Abnahme ausserhalb von Human Interaction: der Vorschlag des Texters gilt.
+        # Abnahme ausserhalb von „Freigaben“: der Vorschlag des Texters gilt.
         package = str((upstream.get("kv_package") or {}).get("content") or "")
         title = for_you.parse_script(upstream.get("kv_script"))["titel"]
         save_meta(session, run_id, load_meta(session, package, title))

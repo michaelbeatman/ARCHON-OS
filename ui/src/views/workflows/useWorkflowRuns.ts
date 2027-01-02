@@ -283,8 +283,7 @@ export function useWorkflowRuns(visible = true) {
 
   /**
    * `checkpoints/{id}/resume`. The handler only flips the checkpoint row to
-   * `resumed` — no consumer picks that up, so the UI labels it as a flag, not
-   * as an executed resume.
+   * `resumed`. The caller has to resume the run itself afterwards.
    */
   const resumeCheckpoint = useCallback(
     async (checkpointId: string) => {
@@ -299,8 +298,7 @@ export function useWorkflowRuns(visible = true) {
           kind: "checkpoint",
           status: res.status ?? "success",
           progressed: true,
-          message:
-            "Zwischenstand freigegeben. Der Lauf selbst geht erst mit „Weiter“ weiter.",
+          message: "Zwischenstand vermerkt.",
         });
         await loadCheckpoints();
       } catch (err) {

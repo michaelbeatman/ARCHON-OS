@@ -58,7 +58,8 @@ function StepRow({ step, who, runId }: { step: RunStep; who: string; runId: stri
   );
 }
 
-function CheckpointRow({ item, busy, onResume }: { item: WorkflowCheckpoint; busy: boolean; onResume: () => void }) {
+/** Ohne `onResume` gibt es zu dem Zwischenstand keinen Lauf, der weitergehen könnte: dann kein Knopf. */
+function CheckpointRow({ item, busy, onResume }: { item: WorkflowCheckpoint; busy: boolean; onResume?: () => void }) {
   return (
     <li className="flex items-center gap-3 py-2 text-[13px]">
       <span className="min-w-0 flex-1">
@@ -67,9 +68,11 @@ function CheckpointRow({ item, busy, onResume }: { item: WorkflowCheckpoint; bus
           {[item.pause_reason, longWhen(toMillis(item.updated_at ?? item.created_at))].filter(Boolean).join(", ")}
         </span>
       </span>
-      <Button size="sm" variant="secondary" disabled={busy || item.status === "resumed"} onClick={onResume}>
-        {item.status === "resumed" ? "Freigegeben" : "Wieder freigeben"}
-      </Button>
+      {onResume ? (
+        <Button size="sm" variant="secondary" disabled={busy} onClick={onResume}>
+          Weitermachen
+        </Button>
+      ) : null}
     </li>
   );
 }
@@ -147,7 +150,12 @@ function RunPane({
             {points.length ? (
               <ul className="divide-y divide-[var(--ds-border)]">
                 {points.map((c) => (
-                  <CheckpointRow key={c.checkpoint_id} item={c} busy={state.busyKey === `cp:${c.checkpoint_id}`} onResume={() => void state.resumeCheckpoint(c.checkpoint_id)} />
+                  <CheckpointRow
+                    key={c.checkpoint_id}
+                    item={c}
+                    busy={busy || state.busyKey === `cp:${c.checkpoint_id}`}
+                    onResume={group === "done" || group === "waiting" ? undefined : () => void state.resumeCheckpoint(c.checkpoint_id).then(resume)}
+                  />
                 ))}
               </ul>
             ) : null}
@@ -281,7 +289,7 @@ export function RunsPane({ head, state, templates, aliases, starting, onRestart 
               <Fold label={`Andere Zwischenstände (${orphans.length})`}>
                 <ul className="divide-y divide-[var(--ds-border)]">
                   {orphans.map((c) => (
-                    <CheckpointRow key={c.checkpoint_id} item={c} busy={state.busyKey === `cp:${c.checkpoint_id}`} onResume={() => void state.resumeCheckpoint(c.checkpoint_id)} />
+                    <CheckpointRow key={c.checkpoint_id} item={c} busy={false} />
                   ))}
                 </ul>
               </Fold>

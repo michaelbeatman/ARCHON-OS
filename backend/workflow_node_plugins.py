@@ -1016,13 +1016,16 @@ async def execute_workflow_node_plugin(
     if handler:
         # F10: auch Core-Node-Handler liefern externe/untrusted Daten.
         res = await handler(resolved_params, node, upstream or {})
-        return _guarded_core_result(f"node_plugin:{spec['plugin_id']}", res, _showroom_media_dir(node))
+        # Die Firewall fragt je Text ein Sprachmodell: im Thread, sonst steht ganz Archon.
+        return await asyncio.to_thread(
+            _guarded_core_result, f"node_plugin:{spec['plugin_id']}", res, _showroom_media_dir(node)
+        )
 
     # AEX v1 (Archon Extension Standard) Runtime-Executor
     if spec.get("aex") and spec.get("aex_id"):
         from backend.arcx_runtime import execute_aex_plugin
         res = await execute_aex_plugin(str(spec["aex_id"]), resolved_params, node)
-        return _guarded_aex_result(f"node_plugin:{spec['plugin_id']}", res)
+        return await asyncio.to_thread(_guarded_aex_result, f"node_plugin:{spec['plugin_id']}", res)
 
     # Generischer 3rd-Party HTTP/MCP-Adapter fuer JSON-Plugins in plugins/workflow_nodes/
     adapter = str(spec.get("adapter") or "http").lower()

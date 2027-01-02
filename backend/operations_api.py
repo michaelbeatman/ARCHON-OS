@@ -68,6 +68,9 @@ from backend.operations_enrichment import (
     _parse_kanban_ts as _parse_kanban_ts,
 )
 from backend.operations_enrichment import (
+    _sync_many_to_memory_bridge as _sync_many_to_memory_bridge,
+)
+from backend.operations_enrichment import (
     _sync_to_memory_bridge as _sync_to_memory_bridge,
 )
 from backend.operations_enrichment import (
@@ -692,7 +695,7 @@ def _build_bulk_deps() -> _BulkActionDeps:
     return _BulkActionDeps(
         get_kanban_connection=_get_kanban_connection,
         load_kanban_meta=_load_kanban_meta,
-        sync_to_memory_bridge=_sync_to_memory_bridge,
+        sync_many_to_memory_bridge=_sync_many_to_memory_bridge,
         valid_kanban_statuses=VALID_KANBAN_STATUSES,
     )
 

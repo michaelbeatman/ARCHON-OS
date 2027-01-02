@@ -5,7 +5,7 @@ Reine Extraktion nach dem S3-Muster (Call-Time-Dependency-Injection):
 * ``_KANBAN_UNDO_STORE`` wird in ``backend.operations_api`` als identisches Dict
   re-exportiert.
 * Alle Monkeypatches auf ``backend.operations_api._get_kanban_connection``,
-  ``_load_kanban_meta`` und ``_sync_to_memory_bridge`` greifen unveraendert.
+  ``_load_kanban_meta`` und ``_sync_many_to_memory_bridge`` greifen unveraendert.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ class BulkActionDeps(NamedTuple):
 
     get_kanban_connection: Callable[..., Any]
     load_kanban_meta: Callable[[], Dict[str, Any]]
-    sync_to_memory_bridge: Callable[[str, Any, Any, Any], Any]
+    sync_many_to_memory_bridge: Callable[[List[Any]], Any]
     valid_kanban_statuses: Set[str]
 
 
@@ -121,6 +121,10 @@ def execute_kanban_bulk_action(
                 "result": r["result"] if "result" in r.keys() else None,
             })
 
+        # Kopie ins Agentengedaechtnis erst nach dem Commit und in einem Zug: je Aufgabe
+        # einzeln hielt sie das Board sekundenlang gesperrt.
+        mirrored: List[Any] = []
+
         # 2. Aktion anwenden
         if action == "move":
             target_status = (req.payload.get("status") or "todo").lower()
@@ -189,7 +193,7 @@ def execute_kanban_bulk_action(
                         now_iso,
                     ),
                 )
-                deps.sync_to_memory_bridge(s["id"], s["title"], s["assignee"], target_status)
+                mirrored.append((s["id"], s["title"], s["assignee"], target_status, None))
 
         elif action == "assign":
             target_assignee = req.payload.get("assignee")
@@ -219,7 +223,7 @@ def execute_kanban_bulk_action(
                         now_iso,
                     ),
                 )
-                deps.sync_to_memory_bridge(s["id"], s["title"], target_assignee, s["status"])
+                mirrored.append((s["id"], s["title"], target_assignee, s["status"], None))
 
         elif action == "tag":
             tag_name = req.payload.get("tag", "").strip()
@@ -261,6 +265,8 @@ def execute_kanban_bulk_action(
                 )
 
         conn.commit()
+        if mirrored:
+            deps.sync_many_to_memory_bridge(mirrored)
         try:
             from backend.audit_log import chained_audit_log
 
@@ -388,9 +394,11 @@ def execute_kanban_bulk_undo(
                     now_iso,
                 ),
             )
-            deps.sync_to_memory_bridge(tid, item["title"], item["assignee"], item["status"])
 
         conn.commit()
+        deps.sync_many_to_memory_bridge(
+            [(item["id"], item["title"], item["assignee"], item["status"], None) for item in snapshot]
+        )
 
         # Tags im Sidecar wiederherstellen
         from backend.kanban_sidecar import update_kanban_meta

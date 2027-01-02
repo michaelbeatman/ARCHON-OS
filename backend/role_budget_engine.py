@@ -31,7 +31,8 @@ import re
 import sqlite3
 import threading
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from contextlib import nullcontext
+from typing import Any, ContextManager, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("archon.role_budget_engine")
 
@@ -199,6 +200,17 @@ def _get_conn(db_path: Optional[str] = None) -> sqlite3.Connection:
     conn.execute("PRAGMA busy_timeout=5000;")
     conn.execute("PRAGMA synchronous=NORMAL;")
     return conn
+
+
+def _borrow_conn(conn: Optional[sqlite3.Connection], db_path: Optional[str]) -> ContextManager[sqlite3.Connection]:
+    """Eine uebergebene Verbindung mitbenutzen (bleibt offen), sonst eine eigene oeffnen und schliessen."""
+    return _get_conn(db_path) if conn is None else nullcontext(conn)
+
+
+def budget_read_conn(db_path: Optional[str] = None) -> sqlite3.Connection:
+    """Verbindung fuer Listen ueber viele Rollen: einmal oeffnen statt zweimal je Rolle."""
+    init_budget_tables(db_path)
+    return _get_conn(db_path)
 
 
 _INITIALIZED_BUDGET_DBS: set = set()
@@ -373,14 +385,16 @@ def get_default_role_budget(agent_id: str) -> Dict[str, Any]:
     }
 
 
-def get_role_budget_policy(agent_id: str, db_path: Optional[str] = None) -> Dict[str, Any]:
+def get_role_budget_policy(
+    agent_id: str, db_path: Optional[str] = None, *, conn: Optional[sqlite3.Connection] = None
+) -> Dict[str, Any]:
     init_budget_tables(db_path)
     aid = (agent_id or "default").strip()
     defaults = get_default_role_budget(aid)
 
     # 1. Check explicit DB policy override
-    with _get_conn(db_path) as conn:
-        row = conn.execute(
+    with _borrow_conn(conn, db_path) as db:
+        row = db.execute(
             "SELECT * FROM role_budget_policies WHERE agent_id = ?",
             (aid,),
         ).fetchone()
@@ -526,18 +540,20 @@ def set_role_budget_status(
     return get_role_budget_policy(aid, db_path=db_path)
 
 
-def get_role_usage_today(agent_id: str, db_path: Optional[str] = None) -> Dict[str, Any]:
+def get_role_usage_today(
+    agent_id: str, db_path: Optional[str] = None, *, conn: Optional[sqlite3.Connection] = None
+) -> Dict[str, Any]:
     init_budget_tables(db_path)
     aid = (agent_id or "default").strip()
     today = _today_str()
     month_prefix = _month_str()
 
-    with _get_conn(db_path) as conn:
-        row = conn.execute(
+    with _borrow_conn(conn, db_path) as db:
+        row = db.execute(
             "SELECT * FROM role_daily_budget_ledger WHERE agent_id = ? AND usage_date = ?",
             (aid, today),
         ).fetchone()
-        month_row = conn.execute(
+        month_row = db.execute(
             "SELECT COALESCE(SUM(tokens_used), 0) AS m_tok, COALESCE(SUM(cost_eur), 0.0) AS m_eur "
             "FROM role_daily_budget_ledger WHERE agent_id = ? AND usage_date LIKE ?",
             (aid, f"{month_prefix}%"),
@@ -548,7 +564,7 @@ def get_role_usage_today(agent_id: str, db_path: Optional[str] = None) -> Dict[s
     dispatches_today = int(row["dispatch_count"]) if row else 0
     paused_at = row["paused_at"] if row else None
 
-    policy = get_role_budget_policy(aid, db_path=db_path)
+    policy = get_role_budget_policy(aid, db_path=db_path, conn=conn)
     tok_limit = max(1, policy["daily_token_budget"])
     eur_limit = max(0.0001, policy["daily_cost_limit_eur"])
 
@@ -1432,33 +1448,33 @@ def list_all_role_budgets(
 
     items: List[Dict[str, Any]] = []
     seen_ids = set()
-    for p in profiles:
-        aid = p.get("id")
-        if not aid:
-            continue
-        seen_ids.add(aid)
-        u = get_role_usage_today(aid, db_path=db_path)
-        u["person_name"] = p.get("person_name") or p.get("name") or aid
-        u["role_name"] = p.get("name") or aid
-        u["category"] = p.get("category") or "Spezialist"
-        items.append(u)
-
-    # Include any active autonomously hired agents
     with _get_conn(db_path) as conn:
+        for p in profiles:
+            aid = p.get("id")
+            if not aid:
+                continue
+            seen_ids.add(aid)
+            u = get_role_usage_today(aid, db_path=db_path, conn=conn)
+            u["person_name"] = p.get("person_name") or p.get("name") or aid
+            u["role_name"] = p.get("name") or aid
+            u["category"] = p.get("category") or "Spezialist"
+            items.append(u)
+
+        # Include any active autonomously hired agents
         hired_rows = conn.execute(
             "SELECT * FROM autonomous_hired_agents WHERE status = 'active' ORDER BY created_at DESC"
         ).fetchall()
-    for hr in hired_rows:
-        aid = hr["agent_id"]
-        if aid in seen_ids:
-            continue
-        u = get_role_usage_today(aid, db_path=db_path)
-        u["person_name"] = hr["person_name"]
-        u["role_name"] = hr["role_title"]
-        u["category"] = hr["category"]
-        u["ephemeral"] = True
-        u["parent_task_id"] = hr["parent_task_id"]
-        items.append(u)
+        for hr in hired_rows:
+            aid = hr["agent_id"]
+            if aid in seen_ids:
+                continue
+            u = get_role_usage_today(aid, db_path=db_path, conn=conn)
+            u["person_name"] = hr["person_name"]
+            u["role_name"] = hr["role_title"]
+            u["category"] = hr["category"]
+            u["ephemeral"] = True
+            u["parent_task_id"] = hr["parent_task_id"]
+            items.append(u)
 
     total_tokens_today = sum(i["tokens_used_today"] for i in items)
     total_eur_today = round(sum(i["cost_eur_today"] for i in items), 4)

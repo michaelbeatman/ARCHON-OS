@@ -4,6 +4,7 @@ from archon.routers._rbac import forbid_viewer_writes as _forbid_viewer_writes
 
 """Router /api/v1/plugins — ausgelagerte Routen (Modularisierung main.py -> archon/routers)."""
 
+import asyncio  # noqa: E402
 import logging  # noqa: E402
 
 logger = logging.getLogger("archon.routers.plugins")
@@ -231,7 +232,7 @@ async def api_execute_plugin_tool(request: Request, payload: PluginToolExecuteRe
         # wird geprueft statt verworfen: bei `status="error"` (Klassifikator-
         # fehler/leere verschachtelte Felder) hart HTTP-Fehler mit error_code.
         try:
-            verdict = guard_result(tool_name, res, with_status=True)
+            verdict = await asyncio.to_thread(guard_result, tool_name, res, with_status=True)
         except Exception as exc:
             # Firewall-Ausfall darf nie den Roh-Output durchlassen.
             logger.error("[Plugins] Tool-Output-Firewall fehlgeschlagen (%s: %s)", tool_name, exc)

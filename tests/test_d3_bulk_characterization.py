@@ -113,7 +113,7 @@ def test_d3_bulk_move_and_undo_roundtrip_restores_block_kind_and_result(
     monkeypatch.setattr(ops_api, "require_admin_or_503", lambda _req: None)
     monkeypatch.setattr(ops_api, "_get_kanban_connection", _conn_factory(db_path))
     monkeypatch.setattr(ops_api, "_load_kanban_meta", lambda: {"tasks": {"t-1": {"tags": ["vip"]}}})
-    monkeypatch.setattr(ops_api, "_sync_to_memory_bridge", lambda *_a, **_kw: None)
+    monkeypatch.setattr(ops_api, "_sync_many_to_memory_bridge", lambda *_a, **_kw: None)
     monkeypatch.setattr(
         "backend.kanban_sidecar.update_kanban_meta",
         lambda fn: fn({"tasks": {}}),

@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { fetchForYou, type ForYouItem, type ForYouOverview, type TopicOverview, type VideoUpload } from "@/lib/api/forYou";
-
-const POLL_MS = 10_000;
+import { useLiveReload } from "@/lib/live";
 
 interface ForYouState {
   /** `null`, solange noch nichts geladen wurde. */
@@ -71,18 +70,15 @@ export function ForYouProvider({
 
   useEffect(() => {
     void reload();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void reload();
-    }, POLL_MS);
     const onSync = () => void reload();
     window.addEventListener("archon:sync", onSync);
     window.addEventListener("archon:approvals-changed", onSync);
     return () => {
-      window.clearInterval(timer);
       window.removeEventListener("archon:sync", onSync);
       window.removeEventListener("archon:approvals-changed", onSync);
     };
   }, [reload]);
+  useLiveReload(reload, ["approvals", "kanban"]);
 
   const open = useCallback(
     (item: ForYouItem) => {

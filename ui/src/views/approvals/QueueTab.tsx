@@ -11,6 +11,7 @@ import {
   type DelegationSettings,
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useLiveReload } from "@/lib/live";
 import { longWhen, shortWhen, toMillis } from "@/lib/messageTime";
 import { goTo } from "@/lib/navigate";
 import { FIELD_CLASS } from "@/views/operations/NewTaskParts";
@@ -51,6 +52,7 @@ export function QueueTab({ onChanged, onCount }: { onChanged: () => void; onCoun
     window.addEventListener("archon:approvals-changed", onChange);
     return () => window.removeEventListener("archon:approvals-changed", onChange);
   }, [load]);
+  useLiveReload(load, ["approvals", "kanban"]);
 
   const open = requests.filter((r) => isPendingStatus(r.status));
   useEffect(() => onCount(open.length), [open.length, onCount]);

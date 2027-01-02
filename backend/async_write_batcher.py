@@ -11,7 +11,12 @@ import json
 import logging
 import os
 import sqlite3
+import threading
 import time
+from collections import deque
+from datetime import datetime
+from types import MappingProxyType
+from typing import Any, Deque, Dict, List, Optional
 
 logger = logging.getLogger("archon.write_batcher")
 
@@ -25,11 +30,7 @@ class _ArchonClosingConn(sqlite3.Connection):
             super().__exit__(exc_type, exc_val, exc_tb)
         finally:
             self.close()
-import threading
-from collections import deque
-from datetime import datetime
-from types import MappingProxyType
-from typing import Any, Deque, Dict, List, Optional
+
 
 WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -378,8 +379,10 @@ class AsyncWriteBatcher:
                         for item in items
                     ])
                     conn.execute(
-                        "DELETE FROM batched_telemetry_events WHERE id NOT IN "
-                        "(SELECT id FROM batched_telemetry_events ORDER BY id DESC LIMIT ?)",
+                        # Grenz-ID per Primaerschluessel statt NOT IN: sonst liest
+                        # jeder Flush (alle 2 s) die ganze Tabelle.
+                        "DELETE FROM batched_telemetry_events WHERE id <= "
+                        "(SELECT id FROM batched_telemetry_events ORDER BY id DESC LIMIT 1 OFFSET ?)",
                         (max_rows,),
                     )
                     conn.commit()

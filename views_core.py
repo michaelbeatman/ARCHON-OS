@@ -104,7 +104,7 @@ def resolve_obsidian_vault_dir() -> str:
 # =========================================================================
 
 @router.get("/inbox/items")
-async def get_inbox_items():
+def get_inbox_items():
     """
     Liefert die 3 Spalten gemäß Architektur:
     - internal: System-Events, Freigaben, Logs (mit Badges ERROR, GATE, SYSTEM)
@@ -502,7 +502,7 @@ def resume_role_budget(request: Request, agent_id: str):
 _showroom_tree_cache = {"data": None, "ts": 0}
 
 @router.get("/showroom/tree")
-async def get_showroom_tree():
+def get_showroom_tree():
     """
     Liefert den hierarchischen Windows-Explorer-Baum für alle Projekte:
     Projekte -> 01_Zwischenberichte, 02_Medien, 03_Endprodukte
@@ -681,7 +681,7 @@ class DesktopExportPayload(BaseModel):
 
 
 @router.post("/showroom/export-desktop")
-async def export_showroom_to_desktop(request: Request, payload: DesktopExportPayload):
+def export_showroom_to_desktop(request: Request, payload: DesktopExportPayload):
     """Kopiert eine Datei direkt auf den Desktop.
 
     M-02(b): Der Handler nahm kein ``Request`` entgegen und konnte deshalb
@@ -744,7 +744,7 @@ def _resolve_showroom_projects_dir(vault_dir: Path, filepath: str = "") -> Path:
 
 
 @router.post("/showroom/file/delete")
-async def delete_showroom_file(request: Request, payload: FileActionPayload):
+def delete_showroom_file(request: Request, payload: FileActionPayload):
     """Verschiebt eine Datei oder einen gesamten Projektordner in den Papierkorb."""
     require_admin_or_503(request)  # RBAC: Admin-Sache
 
@@ -782,7 +782,7 @@ async def delete_showroom_file(request: Request, payload: FileActionPayload):
 
 
 @router.post("/showroom/file/restore")
-async def restore_showroom_file(request: Request, payload: FileActionPayload):
+def restore_showroom_file(request: Request, payload: FileActionPayload):
     """Stellt eine Datei oder einen Ordner aus dem Papierkorb wieder her."""
     require_admin_or_503(request)  # RBAC: Admin-Sache
 
@@ -829,7 +829,7 @@ async def restore_showroom_file(request: Request, payload: FileActionPayload):
 
 
 @router.post("/showroom/file/purge")
-async def purge_showroom_file(request: Request, payload: FileActionPayload):
+def purge_showroom_file(request: Request, payload: FileActionPayload):
     """Löscht eine Datei oder einen Ordner endgültig aus dem Papierkorb."""
     require_admin_or_503(request)  # RBAC: Admin-Sache
 
@@ -1013,7 +1013,7 @@ async def get_showroom_apps():
 
 
 @router.get("/showroom/preview/app/{app_name}")
-async def get_showroom_app_preview_frame(app_name: str):
+def get_showroom_app_preview_frame(app_name: str):
     """
     Liefert einen interaktiven Responsive-Preview-Frame mit Device-Switcher
     (Desktop, Tablet, Mobile) für die angegebene lokale Webanwendung.
@@ -1098,7 +1098,7 @@ async def get_showroom_app_preview_frame(app_name: str):
 
 
 @router.post("/showroom/archive-to-obsidian")
-async def archive_showroom_report(request: Request, filename: str = Query(...)):
+def archive_showroom_report(request: Request, filename: str = Query(...)):
     """Archiviert einen Bericht nach /opt/data/obsidian/00_Notebook_Synthesen/."""
     require_admin_or_503(request)
     try:

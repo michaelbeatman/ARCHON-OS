@@ -470,6 +470,15 @@ class GracefulShutdownCoordinator:
             errors.append(f"Batcher-Flush fehlgeschlagen: {e}")
             print(f"[GracefulShutdown] Batcher-Flush fehlgeschlagen: {e}", file=sys.stderr)
 
+        # 1b. Noch gepufferte HTTP-Ablaufprotokolle schreiben.
+        try:
+            from backend.otel_tracer import tracer
+
+            tracer.ingress.flush()
+            flushed_dbs.append("trace_ingress_queue")
+        except Exception as e:
+            errors.append(f"Trace-Puffer nicht geschrieben: {e}")
+
         # 2. Alle SQLite-Datenbanken über zentrale DB-SSOT einsammeln.
         # M8b/D10: die konsolidierten Produktiv-DBs und die isolierten
         # Mandanten-DBs gehoeren zwingend dazu — beim Recreate blieben ihre

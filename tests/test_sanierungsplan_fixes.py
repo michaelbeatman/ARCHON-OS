@@ -5,16 +5,19 @@ import asyncio
 import datetime
 import sqlite3
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+_KEIN_REQUEST: Any = None  # Direktaufruf; die Rollenpruefung ist im Test ersetzt
+
 
 def test_core_settings_bearer_header_does_not_proxy_to_hermes(tmp_path, monkeypatch):
-    from archon.routers import core_settings
     import main as app_main
+    from archon.routers import core_settings
 
     settings_file = tmp_path / "settings.json"
     settings_file.write_text('{"gateway_url": "http://localhost:20128/v1"}', encoding="utf-8")
@@ -258,7 +261,7 @@ def test_llm_egress_guard_sanitizes_cloud_payload_and_enforces_firewall(tmp_path
 
     # 1. Payload-Sanitizer maskiert Cloud-Payloads ohne Input zu mutieren
     dummy_key = "sk-" + "1234567890abcdefghijklmnop"
-    orig_payload = {
+    orig_payload: dict[str, Any] = {
         "model": "gpt-4o-mini",
         "messages": [{"role": "user", "content": f"Mein Key ist {dummy_key} und Mail max@example.com"}],
     }
@@ -268,6 +271,7 @@ def test_llm_egress_guard_sanitizes_cloud_payload_and_enforces_firewall(tmp_path
     assert dummy_key in orig_payload["messages"][0]["content"]
 
     local_payload = leg.sanitize_outbound_llm_payload(orig_payload, agent_id="researcher", is_local=True)
+    assert local_payload is not None
     assert local_payload["messages"][0]["content"] == orig_payload["messages"][0]["content"]
 
     # 2. Firewall lässt interne/freigegebene Hosts durch und blockiert unbekannte externe Domains
@@ -284,9 +288,9 @@ def test_llm_egress_guard_sanitizes_cloud_payload_and_enforces_firewall(tmp_path
 
 
 def test_email_draft_engine_status_counts_and_legal_routes(tmp_path, monkeypatch):
-    from backend import email_draft_engine as ede
     from archon.routers import system as sys_router
     from archon.routers import voice as voice_router
+    from backend import email_draft_engine as ede
 
     db_file = tmp_path / "drafts.db"
     engine = ede.EmailDraftEngine(db_path=str(db_file))
@@ -322,6 +326,7 @@ def test_email_draft_engine_status_counts_and_legal_routes(tmp_path, monkeypatch
 def test_showroom_file_actions_enforce_path_jail(tmp_path, monkeypatch):
     """Sprint-2: Trash/Restore/Purge erzwingen safe_path_within auf Projects bzw. Papierkorb."""
     from fastapi import HTTPException
+
     import views_core
 
     vault = tmp_path / "vault"
@@ -337,29 +342,29 @@ def test_showroom_file_actions_enforce_path_jail(tmp_path, monkeypatch):
     monkeypatch.setattr(views_core, "require_admin_or_503", lambda _req: {"role": "admin"})
 
     with pytest.raises(HTTPException) as ei_del:
-        asyncio.run(views_core.delete_showroom_file(None, views_core.FileActionPayload(filepath=str(outside))))
+        views_core.delete_showroom_file(_KEIN_REQUEST, views_core.FileActionPayload(filepath=str(outside)))
     assert ei_del.value.status_code == 403
 
     with pytest.raises(HTTPException) as ei_res:
-        asyncio.run(views_core.restore_showroom_file(None, views_core.FileActionPayload(filepath=str(target))))
+        views_core.restore_showroom_file(_KEIN_REQUEST, views_core.FileActionPayload(filepath=str(target)))
     assert ei_res.value.status_code == 403
 
     with pytest.raises(HTTPException) as ei_purge:
-        asyncio.run(views_core.purge_showroom_file(None, views_core.FileActionPayload(filepath=str(target))))
+        views_core.purge_showroom_file(_KEIN_REQUEST, views_core.FileActionPayload(filepath=str(target)))
     assert ei_purge.value.status_code == 403
 
-    res_del = asyncio.run(views_core.delete_showroom_file(None, views_core.FileActionPayload(filepath=str(target))))
+    res_del = views_core.delete_showroom_file(_KEIN_REQUEST, views_core.FileActionPayload(filepath=str(target)))
     assert res_del["status"] == "success"
     trashed = trash / "demo.md"
     assert trashed.exists() and not target.exists()
 
-    res_res = asyncio.run(views_core.restore_showroom_file(None, views_core.FileActionPayload(filepath=str(trashed))))
+    res_res = views_core.restore_showroom_file(_KEIN_REQUEST, views_core.FileActionPayload(filepath=str(trashed)))
     assert res_res["status"] == "success"
     restored = Path(res_res["target_path"])
     assert restored.exists()
 
-    asyncio.run(views_core.delete_showroom_file(None, views_core.FileActionPayload(filepath=str(restored))))
-    res_purge = asyncio.run(views_core.purge_showroom_file(None, views_core.FileActionPayload(filepath=str(trashed))))
+    views_core.delete_showroom_file(_KEIN_REQUEST, views_core.FileActionPayload(filepath=str(restored)))
+    res_purge = views_core.purge_showroom_file(_KEIN_REQUEST, views_core.FileActionPayload(filepath=str(trashed)))
     assert res_purge["status"] == "success"
     assert not trashed.exists()
 
@@ -367,6 +372,7 @@ def test_showroom_file_actions_enforce_path_jail(tmp_path, monkeypatch):
 def test_run_showroom_code_sandbox_and_path_jail(tmp_path, monkeypatch):
     """Sprint-2: run_showroom_code blockiert Traversal und isoliert Host-Secrets im Python -I Sandbox-Run."""
     from fastapi import HTTPException
+
     import views_core
 
     monkeypatch.setattr(views_core, "require_admin_or_503", lambda _req: {"role": "admin"})
@@ -376,7 +382,7 @@ def test_run_showroom_code_sandbox_and_path_jail(tmp_path, monkeypatch):
 
     with pytest.raises(HTTPException) as ei:
         asyncio.run(views_core.run_showroom_code(
-            None,
+            _KEIN_REQUEST,
             views_core.CodeRunPayload(filepath="/etc/passwd", code=""),
         ))
     assert ei.value.status_code == 403
@@ -386,7 +392,7 @@ def test_run_showroom_code_sandbox_and_path_jail(tmp_path, monkeypatch):
     # In keinem Fall darf das Host-Secret durchsickern.
     try:
         res = asyncio.run(views_core.run_showroom_code(
-            None,
+            _KEIN_REQUEST,
             views_core.CodeRunPayload(
                 code="import os\nprint(os.environ.get('ARCHON_TEST_SECRET_TOKEN', 'CLEAN'))",
                 language="python",

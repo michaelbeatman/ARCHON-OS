@@ -30,6 +30,8 @@ interface ApiKeyEntry {
   created_at?: string;
   last_used_at?: string | null;
   is_active?: boolean;
+  expires_at?: string | null;
+  expired?: boolean;
 }
 
 interface ScopeDef {
@@ -72,12 +74,14 @@ export function ApiKeysTab() {
   const [selectedScopes, setSelectedScopes] = useState<string[]>(["read_only", "kanban_rw"]);
   const [rpm, setRpm] = useState("60");
   const [rpd, setRpd] = useState("5000");
+  const [expiresDays, setExpiresDays] = useState("90");
   const [formError, setFormError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [newToken, setNewToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const tokenInputRef = useRef<HTMLInputElement | null>(null);
+  const [mcp, setMcp] = useState<{ enabled: boolean; locked_by_env?: boolean } | null>(null);
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -101,6 +105,22 @@ export function ApiKeysTab() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    apiFetch<{ enabled: boolean; locked_by_env?: boolean }>("/api/operations/mcp-access")
+      .then(setMcp)
+      .catch(() => setMcp(null));
+  }, []);
+
+  const toggleMcp = async () => {
+    if (!mcp) return;
+    setError(null);
+    try {
+      setMcp(await apiFetch("/api/operations/mcp-access", { method: "POST", body: { enabled: !mcp.enabled } }));
+    } catch (err) {
+      setError(toSettingsError(err, t("settings.keys.mcp_failed", "Schalter konnte nicht geändert werden.")));
+    }
+  };
 
   const toggleScope = (scope: string) =>
     setSelectedScopes((prev) => (prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope]));
@@ -128,6 +148,7 @@ export function ApiKeysTab() {
             scopes: selectedScopes,
             rate_limit_rpm: parseInt(rpm, 10) || 0,
             rate_limit_rpd: parseInt(rpd, 10) || 0,
+            expires_days: parseInt(expiresDays, 10) || 0,
           },
         },
       );
@@ -239,6 +260,24 @@ export function ApiKeysTab() {
         </div>
       </Panel>
 
+      {mcp && (
+        <Panel
+          title={t("settings.keys.mcp_title", "MCP-Schnittstelle")}
+          description={
+            mcp.enabled
+              ? t("settings.keys.mcp_on", "Eingeschaltet: Agenten mit gültigem Schlüssel können Archon steuern.")
+              : t("settings.keys.mcp_off", "Ausgeschaltet: Kein Agent kommt über MCP an Archon.")
+          }
+          actions={
+            <Button size="sm" variant={mcp.enabled ? "secondary" : "primary"} disabled={mcp.locked_by_env} onClick={() => void toggleMcp()}>
+              {mcp.enabled ? t("settings.keys.mcp_disable", "Abschalten") : t("settings.keys.mcp_enable", "Einschalten")}
+            </Button>
+          }
+        >
+          {mcp.locked_by_env && <Banner tone="warning" title={t("settings.keys.mcp_env", "Per ARCHON_MCP_DISABLED fest abgeschaltet.")} />}
+        </Panel>
+      )}
+
       {newToken && (
         <div className="space-y-2 rounded-[var(--ds-radius-md)] border border-[var(--ds-border)] bg-[var(--ds-bg-subtle)] p-4">
           <div className="flex items-center justify-between">
@@ -305,7 +344,11 @@ export function ApiKeysTab() {
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
+              <Field label={t("settings.keys.expires", "Gültig (Tage)")} htmlFor="new-key-expiry">
+                <input id="new-key-expiry" type="number" min={0} max={3650} value={expiresDays} onChange={(e) => setExpiresDays(e.target.value)} className={inputCls} />
+                <span className="text-xs text-[var(--ds-text-muted)]">{t("settings.keys.expires_never", "0 = ohne Ablauf")}</span>
+              </Field>
               <Field label={t("settings.keys.limit_rpm", "Limit / Minute (RPM)")} htmlFor="new-key-rpm">
                 <input id="new-key-rpm" type="number" min={0} value={rpm} onChange={(e) => setRpm(e.target.value)} className={inputCls} />
                 <span className="text-xs text-[var(--ds-text-muted)]">{t("settings.keys.limit_unlimited", "0 = unbegrenzt")}</span>
@@ -379,11 +422,14 @@ export function ApiKeysTab() {
                       <td className="px-3 py-2.5 text-xs text-[var(--ds-text-muted)]">{fmtDate(k.created_at)}</td>
                       <td className="px-3 py-2.5 text-xs text-[var(--ds-text-muted)]">{k.last_used_at ? fmtDate(k.last_used_at) : t("settings.keys.never", "Nie")}</td>
                       <td className="px-3 py-2.5">
-                        {active ? (
+                        {active && k.expired ? (
+                          <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--ds-warning)]">ABGELAUFEN</span>
+                        ) : active ? (
                           <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--ds-success)] dark:text-[var(--ds-success)]">AKTIV</span>
                         ) : (
                           <span className="rounded-full bg-[var(--ds-bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--ds-text-muted)]">WIDERRUFEN</span>
                         )}
+                        {active && k.expires_at && <div className="text-xs text-[var(--ds-text-muted)]">{t("settings.keys.until", "bis")} {fmtDate(k.expires_at)}</div>}
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         {active ? (

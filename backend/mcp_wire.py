@@ -34,7 +34,8 @@ INVALID_PARAMS = -32602
 
 # Methoden, die es in der zustandslosen Fassung nicht mehr gibt.
 _LEGACY_ONLY_METHODS = frozenset({"initialize", "ping"})
-_NAME_FIELD = {"tools/call": "name", "prompts/get": "name", "resources/read": "uri"}
+_NAME_FIELD = {"tools/call": "name", "prompts/get": "name", "resources/read": "uri",
+               "tasks/get": "taskId", "tasks/update": "taskId", "tasks/cancel": "taskId"}
 # Listen haengen nicht vom Aufrufer ab; gelesene Inhalte gehoeren nur ihm.
 _CACHE_HINTS: Dict[str, Tuple[int, str]] = {
     "server/discover": (300_000, "private"),

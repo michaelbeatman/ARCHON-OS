@@ -13,12 +13,11 @@ Endpunkte:
 """
 
 from __future__ import annotations
-import logging
-_archon_exc_logger = logging.getLogger("mcp_gateway")
 
 import asyncio
 import contextlib
 import json
+import logging
 import os
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
@@ -28,10 +27,12 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from archon.routers import _mcp_actions
+from backend import mcp_switch
 from backend import mcp_wire as protocol
 from backend.api_key_manager import RateLimitError
 from backend.mcp_gateway import mcp_gateway
 
+_archon_exc_logger = logging.getLogger("mcp_gateway")
 router = APIRouter(tags=["MCP Gateway"])
 
 
@@ -112,6 +113,8 @@ def _require_local_source(request: Request) -> None:
 
 def _authenticate_mcp_request(request: Request) -> Dict[str, Any]:
     _require_local_source(request)
+    if not mcp_switch.mcp_enabled():
+        raise HTTPException(status_code=503, detail="mcp_disabled")
     claims = _verified_service_token_claims(request)
     ok, key_info, err = mcp_gateway.authenticate_headers(
         dict(request.headers),

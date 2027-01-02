@@ -1,10 +1,11 @@
 {
-  "version": "v0.7.4.6",
-  "codename": "Stabilitäts- & Betriebs-Release (Kanban, Audit-Rotation, Plugin-Filter & Desktop/APK)",
+  "version": "v0.7.5.1",
+  "codename": "MCP-Aufträge, Ausschalter & Workflow-Freigaben",
   "released_at": "2027-01-02",
-  "previous_version": "v0.7.4.5",
-  "commit": "tag: v0.7.4.6",
+  "previous_version": "v0.7.4.6",
+  "commit": "tag: v0.7.5.1",
   "features": [
+    "v0.7.5.1 MCP-Aufträge, Ausschalter & Workflow-Freigaben: MCP-Schnittstelle abschaltbar, API-Keys mit Ablaufdatum, MCP-Aufträge mit Status, Ergebnis und Dateien; eigene Workflow-Bausteine nur mit Freigabe, Zeitpläne beachten wartende Freigaben, Zwischenstände setzen Läufe fort.",
     "v0.7.4.6 Stabilitäts- & Betriebs-Release: Passwortmanager-Felder nur noch auf der Anmeldung (Suchfeld in den Einstellungen bleibt frei); Plugin-Bereichsfilter kennt data, development, operations und governance; Kanban-Sortierung per Zeilennummer statt Volltext; Eskalationsvermerk einmalig und Prüfprotokoll nach Schlüsselrotation auch für kurze Ketten; Server-Stack ohne uvicorn --reload, laufender Container hat Vorrang beim Update, Zugriffsprotokoll-Fix sowie automatischer Android-APK-Release-Upload.",
     "v0.7.4.5 Aufgeräumte Oberfläche, schlanke ARCX-Werkzeuge & Programme aus dem Chat: ruhigere Seiten in allen Bereichen und eine eigene Einstellungsseite; 27 schlanke Werkzeug-Bausteine (ab Werk aus) mit Update-Funktion; Claude Code, OpenCode und Codex aus dem Chat beauftragen, mit Freigabe samt Auftrag und Grenzen, Arbeitskopie und Übernehmen-Knopf; Baustein Antigravity über den Host-Updater (ab Werk aus); Master Chat zeigt den echten Absender; Linux-Update baut Oberfläche und Image neu.",
     "v0.7.4.4 Härtungswelle (API-Schemas, Typsicherheit, Router-Tests & Task-Detail-Parität): Alle 31 PassthroughBody-Handler auf typisierte Pydantic-Schemas umgestellt (Zielwert 0 erreicht, inkl. Passkey-Bindung in decisions.py); 0 MyPy-Fehler über alle 760 geprüften Python-Module (Allowlist auf 0 gesenkt) und Ruff F811/E702 bereinigt; 158+ neue Tests (u. a. für die 4 bisher ungetesteten Router operations_dag_spec, operations_emails, operations_pbd, watchdog_radars); Task-Detail-Drawer im Kanban um alle Legacy-Funktionen erweitert (Archiv-Vollkopie, Entscheidungs-Panel & Bericht-Reader, Obsidian-Projektbrücke, 4-Augen-Gate mit Passkey-Override, Human-Feedback, Chat-Ergebnis-Fallback, Governance-Felder und Zurück-zum-Parent-Task-Navigation).",

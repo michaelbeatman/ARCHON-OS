@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -16,7 +17,9 @@ import telegram_notify
     ("status", "block_kind", "expected"),
     [("blocked", "hitl_gate", True), ("blocked", "workflow_error", False), ("done", None, False)],
 )
-def test_open_run_counts_waiting_approval(tmp_path, monkeypatch, status, block_kind, expected):
+def test_open_run_counts_waiting_approval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: str, block_kind: str | None, expected: bool
+) -> None:
     db = tmp_path / "kanban.db"
     with sqlite3.connect(db) as conn:
         conn.execute("CREATE TABLE tasks (id TEXT, status TEXT, block_kind TEXT)")
@@ -27,7 +30,7 @@ def test_open_run_counts_waiting_approval(tmp_path, monkeypatch, status, block_k
     assert ws._has_open_workflow_run("tpl") is expected
 
 
-def test_failed_start_is_reported_once_per_series(monkeypatch):
+def test_failed_start_is_reported_once_per_series(monkeypatch: pytest.MonkeyPatch) -> None:
     sent: list[str] = []
     monkeypatch.setattr(runtime, "add_ticker", lambda *_a: None)
 

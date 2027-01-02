@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.7.5.1] — 2027-01-02
+
+- **MCP abschaltbar:** Unter Einstellungen, „Modelle & Zugänge“, „Zugang für andere Programme“ schaltet ein Admin die MCP-Schnittstelle ab und wieder ein. `ARCHON_MCP_DISABLED=1` schaltet fest ab.
+- **API-Keys mit Ablaufdatum:** Neue Schlüssel gelten in der Oberfläche standardmäßig 90 Tage. Bestehende Schlüssel laufen nicht ab.
+- **MCP-Aufträge mit Ergebnis:** Agenten, deren Programm die Tasks-Erweiterung kennt, bekommen für Aufgaben, Workflow-Läufe und lange Antworten eine Auftragsnummer und holen damit Stand und Ergebnis ab. Textdateien aus dem Projektordner einer Aufgabe sind über zwei neue Lesewerkzeuge abrufbar. Mit `archon__run_program` lassen sich Claude Code, OpenCode und Codex beauftragen, gestartet wird nach der Freigabe.
+- **Workflow-Zeitpläne:** „Nur wenn nichts läuft“ startet nicht mehr, solange ein Lauf auf eine Freigabe wartet. Gescheiterte geplante Starts werden gemeldet. Die Läufeliste lädt schneller.
+- **Workflow-Freigaben:** Selbst angelegte Bausteine halten vor dem Start für eine Freigabe an. „Human Interaction“ heißt jetzt „Freigaben“. „Weitermachen“ an einem Zwischenstand setzt den Lauf fort.
+
 ## [v0.7.4.6] — 2027-01-02
 
 - **Passwortmanager-Felder bereinigt:** Browser-Passwortmanager schlagen Zugangsdaten nur noch auf der Anmeldeseite vor; das Suchfeld in den Einstellungen bleibt leer.

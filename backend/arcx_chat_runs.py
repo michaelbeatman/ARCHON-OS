@@ -122,17 +122,22 @@ def build_dag(order: Dict[str, Any], agent_id: str) -> Dict[str, Any]:
     }
 
 
-def start(order: Dict[str, Any], agent_id: str) -> str:
+def launch(order: Dict[str, Any], agent_id: str) -> Dict[str, Any]:
+    """Legt den Lauf an. Er haelt vor dem Programmstart fuer die Freigabe des Menschen."""
     from backend.workflow_templates import _schedule_dag_execution
 
     dag = build_dag(order, agent_id)
     run_id = f"{_RUN_PREFIX}{secrets.token_hex(5)}"
     dag["root_ticket_id"] = run_id
     _schedule_dag_execution(dag, run_id)
-    node = dag["nodes"][0]
+    return dag
+
+
+def start(order: Dict[str, Any], agent_id: str) -> str:
+    node = launch(order, agent_id)["nodes"][0]
     params = node["plugin_params"]
     return (
-        f"🧩 **{node['title']}** wartet auf deine Freigabe unter „Human Interaction“. Grenze: {params['max_cost_eur']} €, Ordner: `{params['workspace_dir']}`{' (wird dann neu angelegt)' if node['new_folder'] else ''}. "
+        f"🧩 **{node['title']}** wartet auf deine Freigabe unter „Freigaben“. Grenze: {params['max_cost_eur']} €, Ordner: `{params['workspace_dir']}`{' (wird dann neu angelegt)' if node['new_folder'] else ''}. "
         "Danach siehst du das Ergebnis unter Workflows › Läufe und kannst es dort übernehmen."
     )
 

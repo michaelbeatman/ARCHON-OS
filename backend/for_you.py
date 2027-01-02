@@ -388,6 +388,8 @@ def _gate_item(task: Dict[str, Any], ref_id: str) -> Tuple[Dict[str, Any], Dict[
     if price_text:
         item["exact_text"] = price_text
     item["topic"] = script["titel"] or _topic_from_title(task["title"])
+    if block := context.get("custom_block"):
+        item["exact_text"] = block
     if order := context.get("order"):
         item.update(
             topic=order["title"], where=order["workspace_dir"], exact_text=order["prompt"],

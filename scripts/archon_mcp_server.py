@@ -621,7 +621,8 @@ class ArchonMcpServer:
 # Brücke zum laufenden Archon
 # ----------------------------------------------------------------------
 _META_VERSION = "io.modelcontextprotocol/protocolVersion"
-_NAME_FIELD = {"tools/call": "name", "prompts/get": "name", "resources/read": "uri"}
+_NAME_FIELD = {"tools/call": "name", "prompts/get": "name", "resources/read": "uri",
+               "tasks/get": "taskId", "tasks/update": "taskId", "tasks/cancel": "taskId"}
 _LOOPBACK = ("localhost", "127.0.0.1", "::1")
 
 

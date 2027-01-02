@@ -207,6 +207,9 @@ _BAUSTEIN_UPDATE_PATHS = {
     "/api/aex/{aex_id}/update/rollback",
 }
 
+# Ausschalter der MCP-Schnittstelle.
+_MCP_PATHS = {"/api/operations/mcp-access"}
+
 # Neue Pfade durch den Umbau der Oberfläche (Gruppen 1-6).
 _UMBAU_PATHS = {
     "/api/chat/sessions/{session_id}/archive",
@@ -253,8 +256,9 @@ def test_c4_router_registration_and_rbac_wiring():
     assert _UMBAU_PATHS <= set(paths), sorted(_UMBAU_PATHS - set(paths))
     assert _HARNESS_PATHS <= set(paths), sorted(_HARNESS_PATHS - set(paths))
     assert _BAUSTEIN_UPDATE_PATHS <= set(paths), sorted(_BAUSTEIN_UPDATE_PATHS - set(paths))
-    assert len(paths) == 958 + len(_MOBIL_PATHS) + len(_UMBAU_PATHS) + len(_HARNESS_PATHS) + len(_BAUSTEIN_UPDATE_PATHS), (
-        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste, Handy-Pakete 1-6, Oberflächen-Umbau, Baustein-Updates)"
+    assert _MCP_PATHS <= set(paths), sorted(_MCP_PATHS - set(paths))
+    assert len(paths) == 958 + len(_MOBIL_PATHS) + len(_UMBAU_PATHS) + len(_HARNESS_PATHS) + len(_BAUSTEIN_UPDATE_PATHS) + len(_MCP_PATHS), (
+        f"Pfade: {len(paths)} (Referenz 882 + v0.7.1–v0.7.4.2 ARCX, SCRUM, A2A, Channels, Watchdog 2.0, VoiceOver-Studio, Für dich, Überwachung, Projektbudget, Desktop-Look & Begleitdienste, Handy-Pakete 1-6, Oberflächen-Umbau, Baustein-Updates, MCP-Ausschalter)"
     )
 
     # Fail-closed Negativprobe: absichtlich defekter Router MUSS raisen.

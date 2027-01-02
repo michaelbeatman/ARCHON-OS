@@ -151,9 +151,9 @@ export function QueueTab({ onChanged, onCount }: { onChanged: () => void; onCoun
               </Button>
             }
             onDone={(text) => {
+              // Neu geladen wird schon über das Ereignis „archon:approvals-changed".
               setNotice(text);
               onChanged();
-              void load();
             }}
           />
         ) : selected ? (

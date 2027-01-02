@@ -77,7 +77,7 @@ function eventEntry(event: KanbanEvent, index: number): Entry {
   };
 }
 
-export function TaskHistory({ comments, events, agentName }: { comments: readonly KanbanComment[]; events: readonly KanbanEvent[]; agentName: string }) {
+export function TaskHistory({ comments, events, agentName, approved = false }: { comments: readonly KanbanComment[]; events: readonly KanbanEvent[]; agentName: string; approved?: boolean }) {
   const [open, setOpen] = useState(false);
   const entries = useMemo(() => {
     const list: Entry[] = [
@@ -87,10 +87,11 @@ export function TaskHistory({ comments, events, agentName }: { comments: readonl
         who: c.author === "Master Architect" ? "Du" : c.author || agentName,
         text: String(c.body ?? ""),
       })),
-      ...events.map(eventEntry),
+      // Bei Freigaben heißt „erledigt“ nur: freigegeben. Ob der Auftrag geklappt hat, steht im Eintrag danach.
+      ...events.map(eventEntry).map((e) => (approved && e.text === "Status: Fertig" ? { ...e, text: "Freigegeben" } : e)),
     ];
     return list.sort((a, b) => b.at - a.at);
-  }, [comments, events, agentName]);
+  }, [comments, events, agentName, approved]);
 
   if (!entries.length) return null;
   const shown = open ? entries : entries.slice(0, 2);

@@ -143,7 +143,7 @@ def start(order: Dict[str, Any], agent_id: str) -> str:
     params = node["plugin_params"]
     return (
         f"🧩 **{node['title']}** wartet auf deine Freigabe unter „Freigaben“. Grenze: {params['max_cost_eur']} €, Ordner: `{params['workspace_dir']}`{' (wird dann neu angelegt)' if node['new_folder'] else ''}. "
-        "Danach siehst du das Ergebnis unter Workflows › Läufe und kannst es dort übernehmen."
+        "Das Ergebnis erscheint danach wieder unter „Freigaben“, dort kannst du es ansehen und übernehmen."
     )
 
 

@@ -106,6 +106,7 @@ class ArchonPollWorker(
         return try {
             conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
+                instanceFollowRedirects = false
                 connectTimeout = 5000
                 readTimeout = 5000
                 setRequestProperty("Cookie", cookie)

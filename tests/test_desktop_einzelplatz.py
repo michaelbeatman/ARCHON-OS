@@ -166,12 +166,31 @@ def test_nur_das_app_fenster_kommt_herein():
     gate = desktop.DesktopGate(app, "geheim", 5000)
     assert _request(gate)[0] == 403
     assert _request(gate, desktop.START_PATH, b"token=falsch")[0] == 403
-    status, headers = _request(gate, desktop.START_PATH, b"token=geheim")
+    status, headers = _request(gate, desktop.START_PATH, b"token=geheim", host="localhost:5000")
     assert status == 200 and b"SameSite=Strict" in headers[b"set-cookie"]
+    # Boot-Token ist einmalig (verhindert Replay ueber /__desktop/start)
+    assert _request(gate, desktop.START_PATH, b"token=geheim", host="localhost:5000")[0] == 403
     cookie = "archon_desktop=geheim"
-    assert _request(gate, cookie=cookie)[0] == 200
+    assert _request(gate, cookie=cookie, host="localhost:5000")[0] == 200
+    assert _request(gate, cookie=cookie, host="127.0.0.1:5000")[0] == 200
     assert _request(gate, cookie=cookie, host="boese.example")[0] == 403
-    assert _request(gate, cookie="archon_desktop=falsch")[0] == 403
+    assert _request(gate, cookie="archon_desktop=falsch", host="localhost:5000")[0] == 403
+
+
+def test_emit_status_schreibt_gueltiges_json_protokoll(capsys):
+    import json
+
+    desktop._emit_status("Archon-Dienst startet …")
+    out = capsys.readouterr().out.strip()
+    assert out.startswith(desktop.STATUS_PREFIX)
+    payload = json.loads(out[len(desktop.STATUS_PREFIX):])
+    assert payload == {"text": "Archon-Dienst startet …"}
+
+
+def test_is_container_path_schnellpfad():
+    assert desktop.is_container_path("/app/data/state.db") is True
+    assert desktop.is_container_path("/opt/hermes/config.yaml") is True
+    assert desktop.is_container_path("C:\\Users\\demo\\Documents\\notiz.txt") is False
 
 
 def test_anbieter_nur_im_einzelplatz_umgeleitet(monkeypatch):

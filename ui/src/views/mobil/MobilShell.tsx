@@ -65,6 +65,24 @@ const EMPTY_BUDGET: MobilBudgetSummary = {
   label: "Tagesbudget nicht angegeben",
 };
 
+function isMobilTab(value: unknown): value is MobilTab {
+  return value === "jetzt" || value === "laeuft" || value === "jarvis" || value === "senden" || value === "mehr";
+}
+
+function isMobilScreen(value: unknown): value is MobilScreen {
+  return isMobilTab(value) || value === "freigabe" || value === "video" || value === "beleg";
+}
+
+function buildMobilHistoryUrl(next: MobilScreen): string {
+  const params = new URLSearchParams(window.location.search);
+  if (isMobilTab(next)) {
+    if (next === "jetzt") params.delete("tab");
+    else params.set("tab", next);
+  }
+  const qs = params.toString();
+  return `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+}
+
 export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellProps) {
   const [screen, setScreen] = useState<MobilScreen>(() => {
     if (typeof window === "undefined") return "jetzt";
@@ -74,6 +92,26 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     }
     return "jetzt";
   });
+  const screenRef = useRef<MobilScreen>(screen);
+  screenRef.current = screen;
+
+  // Synchronisiert Screen-/Tab-Wechsel mit window.history, damit die Android-Zurück-Taste
+  // sauber zum vorigen Screen zurückkehrt statt die App direkt zu beenden.
+  const navigateScreen = useCallback((next: MobilScreen, opts?: { replace?: boolean }) => {
+    setScreen(next);
+    if (typeof window === "undefined") return;
+    if (next === screenRef.current && !opts?.replace) return;
+    const url = buildMobilHistoryUrl(next);
+    try {
+      if (opts?.replace) {
+        window.history.replaceState({ mobilScreen: next }, "", url);
+      } else {
+        window.history.pushState({ mobilScreen: next }, "", url);
+      }
+    } catch {
+      /* History-API in eingeschränkten Testkontexten ignorieren */
+    }
+  }, []);
   const [sharedPayload, setSharedPayload] = useState<SharedHandoffPayload | null>(null);
   const [waiting, setWaiting] = useState<MobilWaitingItem[]>([]);
   const [attention, setAttention] = useState<AttentionItem[] | null>([]);
@@ -169,20 +207,70 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     });
   }, []);
 
-  // Share-Target-Uebergabe (?tab=senden&shared=1) einmalig aus IndexedDB lesen
+  const selectedItemRef = useRef<MobilWaitingItem | null>(null);
+  const receiptRef = useRef<MobilDecisionReceipt | null>(null);
+  selectedItemRef.current = selectedItem;
+  receiptRef.current = receipt;
+
+  // Initialen History-State setzen & auf Browser-/Android-Zurück (popstate) reagieren
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("shared") !== "1") return;
-    setScreen("senden");
+    try {
+      if (!isMobilScreen(window.history.state?.mobilScreen)) {
+        window.history.replaceState({ mobilScreen: screenRef.current }, "", window.location.href);
+      }
+    } catch {
+      /* ignore */
+    }
+    const onPopState = (ev: PopStateEvent) => {
+      setErrorMsg(null);
+      const fromState = ev.state?.mobilScreen;
+      const tabParam = new URLSearchParams(window.location.search).get("tab");
+      let target: MobilScreen = isMobilScreen(fromState)
+        ? fromState
+        : isMobilTab(tabParam)
+          ? tabParam
+          : "jetzt";
+      if ((target === "freigabe" || target === "video") && !selectedItemRef.current) {
+        target = "jetzt";
+      } else if (target === "beleg" && !receiptRef.current) {
+        target = "jetzt";
+      }
+      setScreen(target);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Share-Target-Uebergabe (?tab=senden&shared=1 oder nativer Android-Event) einmalig aus IndexedDB lesen
+  const consumeSharedFromIndexedDb = useCallback(() => {
+    navigateScreen("senden");
     void readAndClearSharedPayload().then((payload) => {
       if (payload) setSharedPayload(payload);
     });
-    params.delete("shared");
-    const nextSearch = params.toString();
-    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
-    window.history.replaceState(null, "", nextUrl);
-  }, []);
+  }, [navigateScreen]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("shared") === "1") {
+      params.delete("shared");
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+      try {
+        window.history.replaceState({ mobilScreen: "senden" }, "", nextUrl);
+      } catch {
+        /* ignore */
+      }
+      setScreen("senden");
+      void readAndClearSharedPayload().then((payload) => {
+        if (payload) setSharedPayload(payload);
+      });
+    }
+    const onNativeShare = () => consumeSharedFromIndexedDb();
+    window.addEventListener("archon-mobil-shared", onNativeShare);
+    return () => window.removeEventListener("archon-mobil-shared", onNativeShare);
+  }, [consumeSharedFromIndexedDb]);
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -239,7 +327,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
     setGateDetail(null);
     openPendingItem(match, ({ screen: targetScreen, item: targetItem }) => {
       setSelectedItem(targetItem);
-      setScreen(targetScreen);
+      navigateScreen(targetScreen);
       if (targetItem.sourceKind === "for_you" && targetItem.taskId && targetItem.forYouItem?.source === "workflow") {
         setLoadingGate(true);
         void loadMobilGateDetail(targetItem.taskId)
@@ -248,14 +336,14 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
           .finally(() => setLoadingGate(false));
       }
     });
-  }, [waiting]);
+  }, [waiting, navigateScreen]);
 
   const handleOpenItem = useCallback((item: MobilWaitingItem) => {
     setErrorMsg(null);
     setGateDetail(null);
     openPendingItem(item, ({ screen: targetScreen, item: targetItem }) => {
       setSelectedItem(targetItem);
-      setScreen(targetScreen);
+      navigateScreen(targetScreen);
       if (targetItem.sourceKind === "for_you" && targetItem.taskId && targetItem.forYouItem?.source === "workflow") {
         setLoadingGate(true);
         void loadMobilGateDetail(targetItem.taskId)
@@ -267,7 +355,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
           .finally(() => setLoadingGate(false));
       }
     });
-  }, [markOffline]);
+  }, [markOffline, navigateScreen]);
 
   const handleApprove = useCallback(
     async (uploadMeta?: UploadMeta | null) => {
@@ -278,7 +366,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
         const res = await approveWaitingItem(selectedItem, { uploadMeta, gate: gateDetail });
         setReceipt(res);
         setWaiting((prev) => prev.filter((w) => w.id !== selectedItem.id));
-        setScreen("beleg");
+        navigateScreen("beleg", { replace: true });
         void refresh();
       } catch (err) {
         if (err instanceof MobilOfflineError) {
@@ -296,7 +384,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
         setActionBusy(false);
       }
     },
-    [selectedItem, offline, gateDetail, refresh, markOffline, waiting],
+    [selectedItem, offline, gateDetail, refresh, markOffline, navigateScreen],
   );
 
   // Direkt von der Startseite freigeben (Passkey wird wie im Detail verlangt).
@@ -310,7 +398,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
         setReceipt(res);
         setSelectedItem(item);
         setWaiting((prev) => prev.filter((w) => w.id !== item.id));
-        setScreen("beleg");
+        navigateScreen("beleg");
         void refresh();
       } catch (err) {
         if (err instanceof MobilOfflineError) markOffline();
@@ -320,7 +408,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
         setActionBusy(false);
       }
     },
-    [offline, refresh, markOffline],
+    [offline, refresh, markOffline, navigateScreen],
   );
 
   const handleReject = useCallback(
@@ -332,7 +420,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
         const res = await rejectWaitingItem(selectedItem, reason);
         setReceipt(res);
         setWaiting((prev) => prev.filter((w) => w.id !== selectedItem.id));
-        setScreen("beleg");
+        navigateScreen("beleg", { replace: true });
         void refresh();
       } catch (err) {
         if (err instanceof MobilOfflineError) {
@@ -343,7 +431,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
         setActionBusy(false);
       }
     },
-    [selectedItem, offline, refresh, markOffline],
+    [selectedItem, offline, refresh, markOffline, navigateScreen],
   );
 
   const handleStopOne = useCallback(
@@ -467,7 +555,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
         if (match) {
           handleOpenItem(match);
         } else {
-          setScreen("jetzt");
+          navigateScreen("jetzt");
           void refresh();
         }
         return;
@@ -485,7 +573,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
           title: "Beauftragt",
           detail: res.taskId ? `Aufgabe ${res.taskId} angelegt.` : "Auftrag an Archon übergeben.",
         });
-        setScreen("beleg");
+        navigateScreen("beleg");
         void refresh();
         return;
       }
@@ -496,17 +584,17 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
           await stopAgent(target);
           await refresh();
         }
-        setScreen("laeuft");
+        navigateScreen("laeuft");
         return;
       }
       if (action.action === "navigate") {
         const target = action.params.screen;
         if (target === "jetzt" || target === "laeuft" || target === "senden" || target === "mehr") {
-          setScreen(target);
+          navigateScreen(target);
         }
       }
     },
-    [handleOpenItem, refresh, running, waiting],
+    [handleOpenItem, navigateScreen, refresh, running, waiting],
   );
 
   const showTabs = screen === "jetzt" || screen === "laeuft" || screen === "jarvis" || screen === "senden" || screen === "mehr";
@@ -582,7 +670,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                 people={people}
                 busy={actionBusy}
                 onApprove={(it) => void handleQuickApprove(it)}
-                onShowRunning={() => setScreen("laeuft")}
+                onShowRunning={() => navigateScreen("laeuft")}
               />
             )}
 
@@ -595,7 +683,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                 errorMsg={errorMsg}
                 onBack={() => {
                   setErrorMsg(null);
-                  setScreen("jetzt");
+                  navigateScreen("jetzt");
                 }}
                 onApprove={() => void handleApprove()}
                 onReject={(reason) => void handleReject(reason)}
@@ -613,7 +701,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                 errorMsg={errorMsg}
                 onBack={() => {
                   setErrorMsg(null);
-                  setScreen("jetzt");
+                  navigateScreen("jetzt");
                 }}
                 onApprove={(meta) => void handleApprove(meta)}
                 onRequestChanges={(reason) => void handleReject(reason)}
@@ -627,7 +715,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                 onDone={() => {
                   setReceipt(null);
                   setSelectedItem(null);
-                  setScreen("jetzt");
+                  navigateScreen("jetzt");
                 }}
               />
             )}
@@ -668,7 +756,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                 onConsumeShared={() => setSharedPayload(null)}
                 onSent={(nextReceipt) => {
                   setReceipt(nextReceipt);
-                  setScreen("beleg");
+                  navigateScreen("beleg");
                   void refresh();
                 }}
               />
@@ -705,7 +793,7 @@ export function MobilShell({ authState, onOpenLogin, onLoggedOut }: MobilShellPr
                       aria-current={active ? "page" : undefined}
                       onClick={() => {
                         setErrorMsg(null);
-                        setScreen(tab.id);
+                        navigateScreen(tab.id);
                       }}
                       style={{
                         position: "relative",

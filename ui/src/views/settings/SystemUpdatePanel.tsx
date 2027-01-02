@@ -15,7 +15,7 @@
  */
 
 import { useState } from "react";
-import { CloudDownload, RotateCcw, Save, RefreshCw, GitBranch, ShieldCheck } from "lucide-react";
+import { CloudDownload, ExternalLink, RotateCcw, Save, RefreshCw, GitBranch, ShieldCheck } from "lucide-react";
 import { Badge, Button, Input } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui";
 import { Busy, InfoRow, Panel, ResultBanner } from "./SettingsKit";
@@ -41,22 +41,35 @@ function UpdateStatusCard({
 }) {
   const check = state.check;
   const offline = check?.status === "offline_or_error";
-  const containerNoGit = check?.git_available === false;
+  const isDesktopSolo = check?.deployment_mode === "desktop_solo";
+  const containerNoGit = !isDesktopSolo && check?.git_available === false;
   const hostUpdaterReady = Boolean(check?.host_updater_available);
   const currentShort = shortCommit(check?.current_commit);
   const remoteShort = shortCommit(check?.remote_commit);
   const commitDiffers =
+    !isDesktopSolo &&
     Boolean(check?.current_commit && check?.remote_commit) &&
     check?.current_commit !== "Image-Build" &&
+    check?.current_commit !== "Desktop-App" &&
     currentShort !== remoteShort;
+  const desktopReleaseUrl =
+    check?.desktop_release_url || "https://github.com/michaelbeatman/ARCHON-OS/releases/latest";
+  const desktopHasNewer = isDesktopSolo && (check?.version_newer === true || state.hasUpdate);
 
   return (
     <Panel
       title={t("settings.backup.update_title", "System-Update")}
-      description={t(
-        "settings.backup.update_desc",
-        "Vergleicht den lokalen Stand mit origin/main. Das Anwenden ist ein git pull --rebase mit Pre-Update-Snapshot.",
-      )}
+      description={
+        isDesktopSolo
+          ? t(
+              "settings.backup.desktop_update_desc",
+              "Prüft auf neue Archon-Versionen auf GitHub Releases. Deine lokalen Daten und Einstellungen bleiben beim Update erhalten.",
+            )
+          : t(
+              "settings.backup.update_desc",
+              "Vergleicht den lokalen Stand mit origin/main. Das Anwenden ist ein git pull --rebase mit Pre-Update-Snapshot.",
+            )
+      }
       actions={
         <Button
           variant="secondary"
@@ -82,6 +95,11 @@ function UpdateStatusCard({
             {t("settings.backup.remote", "Remote")} {check.remote_version}
           </Badge>
         )}
+        {isDesktopSolo && (
+          <Badge tone="info">
+            {t("settings.backup.desktop_solo_badge", "Desktop-App (Einzelplatz)")}
+          </Badge>
+        )}
         {containerNoGit && (
           <Badge tone={commitDiffers ? "warning" : "info"}>
             {t("settings.backup.container_no_git", "Container ohne .git")}
@@ -95,14 +113,19 @@ function UpdateStatusCard({
             })}
           </Badge>
         )}
-        {state.hasUpdate && (
+        {!isDesktopSolo && state.hasUpdate && (
           <Badge tone="warning">
             {t("settings.backup.commits_behind", "{n} Commits hinter origin", {
               n: String(check?.commits_behind ?? 0),
             })}
           </Badge>
         )}
-        {state.isChecked && !state.hasUpdate && !commitDiffers && (
+        {desktopHasNewer && (
+          <Badge tone="warning">
+            {t("settings.backup.desktop_update_ready", "Neue Version verfügbar")}
+          </Badge>
+        )}
+        {state.isChecked && !state.hasUpdate && !commitDiffers && !desktopHasNewer && (
           <Badge tone="success">{t("settings.backup.up_to_date", "Aktuell")}</Badge>
         )}
         {!state.isChecked && !offline && !commitDiffers && (
@@ -112,6 +135,25 @@ function UpdateStatusCard({
         )}
         {offline && <Badge tone="danger">{t("settings.backup.offline", "GitHub nicht erreichbar")}</Badge>}
       </div>
+
+      {isDesktopSolo && (
+        <ResultBanner
+          tone={desktopHasNewer ? "warning" : "info"}
+          message={
+            desktopHasNewer && check?.remote_version
+              ? t(
+                  "settings.backup.desktop_newer_hint",
+                  "Version {remote} ist auf GitHub Releases verfügbar. Lade das neue Installationsprogramm herunter und starte es einfach über deine bestehende Installation.",
+                  { remote: check.remote_version },
+                )
+              : check?.push_hint ||
+                t(
+                  "settings.backup.desktop_hint",
+                  "Archon läuft als Desktop-App (Einzelplatz). Neue Versionen installierst du über das aktuelle Windows-Installationsprogramm auf GitHub Releases — deine Daten bleiben erhalten.",
+                )
+          }
+        />
+      )}
 
       {containerNoGit && (
         <ResultBanner
@@ -132,30 +174,45 @@ function UpdateStatusCard({
         />
       )}
 
-      <div className="grid gap-1.5 sm:grid-cols-2">
-        <InfoRow
-          label={t("settings.backup.commit", "Commit")}
-          value={shortCommit(check?.current_commit)}
-          mono
-        />
-        <InfoRow
-          label={t("settings.backup.branch", "Branch")}
-          value={check?.branch ?? "—"}
-          mono
-        />
-        <InfoRow
-          label={t("settings.backup.remote_commit", "Remote-Commit")}
-          value={shortCommit(check?.remote_commit)}
-          mono
-        />
-        <InfoRow
-          label={t("settings.backup.next_version", "Nächste Version")}
-          value={check?.next_version ?? "—"}
-          mono
-        />
-      </div>
+      {isDesktopSolo ? (
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          <InfoRow
+            label={t("settings.backup.installed", "Installiert")}
+            value={check?.version ?? "—"}
+            mono
+          />
+          <InfoRow
+            label={t("settings.backup.latest_release", "Neueste Version")}
+            value={check?.remote_version ?? "—"}
+            mono
+          />
+        </div>
+      ) : (
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          <InfoRow
+            label={t("settings.backup.commit", "Commit")}
+            value={shortCommit(check?.current_commit)}
+            mono
+          />
+          <InfoRow
+            label={t("settings.backup.branch", "Branch")}
+            value={check?.branch ?? "—"}
+            mono
+          />
+          <InfoRow
+            label={t("settings.backup.remote_commit", "Remote-Commit")}
+            value={shortCommit(check?.remote_commit)}
+            mono
+          />
+          <InfoRow
+            label={t("settings.backup.next_version", "Nächste Version")}
+            value={check?.next_version ?? "—"}
+            mono
+          />
+        </div>
+      )}
 
-      {check?.last_commit_info && (
+      {!isDesktopSolo && check?.last_commit_info && (
         <p className="flex items-start gap-1.5 text-xs leading-snug text-[var(--text-muted)]">
           <GitBranch className="mt-0.5 w-3 h-3 shrink-0" />
           <span className="select-text break-words">{check.last_commit_info}</span>
@@ -168,7 +225,7 @@ function UpdateStatusCard({
         </p>
       )}
 
-      {(check?.incoming_commits?.length ?? 0) > 0 && (
+      {!isDesktopSolo && (check?.incoming_commits?.length ?? 0) > 0 && (
         <ul className="max-h-32 space-y-0.5 overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 text-xs leading-relaxed text-[var(--text-secondary)]">
           {(check?.incoming_commits ?? []).map((line) => (
             <li key={line} className="select-text truncate" title={line}>
@@ -179,37 +236,61 @@ function UpdateStatusCard({
       )}
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5">
-        <Button
-          variant="primary"
-          size="xs"
-          onClick={() => onRequestApply()}
-          disabled={state.isApplying || state.isLoading || (containerNoGit && !hostUpdaterReady)}
-        >
-          <CloudDownload className="w-3 h-3" />
-          <Busy pending={state.isApplying}>{t("settings.backup.apply", "Update anwenden")}</Busy>
-        </Button>
-        <span className="text-xs leading-snug text-[var(--text-muted)]">
-          {containerNoGit && !hostUpdaterReady
-            ? t(
-                "settings.backup.apply_container_disabled",
-                "Im Container ohne .git deaktiviert — Host-Updater (scripts/start_host_updater.ps1) starten oder Update auf dem Host ausführen.",
-              )
-            : hostUpdaterReady
-              ? t(
-                  "settings.backup.apply_host_passkey",
-                  "Passkey-geschützt · stößt git pull + docker compose build über den Host-Updater an.",
-                )
-              : t(
-                  "settings.backup.apply_hint",
-                  "Erstellt vorher automatisch einen Snapshot und stasht lokale Änderungen.",
-                )}
-        </span>
+        {isDesktopSolo ? (
+          <>
+            <Button
+              variant="primary"
+              size="xs"
+              onClick={() => window.open(desktopReleaseUrl, "_blank", "noopener,noreferrer")}
+            >
+              <ExternalLink className="w-3 h-3" />
+              <span>{t("settings.backup.desktop_download", "Installer auf GitHub Releases öffnen")}</span>
+            </Button>
+            <span className="text-xs leading-snug text-[var(--text-muted)]">
+              {t(
+                "settings.backup.desktop_download_hint",
+                "Öffnet die neueste Version im Browser; einfach über die bestehende App installieren.",
+              )}
+            </span>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="primary"
+              size="xs"
+              onClick={() => onRequestApply()}
+              disabled={state.isApplying || state.isLoading || (containerNoGit && !hostUpdaterReady)}
+            >
+              <CloudDownload className="w-3 h-3" />
+              <Busy pending={state.isApplying}>{t("settings.backup.apply", "Update anwenden")}</Busy>
+            </Button>
+            <span className="text-xs leading-snug text-[var(--text-muted)]">
+              {containerNoGit && !hostUpdaterReady
+                ? t(
+                    "settings.backup.apply_container_disabled",
+                    "Im Container ohne .git deaktiviert — Host-Updater (scripts/start_host_updater.ps1) starten oder Update auf dem Host ausführen.",
+                  )
+                : hostUpdaterReady
+                  ? t(
+                      "settings.backup.apply_host_passkey",
+                      "Passkey-geschützt · stößt git pull + docker compose build über den Host-Updater an.",
+                    )
+                  : t(
+                      "settings.backup.apply_hint",
+                      "Erstellt vorher automatisch einen Snapshot und stasht lokale Änderungen.",
+                    )}
+            </span>
+          </>
+        )}
       </div>
     </Panel>
   );
 }
 
 function LocalChangesCard({ state, t }: { state: UseSystemUpdate; t: TFn }) {
+  if (state.check?.deployment_mode === "desktop_solo") {
+    return null;
+  }
   const containerNoGit = state.check?.git_available === false;
   const files = state.local?.files ?? [];
   const total = state.local?.total ?? files.length;

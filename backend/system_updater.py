@@ -421,6 +421,26 @@ def get_local_update_status() -> Dict[str, Any]:
     version_steps = _build_version_steps(sys_version)
     next_version = version_steps["subpatch"]
     auth = get_github_auth_info()
+    deployment_mode = _deployment_mode()
+    desktop_release_url = _desktop_release_url()
+
+    if deployment_mode == "desktop_solo":
+        return {
+            "status": "local_only",
+            "local_only": True,
+            "deployment_mode": deployment_mode,
+            "desktop_release_url": desktop_release_url,
+            "git_available": False,
+            "version": sys_version,
+            "version_codename": sys_codename,
+            "next_version": next_version,
+            "version_steps": version_steps,
+            "auth": auth,
+            "current_commit": "Desktop-App",
+            "branch": "desktop-solo",
+            "last_commit_info": f"Desktop-App {sys_version} (Einzelplatz-Installation)",
+            "message": "Lokale Desktop-Version geladen. GitHub-Versionsprüfung läuft...",
+        }
 
     native = _read_git_head_native()
     raw_commit = native.get("commit", "unknown")
@@ -435,6 +455,8 @@ def get_local_update_status() -> Dict[str, Any]:
     return {
         "status": "local_only",
         "local_only": True,
+        "deployment_mode": deployment_mode,
+        "desktop_release_url": desktop_release_url,
         "version": sys_version,
         "version_codename": sys_codename,
         "next_version": next_version,
@@ -481,6 +503,25 @@ _CONTAINER_NO_GIT_HINT = (
     "laufen auf dem Host im Projektverzeichnis; danach "
     "`docker compose up -d --build archon-os`."
 )
+_DESKTOP_SOLO_HINT = (
+    "Archon läuft als Desktop-App (Einzelplatz). Neue Versionen installierst du "
+    "direkt über das aktuelle Windows-Installationsprogramm auf GitHub Releases — "
+    "deine lokalen Daten und Einstellungen bleiben dabei erhalten."
+)
+
+
+def _is_desktop_solo() -> bool:
+    return os.environ.get("ARCHON_SOLO_MODE", "").strip().lower() in ("1", "true", "yes")
+
+
+def _deployment_mode() -> str:
+    if _is_desktop_solo():
+        return "desktop_solo"
+    return "git_host" if _has_git_repo() else "docker_container"
+
+
+def _desktop_release_url() -> str:
+    return f"https://github.com/{_github_repo_slug()}/releases/latest"
 
 
 def _has_git_repo() -> bool:
@@ -558,10 +599,14 @@ def _get_update_status_via_api(
 ) -> Dict[str, Any]:
     """Option A: Update-Check ohne lokales .git ueber die GitHub-REST-API (Container-Betrieb)."""
     slug = _github_repo_slug()
+    deployment_mode = _deployment_mode()
+    is_desktop = deployment_mode == "desktop_solo"
     build_commit = (os.environ.get("ARCHON_BUILD_COMMIT") or "").strip()
-    current_commit = build_commit[:7] if build_commit else "Image-Build"
+    current_commit = build_commit[:7] if build_commit else ("Desktop-App" if is_desktop else "Image-Build")
     base = {
         "source": "github_api",
+        "deployment_mode": deployment_mode,
+        "desktop_release_url": _desktop_release_url(),
         "git_available": False,
         "version": sys_version,
         "version_codename": sys_codename,
@@ -570,11 +615,15 @@ def _get_update_status_via_api(
         "auth": auth,
         "current_commit": current_commit,
         "branch": f"{branch} · Remote: {slug}",
-        "last_commit_info": f"Container-Image {sys_version} (kein lokales .git)",
+        "last_commit_info": (
+            f"Desktop-App {sys_version} (Einzelplatz-Installation)"
+            if is_desktop
+            else f"Container-Image {sys_version} (kein lokales .git)"
+        ),
         "has_local_changes": False,
         "changed_files_count": 0,
         "changed_files": [],
-        "push_hint": _CONTAINER_NO_GIT_HINT,
+        "push_hint": _DESKTOP_SOLO_HINT if is_desktop else _CONTAINER_NO_GIT_HINT,
     }
 
     ok, head, err_head = _github_api_get(f"/repos/{slug}/commits/{branch}")
@@ -685,8 +734,8 @@ def get_update_status() -> Dict[str, Any]:
     next_version = version_steps["subpatch"]
     auth = get_github_auth_info()
 
-    # Option A: Container ohne .git (P0-11) -> GitHub-REST-API statt `git fetch`.
-    if not _has_git_repo():
+    # Option A: Desktop-Einzelplatz oder Container ohne .git (P0-11) -> GitHub-REST-API statt `git fetch`.
+    if _is_desktop_solo() or not _has_git_repo():
         return _get_update_status_via_api(sys_version, sys_codename, version_steps, next_version, auth)
 
     native = _read_git_head_native()
@@ -750,6 +799,8 @@ def get_update_status() -> Dict[str, Any]:
 
     return {
         "status": "success",
+        "deployment_mode": _deployment_mode(),
+        "desktop_release_url": _desktop_release_url(),
         "version": sys_version,
         "remote_version": remote_version,
         "version_newer": version_newer,

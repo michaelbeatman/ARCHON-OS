@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -20,6 +21,7 @@ import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -31,6 +33,8 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -46,6 +50,9 @@ class MainActivity : Activity() {
     private var pendingMicRequest: PermissionRequest? = null
     private var pendingSharePayload: PendingShare? = null
     private var pendingSharedUri: Uri? = null
+    private var lastFailedUrl: String? = null
+    private var isShowingOfflinePage: Boolean = false
+    private var backInvokedCallback: OnBackInvokedCallback? = null
 
     private data class PendingShare(
         val title: String,
@@ -59,6 +66,7 @@ class MainActivity : Activity() {
         ArchonNotifier.ensureChannel(this)
         buildRootLayout()
         configureWebView()
+        registerBackNavigation()
 
         handleIncomingIntent(intent, loadImmediately = false)
 
@@ -71,6 +79,13 @@ class MainActivity : Activity() {
             ArchonPollWorker.runNow(this)
             loadInitialPage(serverUrl)
         }
+    }
+
+    override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            backInvokedCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        }
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -92,9 +107,28 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    private fun registerBackNavigation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val cb = OnBackInvokedCallback { handleBackNavigation() }
+            backInvokedCallback = cb
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                cb
+            )
+        }
+    }
+
+    private fun handleBackNavigation() {
+        if (this::webView.isInitialized && !isShowingOfflinePage && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            finish()
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (this::webView.isInitialized && webView.canGoBack()) {
+        if (this::webView.isInitialized && !isShowingOfflinePage && webView.canGoBack()) {
             webView.goBack()
         } else {
             @Suppress("DEPRECATION")
@@ -115,7 +149,9 @@ class MainActivity : Activity() {
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            // IME-Insets einbeziehen, damit die Tastatur auf Android 15/16 (targetSdk 36) keine Eingabefelder verdeckt.
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
             insets
         }
 
@@ -123,10 +159,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(Color.parseColor("#111827"))
-            setPadding(dp(12), dp(6), dp(8), dp(6))
+            setPadding(dp(12), dp(2), dp(8), dp(2))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(46)
+                dp(52)
             )
         }
 
@@ -139,20 +175,34 @@ class MainActivity : Activity() {
 
         val refreshBtn = Button(this).apply {
             text = "Neu"
+            contentDescription = "Seite neu laden"
             setTextColor(Color.parseColor("#22D3EE"))
             setBackgroundColor(Color.TRANSPARENT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            minimumHeight = dp(48)
+            minimumWidth = dp(48)
             setOnClickListener {
+                pendingSharedUri = null
                 val url = ArchonPrefs.getServerUrl(this@MainActivity)
-                if (url != null) webView.reload() else showServerUrlDialog(isFirstSetup = true)
+                if (url == null) {
+                    showServerUrlDialog(isFirstSetup = true)
+                } else if (isShowingOfflinePage || webView.url.isNullOrBlank() || webView.url == "about:blank") {
+                    isShowingOfflinePage = false
+                    webView.loadUrl(lastFailedUrl ?: "$url/app/mobil")
+                } else {
+                    webView.reload()
+                }
             }
         }
 
         val settingsBtn = Button(this).apply {
             text = "Einstellungen"
+            contentDescription = "Archon Mobil Einstellungen öffnen"
             setTextColor(Color.parseColor("#F8FAFC"))
             setBackgroundColor(Color.TRANSPARENT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            minimumHeight = dp(48)
+            minimumWidth = dp(48)
             setOnClickListener { showSettingsDialog() }
         }
 
@@ -208,8 +258,31 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                if (!url.isNullOrBlank() && !url.startsWith("about:") && !url.startsWith("data:")) {
+                    isShowingOfflinePage = false
+                }
                 CookieManager.getInstance().flush()
                 injectPendingShareIfReady(url)
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame != true) return
+                val failedUrl = request.url?.toString() ?: ArchonPrefs.getServerUrl(this@MainActivity) ?: ""
+                lastFailedUrl = failedUrl.ifBlank { null }
+                isShowingOfflinePage = true
+                val detail = error?.description?.toString()?.take(160) ?: "Verbindung fehlgeschlagen"
+                view?.loadDataWithBaseURL(
+                    null,
+                    buildOfflineErrorHtml(failedUrl, detail),
+                    "text/html",
+                    "UTF-8",
+                    null
+                )
             }
         }
 
@@ -254,13 +327,16 @@ class MainActivity : Activity() {
                     return true
                 }
 
-                val accept = fileChooserParams?.acceptTypes
-                    ?.firstOrNull { it.isNotBlank() }
-                    ?: "*/*"
+                val validTypes = fileChooserParams?.acceptTypes
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() && it.contains("/") }
+                    ?: emptyList()
                 val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    type = if (accept.contains("/")) accept else "*/*"
-                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                    type = if (validTypes.size == 1) validTypes.first() else "*/*"
+                    if (validTypes.size > 1) {
+                        putExtra(Intent.EXTRA_MIME_TYPES, validTypes.toTypedArray())
+                    }
                     if (fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
                         putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     }
@@ -268,7 +344,7 @@ class MainActivity : Activity() {
                 return try {
                     @Suppress("DEPRECATION")
                     startActivityForResult(
-                        Intent.createChooser(intent, "Datei fuer Archon waehlen"),
+                        Intent.createChooser(intent, "Datei für Archon wählen"),
                         REQ_FILE_CHOOSER
                     )
                     true
@@ -279,6 +355,49 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun buildOfflineErrorHtml(failedUrl: String, errorDetail: String): String {
+        val safeUrl = TextUtils.htmlEncode(failedUrl.ifBlank { "nicht gesetzt" })
+        val safeErr = TextUtils.htmlEncode(errorDetail)
+        return """
+            <!doctype html>
+            <html lang="de">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <style>
+                body { margin: 0; padding: 32px 20px; background: #0A0E17; color: #F8FAFC; font: 16px/1.5 system-ui, sans-serif; }
+                .card { max-width: 440px; margin: 24px auto; padding: 24px; border-radius: 16px; background: #111827; border: 1px solid #1F2937; }
+                h1 { margin: 0 0 10px; font-size: 22px; line-height: 1.25; }
+                p { margin: 0 0 14px; color: #CBD5E1; font-size: 15px; }
+                ul { margin: 0 0 18px; padding-left: 20px; color: #E2E8F0; font-size: 14px; }
+                li { margin-bottom: 6px; }
+                .hint { padding: 12px; border-radius: 10px; background: #0F172A; border: 1px solid #334155; font-size: 14px; color: #38BDF8; }
+                .meta { margin-top: 16px; font-size: 12px; color: #94A3B8; word-break: break-all; }
+              </style>
+            </head>
+            <body>
+              <div class="card">
+                <h1>Archon ist gerade nicht erreichbar</h1>
+                <p>Die Verbindung zu deinem Server konnte nicht aufgebaut werden. Prüfe kurz diese drei Punkte:</p>
+                <ul>
+                  <li>Ist <strong>Tailscale</strong> auf deinem Handy eingeschaltet?</li>
+                  <li>Läuft dein PC bzw. dein Archon-Server?</li>
+                  <li>Stimmt die Adresse oben unter <strong>Einstellungen</strong>?</li>
+                </ul>
+                <div class="hint">Tippe oben rechts auf <strong>Neu</strong>, um es sofort noch einmal zu versuchen.</div>
+                <div class="meta">Adresse: $safeUrl<br>Meldung: $safeErr</div>
+              </div>
+            </body>
+            </html>
+        """.trimIndent()
+    }
+
+    private fun isSafeSharedContentUri(uri: Uri): Boolean {
+        if (!uri.scheme.equals("content", ignoreCase = true)) return false
+        val authority = uri.authority?.lowercase() ?: return false
+        return !authority.startsWith(packageName.lowercase())
     }
 
     private fun handleIncomingIntent(intent: Intent?, loadImmediately: Boolean) {
@@ -299,11 +418,11 @@ class MainActivity : Activity() {
             val sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim() ?: ""
             val sharedStream = extractStreamUri(intent)
 
-            if (sharedStream != null) {
+            if (sharedStream != null && isSafeSharedContentUri(sharedStream)) {
                 pendingSharedUri = sharedStream
                 Toast.makeText(
                     this,
-                    "Geteilte Datei bereit: Im Senden-Tab Datei waehlen antippen.",
+                    "Geteilte Datei bereit: Im Senden-Tab Datei wählen antippen.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -344,7 +463,9 @@ class MainActivity : Activity() {
 
     private fun injectPendingShareIfReady(loadedUrl: String?) {
         val payload = pendingSharePayload ?: return
-        if (loadedUrl.isNullOrBlank() || !loadedUrl.contains("/app/mobil")) return
+        val base = ArchonPrefs.getServerUrl(this)
+        if (loadedUrl.isNullOrBlank() || !ArchonPrefs.isSameServerOrigin(loadedUrl, base)) return
+        if (!loadedUrl.contains("/app/mobil")) return
         pendingSharePayload = null
 
         val jsonObj = JSONObject().apply {
@@ -369,10 +490,10 @@ class MainActivity : Activity() {
                   tx.objectStore("pending").put(data, "latest");
                   tx.oncomplete = function() {
                     db.close();
-                    if (window.location.search.indexOf("tab=senden") === -1) {
-                      window.location.replace("/app/mobil?tab=senden");
+                    if (window.location.pathname.indexOf("/app/mobil") !== -1) {
+                      window.dispatchEvent(new CustomEvent("archon-mobil-shared"));
                     } else {
-                      window.location.reload();
+                      window.location.replace("/app/mobil?tab=senden&shared=1");
                     }
                   };
                 };
@@ -404,7 +525,7 @@ class MainActivity : Activity() {
         }
 
         val builder = AlertDialog.Builder(this)
-            .setTitle(if (isFirstSetup) "Archon-Server einrichten" else "Server-URL aendern")
+            .setTitle(if (isFirstSetup) "Archon-Server einrichten" else "Server-URL ändern")
             .setView(container)
             .setCancelable(!isFirstSetup)
             .setPositiveButton("Speichern", null)
@@ -422,6 +543,8 @@ class MainActivity : Activity() {
                 return@setOnClickListener
             }
             dialog.dismiss()
+            isShowingOfflinePage = false
+            lastFailedUrl = null
             ensureNotificationPermissionIfNeeded()
             ArchonPollWorker.schedulePeriodic(this)
             ArchonPollWorker.runNow(this)
@@ -447,7 +570,7 @@ class MainActivity : Activity() {
         layout.addView(serverInfo)
 
         val deviceInput = EditText(this).apply {
-            hint = "Geraetename (z. B. S24 Ultra)"
+            hint = "Gerätename (z. B. S24 Ultra)"
             setText(ArchonPrefs.getDeviceLabel(this@MainActivity))
             setSingleLine(true)
         }
@@ -461,7 +584,7 @@ class MainActivity : Activity() {
         layout.addView(forwardingSwitch)
 
         val safetyHint = TextView(this).apply {
-            text = "Banking-, TAN-, Passwort- & Authenticator-Apps sowie Archon selbst werden lokal & serverseitig ignoriert. Gelesene Meldungen loesen nie eigenstaendig Aktionen aus."
+            text = "Banking-, TAN-, Passwort- & Authenticator-Apps sowie Archon selbst werden lokal & serverseitig ignoriert. Gelesene Meldungen lösen nie eigenständig Aktionen aus."
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setPadding(0, 0, 0, dp(12))
         }
@@ -475,19 +598,19 @@ class MainActivity : Activity() {
         layout.addView(pollingSwitch)
 
         val listenerBtn = Button(this).apply {
-            text = "Android-Benachrichtigungszugriff oeffnen"
+            text = "Android-Benachrichtigungszugriff öffnen"
             setOnClickListener { openNotificationListenerSettings() }
         }
         layout.addView(listenerBtn)
 
         val serverBtn = Button(this).apply {
-            text = "Server-URL aendern"
+            text = "Server-URL ändern"
             setOnClickListener { showServerUrlDialog(isFirstSetup = false) }
         }
         layout.addView(serverBtn)
 
         val browserBtn = Button(this).apply {
-            text = "Im HTTPS-Browser oeffnen (z. B. fuer Passkey)"
+            text = "Im HTTPS-Browser öffnen (z. B. für Passkey)"
             setOnClickListener {
                 val base = ArchonPrefs.getServerUrl(this@MainActivity)
                 if (base != null) openExternalUrl("$base/app/mobil")
@@ -507,12 +630,12 @@ class MainActivity : Activity() {
                 if (forwardingSwitch.isChecked && !isNotificationListenerGranted()) {
                     Toast.makeText(
                         this,
-                        "Bitte noch im Android-Systemmenue den Benachrichtigungszugriff fuer Archon Mobil erlauben.",
+                        "Bitte noch im Android-Systemmenü den Benachrichtigungszugriff für Archon Mobil erlauben.",
                         Toast.LENGTH_LONG
                     ).show()
                 }
             }
-            .setNegativeButton("Schliessen", null)
+            .setNegativeButton("Schließen", null)
             .show()
     }
 
@@ -527,8 +650,29 @@ class MainActivity : Activity() {
         try {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         } catch (_: Throwable) {
-            Toast.makeText(this, "Systemmenue konnte nicht geoeffnet werden.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Systemmenü konnte nicht geöffnet werden.", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun openAppSettings() {
+        try {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null)
+            )
+            startActivity(intent)
+        } catch (_: Throwable) {
+            Toast.makeText(this, "App-Einstellungen konnten nicht geöffnet werden.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showMicSettingsDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("Mikrofon ist blockiert")
+            .setMessage("Du hast den Mikrofonzugriff dauerhaft abgelehnt. Öffne die App-Einstellungen, um das Mikrofon für Jarvis wieder zu erlauben.")
+            .setPositiveButton("App-Einstellungen öffnen") { _, _ -> openAppSettings() }
+            .setNegativeButton("Schließen", null)
+            .show()
     }
 
     private fun openExternalUrl(url: String) {
@@ -536,7 +680,7 @@ class MainActivity : Activity() {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             startActivity(intent)
         } catch (_: Throwable) {
-            Toast.makeText(this, "Kein Browser verfuegbar.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Kein Browser verfügbar.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -567,8 +711,14 @@ class MainActivity : Activity() {
             val req = pendingMicRequest
             pendingMicRequest = null
             if (req != null) {
-                if (granted) req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-                else req.deny()
+                if (granted) {
+                    req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    req.deny()
+                    if (!ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.RECORD_AUDIO)) {
+                        showMicSettingsDialog()
+                    }
+                }
             }
         } else if (requestCode == REQ_POST_NOTIFICATIONS) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {

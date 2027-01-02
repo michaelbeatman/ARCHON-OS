@@ -45,6 +45,8 @@ export interface SystemUpdateStatus {
   /** `success` | `partial` | `offline_or_error` */
   status?: string;
   source?: string;
+  deployment_mode?: "desktop_solo" | "docker_container" | "git_host";
+  desktop_release_url?: string;
   git_available?: boolean;
   host_updater_available?: boolean;
   push_hint?: string;

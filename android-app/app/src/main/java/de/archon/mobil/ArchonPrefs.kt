@@ -87,7 +87,7 @@ object ArchonPrefs {
         val saved = prefs(context).getString(KEY_DEVICE_LABEL, null)?.trim()
         if (!saved.isNullOrEmpty()) return saved.take(120)
         val fallback = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
-        return if (fallback.isNotEmpty()) fallback.take(120) else "Android-Geraet"
+        return if (fallback.isNotEmpty()) fallback.take(120) else "Android-Gerät"
     }
 
     fun setDeviceLabel(context: Context, label: String) {

@@ -156,6 +156,7 @@ class ArchonNotificationListener : NotificationListenerService() {
         try {
             conn = (URL("$serverUrl/api/mobil/system-notifications").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
+                instanceFollowRedirects = false
                 doOutput = true
                 connectTimeout = 5000
                 readTimeout = 5000

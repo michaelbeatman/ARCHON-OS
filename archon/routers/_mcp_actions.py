@@ -25,6 +25,7 @@ Result = Dict[str, Any]
 JOB_WAIT_SECONDS = float(os.environ.get("ARCHON_MCP_JOB_WAIT_SECONDS", "45"))
 _TEXT_LIMIT = 600
 _NODE_TEXT_LIMIT = 20_000
+_FILE_CHUNK = 16_000  # passt in die Buendel der Ausgabe-Firewall
 
 _loop: Optional[asyncio.AbstractEventLoop] = None
 
@@ -137,6 +138,32 @@ def _list_tasks(args: Args, _key: Args) -> Result:
     limit = max(1, min(int(args.get("limit") or 20), 100))
     return {"status": "success", "total": len(rows), "count": len(rows[:limit]),
             "tasks": [_pick(t, keys) for t in rows[:limit]]}
+
+
+def _list_task_files(args: Args, _key: Args) -> Result:
+    from backend.operations_api import get_kanban_project_files
+
+    try:
+        files = get_kanban_project_files(args["task_id"])["files"]
+    except HTTPException as exc:
+        if exc.status_code != 404:
+            raise
+        return {"status": "success", "total": 0, "files": [], "note": str(exc.detail)}
+    return {"status": "success", "total": len(files),
+            "files": [{"path": f["path"], "size": f["size"]} for f in files[:100]]}
+
+
+def _get_task_file(args: Args, _key: Args) -> Result:
+    from backend.operations_api import _build_projects_deps, _read_kanban_project_file_text
+
+    data = _read_kanban_project_file_text(args["task_id"], args["path"], _build_projects_deps())
+    start = int(args.get("offset") or 0)
+    end = start + _FILE_CHUNK
+    result = {"status": "success", "path": args["path"], "size": data["size"],
+              "content": data["content"][start:end]}
+    if end < len(data["content"]):
+        result["next_offset"] = end
+    return result
 
 
 def _profiles() -> List[Result]:
@@ -379,6 +406,32 @@ def _boardroom(args: Args, key_info: Args) -> Result:
     )
 
 
+def _run_program(args: Args, _key: Args) -> Result:
+    from backend.arcx_chat_runs import launch
+    from backend.arcx_harness import HarnessError
+
+    order = {**{k: args.get(k) for k in ("workspace_dir", "prompt", "model")}, "id": args["program"]}
+    if args.get("max_cost_eur") is not None:
+        order["max_cost_eur"] = args["max_cost_eur"]
+    try:
+        dag = launch(order, "default")
+    except HarnessError as exc:
+        return _error("PROGRAM_NOT_STARTED", str(exc))
+    params = dag["nodes"][0]["plugin_params"]
+    return {"status": "success", "run_id": dag["root_ticket_id"], "workspace_dir": params["workspace_dir"],
+            "max_cost_eur": params["max_cost_eur"], "message": "Wartet auf die Freigabe in Archon."}
+
+
+def _program_changes(args: Args, _key: Args) -> Result:
+    from backend import arcx_harness_apply
+
+    try:
+        found = arcx_harness_apply.preview(arcx_harness_apply.result_dir_of(args["run_id"], "auftrag"))
+    except arcx_harness_apply.ApplyError as exc:
+        return _error("NO_CHANGES", str(exc))
+    return {"status": "success", "changes": _short({k: v for k, v in found.items() if k != "token"}, _NODE_TEXT_LIMIT)}
+
+
 def _resume_run(args: Args, key_info: Args) -> Result:
     from backend.workflow_dag_runner import schedule_workflow_resume
 
@@ -426,12 +479,16 @@ configure_actions(
         "archon__list_topics": _list_topics,
         "archon__list_my_approvals": _my_approvals,
         "archon__get_job": _get_job,
+        "archon__list_task_outputs": _list_task_files,
+        "archon__get_task_output": _get_task_file,
         "archon__add_task_comment": _add_comment,
         "archon__start_task": _start_task,
         "archon__update_task_status": _update_task_status,
         "archon__cancel_task": _cancel_task,
         "archon__chat_with_agent": _chat,
         "archon__trigger_boardroom_debate": _boardroom,
+        "archon__run_program": _run_program,
+        "archon__get_program_changes": _program_changes,
         "archon__resume_workflow_run": _resume_run,
         "archon__refresh_topics": _refresh_topics,
         "archon__set_agent_status": _set_agent_status,

@@ -354,6 +354,33 @@ def is_workflow_node_plugin(node_type: str) -> bool:
     return get_workflow_node_plugin(node_type) is not None
 
 
+def custom_node_plugin_requires_hitl(node_type: str) -> bool:
+    """Selbst angelegte Bausteine brauchen immer eine Freigabe, egal wie sie heissen.
+
+    Archon kennt weder ihr Ziel noch ihre Wirkung. Kern-Bausteine, der Marktplatz-Katalog
+    und ARCX-Bausteine (eigene Regel im Manifest) bleiben unberuehrt.
+    """
+    spec = get_workflow_node_plugin(node_type)
+    if not spec or spec.get("aex") or not spec.get("third_party"):
+        return False
+    pid = str(spec.get("plugin_id") or "").lower()
+    return bool(spec.get("custom")) or all(x["plugin_id"] != pid for x in WORKFLOW_NODE_MARKETPLACE_CATALOG)
+
+
+def describe_custom_node_plugin_run(node: Dict[str, Any], upstream: Dict[str, Any]) -> str:
+    """Freigabetext fuer einen eigenen Baustein: Ziel und die echten Werte."""
+    spec = get_workflow_node_plugin(str(node.get("type") or "")) or {}
+    lines = [f"Eigenen Baustein „{spec.get('label') or node.get('type')}“ starten."]
+    target = spec.get("http_endpoint") or spec.get("mcp_tool")
+    if target:
+        lines.append(f"Ziel: {target}")
+    for key, value in merged_plugin_params(spec, node, upstream).items():
+        text = str(value if value is not None else "").strip()
+        if text:
+            lines.append(f"{key}: {text[:800]}{' … (gekürzt)' if len(text) > 800 else ''}")
+    return "\n".join(lines)
+
+
 # =====================================================================
 # KONFIGURATIONS-SCHEMA (Stations-Dialog, Drei-Spalten-Layout)
 # =====================================================================

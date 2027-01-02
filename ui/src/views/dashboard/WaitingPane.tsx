@@ -8,7 +8,7 @@ import { waited } from "./format";
 
 const MAX = 4;
 
-/** Alles, was eine Entscheidung braucht: Human Interaction, Richtlinien-Freigaben und Themenvorschläge. */
+/** Alles, was eine Entscheidung braucht: Freigaben, Richtlinien-Freigaben und Themenvorschläge. */
 export function WaitingPane({
   gates,
   busyId,

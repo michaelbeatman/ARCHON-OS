@@ -70,9 +70,9 @@ def test_welle_34_ingress_trace_wird_statushaft_beendet(monkeypatch):
 
     aufrufe: list[tuple[str, str]] = []
     monkeypatch.setattr(
-        tracer,
-        "end_trace",
-        lambda tid, status="OK", metadata_update=None: aufrufe.append((tid, status)),
+        tracer.ingress,
+        "end",
+        lambda tid, status: aufrufe.append((tid, status)),
     )
     monkeypatch.setattr(re_mod, "_current_trace_id", lambda: "d" * 32)
 
@@ -80,7 +80,7 @@ def test_welle_34_ingress_trace_wird_statushaft_beendet(monkeypatch):
     re_mod._finish_ingress_trace(503)
 
     assert aufrufe == [("d" * 32, "OK"), ("d" * 32, "ERROR")], (
-        "end_trace muss mit passendem Status aufgerufen werden (WELLE-34)"
+        "das Trace-Ende muss mit passendem Status aufgerufen werden (WELLE-34)"
     )
 
 
@@ -104,7 +104,7 @@ def test_welle_34_tracing_fehler_bricht_den_request_nicht(monkeypatch):
     def _boom(*_args, **_kwargs):
         raise RuntimeError("Trace-DB nicht erreichbar")
 
-    monkeypatch.setattr(tracer, "end_trace", _boom)
+    monkeypatch.setattr(tracer.ingress, "end", _boom)
     monkeypatch.setattr(re_mod, "_current_trace_id", lambda: "e" * 32)
 
     re_mod._finish_ingress_trace(200)  # darf nicht durchschlagen

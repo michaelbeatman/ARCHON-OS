@@ -19,9 +19,8 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from fastapi import HTTPException
-
 from archon_security_support import ADMIN, OPERATOR, import_main, make_request
+from fastapi import HTTPException
 
 
 @pytest.fixture()
@@ -97,7 +96,7 @@ def test_export_desktop_blocks_operator(monkeypatch, vault_and_session):
     request = make_request("/api/views/showroom/export-desktop", "POST", token="tok_op")
 
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(views_core.export_showroom_to_desktop(request, payload))
+        views_core.export_showroom_to_desktop(request, payload)
 
     assert exc.value.status_code == 403
 
@@ -112,7 +111,7 @@ def test_export_desktop_jails_to_vault(monkeypatch, vault_and_session, tmp_path)
     request = make_request("/api/views/showroom/export-desktop", "POST", token="tok_admin")
 
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(views_core.export_showroom_to_desktop(request, payload))
+        views_core.export_showroom_to_desktop(request, payload)
 
     assert exc.value.status_code in (403, 404)
 

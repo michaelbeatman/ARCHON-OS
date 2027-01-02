@@ -86,13 +86,14 @@ async def prepare_llm_dispatch(
             napkin_lines: List[str] = []
             try:
                 from local_memory_bridge import LocalMemoryBridge
-                _nb = LocalMemoryBridge()
-                _mistakes = await asyncio.to_thread(
-                    _nb.get_active_mistakes,
-                    str(agent_id),
-                    limit=3,
-                    tenant_id=str(tenant_id or ""),
-                )
+
+                def _load_mistakes() -> Any:
+                    # Auch das Oeffnen prueft das Schema in SQLite: nicht im Event-Loop.
+                    return LocalMemoryBridge().get_active_mistakes(
+                        str(agent_id), limit=3, tenant_id=str(tenant_id or "")
+                    )
+
+                _mistakes = await asyncio.to_thread(_load_mistakes)
                 napkin_lines = [
                     f"- {m.get('summary')}" for m in (_mistakes or []) if m.get("summary")
                 ]

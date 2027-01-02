@@ -174,6 +174,9 @@ export function ForYouGateView({
         </header>
 
         <Facts entries={facts.map((f) => [f.label, <span key={f.label} className="whitespace-pre-wrap">{f.value}</span>] as const)} />
+        {!gate.order_form && item.exact_text && !facts.some((f) => f.value === item.exact_text) ? (
+          <pre className="rounded-[10px] bg-[var(--ds-bg-subtle)] p-3 font-sans text-[13px] leading-relaxed whitespace-pre-wrap break-words">{item.exact_text}</pre>
+        ) : null}
         {gate.order_form ? <OrderFields key={item.content_hash} taskId={taskId} form={gate.order_form} onDirty={setOrderDirty} onSaved={setGate} /> : null}
         {needsHook ? <HookChoice hooks={gate.hooks} value={hook} onChange={setHook} /> : null}
 

@@ -72,6 +72,7 @@ from backend.node_plugin_params import (
     merged_plugin_params,
     node_plugin_requires_hitl,
 )
+from backend.runtime_hooks import resolve_hook
 
 logger = logging.getLogger("archon.workflow_dag")
 
@@ -355,6 +356,9 @@ async def _hold_or_reject_at_gate(
         return {"approved": False, "status": "rejected"}, "rejected"
     if node_plugin_requires_hitl(call.ntype, call.node):
         node = {**node, "prompt": describe_node_plugin_run(node, call.upstream)}
+    elif resolve_hook("backend.workflow_node_plugins", "custom_node_plugin_requires_hitl")(call.ntype):
+        describe = resolve_hook("backend.workflow_node_plugins", "describe_custom_node_plugin_run")
+        node = {**node, "prompt": describe(node, call.upstream)}
     deci_id = await asyncio.to_thread(
         _register_hitl_gate_decision, rid, run.wf_id, node, call.upstream, run.db_path,
         tenant_id=run.tenant_id,

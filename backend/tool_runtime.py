@@ -14,6 +14,7 @@ Vereint:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -794,7 +795,8 @@ async def execute_agent_tool(
             if tool_name == "visual_web_browse":
                 from backend.visual_web_agent import visual_web_agent
 
-                res = visual_web_agent.browse_and_capture(
+                res = await asyncio.to_thread(
+                    visual_web_agent.browse_and_capture,
                     task_id=str(call_args.get("task_id") or flightlog_run_id or session_id),
                     target_url=str(call_args.get("target_url") or call_args.get("url") or ""),
                     actions=call_args.get("actions"),
@@ -810,7 +812,8 @@ async def execute_agent_tool(
             else:
                 from backend.vision_pipeline import analyze_image_file
 
-                res = analyze_image_file(
+                res = await asyncio.to_thread(
+                    analyze_image_file,
                     image_path=str(call_args.get("image_path") or call_args.get("path") or ""),
                     focus_prompt=str(call_args.get("focus_prompt") or call_args.get("prompt") or ""),
                 )

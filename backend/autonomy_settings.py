@@ -391,6 +391,11 @@ DEFAULT_AUTONOMY_SETTINGS: Dict[str, Dict[str, Any]] = {
 }
 
 def load_all_settings() -> Dict[str, Any]:
+    """Gesamte settings.json inklusive geprueftem Audit-Status."""
+    return _load_settings(with_audit_probe=True)
+
+
+def _load_settings(*, with_audit_probe: bool) -> Dict[str, Any]:
     """Lädt die gesamte settings.json und ergänzt fehlende Standardblöcke verlustfrei.
     KRITISCH: frueher wurden Parse-Fehler hier verschluckt und Defaults
     zurueckgegeben. atomic_update_settings schrieb diese Defaults dann ueber
@@ -426,10 +431,12 @@ def load_all_settings() -> Dict[str, Any]:
         # D01-M8: kein blindes `True` mehr — der Wert kommt aus der
         # verifizierten Krypto-Kette (verify_integrity()) und nicht aus
         # settings.json. Ein Abschalter wird nicht wieder eingefuehrt.
-        ze_sec["sha256_dispatch_audit_enforced"] = is_sha256_dispatch_audit_enforced()
+        if with_audit_probe:
+            ze_sec["sha256_dispatch_audit_enforced"] = is_sha256_dispatch_audit_enforced()
         data["zero_egress_governance"] = ze_sec
     except Exception:
-        data["zero_egress_governance"]["sha256_dispatch_audit_enforced"] = is_sha256_dispatch_audit_enforced()
+        if with_audit_probe:
+            data["zero_egress_governance"]["sha256_dispatch_audit_enforced"] = is_sha256_dispatch_audit_enforced()
     return data
 load_autonomy_settings = load_all_settings
 
@@ -447,7 +454,9 @@ def is_sha256_dispatch_audit_enforced() -> bool:
 
 def get_module_config(section: str) -> Dict[str, Any]:
     """Gibt den Konfigurationsblock für ein spezifisches Modul zurück."""
-    all_cfg = load_all_settings()
+    # Der Audit-Status legt zur Pruefung jedes Mal eine eigene Probe-Datenbank an
+    # (rund 10 ms). Nur der Bereich, der ihn enthaelt, braucht ihn.
+    all_cfg = _load_settings(with_audit_probe=section == "zero_egress_governance")
     return all_cfg.get(section, dict(DEFAULT_AUTONOMY_SETTINGS.get(section, {})))
 
 def save_autonomy_settings(updates: Dict[str, Any]) -> Dict[str, Any]:

@@ -92,7 +92,7 @@ export default function OperationsKanbanView() {
     };
   }, [reloadBoard]);
 
-  // „Human Interaction“ öffnet Karten ohne eigenes Werkzeug im bekannten Karten-Fenster.
+  // „Freigaben“ öffnet Karten ohne eigenes Werkzeug im bekannten Karten-Fenster.
   const openDetail = controller.openDetail;
   useEffect(() => {
     const onOpenCard = (event: Event) => {

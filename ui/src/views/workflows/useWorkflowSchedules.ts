@@ -57,7 +57,7 @@ const VERDICTS: Record<string, [DispatchVerdict["tone"], string]> = {
   no_match: ["info", "Angekommen, aber kein eingeschalteter Zeitplan passt dazu."],
   matched_skipped: ["warning", "Ein Zeitplan passt, hat aber nichts gestartet: Seine Bedingung ist nicht erfüllt."],
   blocked_policy: ["warning", "Eine Regel sperrt das. Unter „Wer darf was auslösen?“ kannst du es erlauben."],
-  awaiting_hitl: ["warning", "Wartet auf deine Freigabe unter „Human Interaction“."],
+  awaiting_hitl: ["warning", "Wartet auf deine Freigabe unter „Freigaben“."],
   hitl_decision_failed: ["danger", "Die nötige Freigabe konnte nicht angelegt werden, deshalb startet nichts."],
   trigger_failed: ["danger", "Der Ablauf konnte nicht gestartet werden."],
   skipped_loop: ["info", "Ein Ereignis mit derselben Kennung wurde schon verarbeitet."],

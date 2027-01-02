@@ -7,7 +7,7 @@
  * Muster wie Boardroom-Desk). Das alte `opsTabs.ts` (6 Tabs, Platzhalter)
  * wird hier nicht mehr verwendet.
  *
- * Erster Tab ist „Human Interaction“ (foryou): alles, was gerade auf den Menschen wartet.
+ * Erster Tab ist „Freigaben“ (foryou): alles, was gerade auf den Menschen wartet.
  * Tab-Slugs wie die Capture-Panes: projects, chat, kanban, org,
  * workflows, automation, calendar. Deep-Link per `?tab=` in der
  * URL (Redirects: /master-chat→chat, /workflow-engine→workflows,
@@ -150,7 +150,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
 
   const tabs = useMemo<ReadonlyArray<TabItem<OpsShellTab>>>(() => {
     const base: Array<TabItem<OpsShellTab>> = [
-      { id: "foryou", label: t("ui.ops.tab_human", "Human Interaction"), icon: <UserRound aria-hidden /> },
+      { id: "foryou", label: t("ui.ops.tab_human", "Freigaben"), icon: <UserRound aria-hidden /> },
       { id: "projects", label: t("ui.ops.tab_operations", "Projekte"), icon: <LineIcon src="/static/img/cadre_icons/overview.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "chat", label: t("ui.ops.tab_chat", "Master Chat"), icon: <LineIcon src="/static/img/cadre_icons/chat.png" alt="" className="h-10 w-10 object-contain" /> },
       { id: "kanban", label: t("ui.ops.tab_kanban", "KANBAN"), icon: <LineIcon src="/static/img/cadre_icons/kanban.png?v=2026111113" alt="" className="h-10 w-10 object-contain" /> },
@@ -181,7 +181,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
       };
     }
     const map: Record<string, { title: string; subtitle: string }> = {
-      foryou: { title: t("ui.ops.tab_human", "Human Interaction"), subtitle: "Alles, was auf dich wartet" },
+      foryou: { title: t("ui.ops.tab_human", "Freigaben"), subtitle: "Alles, was auf dich wartet" },
       projects: { title: t("ui.ops.tab_operations", "Projekte"), subtitle: projectSummary },
       chat: { title: t("ui.ops.tab_chat", "Master Chat"), subtitle: "Direktkommunikation mit Orchestrator & Spezialisten" },
       kanban: { title: t("ui.ops.tab_kanban", "Kanban"), subtitle: "Aufgaben-Board, Delegation & Qualitäts-Gates" },
@@ -228,7 +228,7 @@ function OperationsShell({ tab, setTab }: { tab: OpsShellTab; setTab: (tab: OpsS
     >
 
       <div className="relative mt-3 min-h-0 flex-1">
-        <section className={paneClass("foryou")} aria-label={t("ui.ops.tab_human", "Human Interaction")}>
+        <section className={paneClass("foryou")} aria-label={t("ui.ops.tab_human", "Freigaben")}>
           <ForYouView active={tab === "foryou"} />
         </section>
 

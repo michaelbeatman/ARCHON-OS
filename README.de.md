@@ -1,5 +1,5 @@
 
-Current release: v0.7.4.6 (pre-1.0).
+Current release: v0.7.5.1 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.4.6 (pre-1.0).
 **Self-Hosted Multi-Agenten-Orchestrierungs-Suite — Governance-First, Fail-Closed Zero-Egress & Lokales Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.4.6](https://img.shields.io/badge/Release-v0.7.4.6-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.5.1](https://img.shields.io/badge/Release-v0.7.5.1-6366f1.svg)](CHANGELOG.md)
 [![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
 [![Agenten: 73 Profile](https://img.shields.io/badge/Profile-73%20in%208%20Dom%C3%A4nen%20(DE%2FEN)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2082%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
@@ -43,11 +43,12 @@ Archon OS ist eine **selbst gehostete, Governance-first Multi-Agenten-Orchestrie
 
 ---
 
-### Aktueller Release-Stand (`v0.7.4.6`, 02.01.2027)
+### Aktueller Release-Stand (`v0.7.5.1`, 02.01.2027)
 
-Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.4.6` und den jüngsten Releases:
+Maßgeblich ist der [CHANGELOG.md](CHANGELOG.md). Die wichtigsten Neuerungen in `v0.7.5.1` und den jüngsten Releases:
 
-- **Stabilitäts- & Betriebs-Release (neu in `v0.7.4.6`):** Passwortmanager-Autofill nur noch auf der Anmeldung (Suchfeld in den Einstellungen bleibt leer); Plugin-Bereichsfilter kennt `data`, `development`, `operations` und `governance`; Kanban sortiert Zeilennummern statt Volltext und schreibt den Eskalationsvermerk nur einmal; Prüfprotokoll prüft nach Schlüsselrotation auch kurze Ketten; Server-Stack ohne `uvicorn --reload`, laufender Container hat Vorrang beim Update, Zugriffsprotokoll-Fix sowie neuer Windows-Installer und automatischer Android-APK-Release-Upload.
+- **MCP-Aufträge, Ausschalter & Workflow-Freigaben (neu in `v0.7.5.1`):** MCP-Schnittstelle abschaltbar, API-Keys mit Ablaufdatum, MCP-Aufträge mit Status, Ergebnis und Dateien; eigene Workflow-Bausteine nur mit Freigabe, Zeitpläne beachten wartende Freigaben, Zwischenstände setzen Läufe fort.
+- **Stabilitäts- & Betriebs-Release (`v0.7.4.6`):** Passwortmanager-Autofill nur noch auf der Anmeldung (Suchfeld in den Einstellungen bleibt leer); Plugin-Bereichsfilter kennt `data`, `development`, `operations` und `governance`; Kanban sortiert Zeilennummern statt Volltext und schreibt den Eskalationsvermerk nur einmal; Prüfprotokoll prüft nach Schlüsselrotation auch kurze Ketten; Server-Stack ohne `uvicorn --reload`, laufender Container hat Vorrang beim Update, Zugriffsprotokoll-Fix sowie neuer Windows-Installer und automatischer Android-APK-Release-Upload.
 - **Aufgeräumte Oberfläche, schlanke ARCX-Werkzeuge & Programme aus dem Chat (neu in `v0.7.4.5`):** ruhigere Seiten in allen Bereichen und eine eigene Einstellungsseite; 27 schlanke Werkzeug-Bausteine (ab Werk aus) mit Update-Funktion; Claude Code, OpenCode und Codex aus dem Chat beauftragen, mit Freigabe samt Auftrag, Ordner und Grenzen, Arbeitskopie und Übernehmen-Knopf; Baustein Antigravity über den Host-Updater (ab Werk aus); der Master Chat zeigt den echten Absender; das Linux-Update baut Oberfläche und Image neu.
 - **Härtungswelle & Task-Detail-Parität (neu in `v0.7.4.4`):** Alle 31 verbliebenen `PassthroughBody`-Router-Handler auf typisierte Pydantic-Schemas umgestellt (Zielwert 0 erreicht), 0 MyPy-Fehler über alle 760 geprüften Python-Module, 158+ neue Tests (inkl. 92 Tests für die 4 bisher ungetesteten Router) sowie vollständige Legacy-Parität im Kanban Task-Detail-Drawer (4-Augen-Qualitäts-Gate mit Passkey-Override, Obsidian-Projektbrücke, Entscheidungs-Reader, Archiv-Vollkopie, Governance-Felder und Parent-Task-Navigation).
 

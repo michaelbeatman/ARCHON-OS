@@ -250,8 +250,25 @@ def _secondary_chain_hashes(chain: str, db_path: Optional[str] = None) -> List[s
 
 
 def get_secondary_chain_head(chain: str, db_path: Optional[str] = None) -> Dict[str, Any]:
-    hashes = _secondary_chain_hashes(chain, db_path=db_path)
-    return {"chain": chain, "head": hashes[-1] if hashes else "", "count": len(hashes)}
+    """Kopf und Laenge direkt abfragen; die ganze Kette liest nur die Verifikation."""
+    spec = SECONDARY_CHAIN_HEADS.get(chain)
+    if not spec:
+        return {"chain": chain, "head": "", "count": 0}
+    table, hash_col, order_col = spec
+    conn = sqlite3.connect(_secondary_db_path(chain, db_path), timeout=10.0)
+    try:
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+        ).fetchone():
+            return {"chain": chain, "head": "", "count": 0}
+        # Eine Anweisung, damit Kopf und Anzahl aus demselben Stand kommen.
+        row = conn.execute(
+            f"SELECT (SELECT COUNT(*) FROM {table}), "
+            f"(SELECT {hash_col} FROM {table} ORDER BY {order_col} DESC LIMIT 1)"
+        ).fetchone()
+        return {"chain": chain, "head": str(row[1] or ""), "count": int(row[0] or 0)}
+    finally:
+        conn.close()
 
 
 def anchor_secondary_chains(db_path: Optional[str] = None) -> Dict[str, Any]:

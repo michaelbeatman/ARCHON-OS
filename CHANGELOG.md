@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.7.4.6] — 2027-01-02
+
+- **Passwortmanager-Felder bereinigt:** Browser-Passwortmanager schlagen Zugangsdaten nur noch auf der Anmeldeseite vor; das Suchfeld in den Einstellungen bleibt leer.
+- **Plugin-Bereichsfilter vervollständigt:** Der Bereichsfilter im Plugin-Katalog kennt nun auch `data`, `development`, `operations` und `governance`.
+- **Docker-Server-Stack & Update gehärtet:** Server-Compose startet ohne `uvicorn --reload`, der Updater bevorzugt den laufenden Container vor gestoppten Instanzen, und der `KeyError levelprefix` im Zugriffsprotokoll ist behoben.
+- **Kanban & Audit-Kette stabilisiert:** Kanban sortiert nur noch Zeilennummern statt kompletter Aufgabentexte, blockierte Aufgaben erhalten den Eskalationsvermerk nur einmal, und das Prüfprotokoll prüft nach Schlüsselrotation auch kurze Ketten korrekt.
+- **Release-Automation:** Der Android-APK-Workflow hängt die signierte `archon-mobil.apk` und `.sha256` zuverlässig an jedes neue GitHub-Release an; neuer Windows-Desktop-Installer (`Archon-OS-v0.7.4.6-x64-setup.exe`).
+
 ## [v0.7.4.5] — 2027-01-01
 
 - **Updates für die schlanken Bausteine:** Jeder zeigt seine Version, beim Öffnen fragt Archon die neueste ab. Aktualisiert wird am Baustein oder über „Updates“ für alle, immer nur auf Klick. Eine neue Version startet erst zur Probe, geht etwas schief, bleibt die alte. Der Weg zurück steht beim Baustein.

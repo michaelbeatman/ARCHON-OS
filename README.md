@@ -1,5 +1,5 @@
 
-Current release: v0.7.4.5 (pre-1.0).
+Current release: v0.7.4.6 (pre-1.0).
 
 <div align="center">
 
@@ -10,7 +10,7 @@ Current release: v0.7.4.5 (pre-1.0).
 **Self-Hosted Multi-Agent Orchestration Suite — Governance-First, Fail-Closed Zero-Egress & Local Second Brain**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v0.7.4.5](https://img.shields.io/badge/Release-v0.7.4.5-6366f1.svg)](CHANGELOG.md)
+[![Release: v0.7.4.6](https://img.shields.io/badge/Release-v0.7.4.6-6366f1.svg)](CHANGELOG.md)
 [![ARCHON-NEXUS: ARCX v1.1](https://img.shields.io/badge/ARCHON--NEXUS-ARCX%20v1.1%20Registry-ef233c.svg)](https://github.com/michaelbeatman/archon-nexus)
 [![Agents: 73 Profiles](https://img.shields.io/badge/Profiles-73%20in%208%20Domains%20(EN%2FDE)-emerald.svg)](agent_profiles.json)
 [![Prompts & Frameworks](https://img.shields.io/badge/Prompts-832%20%7C%2082%20Frameworks-0ea5e9.svg)](prompt_studio_catalog.json)
@@ -45,10 +45,11 @@ Archon OS is a **self-hosted, governance-first multi-agent orchestration suite**
 
 **Pre-1.0, and we say that up front:** interfaces and config keys may still evolve before `v1.0`, the ERP/CRM suite is Alpha, and multi-user role enforcement is continuously hardened. Issues and PRs are welcome.
 
-### Current Release State (`v0.7.4.5`, 2027-01-01)
+### Current Release State (`v0.7.4.6`, 2027-01-02)
 
-The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.4.5` and recent releases:
+The authoritative release state is [CHANGELOG.md](CHANGELOG.md). Key additions in `v0.7.4.6` and recent releases:
 
+- **Stability & Operations Maintenance Release (new in `v0.7.4.6`):** password manager autofill restricted to login (settings search stays clean); plugin category filter covers `data`, `development`, `operations`, and `governance`; Kanban row-id sorting and single escalation marker; audit-chain verification for short logs after HMAC key rotation; server Docker stack without `uvicorn --reload`, running-container priority in updater, access-log `levelprefix` fix, and automated signed Android APK + updated Windows desktop `.exe` release packaging.
 - **Tidier Interface, Slim ARCX Tools & Coding Agents from Chat (new in `v0.7.4.5`):** calmer pages in every area and a dedicated settings page; 27 slim tool extensions (off by default) with an update function; start Claude Code, OpenCode, or Codex from chat, with an approval that shows the full task, folder, and limits, a working copy, and a button to apply the changes; an Antigravity extension via the host updater (off by default); the Master Chat shows who really answered; the Linux update rebuilds UI and image.
 - **Hardening Wave & Task Detail Parity (new in `v0.7.4.4`):** all 31 remaining `PassthroughBody` router handlers migrated to typed Pydantic schemas (target 0 reached), 0 MyPy errors across all 760 checked Python modules, 158+ new tests (including 92 tests for the 4 previously untested routers), and full legacy parity in the Kanban Task Detail Drawer (4-eyes quality gate with passkey override, Obsidian project bridge, decision reader, archive clone, governance fields, and parent-task navigation).
 

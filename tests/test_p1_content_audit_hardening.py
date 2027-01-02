@@ -238,7 +238,10 @@ def test_p1_legacy_company_fallback_is_fail_closed():
         + (REPO_ROOT / "backend/audit_verify.py").read_text(encoding="utf-8")
     )
     assert 'ARCHON_AUDIT_LEGACY_MAX_BLOCK", "0"' in src
-    assert "if int(r[\"id\"]) <= legacy_max:" in src
+    assert (
+        'if int(r["id"]) <= legacy_max:' in src
+        or 'if int(r["id"]) <= self.legacy_max:' in src
+    )
 
 
 # ---------------------------------------------------------------- Boardroom-Trigger

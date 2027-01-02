@@ -185,23 +185,45 @@ def api_approve_policy_change_proposal(request: Request, proposal_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# Alles, was in den Inhalts-Pruefwert einer Zeile aus ``approval_requests`` eingeht.
+_ENGINE_ROW_KEYS = frozenset(
+    {"id", "domain", "title", "amount", "currency", "reference_id", "requester_id", "payload_json"}
+)
+
+
 def _enrich_approval_items(items: list) -> list:
-    from archon.routers._approval_passkey import _needs_passkey
-    from backend.approval_content_hash import resolve_request_content_hash
+    from archon.routers._approval_passkey import _is_passkey_domain
+    from backend.agent_authenticator import approval_category, approval_needs_passkey
+    from backend.approval_content_hash import (
+        content_hash_for_approval_request,
+        resolve_request_content_hash,
+    )
     from backend.for_you import with_zone
 
     out = []
+    # Die Schutzstufe gilt fuer die ganze Liste: einmal lesen statt je Eintrag.
+    # Beim Freigeben selbst wird sie frisch geprueft.
+    needs_by_category: dict[str, bool] = {}
     for item in items:
         if not isinstance(item, dict):
             continue
         rec = dict(item)
         rid = str(rec.get("id") or "")
+        # Vereinte Eintraege (gate-, dec:, kanban:) ordnet der Server beim Freigeben nur nach ID ein.
+        unified = rid.startswith(("gate-", "dec:", "kanban:"))
         if not rec.get("content_hash") and rid:
-            rec["content_hash"] = resolve_request_content_hash(rid)
+            # Zeilen der Engine sind schon vollstaendig geladen, alles andere wird nachgeschlagen.
+            own_row = not unified and _ENGINE_ROW_KEYS <= rec.keys()
+            rec["content_hash"] = content_hash_for_approval_request(rec) if own_row else resolve_request_content_hash(rid)
         if "requires_passkey" not in rec:
-            # Vereinte Eintraege (gate-, dec:, kanban:) ordnet der Server beim Freigeben nur nach ID ein.
-            unified = rid.startswith(("gate-", "dec:", "kanban:"))
-            rec["requires_passkey"] = _is_rights_gate(rid) or _needs_passkey({"id": rid} if unified else rec)
+            source = {"id": rid} if unified else rec
+            needed = _is_passkey_domain(source) or _is_rights_gate(rid)
+            if not needed:
+                category = approval_category(source)
+                if category not in needs_by_category:
+                    needs_by_category[category] = approval_needs_passkey(category)
+                needed = needs_by_category[category]
+            rec["requires_passkey"] = needed
         rec["created_at"] = with_zone(rec.get("created_at"))
         out.append(rec)
     return out

@@ -470,6 +470,32 @@ def collect_evidence_refs(
     return refs
 
 
+def _once_per_tenant(provider: Callable[..., Any] | None) -> Callable[..., Any] | None:
+    """Den M68-Beleg je Mandant nur einmal pro Sammellauf bauen.
+
+    Er haengt allein am Mandanten, kostet aber einen vollen Compliance-Export.
+    Bei vielen offenen Punkten stand die Seite "Jetzt" dadurch sekundenlang.
+    Ein fremder Provider kann vom einzelnen Punkt abhaengen und bleibt unberuehrt.
+    """
+    try:
+        import backend.compliance_inventory as inventory
+    except Exception as exc:
+        logger.debug("[NeedsMe] M68-Belegmodul nicht verfuegbar: %s", exc)
+        return provider
+    original = getattr(inventory, M68_CANDIDATES[0], None)
+    if not callable(original) or (provider is not None and provider is not original):
+        return provider
+    known: dict[str, Any] = {}
+
+    def collect(subject: Mapping[str, Any]) -> Any:
+        tenant = str(subject.get("tenant_id") or "default")
+        if tenant not in known:
+            known[tenant] = original(subject)
+        return known[tenant]
+
+    return collect
+
+
 M69_CANDIDATES: tuple[str, ...] = ("evaluate_policy_gate",)
 
 
@@ -990,6 +1016,7 @@ def collect_needs_me(
     clean_actor = _text(actor, 120)
     clean_tenant = _text(tenant, 64) or "default"
     resolve = escalation_resolver or default_escalation_resolver
+    evidence_provider = _once_per_tenant(evidence_provider)
     # Nur der globale Default wird von der Policy-SSOT ersetzt; ein expliziter
     # Override des Aufrufers bleibt massgeblich.
     domain_timeouts = (

@@ -29,6 +29,7 @@ from urllib.parse import parse_qs
 
 COOKIE = "archon_desktop"
 START_PATH = "/__desktop/start"
+STATUS_PREFIX = "ARCHON_STATUS "
 MANIFEST = ".programmstand.json"
 BUILD_ID = ".bau"
 # Aussehen einer Docker-Installation: Regeln, Texte, Farben, Logo. Keine Inhalte, keine Zugänge.
@@ -116,11 +117,16 @@ def sync_program(program: Path, work: Path, version: str) -> list[str]:
     return kept
 
 
+def _emit_status(text: str) -> None:
+    """Meldet den aktuellen Startschritt an das Tauri-Startfenster."""
+    print(STATUS_PREFIX + json.dumps({"text": text}, ensure_ascii=False), flush=True)
+
+
 def _from_container(path: str, target: Path, env: dict[str, str]) -> bool:
-    # Eine nicht laufende Docker-Installation darf den Start nicht aufhalten.
-    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    # Eine nicht laufende Docker-Installation darf den Start nicht aufhalten (kurzer 3-s-Timeout).
+    flags = int(getattr(subprocess, "CREATE_NO_WINDOW", 0)) if sys.platform == "win32" else 0
     try:
-        return subprocess.run(["docker", "cp", f"{LOOK_CONTAINER}:{path}", str(target)], env=env, timeout=8,
+        return subprocess.run(["docker", "cp", f"{LOOK_CONTAINER}:{path}", str(target)], env=env, timeout=3,
                               stdin=subprocess.DEVNULL, capture_output=True, creationflags=flags).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -154,7 +160,7 @@ def import_look(data: Path, work: Path, env: dict[str, str]) -> list[str]:
         return True
 
     with tempfile.TemporaryDirectory() as folder:
-        # Ohne laufendes Docker schlägt schon die erste Abfrage fehl, dann nicht weiterfragen.
+        # Ohne laufendes Docker schlägt schon die erste Abfrage fehl (kurzer 3-s-Timeout).
         if _from_container("/app/config/version.json", Path(folder) / "probe", env):
             for name in LOOK_FILES:
                 take(f"/app/data/{name}", work / name, name)
@@ -266,7 +272,7 @@ def isolate_network() -> None:
             refuse(address)
             return connect(self, conn, address)
 
-        IocpProactor.connect = guarded
+        setattr(IocpProactor, "connect", guarded)
 
 
 def _norm_container_path(raw_text: str) -> str:
@@ -278,12 +284,21 @@ def _norm_container_path(raw_text: str) -> str:
     return text
 
 
+_DEFAULT_CONTAINER_ROOTS = CONTAINER_ROOTS
+_DEFAULT_CONTAINER_NEEDLES = ("/app", "/opt", "/projects")
+
+
 def is_container_path(path: object) -> bool:
-    try:
-        raw = os.fspath(path)  # type: ignore[arg-type]
-    except TypeError:
+    if not isinstance(path, (str, bytes, os.PathLike)):
         return False
-    text = _norm_container_path(os.fsdecode(raw))
+    raw = os.fspath(path)
+    raw_text = os.fsdecode(raw)
+    if CONTAINER_ROOTS == _DEFAULT_CONTAINER_ROOTS:
+        # Schnellpfad: vermeidet teures os.path.abspath() auf jedem Python-Dateizugriff.
+        low = raw_text.replace("\\", "/").lower()
+        if not any(needle in low for needle in _DEFAULT_CONTAINER_NEEDLES):
+            return False
+    text = _norm_container_path(raw_text)
     roots = tuple(_norm_container_path(r) for r in CONTAINER_ROOTS)
     return any(text == root or text.startswith(root + "/") for root in roots)
 
@@ -331,7 +346,9 @@ class DesktopGate:
 
     def __init__(self, app, token: str, port: int):
         self.app, self.token = app, token
-        self.hosts = {f"127.0.0.1:{port}".encode()}
+        # localhost ermöglicht WebAuthn/Passkeys (Secure Context); 127.0.0.1 bleibt kompatibel.
+        self.hosts = {f"localhost:{port}".encode(), f"127.0.0.1:{port}".encode()}
+        self._start_token_consumed = False
 
     def _cookie_ok(self, headers: dict[bytes, bytes]) -> bool:
         try:
@@ -347,7 +364,8 @@ class DesktopGate:
         host_ok = headers.get(b"host") in self.hosts
         if scope["type"] == "http" and host_ok and scope["path"] == START_PATH:
             given = parse_qs(scope["query_string"].decode("latin-1")).get("token", [""])[0]
-            if secrets.compare_digest(given.encode(), self.token.encode()):
+            if not self._start_token_consumed and secrets.compare_digest(given.encode(), self.token.encode()):
+                self._start_token_consumed = True
                 cookie = f"{COOKIE}={self.token}; Path=/; HttpOnly; SameSite=Strict"
                 # Keine Weiterleitung per Status: Sie gälte noch als Aufruf von der
                 # Startseite der App, und das Strict-Cookie bliebe aus.
@@ -404,17 +422,21 @@ def main(argv: list[str] | None = None) -> int:
         folder.mkdir(parents=True, exist_ok=True)
 
     own_env = dict(os.environ)
+    _emit_status("Datenordner wird eingerichtet …" if is_fresh_install else "Datenordner wird geprüft …")
     env = solo_environment(own_env, data, load_keys(data))
     os.environ.clear()
     os.environ.update(env)
+    _emit_status("Programmdateien werden vorbereitet …")
     kept = sync_program(program, work, args.version)
     if is_fresh_install:
         _ensure_fresh_solo_onboarding(work)
     if kept:
         print(f"Eigene Dateien behalten: {len(kept)}", file=sys.stderr)
-    look = import_look(data, work, own_env)
-    if look:
-        print(f"Aussehen übernommen: {', '.join(look)}", file=sys.stderr)
+    if is_fresh_install:
+        _emit_status("Design-Einstellungen werden geprüft …")
+        look = import_look(data, work, own_env)
+        if look:
+            print(f"Aussehen übernommen: {', '.join(look)}", file=sys.stderr)
     _load_user_env(work / ".env")
     isolate_network()
     isolate_files()
@@ -426,6 +448,11 @@ def main(argv: list[str] | None = None) -> int:
     token = secrets.token_urlsafe(32)
     os.environ["ARCHON_INTERNAL_PORT"] = str(port)
     os.environ["ARCHON_DESKTOP_GATE_TOKEN"] = token
+    # WebAuthn/Passkeys erlauben localhost (Secure Context), aber keine 127.0.0.1-IP.
+    os.environ["ARCHON_PASSKEY_RP_ID"] = "localhost"
+    os.environ["ARCHON_PASSKEY_ORIGIN"] = f"http://localhost:{port}"
+    os.environ["ARCHON_PASSKEY_ORIGINS"] = f"http://localhost:{port}"
+    _emit_status("Archon-Dienst startet …")
 
     import uvicorn
 
@@ -445,7 +472,11 @@ def main(argv: list[str] | None = None) -> int:
             if server.should_exit:
                 return
             threading.Event().wait(0.1)
-        print("ARCHON_BEREIT " + json.dumps({"url": f"http://127.0.0.1:{port}{START_PATH}?token={token}"}), flush=True)
+        print(
+            "ARCHON_BEREIT "
+            + json.dumps({"url": f"http://localhost:{port}{START_PATH}?token={token}", "port": port}),
+            flush=True,
+        )
 
     threading.Thread(target=stop_with_window, daemon=True).start()
     threading.Thread(target=announce, daemon=True).start()

@@ -4,13 +4,26 @@
 <title>Archon OS</title>
 <style>
   :root { color-scheme: light dark }
-  body { font: 16px/1.5 system-ui, sans-serif; display: grid; place-content: center; justify-items: center; gap: 0.75rem; min-height: 95vh; text-align: center; padding: 0 2rem }
+  body { font: 16px/1.5 system-ui, sans-serif; display: grid; place-content: center; justify-items: center; gap: 0.75rem; min-height: 95vh; text-align: center; padding: 0 2rem; margin: 0 }
   .logo { width: 84px; height: 84px; border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.25) }
   h1 { font-weight: 600; margin: 0 }
   p { max-width: 34rem; margin: 0; overflow-wrap: anywhere; opacity: 0.85 }
+  .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor; animation: archon-spin 0.9s linear infinite }
+  @keyframes archon-spin { to { transform: rotate(360deg) } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: currentColor } }
+  .aktionen { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.5rem }
+  .aktionen[hidden], .spinner[hidden] { display: none }
+  .btn { font: inherit; font-size: 14px; font-weight: 500; padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 28%, transparent); background: transparent; color: inherit; cursor: pointer; text-decoration: none }
+  .btn-primaer { background: #18181b; color: #ffffff; border-color: #18181b }
+  @media (prefers-color-scheme: dark) { .btn-primaer { background: #f4f4f5; color: #09090b; border-color: #f4f4f5 } }
 </style>
 <img class="logo" src="logo.png" alt="Archon OS Logo">
+<div id="spinner" class="spinner" role="status" aria-label="Archon startet"></div>
 <h1 id="titel">Archon startet …</h1>
-<p id="text">Beim ersten Mal wird dein Datenordner eingerichtet. Das kann eine Minute dauern.</p>
+<p id="text">Dienst wird vorbereitet. Beim ersten Start kann das bis zu eine Minute dauern.</p>
+<div id="aktionen" class="aktionen" hidden>
+  <button id="btn-retry" class="btn btn-primaer" type="button">Erneut versuchen</button>
+  <button id="btn-log" class="btn" type="button">Protokollordner öffnen</button>
+</div>
 <script src="start.js"></script>
 </html>

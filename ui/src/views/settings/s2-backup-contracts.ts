@@ -25,6 +25,9 @@
 export interface LocalUpdateStatus {
   status?: string;
   local_only?: boolean;
+  deployment_mode?: "desktop_solo" | "docker_container" | "git_host";
+  desktop_release_url?: string;
+  git_available?: boolean;
   version?: string;
   version_codename?: string;
   next_version?: string;

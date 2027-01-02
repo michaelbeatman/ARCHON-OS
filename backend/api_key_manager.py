@@ -18,6 +18,7 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.credential_masking import mask_secret
+from backend.mcp_rights import clean_rights
 
 logger = logging.getLogger(__name__)
 
@@ -184,6 +185,16 @@ def _is_expired(expires_at: Optional[str]) -> bool:
         return True
 
 
+def _stored_rights(value: Any) -> Optional[Dict[str, str]]:
+    """Gespeicherte Rechte lesen; Unlesbares heisst "nichts erlaubt", nicht "wie bisher"."""
+    if value is None:
+        return None
+    try:
+        return clean_rights(json.loads(value))
+    except ValueError:
+        return {}
+
+
 class ApiKeyManager:
     def __init__(self, db_path: str = DB_FILE):
         self.db_path = db_path
@@ -233,11 +244,14 @@ class ApiKeyManager:
                     is_active INTEGER DEFAULT 1,
                     revoked_at TEXT,
                     revoked_by TEXT,
-                    expires_at TEXT
+                    expires_at TEXT,
+                    rights TEXT
                 );
             """)
             # F1c/F04-07: bestehende DBs ohne Mandantenspalte migrieren.
             cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(api_keys)").fetchall()}
+            if "rights" not in cols:
+                conn.execute("ALTER TABLE api_keys ADD COLUMN rights TEXT")
             if "expires_at" not in cols:
                 conn.execute("ALTER TABLE api_keys ADD COLUMN expires_at TEXT")
             if "tenant_id" not in cols:
@@ -430,6 +444,7 @@ class ApiKeyManager:
         created_by: str = "admin",
         tenant_id: Optional[str] = None,
         expires_days: int = 0,
+        rights: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         """
         Erstellt einen neuen kryptografischen API-Key (``expires_days`` 0 = ohne Ablauf).
@@ -455,13 +470,14 @@ class ApiKeyManager:
             tenant_id if tenant_id is not None else _default_tenant_id()
         )
         expires_at = _expiry_from_days(expires_days)
+        cleaned_rights = clean_rights(rights)
 
         with self._get_conn() as conn:
             conn.execute("""
                 INSERT INTO api_keys (
                     key_id, name, key_prefix, key_hash, scopes,
-                    rate_limit_rpm, rate_limit_rpd, created_at, created_by, tenant_id, expires_at, is_active
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                    rate_limit_rpm, rate_limit_rpd, created_at, created_by, tenant_id, expires_at, rights, is_active
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             """, (
                 key_id,
                 name.strip(),
@@ -474,6 +490,7 @@ class ApiKeyManager:
                 created_by,
                 clean_tenant,
                 expires_at,
+                None if cleaned_rights is None else json.dumps(cleaned_rights),
             ))
 
             audit_details = {
@@ -484,6 +501,7 @@ class ApiKeyManager:
                 "rate_limit_rpd": rate_limit_rpd,
                 "tenant_id": clean_tenant,
                 "expires_at": expires_at,
+                "rights": cleaned_rights,
             }
             self._log_audit(key_id, "KEY_CREATED", audit_details, created_by=created_by, conn=conn, emit_global=False)
             conn.commit()
@@ -590,7 +608,7 @@ class ApiKeyManager:
             rows = conn.execute("""
                 SELECT key_id, name, key_prefix, scopes, rate_limit_rpm, rate_limit_rpd,
                        created_at, created_by, last_used_at, is_active, revoked_at, revoked_by, tenant_id,
-                       expires_at
+                       expires_at, rights
                 FROM api_keys
                 WHERE tenant_id = ?
                 ORDER BY created_at DESC
@@ -620,8 +638,30 @@ class ApiKeyManager:
                     "tenant_id": str(r["tenant_id"] or "default"),
                     "expires_at": r["expires_at"],
                     "expired": _is_expired(r["expires_at"]),
+                    "rights": _stored_rights(r["rights"]),
                 })
             return result
+
+    def set_rights(
+        self, key_id: str, rights: Optional[Dict[str, str]], changed_by: str = "admin",
+        *, tenant_id: Optional[str] = None,
+    ) -> bool:
+        """Aendert die Rechte je Bereich eines aktiven Keys (``None`` = wie vor den Bereichen)."""
+        cleaned = clean_rights(rights)
+        want_tenant = _management_tenant_id(tenant_id)
+        with self._get_conn() as conn:
+            cur = conn.execute(
+                "UPDATE api_keys SET rights = ? WHERE key_id = ? AND is_active = 1 AND tenant_id = ?",
+                (None if cleaned is None else json.dumps(cleaned), key_id, want_tenant),
+            )
+            if cur.rowcount == 0:
+                return False
+            details = {"rights": cleaned, "changed_by": changed_by, "tenant_id": want_tenant}
+            self._log_audit(key_id, "KEY_RIGHTS_CHANGED", details, created_by=changed_by, conn=conn, emit_global=False)
+            conn.commit()
+        global_audit = self._emit_global_audit(key_id, "KEY_RIGHTS_CHANGED", details, changed_by)
+        _raise_if_audit_failed(global_audit, "api_key_rights")
+        return True
 
     def revoke_key(
         self, key_id: str, revoked_by: str = "admin", *, tenant_id: Optional[str] = None
@@ -699,7 +739,7 @@ class ApiKeyManager:
             # D04/H-04-2: KEIN Legacy-Hash-Pfad mehr. Keys unter dem alten,
             # öffentlich bekannten Salt sind kompromittiert und werden abgelehnt.
             row = conn.execute("""
-                SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, is_active, tenant_id, expires_at
+                SELECT key_id, name, scopes, rate_limit_rpm, rate_limit_rpd, is_active, tenant_id, expires_at, rights
                 FROM api_keys
                 WHERE key_hash = ?
             """, (key_hash,)).fetchone()
@@ -780,6 +820,7 @@ class ApiKeyManager:
                 "rate_limit_rpm": rpm,
                 "rate_limit_rpd": rpd,
                 "tenant_id": str(row["tenant_id"] or "default"),
+                "rights": _stored_rights(row["rights"]),
             }, "OK"
 
     def get_audit_trail(

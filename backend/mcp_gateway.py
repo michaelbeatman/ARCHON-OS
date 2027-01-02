@@ -29,7 +29,7 @@ from archon.core.runtime import OBSIDIAN_VAULT_DIR, WORKSPACE_DIR
 # D04/MED: am Modulkopf gebunden — ein Importfehler fällt beim Start auf,
 # nicht erst bei einer schreibenden MCP-Operation zur Laufzeit.
 from backend import mcp_control_tools as control
-from backend import mcp_tasks
+from backend import mcp_generic, mcp_rights, mcp_tasks
 from backend import mcp_wire as protocol
 from backend.demo_mode import is_demo_mode
 from backend.mcp_result_guard import guard_mcp_result
@@ -99,6 +99,10 @@ TOOL_SECURITY_POLICY: Dict[str, Dict[str, Any]] = {
     # M73 Teil 4: Kontext-Hygiene durch den Orchestrator (immer via Freigabe)
     "archon__compress_agent_context": {"scope": "agent_execute", "hitl": True, "domain": "context_hygiene"},
     **control.CONTROL_TOOL_POLICY,
+    # Stufe und Freigabe haengen beim Ausfuehren von der Funktion ab (mcp_rights.effective_policy).
+    mcp_rights.FIND: {"scope": "read_only", "hitl": False},
+    mcp_rights.DESCRIBE: {"scope": "read_only", "hitl": False},
+    mcp_rights.CALL: {"scope": "read_only", "hitl": False},
 }
 
 
@@ -228,6 +232,17 @@ class McpSessionStore:
     def delete(self, sid: str) -> bool:
         with self._lock:
             return self._sessions.pop(sid, None) is not None
+
+
+def _access_problem(name: str, required_scope: str, arguments: Dict[str, Any], key_info: Dict[str, Any]) -> str:
+    """Rechte je Bereich, wenn der Schluessel welche hat; sonst wie bisher die Stufe."""
+    denied = mcp_rights.problem(name, arguments, key_info)
+    if denied or key_info.get("rights") is not None:
+        return denied
+    granted_scopes = list(key_info.get("scopes") or [])
+    if _scope_allows(granted_scopes, required_scope):
+        return ""
+    return f"Unzureichender API-Key-Scope für '{name}'. Erforderlich: '{required_scope}', vorhanden: {granted_scopes}."
 
 
 class ArchonMcpGateway:
@@ -539,7 +554,7 @@ class ArchonMcpGateway:
                     "description": "Optionale ID einer bereits genehmigten HITL-Freigabe",
                 }
 
-        all_tools = base_tools + extra_tools + control.get_control_tool_definitions()
+        all_tools = base_tools + extra_tools + control.get_control_tool_definitions() + mcp_generic.tool_definitions()
         for tool in all_tools:
             policy = TOOL_SECURITY_POLICY.get(tool["name"], {"scope": "read_only", "hitl": False})
             tool["annotations"] = control.tool_annotations(policy)
@@ -576,7 +591,11 @@ class ArchonMcpGateway:
             },
         ]
 
-    def read_resource(self, uri: str) -> Tuple[bool, Any]:
+    def read_resource(self, uri: str, key_info: Optional[Dict[str, Any]] = None) -> Tuple[bool, Any]:
+        rights = (key_info or {}).get("rights")
+        area = mcp_rights.RESOURCE_AREAS.get(uri, "agenten")
+        if rights is not None and not mcp_rights.allows(rights, area, False):
+            return False, f"Dieser Schlüssel darf im Bereich „{mcp_rights.AREAS[area]}“ nicht lesen."
         if uri == "archon://specialists":
             data = self._tool_list_specialists({"limit": 100})
             return True, json.dumps(data, ensure_ascii=False, indent=2)
@@ -673,7 +692,9 @@ class ArchonMcpGateway:
 
         Rückgabe: (allowed_to_execute, pending_response_or_none)
         """
-        policy = TOOL_SECURITY_POLICY.get(tool_name, {})
+        policy = mcp_rights.effective_policy(
+            tool_name, TOOL_SECURITY_POLICY.get(tool_name, {}), arguments, key_info
+        )
         if not policy.get("hitl"):
             return True, None
 
@@ -951,12 +972,10 @@ class ArchonMcpGateway:
         if policy is None:
             return -32602, {"message": f"Unbekanntes MCP-Werkzeug: '{name}'"}
 
-        granted_scopes = list(key_info.get("scopes") or [])
-        required_scope = policy["scope"]
-        if not _scope_allows(granted_scopes, required_scope):
-            return -32003, {
-                "message": f"Unzureichender API-Key-Scope für '{name}'. Erforderlich: '{required_scope}', vorhanden: {granted_scopes}."
-            }
+        required_scope = mcp_rights.effective_policy(name, policy, arguments, key_info)["scope"]
+        denied = _access_problem(name, required_scope, arguments, key_info)
+        if denied:
+            return -32003, {"message": denied}
 
         # D04/MED: Demo-Mode Guard (M47) — bei Prüfungsfehler HART DENY.
         # `is_demo_mode` ist am Modulkopf importiert; ein Laufzeitfehler darf
@@ -1219,7 +1238,7 @@ class ArchonMcpGateway:
 
         if method == "resources/read":
             uri = str(params.get("uri") or "")
-            ok, content = self.read_resource(uri)
+            ok, content = self.read_resource(uri, key_info)
             if not ok:
                 return {
                     "jsonrpc": "2.0",

@@ -198,7 +198,7 @@ async def mcp_streamable_http_post(request: Request):
         request_id = body.get("id") if isinstance(body, dict) else None
         return JSONResponse(status_code=exc.http_status, content=exc.as_response(request_id))
     # Werkzeuge arbeiten synchron und teils minutenlang: nie auf dem Event-Loop.
-    _mcp_actions.bind_loop(asyncio.get_running_loop())
+    _mcp_actions.bind_loop(asyncio.get_running_loop(), request.app)
     if modern:
         status, modern_resp = await asyncio.to_thread(mcp_gateway.handle_modern, body, key_info)
         with _mcp_trace_headers() as trace_headers:

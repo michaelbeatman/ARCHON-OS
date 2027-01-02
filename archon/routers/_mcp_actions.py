@@ -15,6 +15,8 @@ from typing import Any, Callable, Coroutine, Dict, List, Optional
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 
+from backend import mcp_generic, mcp_rights
+from backend.mcp_catalog import Catalog
 from backend.mcp_control_tools import configure_actions, job_store
 from backend.tool_output_firewall import unwrap_tool_output
 
@@ -29,11 +31,24 @@ _NODE_TEXT_LIMIT = 20_000
 _FILE_CHUNK = 16_000  # passt in die Buendel der Ausgabe-Firewall
 
 _loop: Optional[asyncio.AbstractEventLoop] = None
+_app: Any = None
+_catalog: Optional[Catalog] = None
 
 
-def bind_loop(loop: asyncio.AbstractEventLoop) -> None:
-    global _loop
+def bind_loop(loop: asyncio.AbstractEventLoop, app: Any = None) -> None:
+    global _loop, _app, _catalog
     _loop = loop
+    if app is not None and app is not _app:
+        _app, _catalog = app, None
+
+
+def _functions() -> Catalog:
+    global _catalog
+    if _app is None:
+        raise RuntimeError("Archon ist noch nicht bereit.")
+    if _catalog is None:
+        _catalog = Catalog(_app.openapi())
+    return _catalog
 
 
 def _await(coro: Coroutine[Any, Any, Any]) -> Any:
@@ -478,6 +493,35 @@ def _refresh_topics(_args: Args, _key: Args) -> Result:
     return {"status": "success", "search": start_generation(manual=True)}
 
 
+def _find_function(args: Args, key_info: Args) -> Result:
+    return mcp_generic.find(_functions(), args, key_info.get("rights") or {})
+
+
+def _describe_function(args: Args, key_info: Args) -> Result:
+    catalog = _functions()
+    operation = catalog.get(args.get("function"))
+    rights = key_info.get("rights")
+    if operation is None or not mcp_rights.allows(rights, operation.access.area, operation.access.write):
+        return _error("UNKNOWN_FUNCTION", "Diese Funktion gibt es für diesen Zugang nicht.")
+    return {"status": "success", **catalog.describe(operation)}
+
+
+def _known_function(args: Args, _key: Args) -> Result:
+    problem = _functions().prepare(args)[1]
+    return _error("INVALID_FUNCTION", problem) if problem else {}
+
+
+def _call_function(args: Args, key_info: Args) -> Result:
+    call, problem = _functions().prepare(args)
+    if call is None:
+        return _error("INVALID_FUNCTION", problem)
+    # Bis hierher kommt ein heikler Aufruf nur mit verbrauchter Freigabe (Gateway).
+    user = mcp_generic.principal(key_info, call.operation.access.sensitive)
+    return job_store.run(
+        _actor(key_info), lambda: _await(mcp_generic.request(_app, call, args, user)), JOB_WAIT_SECONDS
+    )
+
+
 def _set_agent_status(args: Args, _key: Args) -> Any:
     from archon.routers.hermes_profiles import apply_profile_status
 
@@ -520,6 +564,9 @@ configure_actions(
         "archon__refresh_topics": _refresh_topics,
         "archon__set_agent_status": _set_agent_status,
         "archon__set_agent_model": _set_agent_model,
+        "archon__find_function": _find_function,
+        "archon__describe_function": _describe_function,
+        "archon__call_function": _call_function,
     }.items()},
     checks={name: _guarded(fn) for name, fn in {
         "archon__create_task": _creatable_task,
@@ -530,5 +577,6 @@ configure_actions(
         "archon__resume_workflow_run": _resumable_run,
         "archon__set_agent_status": _known_agent,
         "archon__set_agent_model": _usable_agent,
+        "archon__call_function": _known_function,
     }.items()},
 )

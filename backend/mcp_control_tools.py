@@ -59,9 +59,10 @@ CONTROL_TOOL_POLICY: Dict[str, Dict[str, Any]] = {
     "archon__set_agent_status": _policy("admin_full", "system"),
     "archon__set_agent_model": _policy("admin_full", "system"),
 }
+_GENERIC_TOOLS = frozenset({"archon__find_function", "archon__describe_function", "archon__call_function"})
 
 # Werkzeuge, deren Antwort gebuendelt geprueft wird, damit IDs und Status lesbar bleiben.
-READABLE_TOOLS = frozenset(CONTROL_TOOL_POLICY) | {
+READABLE_TOOLS = frozenset(CONTROL_TOOL_POLICY) | _GENERIC_TOOLS | {
     "archon__create_task", "archon__list_tasks", "archon__update_task_status",
     "archon__trigger_boardroom_debate", "archon__run_workflow_template",
 }

@@ -4,7 +4,7 @@ Ausgelagert aus backend/operations_api.py.
 """
 
 import logging
-from typing import List
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi import Depends as _ArchonDepends
@@ -57,6 +57,11 @@ class ApiKeyCreateRequest(BaseModel):
     rate_limit_rpm: int = Field(default=60, ge=0, le=100_000)
     rate_limit_rpd: int = Field(default=5000, ge=0, le=10_000_000)
     expires_days: int = Field(default=0, ge=0, le=3650)
+    rights: Optional[Dict[str, str]] = None
+
+
+class ApiKeyRightsRequest(BaseModel):
+    rights: Optional[Dict[str, str]] = None
 
 class McpAccessRequest(BaseModel):
     enabled: bool
@@ -129,6 +134,7 @@ def api_create_key(request: Request, req: ApiKeyCreateRequest):
             created_by=created_by,
             tenant_id=_verified_tenant_id(),
             expires_days=req.expires_days,
+            rights=req.rights,
         )
         return {"status": "success", "result": res}
     except AuditWriteFailedError as exc:
@@ -137,10 +143,39 @@ def api_create_key(request: Request, req: ApiKeyCreateRequest):
         # blanket-except die neue 503 in eine 500 umwandeln und den
         # Audit-Ausfall als generischen Fehler tarnen.
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/keys/areas")
+def api_list_key_areas(request: Request):
+    """Bereiche, fuer die ein Schluessel Rechte bekommen kann."""
+    require_admin_or_503(request)
+    from backend.mcp_rights import AREAS
+
+    return {"status": "success", "areas": [{"area": a, "label": label} for a, label in AREAS.items()]}
+
+
+@router.put("/keys/{key_id}/rights")
+def api_set_key_rights(request: Request, key_id: str, req: ApiKeyRightsRequest):
+    """Setzt die Rechte je Bereich eines Schluessels (nur angemeldete Admins)."""
+    require_admin_or_503(request)
+    actor = require_session_actor(request)
+    from backend.api_key_manager import AuditWriteFailedError
+
+    try:
+        changed = _key_manager().set_rights(key_id, req.rights, actor, tenant_id=_verified_tenant_id())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except AuditWriteFailedError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    if not changed:
+        raise HTTPException(status_code=404, detail="Key nicht gefunden oder bereits inaktiv.")
+    return {"status": "success"}
 
 
 @router.get("/keys/scopes")

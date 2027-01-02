@@ -23,6 +23,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from archon.services import automation_token
+from backend.mcp_generic import PRINCIPAL as MCP_PRINCIPAL
 
 logger = logging.getLogger("archon_os")
 
@@ -264,12 +265,22 @@ def _is_public(path: str, deps: AuthGateDeps, is_forced_api: bool) -> bool:
     return not is_forced_api and (path in deps.auth_public_exact or path.startswith(deps.auth_public_prefixes))
 
 
+def _adopt_mcp_user(request: Request) -> bool:
+    """Nur der MCP-Aufruf in diesem Prozess setzt das; Rechte und Freigabe sind dort geprueft."""
+    mcp_user = (getattr(request, "scope", None) or {}).get(MCP_PRINCIPAL)
+    if mcp_user:
+        request.state.user = dict(mcp_user)
+    return bool(mcp_user)
+
+
 async def run_auth_gate_middleware(
     request: Request,
     call_next: Callable[[Request], Any],
     deps: AuthGateDeps,
 ) -> Any:
     """Blockt API-Aufrufe ohne gueltige Session, sobald Multi-User aktiv ist (fail-closed)."""
+    if _adopt_mcp_user(request):
+        return await call_next(request)
     try:
         from backend.auth_service import auth_service as _auth
 
